@@ -12,7 +12,7 @@ import subprocess
 import tempfile
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-from levels import LEVELS, lemma_info, script_info
+from levels import LEVELS, lemma_info, script_info, world_map
 from mathrepl import REPL
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -196,6 +196,8 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
+        if self.path == "/api/levels":
+            return self._json(world_map())
         if self.path.startswith("/api/level/"):
             lid = self.path.rsplit("/", 1)[1]
             if lid not in LEVELS:

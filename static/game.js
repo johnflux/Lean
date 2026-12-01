@@ -1,5 +1,6 @@
 // Lean Cards client. All proof checking happens on the server, in real Lean.
-const LEVEL_ID = new URLSearchParams(location.search).get("level") || "rules-1";
+const LEVEL_ID = new URLSearchParams(location.search).get("level");
+if (!LEVEL_ID) location.replace("/"); // no level: go to the map
 const goToLevel = (id) => id && (location.search = `?level=${encodeURIComponent(id)}`);
 
 // Cards (CARDS, isEquality) are defined in cards.js.
@@ -102,7 +103,7 @@ const goal = () => S.result?.goals?.[0];
 
 function render() {
   const L = S.level;
-  $("world").textContent = L.world;
+  $("world").textContent = `‹ ${L.world}`;
   $("levelTitle").textContent = `${L.number}/${L.total}: ${L.title}`;
   $("prevLevel").disabled = !L.prev;
   $("nextLevel").disabled = !L.next;
@@ -296,6 +297,7 @@ async function resolve(slot, move) {
   if (S.mouse) S.sel = -1;
   render();
   if (r.solved) {
+    markSolved(LEVEL_ID);
     await sleep(700);
     $("winScript").textContent = r.tactics.join("\n");
     $("nextBtn").classList.toggle("hidden", !S.level.next);
@@ -450,6 +452,7 @@ $("undoBtn").onclick = undo;
 $("prevLevel").onclick = () => goToLevel(S.level.prev);
 $("nextLevel").onclick = () => goToLevel(S.level.next);
 $("nextBtn").onclick = () => goToLevel(S.level.next);
+$("mapBtn").onclick = () => { location.href = "/"; };
 $("replayBtn").onclick = async () => {
   $("win").classList.add("hidden");
   S.played = [];

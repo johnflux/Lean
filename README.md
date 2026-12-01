@@ -17,7 +17,8 @@ Then:
 
     python3 server.py
 
-Then open http://localhost:8765 (`?level=<id>` picks a level).
+Then open http://localhost:8765 for the map of worlds and levels (progress is kept in your browser).
+The game itself is `play.html?level=<id>`.
 
 ## Layout
 
@@ -26,7 +27,8 @@ Then open http://localhost:8765 (`?level=<id>` picks a level).
 - `server.py` — serves the game; turns card plays into whitelisted tactics, builds each level's Lean file (prelude + every theorem proved so far + this level), runs it, parses the goals.
 - `lean/Analysis.lean`, `mathrepl.py`, `mathlib/` — the Limits world runs on Mathlib through one long-running Lean REPL: Mathlib loads once (a few seconds), each move then takes a few hundredths of a second. It shuts down after 5 idle minutes (`MATHLIB_IDLE_SECONDS`) and wakes on the next move.
 - `static/cards.js` — the cards: tactic cards, and rule/theorem cards built from their statements (they find every place they apply by pattern matching).
-- `static/` — the rest of the card UI.
+- `static/index.html`, `map.js` — the map: worlds, levels, progress, Continue. `progress.js` remembers solved levels.
+- `static/play.html`, `game.js` — the card game itself.
 - `test_levels.py` — every level's solution proves it in Lean (this also checks the whole theorem library).
 - `tools/check_choices.py` — replays each solution and checks the game actually offers every move it needs.
 

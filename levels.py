@@ -410,6 +410,21 @@ _WORLDS = [
     ("Limits World", _LIMITS_WORLD),
 ]
 
+# What each world is about, for the map.
+WORLD_BLURBS = {
+    "Rules World": "How a proof moves: rfl, rw, exact, symm. Numbers built from 0 and succ, and the rules of +.",
+    "Addition World": "Induction. Prove that order and brackets don't matter for +.",
+    "Multiplication World": "The rules of ×, and the laws of arithmetic you've always taken for granted.",
+    "Limits World": "Real numbers. What it means for a sequence to tend to a limit — and proving that it does.",
+}
+
+
+def world_map():
+    """Every world and its levels, in order: what the map page shows."""
+    return [{"world": w, "blurb": WORLD_BLURBS.get(w, ""),
+             "levels": [{k: LEVELS[l["id"]][k] for k in ("id", "number", "title", "theorem", "learn")} for l in lvls]}
+            for w, lvls in _WORLDS]
+
 # ---------- flatten, number, and build the library ----------
 
 _ALL = [(world, i, lvl, len(lvls)) for world, lvls in _WORLDS for i, lvl in enumerate(lvls)]

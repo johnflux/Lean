@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lean Cards</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="world" id="world" href="/" title="Back to the map"></a>
+  <button class="level-nav" id="prevLevel" title="Previous level">‹</button>
+  <div class="level-title" id="levelTitle"></div>
+  <button class="level-nav" id="nextLevel" title="Next level">›</button>
+  <div class="spacer"></div>
+</header>
+
+<div class="quest" id="quest"></div>
+<div class="status hidden" id="status">Waking up Lean (loading Mathlib)…</div>
+
+<main class="arena">
+  <section class="side you" id="you">
+    <h2>You</h2>
+    <h3>Numbers</h3>
+    <div id="vars" class="chips"></div>
+    <h3 id="factsTitle">Facts</h3>
+    <div id="facts" class="chips"></div>
+    <div id="pick" class="pick hidden">
+      <div class="pick-title" id="pickTitle"></div>
+      <div id="pickOptions" class="pick-options"></div>
+      <div class="pick-cancel"><kbd>Esc</kbd> cancel</div>
+    </div>
+  </section>
+
+  <section class="side enemy" id="enemy">
+    <h2 id="enemyTitle">Prove this</h2>
+    <div id="goal" class="goal-box"></div>
+    <div id="queue" class="queue"></div>
+  </section>
+</main>
+
+<section class="hand" id="hand"></section>
+
+<footer class="controls">
+  <span><kbd>←</kbd><kbd>→</kbd> choose card</span>
+  <span><kbd>Enter</kbd> play</span>
+  <span><button id="undoBtn"><kbd>B</kbd> undo</button></span>
+</footer>
+
+<div id="win" class="win hidden">
+  <div class="win-box">
+    <h2 id="winTitle">Proved it!</h2>
+    <div id="winUnlock" class="win-unlock"></div>
+    <pre id="winScript" class="script"></pre>
+    <button id="replayBtn">Play again</button>
+    <button id="mapBtn">Map</button>
+    <button id="nextBtn" class="primary">Next level →</button>
+  </div>
+</div>
+
+<script src="progress.js"></script>
+<script src="cards.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
