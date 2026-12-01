@@ -132,7 +132,10 @@ function render() {
   $("levelTitle").textContent = `${L.number}/${L.total}: ${L.title}`;
   $("prevLevel").disabled = !L.prev;
   $("nextLevel").disabled = !L.next;
-  $("quest").innerHTML = S.result?.solved ? "" : `${esc(L.learn)} <span class="hint">💡 <i>${esc(L.hint)}</i></span>`;
+  // The hint stays hidden behind a button until you ask for it.
+  setHTML($("quest"), S.result?.solved ? "" : `${esc(L.learn)} <span class="hint">${S.hintShown
+    ? `💡 <i>${esc(L.hint)}</i>`
+    : `<button class="hint-btn" id="hintBtn" title="Show a hint">💡 Hint</button>`}</span>`);
 
   const g = goal();
   // Once solved there are no goals left. Show what you started with plus
@@ -771,6 +774,9 @@ $("queue").addEventListener("click", async (e) => {
     { duration: 380, easing: "cubic-bezier(.3,.7,.3,1)" });
 });
 
+$("quest").addEventListener("click", (e) => {
+  if (e.target.closest("#hintBtn")) { S.hintShown = true; render(); }
+});
 $("undoBtn").onclick = undo;
 $("prevLevel").onclick = () => goToLevel(S.level.prev);
 $("nextLevel").onclick = () => goToLevel(S.level.next);

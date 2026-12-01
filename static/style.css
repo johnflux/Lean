@@ -292,3 +292,7 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
   box-shadow: 0 1px 0 #5c4a24, 0 2px 0 #5c4a24, 0 3px 0 #0009, 0 10px 18px #0009; }
 .card-back::before { content: ""; position: absolute; inset: 8px; border: 1px solid #e8c76a88; border-radius: 9px; }
 .card-back::after { content: "⊢"; font: 64px var(--math); color: var(--gold); text-shadow: 0 0 18px #e8c76aaa; }
+/* The hint, folded away until clicked. */
+.hint-btn { font: italic 14px Georgia, serif; color: var(--dim); background: none; border: 1px dashed var(--line);
+  border-radius: 999px; padding: 1px 12px; cursor: pointer; margin-top: 2px; }
+.hint-btn:hover { color: var(--gold); border-color: var(--gold); }
