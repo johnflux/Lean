@@ -103,7 +103,10 @@ body {
 .kind-mirror .card-title, .kind-mirror .card-art { color: #f0b5e4; }
 .card-slot.selected { transform: translate(var(--x), 0) rotate(0deg); }
 /* Focused cards glow in their own border colour. */
-.card-slot.selected .card { transform: translateY(-50px) scale(1.15); box-shadow: var(--thick), 0 0 24px var(--edge), 0 16px 26px #000a; }
+/* Focused (hovered) but not picked up: a softer glow — half the spread and
+   strength of a picked-up card's. */
+.card-slot.selected .card { transform: translateY(-50px) scale(1.15);
+  box-shadow: var(--thick), 0 0 12px color-mix(in srgb, var(--edge) 50%, transparent), 0 16px 26px #000a; }
 .card-slot.aiming .card { transform: translateY(-50px) scale(1.15); box-shadow: var(--thick), 0 0 36px var(--edge), 0 0 12px var(--edge), 0 16px 26px #000a; }
 .card-slot.flying { pointer-events: none; }
 /* The card being played sits in the middle of the board. */

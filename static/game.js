@@ -602,11 +602,12 @@ function flipIn() {
     const card = w.querySelector(".card");
     const back = Object.assign(document.createElement("div"), { className: "card-back" });
     w.appendChild(back);
-    const at = 350 + i * 140;
+    // Each card flips in 300ms (back away 150, face in 150), 70ms after the last.
+    const at = 150 + i * 70;
     back.animate([{ transform: "rotateY(0)" }, { transform: "rotateY(90deg)" }],
-      { duration: 200, delay: at, easing: "ease-in", fill: "forwards" }).finished.then(() => back.remove());
+      { duration: 150, delay: at, easing: "ease-in", fill: "forwards" }).finished.then(() => back.remove());
     card.animate([{ transform: "rotateY(-90deg)" }, { transform: "rotateY(0)" }],
-      { duration: 240, delay: at + 200, easing: "ease-out", fill: "backwards" });
+      { duration: 150, delay: at + 150, easing: "ease-out", fill: "backwards" });
   });
 }
 
