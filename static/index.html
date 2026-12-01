@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lean Cards</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="world" id="world"></div>
+  <div class="level-title" id="levelTitle"></div>
+  <div class="spacer"></div>
+</header>
+
+<main class="board">
+  <section class="panel steps">
+    <h2>Current Steps</h2>
+    <ol id="steps"></ol>
+    <div class="hint">
+      <h3>💡 Hint</h3>
+      <p id="hint"></p>
+    </div>
+  </section>
+
+  <section class="panel state">
+    <h2>Proof State</h2>
+    <h3>Variables</h3>
+    <div id="vars" class="chips"></div>
+    <h3>Assumptions</h3>
+    <div id="assumptions" class="chips"></div>
+    <h3>Proof so far</h3>
+    <pre id="script" class="script"></pre>
+  </section>
+
+  <section class="panel goal">
+    <h2>Current Goal</h2>
+    <div id="goal" class="goal-box"></div>
+    <div id="choicesWrap" class="choices-wrap">
+      <div class="choices-label" id="choicesLabel"></div>
+      <div id="choices" class="choices"></div>
+    </div>
+    <div class="preview">
+      <span class="preview-label">After playing (preview):</span>
+      <span id="preview" class="preview-goal"></span>
+    </div>
+  </section>
+</main>
+
+<section class="hand" id="hand"></section>
+
+<footer class="controls">
+  <button id="playBtn"><kbd>A</kbd> Play card</button>
+  <button id="scrollBtn"><kbd>←</kbd>/<kbd>→</kbd> Scroll hand</button>
+  <button id="choiceBtn"><kbd>↑</kbd>/<kbd>↓</kbd> Choose</button>
+  <button id="backBtn"><kbd>B</kbd> Undo</button>
+</footer>
+
+<div id="toast" class="toast hidden"></div>
+<div id="win" class="win hidden">
+  <div class="win-box">
+    <h2>Level complete!</h2>
+    <pre id="winScript" class="script"></pre>
+    <button id="replayBtn">Play again</button>
+  </div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
