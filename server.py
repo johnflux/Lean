@@ -56,6 +56,13 @@ def move_to_tactic(level, move):
     """Turn a card play into a Lean tactic, rejecting anything unexpected:
     the card must be one the level deals."""
     card = move.get("card")
+    if card == "focus":
+        # Not a card: clicking a waiting goal brings it to the front. Goals
+        # rotate, so goal k (1-based) becomes first after k - 1 steps.
+        k = move.get("goal")
+        if not isinstance(k, int) or not 2 <= k <= 20:
+            raise BadMove(f"bad goal to focus: {k!r}")
+        return f"rotate_left {k - 1}"
     if card not in level["cards"]:
         raise BadMove(f"card not in this level: {card!r}")
     arrow = "← " if move.get("reverse") else ""

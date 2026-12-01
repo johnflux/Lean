@@ -246,3 +246,12 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .chip.proved { border-color: #7fbf8f; box-shadow: 0 0 12px #7fbf8f55; }
 .chip.proved .name { background: #2b5a3a; border-color: #7fbf8f; }
 .proved-tag { font: 11px Georgia, serif; color: var(--good); letter-spacing: 1px; text-transform: uppercase; margin-left: 2px; }
+
+/* Finished goals stay, ticked; waiting goals can be clicked to work on. */
+.done-goals { display: grid; gap: 8px; margin-bottom: 10px; }
+.done-goals:empty { display: none; }
+.goal-box.finished { font-size: 20px; padding: 8px; border: 1px solid #7fbf8f55; border-radius: 10px;
+  background: #7fbf8f0f; opacity: .8; white-space: normal; }
+.goal-box.finished .tick { color: var(--good); margin-left: 8px; }
+.next-goal { cursor: pointer; }
+.next-goal:hover .goal-box.next { opacity: 1; border-color: var(--enemy); box-shadow: 0 0 12px #7cc4f544; }

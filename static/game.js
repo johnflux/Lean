@@ -7,7 +7,9 @@ const goToLevel = (id) => id && (location.search = `?level=${encodeURIComponent(
 
 const S = {
   level: null,
-  played: [],     // [{slot, move}] — slot is the index into level.cards
+  played: [],     // [{slot, move}] — slot is the index into level.cards (null: not a card)
+  origins: {},    // case name -> what that case set out to prove
+  done: [],       // goals finished so far: [{target, case, at}] — at = index of the move that finished it
   result: null,   // server result for the moves played so far
   sel: -1,        // focused card: index into the current hand, -1 for none
   mouse: false,   // last input was the mouse (vs keyboard)
@@ -18,6 +20,12 @@ const S = {
 };
 
 const $ = (id) => document.getElementById(id);
+// Replace an element's contents only if they changed. Rebuilding them while
+// the mouse is pressed on them would lose the click (the button you pressed
+// is gone by the time you let go), and hovering re-renders the board often.
+function setHTML(el, html) {
+  if (el._html !== html) { el.innerHTML = html; el._html = html; }
+}
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -146,7 +154,7 @@ function render() {
   $("enemyTitle").innerHTML = `Prove ${S.start ? mathHTML(S.start, seqs, { tips: false }) : "this"}`;
   $("enemyTitle").title = L.theorem ? `Proving this unlocks the card ${L.theorem}` : "";
   $("varsTitle").classList.toggle("hidden", !hyps.some(isThing));
-  $("vars").innerHTML = hyps.filter(isThing).flatMap((h) => h.names.map((n) => num(n, h.type))).join("");
+  setHTML($("vars"), hyps.filter(isThing).flatMap((h) => h.names.map((n) => num(n, h.type))).join(""));
   // What lights up depends on the focused card: rw → your facts (the one being
   // used, once picking), rfl → the goal; while picking a swap, the parts of the
   // goal it would replace.
@@ -155,9 +163,9 @@ function render() {
   const choice = P && P.choices?.[P.idx];
   const factGlow = (n) => (choice?.fact ? (choice.fact === n ? "glow" : "") : card?.usesFacts ? "glow" : "");
   $("factsTitle").classList.toggle("hidden", !hyps.some((h) => !isThing(h)));
-  $("facts").innerHTML = hyps.filter((h) => !isThing(h)).flatMap((h) => h.names.map((n) => chip(n, h.type, factGlow(n)))).join("")
+  setHTML($("facts"), hyps.filter((h) => !isThing(h)).flatMap((h) => h.names.map((n) => chip(n, h.type, factGlow(n)))).join("")
     + (solved ? `<span class="chip proved" data-name="proved"><span class="name">${esc(L.theorem ?? "✓")}</span><span class="colon">:</span>`
-      + `<span>${mathHTML(S.start ?? "", seqs)}</span><span class="proved-tag">proved</span></span>` : "");
+      + `<span>${mathHTML(S.start ?? "", seqs)}</span><span class="proved-tag">proved</span></span>` : ""));
   if (solved) $("factsTitle").classList.remove("hidden");
 
   // The goal: whole thing glows for cards that act on all of it (rfl, symm,
@@ -172,16 +180,24 @@ function render() {
   else if (g && card?.pickTitle === "Where?" && !P) html = decorate(highlightRanges(g.target, card.choices(g, moves()).map((c) => c.span)), true);
   else if (g) html = mathHTML(g.target, seqs);
   $("goal").dataset.html = html;
-  // Every goal gets its own box: the one you're on, then the ones to come.
+  // Every goal gets its own box: finished ones (ticked), the one you're on,
+  // then the ones to come — which you can click to work on instead.
   const goals = S.result?.solved ? [] : S.result?.goals ?? [];
-  $("goalCase").innerHTML = goals.length > 1 || goals[0]?.case ? caseLabel(goals[0], 1, goals.length) : "";
+  const total = S.done.length + goals.length;
+  setHTML($("done"), total > 1 ? S.done.map((d, i) => `
+      <div class="done-goal">
+        <div class="goal-case">${caseLabel(d, i + 1, total, { finished: true })}</div>
+        <div class="goal-box finished">${mathHTML(d.target, seqs)} <span class="tick">✓</span></div>
+      </div>`).join("") : "");
+  const first = S.done.length + 1;
+  setHTML($("goalCase"), goals[0] && (total > 1 || goals[0].case) ? caseLabel(goals[0], first, total) : "");
   // With several goals, the one your cards act on is framed.
-  $("goal").classList.toggle("focused", goals.length > 1);
-  $("queue").innerHTML = goals.slice(1).map((q, i) => `
-      <div class="next-goal">
-        <div class="goal-case">${caseLabel(q, i + 2, goals.length)}</div>
+  $("goal").classList.toggle("focused", total > 1);
+  setHTML($("queue"), goals.slice(1).map((q, i) => `
+      <div class="next-goal" data-goal="${i + 2}" title="Work on this goal now">
+        <div class="goal-case">${caseLabel(q, first + i + 1, total)}</div>
         <div class="goal-box next">${mathHTML(q.target, seqs)}</div>
-      </div>`).join("");
+      </div>`).join(""));
   animateGoalChanges(goals.length);
 
   fitGoal();
@@ -193,10 +209,16 @@ function render() {
 const IH_TIP = "ih (the induction hypothesis): the statement for n, the number just before. In the next-number case you may assume it — " +
   "you're proving it for succ n, one step further. Like dominoes: if each one knocks over the next, and the first falls, they all fall.";
 
+// What each case set out to prove, as it first appeared — so a finished
+// case shows that, not the last step before it closed.
+function noteOrigins() {
+  for (const g of S.result?.goals ?? []) if (g.case && !(g.case in S.origins)) S.origins[g.case] = g.target;
+}
+
 // What each box is: "Goal 1 of 2 · the 0 case". Induction names its cases
 // zero and succ.
-function caseLabel(g, k, total) {
-  const name = { zero: "the 0 case", succ: "the next-number case — you may assume it for n (ih)" }[g.case]
+function caseLabel(g, k, total, { finished = false } = {}) {
+  const name = { zero: "the 0 case", succ: finished ? "the next-number case" : "the next-number case — you may assume it for n (ih)" }[g.case]
     ?? (g.case ? `case ${esc(g.case)}` : "");
   if (total === 1) return name ? name.charAt(0).toUpperCase() + name.slice(1) : "";
   return `<span class="goal-num">Goal ${k} of ${total}</span>${name ? ` · ${name}` : ""}`;
@@ -393,8 +415,15 @@ async function resolve(slot, move) {
   S.active = null;
   hit();
   const before = new Set((S.hyps ?? []).flatMap((h) => h.names));
+  const prevGoals = S.result?.goals ?? [];
   S.played.push({ slot, move });
+  // One fewer goal (or none left): the goal you were on is finished.
+  if ((r.solved ? 0 : r.goals.length) < prevGoals.length && prevGoals[0]) {
+    const g0 = prevGoals[0];
+    S.done.push({ target: S.origins[g0.case] ?? g0.target, case: g0.case, at: S.played.length - 1 });
+  }
   S.result = r;
+  noteOrigins();
   S.busy = false;
   if (S.mouse) S.sel = -1;
   render();
@@ -541,6 +570,7 @@ async function undo() {
   S.picking = S.active = null;
   S.busy = true;
   S.played.pop();
+  S.done = S.done.filter((d) => d.at < S.played.length);
   S.result = await check(moves());
   S.busy = false;
   render();
@@ -630,6 +660,24 @@ document.addEventListener("click", (e) => {
   const inside = e.composedPath().some((el) => el.matches?.(".card-slot.centred, #pick, .hit"));
   if (S.picking && !S.busy && !inside) unstage();
 });
+// Clicking a waiting goal makes it the one your cards act on. It's a real
+// Lean move (the goals rotate), so Undo takes it back like any other.
+$("queue").addEventListener("click", async (e) => {
+  const box = e.target.closest(".next-goal");
+  if (!box || S.busy) return;
+  S.picking = S.active = null;
+  const move = { card: "focus", goal: +box.dataset.goal };
+  S.busy = true;
+  const r = await check([...moves(), move]);
+  S.busy = false;
+  if (!r.ok) return;
+  S.played.push({ slot: null, move });
+  S.result = r;
+  render();
+  $("goal").animate([{ transform: "translateY(60px) scale(.9)", opacity: 0.3 }, { transform: "none", opacity: 1 }],
+    { duration: 380, easing: "cubic-bezier(.3,.7,.3,1)" });
+});
+
 $("undoBtn").onclick = undo;
 $("prevLevel").onclick = () => goToLevel(S.level.prev);
 $("nextLevel").onclick = () => goToLevel(S.level.next);
@@ -638,6 +686,8 @@ $("mapBtn").onclick = () => { location.href = "/"; };
 $("replayBtn").onclick = async () => {
   $("win").classList.add("hidden");
   S.played = [];
+  S.done = [];
+  S.origins = {};
   S.sel = -1;
   S.active = null;
   S.result = await check([]);
