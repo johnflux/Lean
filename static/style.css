@@ -261,3 +261,5 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 /* An equation fact you can click to swap with (a shortcut for rw). */
 .chip.usable { cursor: pointer; }
 .chip.usable:hover { border-color: var(--gold); box-shadow: 0 0 10px #e8c76a66; }
+/* The direction a picked fact swaps: y → x + 1. Click the fact to flip it. */
+.chip .dir { color: var(--gold); font-weight: bold; text-shadow: 0 0 8px #e8c76aaa; padding: 0 2px; }

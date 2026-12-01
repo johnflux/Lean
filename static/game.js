@@ -144,10 +144,19 @@ function render() {
   // Facts: purple name tag, then the statement.
   // Sequences (ℕ → ℝ) print with subscripts: a n → aₙ.
   const seqs = hyps.filter((h) => h.type === "ℕ → ℝ").flatMap((h) => h.names);
+  // A fact's statement. While a rw is picked up, the chosen fact shows which
+  // way it swaps: y → x + 1 replaces y with x + 1; y ← x + 1 the reverse.
+  const stmt = (n, t) => {
+    const P = S.picking, c = P && factMode(P) && P.choices[P.idx];
+    if (!c || c.fact !== n || !c.from || !t.includes(" = ")) return mathHTML(t, seqs);
+    const [l, ...r] = t.split(" = ");
+    const arrow = c.move.reverse ? "←" : "→";
+    return `${mathHTML(l, seqs)} <span class="dir" title="Click again to flip">${arrow}</span> ${mathHTML(r.join(" = "), seqs)}`;
+  };
   // ih is the induction hypothesis: assumed, not proved — say so.
   const chip = (n, t, cls = "") => n === "ih"
-    ? `<span class="chip assumed ${cls}" data-name="ih"><span class="name sym" data-tip="${esc(IH_TIP)}">ih</span><span class="colon">:</span><span>${mathHTML(t, seqs)}</span><span class="assumed-tag">assumed</span></span>`
-    : `<span class="chip ${cls}" data-name="${esc(n)}"><span class="name">${esc(n)}</span><span class="colon">:</span><span>${mathHTML(t, seqs)}</span></span>`;
+    ? `<span class="chip assumed ${cls}" data-name="ih"><span class="name sym" data-tip="${esc(IH_TIP)}">ih</span><span class="colon">:</span><span>${stmt(n, t)}</span><span class="assumed-tag">assumed</span></span>`
+    : `<span class="chip ${cls}" data-name="${esc(n)}"><span class="name">${esc(n)}</span><span class="colon">:</span><span>${stmt(n, t)}</span></span>`;
   // Numbers: the name (in its colour), with a fainter blue ": ℕ".
   const num = (n, t) => `<span class="chip num" data-name="${esc(n)}"><b>${mathHTML(n)}</b><span class="type"> : ${mathHTML(t)}</span></span>`;
   // The header names the whole statement, as maths: "Prove lim 1/n = 0".
@@ -163,15 +172,22 @@ function render() {
   const choice = P && P.choices?.[P.idx];
   const factGlow = (n) => (choice?.fact ? (choice.fact === n ? "glow" : "") : card?.usesFacts ? "glow" : "");
   $("factsTitle").classList.toggle("hidden", !hyps.some((h) => !isThing(h)));
-  setHTML($("facts"), hyps.filter((h) => !isThing(h)).flatMap((h) => h.names.map((n) => chip(n, h.type, factGlow(n)))).join("")
+  // (Glow is toggled on the existing chips below, not baked into the HTML:
+  // rebuilding chips as the mouse moves would swallow clicks on them.)
+  setHTML($("facts"), hyps.filter((h) => !isThing(h)).flatMap((h) => h.names.map((n) => chip(n, h.type))).join("")
     + (solved ? `<span class="chip proved" data-name="proved"><span class="name">${esc(L.theorem ?? "✓")}</span><span class="colon">:</span>`
       + `<span>${mathHTML(S.start ?? "", seqs)}</span><span class="proved-tag">proved</span></span>` : ""));
   if (solved) $("factsTitle").classList.remove("hidden");
   // Equation facts can be clicked to use them with rw (when rw is in hand).
+  // (While a fact-choosing card is up, the facts it can use.)
   const rwInHand = !solved && hand().some((c) => c.id === "rw");
+  const PP = S.picking;
   for (const c of $("facts").querySelectorAll(".chip[data-name]")) {
+    c.classList.toggle("glow", !solved && !!factGlow(c.dataset.name));
     const h = hyps.find((x) => x.names.includes(c.dataset.name));
-    c.classList.toggle("usable", rwInHand && !!h && isEquality(h));
+    c.classList.toggle("usable", factMode(PP)
+      ? PP.choices.some((ch) => ch.fact === c.dataset.name)
+      : rwInHand && !PP && !!h && isEquality(h));
   }
 
   // The goal: whole thing glows for cards that act on all of it (rfl, symm,
@@ -272,6 +288,12 @@ function fitGoal() {
   if (px < GOAL_MIN_PX) el.style.whiteSpace = "normal";
 }
 
+// A card whose choices are all "which fact?" (rw, exact): the facts in You
+// are clicked directly instead of being listed again in the panel.
+function factMode(P) {
+  return !!P?.choices?.length && P.choices.every((c) => c.fact);
+}
+
 // The card you've picked up: its name, what it does in plain words, its
 // options (if it has any), and Play.
 function renderPick() {
@@ -284,6 +306,14 @@ function renderPick() {
   $("pickHelp").innerHTML = mathHTML(k.help || k.text, [], { tips: false, prose: true });
   const tag = (t) => t.startsWith("← ") ? `<span class="rev">←</span>${esc(t.slice(2))}` : esc(t);
   const opts = P.choices ?? [];
+  if (factMode(P)) {
+    // The facts in You are the choice: no second list of them here.
+    $("pickTitle").textContent = P.choices.some((c) => c.move.reverse)
+      ? "Click a fact above to use it — click it again to flip which way it swaps."
+      : "Click the fact above that says exactly what the goal says.";
+    $("pickOptions").innerHTML = "";
+    return;
+  }
   $("pickTitle").textContent = P.choices === null ? "" : opts.length ? (k.pickTitle || "Choose") : "Nothing for this card to do here.";
   $("pickOptions").innerHTML = opts
     .map((c, i) => `<button class="pick-opt ${i === P.idx ? "selected" : ""}" data-i="${i}">
@@ -677,13 +707,24 @@ $("facts").addEventListener("click", (e) => {
   const chipEl = e.target.closest(".chip[data-name]");
   if (!chipEl || S.busy || S.result?.solved) return;
   const name = chipEl.dataset.name;
+  const P = S.picking;
+  // A fact-choosing card (rw, exact) is up: the click picks this fact —
+  // or, if it's already the one, flips its direction.
+  if (P && factMode(P)) {
+    const mine = P.choices.filter((c) => c.fact === name);
+    if (!mine.length) return;
+    const cur = P.choices[P.idx];
+    const next = cur?.fact === name && mine.length > 1 ? mine.find((c) => c !== cur) : mine[0];
+    P.idx = P.choices.indexOf(next);
+    return render();
+  }
+  // Otherwise: the rw shortcut — pick rw up with this fact, forwards.
   const fact = (goal()?.hyps ?? []).find((h) => h.names.includes(name));
   const i = hand().findIndex((c) => c.id === "rw");
   if (!fact || !isEquality(fact) || i < 0) return;
   S.picking = S.active = null;
   stage(i);
-  S.picking.choices = S.picking.choices.filter((c) => c.fact === name);
-  S.picking.idx = 0;
+  S.picking.idx = Math.max(0, S.picking.choices.findIndex((c) => c.fact === name));
   render();
 });
 
