@@ -532,9 +532,7 @@ function renderHand() {
     hit.style.transform = `translate(${off * step}px, ${off * off * 5 * (step / 170) ** 2}px) rotate(${off * 5 * (step / 170)}deg)`;
     hit.style.zIndex = 10 + i;
     hit.hidden = S.active === c.slot;
-    // The focused card leans a little towards the middle.
-    const lean = i === S.sel ? -Math.sign(off) * 30 : 0;
-    w.style.setProperty("--x", `${off * step + lean}px`);
+    w.style.setProperty("--x", `${off * step}px`);
     // Tighter fans curve less, so the outer cards don't sink off screen.
     const curve = step / 170;
     w.style.setProperty("--rot", `${off * 5 * curve}deg`);

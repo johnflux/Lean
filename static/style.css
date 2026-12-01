@@ -115,7 +115,8 @@ body {
 .kind-power .card-title, .kind-power .card-art { color: #ffc985; }
 .kind-mirror { --edge: #e08bd0; background: linear-gradient(#3d2347, #1f1226); }
 .kind-mirror .card-title, .kind-mirror .card-art { color: #f0b5e4; }
-.card-slot.selected { transform: translate(var(--x), 0) rotate(0deg); }
+/* The focused card comes straight out, keeping its angle: no sideways drift. */
+.card-slot.selected { transform: translate(var(--x), 0) rotate(var(--rot)); }
 /* Focused cards glow in their own border colour. */
 /* Focused (hovered) but not picked up: a softer glow — half the spread and
    strength of a picked-up card's. */
@@ -250,9 +251,7 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
    mouse; these stay put at each card's resting place. */
 .card-slot { pointer-events: none; }
 #hits { position: absolute; inset: 0; z-index: 400; pointer-events: none; }
-/* Shifted half a card left of the card it belongs to: each card's right part
-   is under its neighbour, so the visible part is what the mouse should find. */
-.hit { position: absolute; left: 50%; bottom: 20px; width: 190px; height: 260px; margin-left: -190px;
+.hit { position: absolute; left: 50%; bottom: 20px; width: 190px; height: 260px; margin-left: -95px;
   transform-origin: 50% 120%; pointer-events: auto; cursor: pointer; }
 .card-slot.centred { pointer-events: auto; cursor: pointer; }
 
