@@ -79,7 +79,7 @@ _RULES_WORLD = [
     {
         "id": "rules-2", "title": "Swap", "theorem": None,
         "binders": "(x y : N) (h : y = x + 1)", "statement": "y + y = (x + 1) + (x + 1)",
-        "learn": "rw uses a fact to replace one thing with what it equals — everywhere it appears.",
+        "learn": "rw uses an assumption to replace one thing with what it equals — everywhere it appears.",
         "hint": "h says y is x + 1.",
         "cards": ["rw", "rfl"],
         "solution": [RW("h"), RFL],
@@ -87,7 +87,7 @@ _RULES_WORLD = [
     {
         "id": "rules-3", "title": "Match", "theorem": None,
         "binders": "(x y z : N) (h1 : x = y) (h2 : y + y = z)", "statement": "x + x = z",
-        "learn": "exact wins when the goal is exactly one of your facts.",
+        "learn": "exact wins when the goal is exactly one of your assumptions.",
         "hint": "Make the goal look like h2.",
         "cards": ["rw", "exact", "rfl"],
         "solution": [RW("h1"), EXACT("h2")],
@@ -95,7 +95,7 @@ _RULES_WORLD = [
     {
         "id": "rules-4", "title": "Backwards", "theorem": None,
         "binders": "(x y z : N) (h1 : y = x + 1) (h2 : y = z)", "statement": "x + 1 = z",
-        "learn": "A fact works in both directions: ← h1 replaces x + 1 with y.",
+        "learn": "An assumption works in both directions: ← h1 replaces x + 1 with y.",
         "hint": "There is no y in the goal — so swap the other way.",
         "cards": ["rw", "exact", "rfl"],
         "solution": [RW("h1", True), EXACT("h2")],
@@ -282,9 +282,9 @@ SCRIPTS = {
                             # beta_reduce: show a n + b n, not (fun n => a n + b n) n
                             "tactic": "(unfold TendsTo at *; beta_reduce at *)"}]},
     "linarith": {"name": "linarith", "title": "Add up", "art": "a < b, b < c ⊢ a < c", "kind": "finish",
-                 "text": "Finish an inequality that follows from your facts by adding them up.",
+                 "text": "Finish an inequality that follows from your assumptions by adding them up.",
                  "reuse": True,
-                 "help": "Finishes a goal like x + y < 5 when it follows from your facts by adding them up "
+                 "help": "Finishes a goal like x + y < 5 when it follows from your assumptions by adding them up "
                          "(and multiplying by positive numbers): x < 3 and y < 2 give x + y < 5.",
                  "options": [{"label": "linarith", "tactic": "linarith"}]},
     "simp": {"name": "simp", "title": "Tidy", "art": "|c − c| → 0", "kind": "theorem",
@@ -298,7 +298,7 @@ _LIMITS_WORLD = [
     {
         "id": "lim-1", "title": "Adding up", "theorem": None, "mathlib": True,
         "binders": "(x y : ℝ) (h1 : x < 3) (h2 : y < 2)", "statement": "x + y < 5",
-        "learn": "Welcome to the real numbers. linarith finishes any inequality that follows from your facts by adding them up.",
+        "learn": "Welcome to the real numbers. linarith finishes any inequality that follows from your assumptions by adding them up.",
         "hint": "x < 3 and y < 2, so…",
         "cards": ["linarith"],
         "solution": [S("linarith")],
@@ -372,7 +372,7 @@ _LIMITS_WORLD = [
                                 "options": [{"label": "in the goal (needs n > 0)", "tactic": "rw [div_lt_iff₀ hpos]"},
                                             {"label": "in hN", "tactic": "rw [div_lt_iff₀ hε] at hN"}]},
             "nlinarith": {"name": "nlinarith", "title": "Multiply up", "art": "a < b, c ≥ 0 ⊢ ac ≤ bc", "kind": "finish",
-                          "text": "Like linarith, but may also multiply facts together.",
+                          "text": "Like linarith, but may also multiply assumptions together.",
                           "options": [{"label": "nlinarith", "tactic": "nlinarith"}]},
         },
         "solution": [S("unfold"), INTRO("ε", "hε"), S("archimedes", 1), S("use_N"), INTRO("n", "hn"),
@@ -438,7 +438,7 @@ _LIMIT_HELP = {
     "n_pos": "1/n only behaves when n > 0. And it is: 1/ε is positive, N is bigger than 1/ε, and n is at least N.",
     "clear_fractions": "a/b < c is the same as a < c × b when b is positive — multiply both sides by b. "
                        "Do it to each fraction.",
-    "nlinarith": "Like linarith, but it may also multiply facts together — enough to get 1 < ε × n from "
+    "nlinarith": "Like linarith, but it may also multiply assumptions together — enough to get 1 < ε × n from "
                  "1 < N × ε and N ≤ n.",
     "at_n": "h₁ promises aₙ is within ε/2 of s for every n ≥ N₁ (and h₂ the same for b, from N₂). "
             "Apply a promise to your n — it only works if your n is late enough.",

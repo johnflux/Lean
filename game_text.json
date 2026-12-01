@@ -755,7 +755,7 @@
     "nng4.Tutorial.2": {
       "title": "Substitute",
       "lines": [
-        "The fact h says that y is x + 7.",
+        "The assumption h says that y is x + 7.",
         "Swap y for x + 7, and the two sides match."
       ]
     },
@@ -812,21 +812,21 @@
     "rules-2": {
       "title": "Use what you know",
       "lines": [
-        "The fact h says y is x + 1, so every y can be swapped for x + 1.",
+        "The assumption h says y is x + 1, so every y can be swapped for x + 1.",
         "Make the two sides match."
       ]
     },
     "rules-3": {
-      "title": "Match a fact",
+      "title": "Match an assumption",
       "lines": [
-        "When the goal says exactly what one of your facts says, exact finishes it.",
+        "When the goal says exactly what one of your assumptions says, exact finishes it.",
         "Turn the goal into h2."
       ]
     },
     "rules-4": {
       "title": "Both directions",
       "lines": [
-        "A fact a = b can swap b for a too: click it a second time to flip it.",
+        "An assumption a = b can swap b for a too: click it a second time to flip it.",
         "There's no y in the goal, so swap x + 1 the other way."
       ]
     },
@@ -959,7 +959,7 @@
     "lim-1": {
       "title": "Adding up",
       "lines": [
-        "Welcome to the real numbers. linarith proves any inequality that follows by adding up your facts.",
+        "Welcome to the real numbers. linarith proves any inequality that follows by adding up your assumptions.",
         "x < 3 and y < 2, so x + y < 5."
       ]
     },
@@ -1008,14 +1008,14 @@
     "robo.Logo.3": {
       "title": "Already known",
       "lines": [
-        "When the goal is one of your facts, assumption finishes it.",
-        "1 < n is among the facts."
+        "When the goal is one of your assumptions, assumption finishes it.",
+        "1 < n is among the assumptions."
       ]
     },
     "robo.Logo.4": {
       "title": "Assumed true",
       "lines": [
-        "hA : A is a fact saying the statement A is true.",
+        "hA : A is an assumption saying the statement A is true.",
         "The goal is A, and you already have it."
       ]
     },
@@ -1036,19 +1036,19 @@
     "robo.Logo.7": {
       "title": "Anything follows",
       "lines": [
-        "From a false fact, anything follows.",
+        "From a false assumption, anything follows.",
         "You have h : False, so A follows."
       ]
     },
     "robo.Logo.8": {
-      "title": "A fact that can't be",
+      "title": "An assumption that can't be",
       "lines": [
         "n ≠ n contradicts itself.",
         "With a contradiction in hand, any goal follows."
       ]
     },
     "robo.Logo.9": {
-      "title": "Facts that clash",
+      "title": "Assumptions that clash",
       "lines": [
         "n = 10 and n ≠ 10 can't both be true.",
         "A contradiction proves anything, even n = 42."
@@ -1064,7 +1064,7 @@
     "robo.Logo.11": {
       "title": "Unpack",
       "lines": [
-        "A fact A ∧ (B ∧ C) holds three facts inside: unpack it.",
+        "An assumption A ∧ (B ∧ C) holds three statements inside: unpack it.",
         "Get B out."
       ]
     },
@@ -1078,14 +1078,14 @@
     "robo.Logo.13": {
       "title": "Either way",
       "lines": [
-        "From a fact A ∨ B, prove the goal twice: once for each side.",
+        "From an assumption A ∨ B, prove the goal twice: once for each side.",
         "Show that A follows from A ∧ B, and from A."
       ]
     },
     "robo.Logo.14": {
       "title": "Everything at once",
       "lines": [
-        "Unpack the facts, split the goal, pick sides: all you've learned so far.",
+        "Unpack the assumptions, split the goal, pick sides: all you've learned so far.",
         "Prove (A ∨ B) ∧ (A ∨ C) from A ∨ (B ∧ C)."
       ]
     }
