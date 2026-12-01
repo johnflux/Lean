@@ -1,207 +1,285 @@
 // Lean Cards client. All proof checking happens on the server, in real Lean.
 const LEVEL_ID = new URLSearchParams(location.search).get("level") || "tutorial-2";
 
+const isEquality = (h) => h.type.includes(" = ");
+
+// Each card: what it says, and which choices you pick from when you play it.
 const CARDS = {
   rw: {
     name: "rw",
-    art: "a = b  ⟶  a′ = b′",
-    text: "Rewrite using an equality.",
-    sub: "Choose h or ← h from assumptions.",
-    // One option per equality assumption, each direction.
-    options: (goal) =>
-      goal.hyps
-        .filter((g) => g.type.includes(" = "))
-        .flatMap((g) => g.names)
-        .flatMap((n) => [
-          { label: `use ${n}`, move: { card: "rw", hyp: n } },
-          { label: `use ← ${n}`, move: { card: "rw", hyp: n, reverse: true } },
-        ]),
+    title: "Swap",
+    art: "▲ ⇄ ●",
+    text: "Swap something for what it equals.",
+    // Every equality fact, both ways round.
+    choices: (goal) =>
+      goal.hyps.filter(isEquality).flatMap((h) => {
+        const [lhs, rhs] = h.type.split(" = ");
+        return h.names.flatMap((n) => [
+          { fact: n, label: `${lhs} → ${rhs}`, move: { card: "rw", hyp: n } },
+          { fact: n, label: `${rhs} → ${lhs}`, move: { card: "rw", hyp: n, reverse: true } },
+        ]);
+      }),
+    fail: "Nothing to swap there.",
   },
   rfl: {
     name: "rfl",
-    art: "A = A",
-    text: "Close goals of the form A = A.",
-    sub: "",
-    options: () => [{ label: "play rfl", move: { card: "rfl" } }],
+    title: "Finish",
+    art: "■ = ■",
+    text: "Use when both sides are exactly the same.",
+    choices: null,
+    fail: "The two sides aren't the same yet.",
   },
 };
 
 const S = {
   level: null,
-  moves: [],      // card plays accepted so far
-  result: null,   // server result for S.moves
-  cardIdx: 0,
-  optIdx: 0,
-  previews: new Map(), // JSON(moves) -> server result
+  played: [],     // [{slot, move}] — slot is the index into level.hand
+  result: null,   // server result for the moves played so far
+  sel: 0,         // index into the current hand (cards not yet played)
+  picking: null,  // {slot, choices, idx} while choosing a fact for a card
   busy: false,
 };
 
 const $ = (id) => document.getElementById(id);
-const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function check(moves) {
-  const key = JSON.stringify(moves);
-  if (!S.previews.has(key)) {
-    S.previews.set(key, fetch("/api/check", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ level: LEVEL_ID, moves }),
-    }).then((r) => r.json()));
-  }
-  return S.previews.get(key);
+  const r = await fetch("/api/check", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ level: LEVEL_ID, moves }),
+  });
+  return r.json();
 }
 
-function currentGoal() {
-  return S.result && S.result.goals && S.result.goals[0];
-}
+const moves = () => S.played.map((p) => p.move);
+const hand = () => S.level.hand.map((id, slot) => ({ id, slot })).filter((c) => !S.played.some((p) => p.slot === c.slot));
+const goal = () => S.result?.goals?.[0];
 
-function currentOptions() {
-  const goal = currentGoal();
-  if (!goal) return [];
-  return CARDS[S.level.hand[S.cardIdx]].options(goal);
-}
+// ---------- rendering ----------
 
 function render() {
   const L = S.level;
   $("world").textContent = L.world;
   $("levelTitle").textContent = `${L.number}/${L.total}: ${L.title}`;
-  $("hint").textContent = L.hint;
-  $("steps").innerHTML = L.steps
-    .map((s, i) => `<li class="${i < S.moves.length ? "done" : i === S.moves.length ? "now" : ""}">${esc(s)}</li>`)
-    .join("");
+  const step = L.steps[S.played.length];
+  $("quest").innerHTML = step ? `${esc(step)} <span class="hint">💡 <i>${esc(L.hint)}</i></span>` : "";
 
-  const goal = currentGoal();
-  const hyps = goal ? goal.hyps : [];
-  const chip = (n, t) => `<span class="chip"><b>${esc(n)}</b> : ${esc(t)}</span>`;
-  $("vars").innerHTML = hyps.filter((h) => !h.type.includes(" ")).flatMap((h) => h.names.map((n) => chip(n, h.type))).join("");
-  $("assumptions").innerHTML = hyps.filter((h) => h.type.includes(" ")).flatMap((h) => h.names.map((n) => chip(n, h.type))).join("");
-  $("script").textContent = S.result ? S.result.tactics.join("\n") || "(nothing yet)" : "";
+  const g = goal();
+  // Once solved there are no goals left; keep showing the last known facts.
+  if (g) S.hyps = g.hyps;
+  const hyps = S.hyps || [];
+  const chip = (n, t, cls = "") => `<span class="chip ${cls}"><b>${esc(n)}</b> : ${esc(t)}</span>`;
+  // A number shows just its name; its type (ℕ) is a faint watermark behind it.
+  const num = (n, t) => `<span class="chip num" data-type="${esc(t)}" title="${esc(n)} : ${esc(t)}"><b>${esc(n)}</b></span>`;
+  $("vars").innerHTML = hyps.filter((h) => !isEquality(h)).flatMap((h) => h.names.map((n) => num(n, h.type))).join("");
+  $("facts").innerHTML = hyps.filter(isEquality).flatMap((h) => h.names.map((n) => chip(n, h.type, S.picking ? "glow" : ""))).join("");
 
   $("goal").innerHTML = S.result?.solved
-    ? `<span class="solved">No goals — proof complete ✓</span>`
-    : goal ? esc(goal.target) : "…";
-  if (S.result && S.result.goals && S.result.goals.length > 1) {
-    $("goal").innerHTML += `<div class="more-goals">+${S.result.goals.length - 1} more goal(s)</div>`;
-  }
+    ? `<span class="defeated">✓</span>`
+    : g ? esc(g.target) : "…";
 
-  // Hand
-  $("hand").innerHTML = L.hand
-    .map((id, i) => {
-      const c = CARDS[id];
-      return `<div class="card ${i === S.cardIdx ? "selected" : ""}" data-i="${i}">
-        <div class="card-name">${c.name}</div>
-        <div class="card-art">${esc(c.art)}</div>
-        <div class="card-text">${esc(c.text)}</div>
-        <div class="card-sub">${esc(c.sub)}</div>
-      </div>`;
-    })
-    .join("");
-
-  // Choices for the selected card
-  const opts = currentOptions();
-  S.optIdx = Math.min(S.optIdx, Math.max(0, opts.length - 1));
-  $("choicesLabel").textContent = `${CARDS[L.hand[S.cardIdx]].name} choices`;
-  $("choices").innerHTML = opts
-    .map((o, i) => `<button class="choice ${i === S.optIdx ? "selected" : ""}" data-i="${i}">${esc(o.label)}</button>`)
-    .join("");
-  renderPreview();
+  renderPick();
+  renderHand();
 }
 
-async function renderPreview() {
-  const opt = currentOptions()[S.optIdx];
-  const el = $("preview");
-  if (!opt) { el.textContent = ""; return; }
-  el.textContent = "checking with Lean…";
-  el.className = "preview-goal";
-  const want = JSON.stringify([...S.moves, opt.move]);
-  const r = await check([...S.moves, opt.move]);
-  // Ignore stale answers if the selection moved on.
-  const now = currentOptions()[S.optIdx];
-  if (!now || JSON.stringify([...S.moves, now.move]) !== want) return;
-  if (!r.ok) { el.textContent = "✗ " + r.error.split("\n")[0]; el.className = "preview-goal bad"; }
-  else if (r.solved) { el.textContent = "✓ closes the goal"; el.className = "preview-goal good"; }
-  else { el.textContent = r.goals[0].target; }
+function renderPick() {
+  const P = S.picking;
+  $("pick").classList.toggle("hidden", !P);
+  if (!P) return;
+  $("pickTitle").textContent = "Swap which way?";
+  $("pickOptions").innerHTML = P.choices
+    .map((c, i) => `<button class="pick-opt ${i === P.idx ? "selected" : ""}" data-i="${i}">
+        <b>${esc(c.fact)}</b> ${esc(c.label)}</button>`)
+    .join("");
 }
 
-async function play() {
-  const opt = currentOptions()[S.optIdx];
-  if (!opt || S.busy) return;
+function renderHand() {
+  const cards = hand();
+  S.sel = Math.min(S.sel, Math.max(0, cards.length - 1));
+  const el = $("hand");
+  // Keep existing card elements so CSS transitions animate between layouts.
+  const keep = new Map([...el.children].map((c) => [c.dataset.slot, c]));
+  const mid = (cards.length - 1) / 2;
+  cards.forEach((c, i) => {
+    let w = keep.get(String(c.slot));
+    keep.delete(String(c.slot));
+    if (!w) {
+      const k = CARDS[c.id];
+      w = document.createElement("div");
+      w.className = "card-slot";
+      w.dataset.slot = c.slot;
+      w.innerHTML = `<div class="card card-${esc(c.id)}">
+          <div class="card-name">${esc(k.name)}</div>
+          <div class="card-title">${esc(k.title)}</div>
+          <div class="card-art">${esc(k.art)}</div>
+          <div class="card-text">${esc(k.text)}</div>
+        </div>`;
+      el.appendChild(w);
+    }
+    const off = i - mid;
+    w.style.setProperty("--x", `${off * 170}px`);
+    w.style.setProperty("--rot", `${off * 5}deg`);
+    w.style.setProperty("--y", `${Math.abs(off) * Math.abs(off) * 10}px`);
+    w.style.zIndex = i === S.sel ? 100 : 10 + i;
+    w.classList.toggle("selected", i === S.sel);
+    w.classList.toggle("aiming", !!S.picking && S.picking.slot === c.slot);
+    w.dataset.i = i;
+  });
+  for (const w of keep.values()) w.remove();
+}
+
+// ---------- playing ----------
+
+function startPlay() {
+  if (S.busy || S.picking || S.result?.solved) return;
+  const c = hand()[S.sel];
+  if (!c) return;
+  const card = CARDS[c.id];
+  if (!card.choices) return resolve(c.slot, { card: c.id });
+  const choices = card.choices(goal());
+  if (!choices.length) return toast("You have no facts to swap with.");
+  S.picking = { slot: c.slot, choices, idx: 0 };
+  render();
+}
+
+async function resolve(slot, move) {
   S.busy = true;
-  const r = await check([...S.moves, opt.move]);
-  S.busy = false;
-  if (!r.ok) return toast(r.error);
-  S.moves.push(opt.move);
+  S.picking = null;
+  render();
+  const w = $("hand").querySelector(`[data-slot="${slot}"]`);
+  const id = S.level.hand[slot];
+
+  // Fly the card at the enemy while Lean checks the move.
+  const [r] = await Promise.all([check([...moves(), move]), flyAt(w)]);
+
+  if (!r.ok) {
+    await flyBack(w);
+    S.busy = false;
+    toast(CARDS[id].fail, r.error);
+    return;
+  }
+  w.remove();
+  hit();
+  S.played.push({ slot, move });
   S.result = r;
-  S.optIdx = 0;
+  S.busy = false;
   render();
   if (r.solved) {
+    await sleep(700);
     $("winScript").textContent = r.tactics.join("\n");
     $("win").classList.remove("hidden");
   }
 }
 
+function flyAt(w) {
+  const card = w.querySelector(".card");
+  const a = card.getBoundingClientRect();
+  const b = $("goal").getBoundingClientRect();
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2);
+  const dy = b.top + b.height / 2 - (a.top + a.height / 2);
+  w.classList.add("flying");
+  return card.animate(
+    [
+      { transform: "translate(0,0) scale(1)", opacity: 1 },
+      { transform: `translate(${dx * 0.15}px, ${dy * 0.15 - 60}px) scale(1.1)`, opacity: 1, offset: 0.35 },
+      { transform: `translate(${dx}px, ${dy}px) scale(0.3) rotate(20deg)`, opacity: 0 },
+    ],
+    { duration: 550, easing: "ease-in", fill: "forwards" },
+  ).finished;
+}
+
+async function flyBack(w) {
+  const card = w.querySelector(".card");
+  card.getAnimations().forEach((a) => a.cancel());
+  await card.animate(
+    [{ transform: "translateY(-120px) scale(0.6)", opacity: 0 }, { transform: "none", opacity: 1 }],
+    { duration: 350, easing: "ease-out" },
+  ).finished;
+  w.classList.remove("flying");
+}
+
+function hit() {
+  $("enemy").animate(
+    [{ transform: "translateX(0)" }, { transform: "translateX(14px)" }, { transform: "translateX(-10px)" }, { transform: "translateX(0)" }],
+    { duration: 300 },
+  );
+  $("goal").animate([{ filter: "brightness(2.5)" }, { filter: "none" }], { duration: 400 });
+}
+
 async function undo() {
-  if (!S.moves.length || S.busy) return;
-  S.moves.pop();
-  S.result = await check(S.moves);
+  if (S.busy || S.picking || !S.played.length) return;
+  S.busy = true;
+  S.played.pop();
+  S.result = await check(moves());
+  S.busy = false;
   render();
 }
 
-function toast(msg) {
+function toast(msg, detail) {
   const t = $("toast");
   t.textContent = msg;
+  t.title = detail || "";
   t.classList.remove("hidden");
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => t.classList.add("hidden"), 5000);
+  toast.timer = setTimeout(() => t.classList.add("hidden"), 3000);
 }
 
-function scrollHand(d) {
-  const n = S.level.hand.length;
-  S.cardIdx = (S.cardIdx + d + n) % n;
-  S.optIdx = 0;
-  render();
-}
+// ---------- input ----------
 
-function moveChoice(d) {
-  const n = currentOptions().length;
-  if (!n) return;
-  S.optIdx = (S.optIdx + d + n) % n;
-  render();
+function select(i) {
+  if (S.picking || S.busy || i === S.sel) return;
+  S.sel = i;
+  renderHand();
 }
 
 document.addEventListener("keydown", (e) => {
   if (!$("win").classList.contains("hidden")) return;
   const k = e.key.toLowerCase();
-  if (k === "arrowleft" || k === "l") scrollHand(-1);
-  else if (k === "arrowright" || k === "r") scrollHand(1);
-  else if (k === "arrowup") moveChoice(-1);
-  else if (k === "arrowdown") moveChoice(1);
-  else if (k === "a" || k === "enter" || k === " ") play();
+  const P = S.picking;
+  if (P) {
+    if (k === "arrowup" || k === "arrowleft") P.idx = (P.idx + P.choices.length - 1) % P.choices.length;
+    else if (k === "arrowdown" || k === "arrowright") P.idx = (P.idx + 1) % P.choices.length;
+    else if (k === "enter" || k === "a" || k === " ") return resolve(P.slot, P.choices[P.idx].move);
+    else if (k === "escape" || k === "b" || k === "backspace") S.picking = null;
+    else return;
+    e.preventDefault();
+    return render();
+  }
+  const n = hand().length;
+  if (k === "arrowleft" || k === "l") select((S.sel + n - 1) % n);
+  else if (k === "arrowright" || k === "r") select((S.sel + 1) % n);
+  else if (k === "enter" || k === "a" || k === " ") startPlay();
   else if (k === "b" || k === "backspace") undo();
   else return;
   e.preventDefault();
 });
 
+$("hand").addEventListener("mouseover", (e) => {
+  const w = e.target.closest(".card-slot");
+  if (w) select(+w.dataset.i);
+});
 $("hand").addEventListener("click", (e) => {
-  const c = e.target.closest(".card");
-  if (!c) return;
-  const i = +c.dataset.i;
-  if (i === S.cardIdx) return play();
-  S.cardIdx = i; S.optIdx = 0; render();
+  const w = e.target.closest(".card-slot");
+  if (!w) return;
+  if (S.picking) { S.picking = null; render(); return; }
+  select(+w.dataset.i);
+  startPlay();
 });
-$("choices").addEventListener("click", (e) => {
-  const b = e.target.closest(".choice");
-  if (!b) return;
-  S.optIdx = +b.dataset.i; render();
+$("pickOptions").addEventListener("click", (e) => {
+  const b = e.target.closest(".pick-opt");
+  if (b) resolve(S.picking.slot, S.picking.choices[+b.dataset.i].move);
 });
-$("playBtn").onclick = play;
-$("backBtn").onclick = undo;
-$("scrollBtn").onclick = () => scrollHand(1);
-$("choiceBtn").onclick = () => moveChoice(1);
+$("pickOptions").addEventListener("mouseover", (e) => {
+  const b = e.target.closest(".pick-opt");
+  if (b && S.picking.idx !== +b.dataset.i) { S.picking.idx = +b.dataset.i; renderPick(); }
+});
+$("undoBtn").onclick = undo;
 $("replayBtn").onclick = async () => {
   $("win").classList.add("hidden");
-  S.moves = [];
-  S.cardIdx = 0;
+  S.played = [];
+  S.sel = 0;
   S.result = await check([]);
   render();
 };
