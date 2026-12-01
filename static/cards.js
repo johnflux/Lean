@@ -586,13 +586,24 @@ function importedCard(t, level) {
       return names ? [{ label: `${t} ${names.join(" ")}`, move: mv(names.join(" ")) }] : [];
     };
     card.input = { placeholder: "names, e.g. x hx", optional: true };
-  } else if (t === "apply" || t === "specialize") {
-    card.pickTitle = t === "apply" ? "Work back from which fact?" : "Which fact?";
-    // facts that say "if … then" or "for all": what apply and specialize use
-    card.choices = (goal) => t === "specialize" ? [] : facts(goal).filter((h) => /→|∀|¬/.test(h.type))
-      .flatMap((h) => h.names.map((n) => ({ tag: n, fact: n, label: h.type, move: mv(n) })));
-    card.factTitle = t === "apply" ? "Click a fact to work back from it — or type, e.g. h at h2, or a theorem." : undefined;
-    card.input = { placeholder: t === "apply" ? "or type, e.g. h1 at h2, or a theorem" : "e.g. h 3", suggest: (goal) => [...facts(goal).flatMap((h) => h.names), ...theorems.map((th) => th.name), ...goal.hyps.filter(isThing).flatMap((h) => h.names)] };
+  } else if (t === "apply") {
+    // Work back from: a fact (click it in You), a function on the board, or
+    // one of the game's theorems (listed). Not a number: `apply x` with
+    // x : ℝ means nothing.
+    const sort = (h) => /^(Prop|Type|Sort)\b/.test(h.type);
+    card.choices = (goal) => [
+      ...goal.hyps.filter((h) => !sort(h) && (!isThing(h) || h.type.includes("→")))
+        .flatMap((h) => h.names.map((n) => ({ tag: n, fact: n, label: h.type, move: mv(n) }))),
+      ...theorems.map((th) => ({ tag: th.name, label: conclusion(th.statement ?? "") || th.doc || "", move: mv(th.name) })),
+    ];
+    card.factTitle = "Click a fact above to work back from it.";
+    card.factOrTitle = "Click a fact above to work back from it, or a theorem:";
+    card.input = { placeholder: "e.g. h1 at h2, or a theorem with arguments",
+      suggest: (goal) => [...goal.hyps.filter((h) => !sort(h) && (!isThing(h) || h.type.includes("→"))).flatMap((h) => h.names),
+        ...theorems.map((th) => th.name)] };
+  } else if (t === "specialize") {
+    card.pickTitle = "";
+    card.input = { placeholder: "e.g. h 3", suggest: (goal) => goal.hyps.flatMap((h) => h.names) };
   } else if (t === "cases" || t === "rcases" || t === "cases'") {
     card.pickTitle = "Split which fact?";
     card.factTitle = "Click a fact to split it into its cases — or type below.";

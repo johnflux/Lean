@@ -347,10 +347,11 @@ function fitGoal() {
   if (px < GOAL_MIN_PX) el.style.whiteSpace = "normal";
 }
 
-// A card whose choices are all "which fact?" (rw, exact): the facts in You
-// are clicked directly instead of being listed again in the panel.
+// A card whose choices include facts (rw, exact, apply…): the facts in You
+// are clicked directly instead of being listed again in the panel. (Any
+// other choices — say a theorem to apply — are listed.)
 function factMode(P) {
-  return !!P?.choices?.length && P.choices.every((c) => c.fact);
+  return !!P?.choices?.length && P.choices.some((c) => c.fact);
 }
 
 // The card you've picked up: its name, what it does in plain words, its
@@ -367,20 +368,22 @@ function renderPick() {
   $("pickHelp").classList.toggle("long", !!k.markdown);
   const tag = (t) => t.startsWith("← ") ? `<span class="rev">←</span>${esc(t.slice(2))}` : esc(t);
   const opts = P.choices ?? [];
+  const option = (c, i) => `<button class="pick-opt ${i === P.idx ? "selected" : ""}" data-i="${i}">
+        ${c.tag ? `<span class="name">${tag(c.tag)}</span>` : ""}<span>${mathHTML(c.label, [], { tips: false })}</span></button>`;
   if (factMode(P)) {
-    // The facts in You are the choice: no second list of them here.
-    $("pickTitle").textContent = k.factTitle ?? (P.choices.some((c) => c.move.reverse)
-      ? "Click a fact above to use it, click it again to flip which way it swaps, then click the card."
-      : "Click the fact above that says exactly what the goal says — that plays it.");
-    setHTML($("pickOptions"), "");
+    // The facts in You are the choice: no second list of them here — just
+    // whatever else there is to pick (theorems, say).
+    const rest = opts.map((c, i) => [c, i]).filter(([c]) => !c.fact);
+    $("pickTitle").textContent = rest.length ? (k.factOrTitle ?? "Click a fact above, or pick one of these:")
+      : k.factTitle ?? (P.choices.some((c) => c.move.reverse)
+        ? "Click a fact above to use it, click it again to flip which way it swaps, then click the card."
+        : "Click the fact above that says exactly what the goal says — that plays it.");
+    setHTML($("pickOptions"), rest.map(([c, i]) => option(c, i)).join(""));
     return;
   }
   $("pickTitle").textContent = P.choices === null ? "" : opts.length ? (k.pickTitle || "Choose")
     : k.input ? "" : "Nothing for this card to do here.";
-  setHTML($("pickOptions"), opts
-    .map((c, i) => `<button class="pick-opt ${i === P.idx ? "selected" : ""}" data-i="${i}">
-        ${c.tag ? `<span class="name">${tag(c.tag)}</span>` : ""}<span>${mathHTML(c.label, [], { tips: false })}</span></button>`)
-    .join(""));
+  setHTML($("pickOptions"), opts.map(option).join(""));
 }
 
 // Where a played card goes, relative to a card's home spot at the bottom
@@ -485,7 +488,12 @@ function stage(i = S.sel) {
 // tactic's name (`use` _4_), and the chips below drop names from the board —
 // numbers, facts, theorems — into it.
 function setupEntry(k, value = "", error = "") {
-  $("pickEntry").classList.toggle("hidden", !k?.input);
+  // When there's something to click (facts, options), typing is tucked away
+  // behind "Type it instead" — unless you've typed already (a move that came
+  // back with Lean's message).
+  const tucked = !!k?.input && !!S.picking?.choices?.length && !value && !error;
+  $("pickEntry").classList.toggle("hidden", !k?.input || tucked);
+  $("entryOpen").classList.toggle("hidden", !tucked);
   if (!k?.input) return;
   const g = goal();
   $("entryTactic").textContent = k.name;
@@ -503,6 +511,12 @@ function setupEntry(k, value = "", error = "") {
   // Nothing to pick: straight to typing.
   if (!S.picking?.choices?.length) setTimeout(() => inp.focus(), 0);
 }
+
+$("entryOpen").addEventListener("click", () => {
+  $("entryOpen").classList.add("hidden");
+  $("pickEntry").classList.remove("hidden");
+  $("entryInput").focus();
+});
 
 $("entryChips").addEventListener("click", (e) => {
   const b = e.target.closest("[data-insert]");
