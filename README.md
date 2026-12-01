@@ -13,7 +13,8 @@ Then open http://localhost:8765 (`?level=<id>` picks a level).
 ## Layout
 
 - `server.py` — serves the game; turns card plays into whitelisted tactics, runs `lean --json`, parses the remaining goals.
-- `levels.py` — level definitions (theorem, steps, hint, hand of cards).
+- `levels.py` — level definitions, in play order (theorem, quest or steps, hint, hand of cards).
+- `test_levels.py` — checks every level in Lean: its solution works, rfl alone doesn't, and its traps are dead ends. Run `python3 test_levels.py` after changing levels.
 - `static/` — the card UI.
 
 Controls: A/Enter play, ←/→ scroll hand, ↑/↓ choose option, B/Backspace undo.

@@ -1,5 +1,6 @@
 // Lean Cards client. All proof checking happens on the server, in real Lean.
-const LEVEL_ID = new URLSearchParams(location.search).get("level") || "tutorial-2";
+const LEVEL_ID = new URLSearchParams(location.search).get("level") || "tutorial-1";
+const goToLevel = (id) => id && (location.search = `?level=${encodeURIComponent(id)}`);
 
 const isEquality = (h) => h.type.includes(" = ");
 
@@ -103,7 +104,9 @@ function render() {
   const L = S.level;
   $("world").textContent = L.world;
   $("levelTitle").textContent = `${L.number}/${L.total}: ${L.title}`;
-  const step = L.steps[S.played.length];
+  $("prevLevel").disabled = !L.prev;
+  $("nextLevel").disabled = !L.next;
+  const step = S.result?.solved ? null : L.steps ? L.steps[S.played.length] : L.quest;
   $("quest").innerHTML = step ? `${esc(step)} <span class="hint">💡 <i>${esc(L.hint)}</i></span>` : "";
 
   const g = goal();
@@ -250,6 +253,8 @@ async function resolve(slot, move) {
   if (r.solved) {
     await sleep(700);
     $("winScript").textContent = r.tactics.join("\n");
+    $("nextBtn").classList.toggle("hidden", !S.level.next);
+    $("winTitle").textContent = S.level.next ? "Proved it!" : "World complete!";
     $("win").classList.remove("hidden");
   }
 }
@@ -344,12 +349,19 @@ function select(i) {
 }
 
 document.addEventListener("keydown", (e) => {
-  if (!$("win").classList.contains("hidden")) return;
+  if (!$("win").classList.contains("hidden")) {
+    if (e.key === "Enter" && S.level.next) goToLevel(S.level.next);
+    return;
+  }
   const k = e.key.toLowerCase();
   const P = S.picking;
   if (P) {
-    if (k === "arrowup" || k === "arrowleft") P.idx = (P.idx + P.choices.length - 1) % P.choices.length;
-    else if (k === "arrowdown" || k === "arrowright") P.idx = (P.idx + 1) % P.choices.length;
+    // Options sit in a 2-wide grid: ←/→ step along, ↑/↓ move a row.
+    const n = P.choices.length;
+    if (k === "arrowleft") P.idx = (P.idx + n - 1) % n;
+    else if (k === "arrowright") P.idx = (P.idx + 1) % n;
+    else if (k === "arrowup") P.idx = (P.idx + n - 2) % n;
+    else if (k === "arrowdown") P.idx = (P.idx + 2) % n;
     else if (k === "enter" || k === "a" || k === " ") return resolve(P.slot, P.choices[P.idx].move);
     else if (k === "escape" || k === "b" || k === "backspace") S.picking = S.active = null;
     else return;
@@ -388,6 +400,9 @@ $("pickOptions").addEventListener("mouseover", (e) => {
   if (b && S.picking.idx !== +b.dataset.i) { S.picking.idx = +b.dataset.i; render(); }
 });
 $("undoBtn").onclick = undo;
+$("prevLevel").onclick = () => goToLevel(S.level.prev);
+$("nextLevel").onclick = () => goToLevel(S.level.next);
+$("nextBtn").onclick = () => goToLevel(S.level.next);
 $("replayBtn").onclick = async () => {
   $("win").classList.add("hidden");
   S.played = [];

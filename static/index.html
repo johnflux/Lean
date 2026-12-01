@@ -9,7 +9,9 @@
 <body>
 <header class="topbar">
   <div class="world" id="world"></div>
+  <button class="level-nav" id="prevLevel" title="Previous level">‹</button>
   <div class="level-title" id="levelTitle"></div>
+  <button class="level-nav" id="nextLevel" title="Next level">›</button>
   <div class="spacer"></div>
 </header>
 
@@ -45,9 +47,10 @@
 
 <div id="win" class="win hidden">
   <div class="win-box">
-    <h2>Proved it!</h2>
+    <h2 id="winTitle">Proved it!</h2>
     <pre id="winScript" class="script"></pre>
     <button id="replayBtn">Play again</button>
+    <button id="nextBtn" class="primary">Next level →</button>
   </div>
 </div>
 
