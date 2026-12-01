@@ -13,6 +13,7 @@
   <div class="level-title" id="levelTitle"></div>
   <button class="level-nav" id="nextLevel" title="Next level">›</button>
   <div class="spacer"></div>
+  <button class="story-btn hidden" id="refBtn" title="Definitions, theorems and tactics (Tab)">📚 Reference <kbd>Tab</kbd></button>
   <button class="story-btn hidden" id="storyBtn" title="Read this level's introduction again">📖 Story</button>
 </header>
 
@@ -69,6 +70,13 @@
   <span><kbd>Enter</kbd> play</span>
   <span><button id="undoBtn"><kbd>B</kbd> undo</button></span>
 </footer>
+
+<!-- Reference (Tab): the game's definitions, the theorems you have, and
+     the tactics' docs — a drawer over the board, so it takes no room. -->
+<aside id="ref" class="ref hidden">
+  <div class="ref-tabs" id="refTabs"></div>
+  <div id="refBody" class="ref-body prose"></div>
+</aside>
 
 <!-- An imported level's introduction (and, at a world's first level, the
      world's), before you start; the 📖 button brings it back. -->

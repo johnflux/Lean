@@ -567,7 +567,8 @@ def _register_game(game):
                 theorems.append({"name": t, "doc": docs["theorem"].get(t, {}).get("text", "")})
         for d in l["NewDefinition"]:
             if d not in [x["name"] for x in definitions]:
-                definitions.append({"name": d, "doc": docs["definition"].get(d, {}).get("text", "")})
+                definitions.append({"name": d, "doc": docs["definition"].get(d, {}).get("text", ""),
+                                    "display": docs["definition"].get(d, {}).get("display", d)})
         disabled = {t.strip("«»") for t in l["DisabledTactic"]}
         nxt = flat[k + 1] if k + 1 < len(flat) else None
         LEVELS[ids[k]] = {

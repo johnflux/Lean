@@ -334,7 +334,7 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .story-btn:hover { color: var(--text); border-color: var(--gold); }
 .pick-help code { font: 14px var(--math); background: #ffffff12; padding: 0 4px; border-radius: 4px; }
 .pick-help p { margin: 4px 0; }
-.pick-help.long { max-height: 9em; overflow: auto; }
+.pick-help.long { max-height: 12em; overflow: auto; }
 .pick-entry { margin-top: 8px; }
 .entry-row { display: flex; gap: 6px; align-items: center; }
 .entry-tactic { font: 18px var(--math); color: var(--gold); }
@@ -348,3 +348,16 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
   border-radius: 6px; padding: 2px 7px; cursor: pointer; }
 .entry-chips button:hover { border-color: var(--gold); }
 .entry-chips .thm { color: #c9a8ff; }
+.ref { position: fixed; top: 44px; right: 0; bottom: 0; width: min(440px, 100vw); z-index: 900; display: flex; flex-direction: column;
+  background: #0f1b2e; border-left: 1px solid var(--gold); box-shadow: -10px 0 30px #0008; }
+.ref.hidden { display: none; }
+.ref-tabs { display: flex; gap: 4px; padding: 10px 12px 0; border-bottom: 1px solid var(--line); }
+.ref-tabs button { font: inherit; color: var(--dim); background: none; border: 0; border-bottom: 2px solid transparent; padding: 6px 10px; cursor: pointer; }
+.ref-tabs button.on { color: var(--gold); border-bottom-color: var(--gold); }
+.ref-tabs button span { font-size: 12px; opacity: .7; }
+.ref-body { flex: 1; overflow: auto; padding: 8px 16px 20px; max-width: none; }
+.ref-body details { border-bottom: 1px solid #ffffff10; padding: 6px 0; }
+.ref-body summary { cursor: pointer; }
+.ref-body summary code { color: #c9a8ff; }
+.ref-stmt { font-family: var(--math); font-size: 15px; margin-left: 4px; }
+#refBtn kbd { font-size: 10px; opacity: .7; }

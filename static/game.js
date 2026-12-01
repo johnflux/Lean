@@ -200,6 +200,8 @@ function render() {
     + (solved ? `<span class="chip proved" data-name="proved"><span class="name">${esc(L.theorem ?? "✓")}</span><span class="colon">:</span>`
       + `<span>${mathHTML(S.start ?? "", seqs)}</span><span class="proved-tag">proved</span></span>` : ""));
   if (solved) $("factsTitle").classList.remove("hidden");
+  // Nothing to show (no numbers, no facts, nothing proved yet): no You box.
+  $("you").classList.toggle("hidden", !hyps.length && !solved);
   // Equation facts can be clicked to use them with rw (when rw is in hand).
   // Numbers glow for a card that picks one (induction): the hovered/chosen
   // one, or all of them while nothing is chosen. Clicking one chooses it.
@@ -753,6 +755,11 @@ function select(i) {
 }
 
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Tab" && S.level?.imported) {
+    e.preventDefault();
+    return toggleRef();
+  }
+  if (e.key === "Escape" && !$("ref").classList.contains("hidden")) return toggleRef(false);
   // Typing in a card's box: keys are letters, not shortcuts (Enter plays it).
   if (e.target.closest?.("#pickEntry")) {
     if (e.key === "Escape") unstage();
@@ -846,7 +853,7 @@ document.addEventListener("mouseover", (e) => {
 document.addEventListener("click", (e) => {
   // (Containers, not the clicked element: it may have been rebuilt — e.g. a
   // fact that starts glowing — and so no longer be inside anything.)
-  const inside = e.composedPath().some((el) => el.matches?.(".card-slot.centred, #pick, .hit, #facts, #vars"));
+  const inside = e.composedPath().some((el) => el.matches?.(".card-slot.centred, #pick, .hit, #facts, #vars, #ref, #refBtn"));
   if (S.picking && !S.busy && !inside) unstage();
 });
 // Clicking an equation fact is a shortcut for the rw card: it picks rw up
@@ -967,6 +974,33 @@ function showStory() {
   $("story").classList.remove("hidden");
 }
 $("storyBtn").onclick = showStory;
+
+// The reference drawer: Definitions, Theorems, Tactics — what the game's
+// text calls its tabs. Tab opens and closes it.
+let refTab = "Definitions";
+function renderRef() {
+  const L = S.level;
+  const sections = {
+    Definitions: (L.definitions ?? []).map((d) => ({ name: d.name, stmt: d.display !== d.name ? d.display : "", body: d.doc })),
+    Theorems: (L.theorems ?? []).map((t) => ({ name: t.name, stmt: t.statement, body: t.doc })),
+    Tactics: L.cards.map((t) => ({ name: t, body: L.tactic_docs?.[t] ?? "" })),
+  };
+  $("refTabs").innerHTML = Object.entries(sections).map(([k, v]) =>
+    `<button data-tab="${k}" class="${k === refTab ? "on" : ""}">${k} <span>${v.length}</span></button>`).join("");
+  const items = sections[refTab];
+  $("refBody").innerHTML = items.length ? items.map((it) => `<details ${items.length === 1 ? "open" : ""}>
+      <summary><code>${esc(it.name)}</code>${it.stmt ? ` <span class="ref-stmt">${mathHTML(it.stmt, [], { tips: false })}</span>` : ""}</summary>
+      ${proseHTML(it.body || "_No description._")}</details>`).join("") : "<p>Nothing yet.</p>";
+}
+function toggleRef(show = $("ref").classList.contains("hidden")) {
+  if (show) PROSE_READY.then(renderRef);
+  $("ref").classList.toggle("hidden", !show);
+}
+$("refBtn").onclick = () => toggleRef();
+$("refTabs").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-tab]");
+  if (b) { refTab = b.dataset.tab; renderRef(); }
+});
 $("storyGo").onclick = () => $("story").classList.add("hidden");
 
 (async function init() {
@@ -979,6 +1013,7 @@ $("storyGo").onclick = () => $("story").classList.add("hidden");
     for (const t of S.level.cards) CARDS[t] = importedCard(t, S.level);
     PROSE_READY.then(showStory);
     $("storyBtn").classList.remove("hidden");
+    $("refBtn").classList.remove("hidden");
   }
   S.result = await check([]);
   S.start = S.result.goals?.[0]?.target;
