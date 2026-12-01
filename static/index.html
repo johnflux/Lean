@@ -20,10 +20,35 @@
   <header class="home-head">
     <!-- Our card logo beside LEAN. -->
     <div class="brand">
-    <div class="logo" aria-hidden="true"><span>∀</span></div>
+    <!-- Our card: a gold playing card whose ∀ is drawn like LEAN's (straight
+         strokes), with corner pips and a passing shine. -->
+    <svg class="logo" viewBox="0 0 70 100" aria-hidden="true">
+      <defs>
+        <linearGradient id="cardGold" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#f6e3a1"/><stop offset=".55" stop-color="#e2bb5c"/><stop offset="1" stop-color="#b8862b"/>
+        </linearGradient>
+        <linearGradient id="cardShine" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/>
+          <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+        </linearGradient>
+        <clipPath id="cardEdge"><rect width="70" height="100" rx="8"/></clipPath>
+        <g id="pip" fill="none" stroke="#3a2808" stroke-width="1.3" stroke-linejoin="bevel">
+          <path d="M0 0 L3.2 8 L6.4 0 M1.6 4 H4.8"/>
+        </g>
+      </defs>
+      <g clip-path="url(#cardEdge)">
+        <rect width="70" height="100" fill="url(#cardGold)"/>
+        <rect class="shine" x="-40" y="-20" width="26" height="140" fill="url(#cardShine)"/>
+      </g>
+      <rect x="4.5" y="4.5" width="61" height="91" rx="5" fill="none" stroke="#3a2808" stroke-opacity=".35" stroke-width=".8"/>
+      <use href="#pip" x="9" y="9"/>
+      <use href="#pip" x="9" y="9" transform="rotate(180 35 50)"/>
+      <path d="M22 31 L35 67 L48 31 M28.4 49 H41.6" fill="none" stroke="#2a1d05" stroke-width="3.4"
+        stroke-linejoin="bevel"/>
+    </svg>
     <!-- LEAN as Lean's own logo draws it: straight strokes, letters sharing
          lines (L's foot runs into ∃, ∀ starts at ∃'s corner and meets N). -->
-    <h1 class="title" aria-label="Lean Cards"><svg class="lean-logo" viewBox="8 21 283 98" aria-hidden="true">
+    <h1 class="title" aria-label="Lean Cards"><svg class="lean-logo" viewBox="8 22.25 283 95.5" aria-hidden="true">
       <defs><linearGradient id="leanGold" x1="0" x2="1" y1="0" y2="0" gradientUnits="objectBoundingBox">
         <stop offset="0" stop-color="#e8c76a"/><stop offset=".45" stop-color="#e8c76a"/>
         <stop offset=".5" stop-color="#fff6d6"/><stop offset=".55" stop-color="#e8c76a"/><stop offset="1" stop-color="#e8c76a"/>

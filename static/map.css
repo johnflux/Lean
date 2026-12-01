@@ -9,11 +9,12 @@
 
 .home-head { text-align: center; padding: 56px 16px 26px; }
 .logo {
-  width: 74px; height: 104px; margin: 0 auto 18px; border-radius: 10px; display: grid; place-items: center;
-  background: linear-gradient(150deg, #f3dc8f, #c99a35); color: #2a1d05; font: 54px var(--math);
-  box-shadow: 0 0 0 3px #0e1a2b, 0 0 0 5px #e8c76a88, 0 12px 40px #e8c76a40;
+  height: var(--brand-h); width: auto; display: block; overflow: visible;
+  filter: drop-shadow(0 0 1.5px #e8c76acc) drop-shadow(0 10px 26px #e8c76a40);
   animation: logo-in .9s cubic-bezier(.2,.8,.2,1) both, logo-float 5s ease-in-out 1s infinite;
 }
+.logo .shine { transform-box: view-box; transform-origin: 35px 50px; transform: rotate(20deg); animation: card-shine 7s ease-in-out 1.5s infinite; }
+@keyframes card-shine { 0%, 70% { transform: rotate(20deg) translateX(0); } 100% { transform: rotate(20deg) translateX(150px); } }
 @keyframes logo-in { from { transform: rotateY(180deg) translateY(-30px) scale(.6); opacity: 0; } }
 @keyframes logo-float { 50% { transform: translateY(-6px) rotate(-2deg); } }
 .title {
@@ -188,8 +189,8 @@
 }
 
 /* The card logo and LEAN side by side; LEAN a little shorter than the card. */
-.brand { display: flex; align-items: center; justify-content: center; gap: clamp(18px, 3vw, 30px); }
+.brand { --brand-h: clamp(66px, 12vw, 100px); display: flex; align-items: center; justify-content: center; gap: clamp(28px, 5vw, 56px); }
 .brand .logo { margin: 0; }
 .brand .title { line-height: 0; }
 .brand + .tagline { margin-top: 22px; }
-.lean-logo { height: clamp(52px, 10vw, 78px); width: auto; display: block; overflow: visible; }
+.lean-logo { height: var(--brand-h); width: auto; display: block; overflow: visible; }
