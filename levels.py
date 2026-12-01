@@ -634,6 +634,10 @@ for _lid, _l in LEVELS.items():
 for _lid, _h in _TEXT.get("levels", {}).items():
     if _lid in LEVELS:
         LEVELS[_lid]["header"] = _h
+        # A level with no name of its own ("Level 3") takes its header's title,
+        # so the level list and top bar show it too.
+        if _h.get("title") and re.fullmatch(r"Level \d+", LEVELS[_lid]["title"]):
+            LEVELS[_lid]["title"] = _h["title"]
 
 
 def game_map(game_id):
