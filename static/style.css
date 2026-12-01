@@ -258,3 +258,6 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .done-stmt { font-family: var(--math); overflow: hidden; text-overflow: ellipsis; opacity: .85; }
 .next-goal { cursor: pointer; }
 .next-goal:hover .goal-box.next { opacity: 1; border-color: var(--enemy); box-shadow: 0 0 12px #7cc4f544; }
+/* An equation fact you can click to swap with (a shortcut for rw). */
+.chip.usable { cursor: pointer; }
+.chip.usable:hover { border-color: var(--gold); box-shadow: 0 0 10px #e8c76a66; }

@@ -167,6 +167,12 @@ function render() {
     + (solved ? `<span class="chip proved" data-name="proved"><span class="name">${esc(L.theorem ?? "✓")}</span><span class="colon">:</span>`
       + `<span>${mathHTML(S.start ?? "", seqs)}</span><span class="proved-tag">proved</span></span>` : ""));
   if (solved) $("factsTitle").classList.remove("hidden");
+  // Equation facts can be clicked to use them with rw (when rw is in hand).
+  const rwInHand = !solved && hand().some((c) => c.id === "rw");
+  for (const c of $("facts").querySelectorAll(".chip[data-name]")) {
+    const h = hyps.find((x) => x.names.includes(c.dataset.name));
+    c.classList.toggle("usable", rwInHand && !!h && isEquality(h));
+  }
 
   // The goal: whole thing glows for cards that act on all of it (rfl, symm,
   // exact); otherwise the parts the card would change light up — the chosen
@@ -659,9 +665,28 @@ document.addEventListener("mouseover", (e) => {
 // (The path is taken as it was at the click: choosing an option redraws the
 // list, so by now the clicked button may no longer be in the page.)
 document.addEventListener("click", (e) => {
-  const inside = e.composedPath().some((el) => el.matches?.(".card-slot.centred, #pick, .hit"));
+  // (Containers, not the clicked element: it may have been rebuilt — e.g. a
+  // fact that starts glowing — and so no longer be inside anything.)
+  const inside = e.composedPath().some((el) => el.matches?.(".card-slot.centred, #pick, .hit, #facts"));
   if (S.picking && !S.busy && !inside) unstage();
 });
+// Clicking an equation fact is a shortcut for the rw card: it picks rw up
+// with just that fact's two directions on offer (forwards chosen), so one
+// more click on the card plays it.
+$("facts").addEventListener("click", (e) => {
+  const chipEl = e.target.closest(".chip[data-name]");
+  if (!chipEl || S.busy || S.result?.solved) return;
+  const name = chipEl.dataset.name;
+  const fact = (goal()?.hyps ?? []).find((h) => h.names.includes(name));
+  const i = hand().findIndex((c) => c.id === "rw");
+  if (!fact || !isEquality(fact) || i < 0) return;
+  S.picking = S.active = null;
+  stage(i);
+  S.picking.choices = S.picking.choices.filter((c) => c.fact === name);
+  S.picking.idx = 0;
+  render();
+});
+
 // Clicking a waiting goal makes it the one your cards act on. It's a real
 // Lean move (the goals rotate), so Undo takes it back like any other.
 $("queue").addEventListener("click", async (e) => {
