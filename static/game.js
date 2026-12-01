@@ -15,8 +15,8 @@ const CARDS = {
       goal.hyps.filter(isEquality).flatMap((h) => {
         const [lhs, rhs] = h.type.split(" = ");
         return h.names.flatMap((n) => [
-          { fact: n, label: `${lhs} → ${rhs}`, move: { card: "rw", hyp: n } },
-          { fact: n, label: `${rhs} → ${lhs}`, move: { card: "rw", hyp: n, reverse: true } },
+          { fact: n, from: lhs, label: `${lhs} → ${rhs}`, move: { card: "rw", hyp: n } },
+          { fact: n, from: rhs, label: `${rhs} → ${lhs}`, move: { card: "rw", hyp: n, reverse: true } },
         ]);
       }),
     fail: "Nothing to swap there.",
@@ -53,6 +53,20 @@ async function check(moves) {
   return r.json();
 }
 
+// HTML for `text` with every occurrence of `needle` wrapped in a highlight.
+// Plain text matching, not Lean's: good enough to show what a swap will hit.
+// Names only match whole, so `y` doesn't light up inside `y'` or `xy`.
+function highlight(text, needle) {
+  if (!needle) return esc(text);
+  const re = new RegExp(`(?<![\\w'])${needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w'])`, "g");
+  let out = "", last = 0;
+  for (const m of text.matchAll(re)) {
+    out += esc(text.slice(last, m.index)) + `<mark>${esc(m[0])}</mark>`;
+    last = m.index + m[0].length;
+  }
+  return out + esc(text.slice(last));
+}
+
 const moves = () => S.played.map((p) => p.move);
 const hand = () => S.level.hand.map((id, slot) => ({ id, slot })).filter((c) => !S.played.some((p) => p.slot === c.slot));
 const goal = () => S.result?.goals?.[0];
@@ -74,11 +88,19 @@ function render() {
   // A number shows just its name; its type (ℕ) is a faint watermark behind it.
   const num = (n, t) => `<span class="chip num" data-type="${esc(t)}" title="${esc(n)} : ${esc(t)}"><b>${esc(n)}</b></span>`;
   $("vars").innerHTML = hyps.filter((h) => !isEquality(h)).flatMap((h) => h.names.map((n) => num(n, h.type))).join("");
-  $("facts").innerHTML = hyps.filter(isEquality).flatMap((h) => h.names.map((n) => chip(n, h.type, S.picking ? "glow" : ""))).join("");
+  // What lights up depends on the focused card: rw → your facts (the one being
+  // used, once picking), rfl → the goal; while picking a swap, the parts of the
+  // goal it would replace.
+  const focus = S.busy ? null : hand()[S.sel]?.id;
+  const P = S.picking;
+  const choice = P && P.choices[P.idx];
+  const factGlow = (n) => (choice ? (choice.fact === n ? "glow" : "") : focus === "rw" ? "glow" : "");
+  $("facts").innerHTML = hyps.filter(isEquality).flatMap((h) => h.names.map((n) => chip(n, h.type, factGlow(n)))).join("");
 
+  $("goal").classList.toggle("glow", !P && focus === "rfl" && !!g);
   $("goal").innerHTML = S.result?.solved
     ? `<span class="defeated">✓</span>`
-    : g ? esc(g.target) : "…";
+    : g ? highlight(g.target, choice?.from) : "…";
 
   renderPick();
   renderHand();
@@ -231,7 +253,7 @@ function toast(msg, detail) {
 function select(i) {
   if (S.picking || S.busy || i === S.sel) return;
   S.sel = i;
-  renderHand();
+  render();
 }
 
 document.addEventListener("keydown", (e) => {
@@ -273,7 +295,7 @@ $("pickOptions").addEventListener("click", (e) => {
 });
 $("pickOptions").addEventListener("mouseover", (e) => {
   const b = e.target.closest(".pick-opt");
-  if (b && S.picking.idx !== +b.dataset.i) { S.picking.idx = +b.dataset.i; renderPick(); }
+  if (b && S.picking.idx !== +b.dataset.i) { S.picking.idx = +b.dataset.i; render(); }
 });
 $("undoBtn").onclick = undo;
 $("replayBtn").onclick = async () => {
