@@ -40,21 +40,29 @@ CASES = {
     "tutorial-8": ([SYMM, rw("h3"), rw("h2"), rw("h1"), exact("h5")],
                    [[SYMM, rw("h3"), rw("h2"), rw("h4"), exact("h5")],
                     [rw("h3"), rw("h2"), rw("h1"), exact("h5")]]),
-    "algebra-1": ([lem("Nat.add_comm", "x", "y"), RFL], []),
-    "algebra-2": ([lem("Nat.mul_comm", "a", "b"), lem("Nat.add_comm", "b * a", "c"), RFL],
-                  [[lem("Nat.add_comm", "a * b", "c"), RFL]]),
-    "algebra-3": ([lem("Nat.add_zero", "x"), lem("Nat.mul_one", "x"), lem("Nat.one_mul", "x"), RFL],
-                  [[lem("Nat.add_zero", "x"), lem("Nat.mul_one", "x"), RFL]]),
-    "algebra-4": ([lem("Nat.add_assoc", "a", "b", "c"), lem("Nat.add_comm", "b", "c"), RFL],
-                  [[lem("Nat.add_comm", "a + b", "c"), lem("Nat.add_assoc", "c", "a", "b"), RFL]]),
-    "algebra-5": ([lem("Nat.left_distrib", "a", "b", "c"), lem("Nat.add_comm", "a * b", "a * c"), RFL], []),
-    # Trap: spread (a + b) * 2 straight away, then one flip isn't enough.
-    "algebra-6": ([rw("h"), lem("Nat.mul_comm", "a + b", "2"), lem("Nat.left_distrib", "2", "a", "b"), RFL],
-                  [[rw("h"), lem("Nat.right_distrib", "a", "b", "2"), lem("Nat.mul_comm", "a", "2"), RFL]]),
-    "algebra-7": ([SYMM, lem("Nat.add_comm", "1", "x * 2"), lem("Nat.mul_comm", "x", "2"), exact("h")],
-                  [[exact("h")], [SYMM, exact("h")]]),
-    "algebra-8": ([rw("h1"), rw("h2", True), lem("Nat.add_zero", "b"), lem("Nat.one_mul", "b"), RFL],
-                  [[rw("h1"), rw("h2"), RFL]]),
+    "algebra-1": ([lem("Nat.add_comm", "a + b", "c"), lem("Nat.add_comm", "a", "b"), RFL], []),
+    # Trap: flipping a × b flips it on both sides.
+    "algebra-2": ([lem("Nat.add_comm", "a * b", "c * d"), lem("Nat.mul_comm", "c", "d"), RFL],
+                  [[lem("Nat.mul_comm", "a", "b"), lem("Nat.add_comm", "b * a", "c * d"), RFL]]),
+    "algebra-3": ([lem("Nat.left_distrib", "a", "b", "c"), lem("Nat.add_comm", "a * b", "a * c"),
+                   lem("Nat.mul_comm", "a", "c"), RFL],
+                  [[lem("Nat.left_distrib", "a", "b", "c"), lem("Nat.mul_comm", "a", "b"),
+                    lem("Nat.add_comm", "b * a", "a * c"), RFL]]),
+    "algebra-4": ([lem("Nat.add_comm", "a * b", "c * a"), lem("Nat.mul_comm", "a", "b"),
+                   lem("Nat.right_distrib", "c", "b", "a", rev=True), RFL], []),
+    # Trap: tidying 0 + a away means the goal can never look like h.
+    "algebra-5": ([lem("Nat.add_comm", "0", "a"), exact("h")], [[lem("Nat.zero_add", "a"), exact("h")]]),
+    "algebra-6": ([lem("Nat.add_assoc", "a", "b", "c"), lem("Nat.add_assoc", "b", "c", "a", rev=True),
+                   lem("Nat.add_comm", "a", "b + c"), RFL],
+                  [[lem("Nat.add_comm", "b", "c"), lem("Nat.add_assoc", "a", "c", "b"), RFL]]),
+    # Trap: flipping (a + b) × 2 first puts both 2s in front.
+    "algebra-7": ([rw("h1"), rw("h2", True), lem("Nat.right_distrib", "a", "b", "2"), lem("Nat.mul_comm", "a", "2"),
+                   lem("Nat.add_comm", "2 * a", "b * 2"), RFL],
+                  [[rw("h1"), lem("Nat.mul_comm", "a + b", "2"), lem("Nat.left_distrib", "2", "a", "b"), rw("h2"),
+                    lem("Nat.add_comm", "c", "2 * b"), RFL]]),
+    "algebra-8": ([SYMM, rw("h1"), lem("Nat.add_zero", "x"), lem("Nat.mul_comm", "z + x", "2"),
+                   lem("Nat.add_comm", "z", "x"), lem("Nat.left_distrib", "2", "x", "z"), exact("h2")],
+                  [[SYMM, rw("h1"), lem("Nat.add_zero", "x"), lem("Nat.right_distrib", "z", "x", "2"), exact("h2")]]),
 }
 
 
@@ -68,7 +76,9 @@ def run(level_id):
                "Nat.zero_add": "add_zero", "Nat.mul_one": "mul_one", "Nat.one_mul": "mul_one"}
     needed = {}
     for m in solution:
-        c = card_of[m["lemma"]] if "lemma" in m else m["card"]
+        c = m["card"] if m["card"] != "lemma" else card_of[m["lemma"]]
+        if c == "mul_add" and m.get("reverse"):
+            c = "factor"
         needed[c] = needed.get(c, 0) + 1
     for c, n in needed.items():
         if n > level["hand"].count(c):

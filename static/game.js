@@ -201,7 +201,7 @@ function renderHand() {
   const fanned = cards.filter((c) => c.slot !== S.active);
   const mid = (fanned.length - 1) / 2;
   // Bigger hands fan tighter so they stay on screen.
-  const step = Math.min(170, 760 / Math.max(1, fanned.length - 1));
+  const step = Math.min(170, (innerWidth * 0.7 - 190) / Math.max(1, fanned.length - 1));
   const centre = centreOffset();
   cards.forEach((c, i) => {
     const fi = fanned.indexOf(c);

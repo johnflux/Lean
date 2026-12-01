@@ -95,6 +95,13 @@ const RULES = {
     { lemma: "Nat.right_distrib", match: (n) => n.t === "mul" && n.a.t === "add" &&
         { args: [n.a.a, n.a.b, n.b], out: add(mul(n.a.a, n.b), mul(n.a.b, n.b)) } },
   ],
+  // Gather: the reverse of Spread. Only works when the two products share a factor.
+  factor: [
+    { lemma: "Nat.left_distrib", reverse: true, match: (n) => n.t === "add" && n.a.t === "mul" && n.b.t === "mul" &&
+        show(n.a.a) === show(n.b.a) && { args: [n.a.a, n.a.b, n.b.b], out: mul(n.a.a, add(n.a.b, n.b.b)) } },
+    { lemma: "Nat.right_distrib", reverse: true, match: (n) => n.t === "add" && n.a.t === "mul" && n.b.t === "mul" &&
+        show(n.a.b) === show(n.b.b) && { args: [n.a.a, n.b.a, n.a.b], out: mul(add(n.a.a, n.b.a), n.a.b) } },
+  ],
   add_zero: [
     { lemma: "Nat.add_zero", match: (n) => n.t === "add" && isNum(n.b, "0") && { args: [n.a], out: n.a } },
     { lemma: "Nat.zero_add", match: (n) => n.t === "add" && isNum(n.a, "0") && { args: [n.b], out: n.b } },
@@ -167,6 +174,7 @@ const CARDS = {
   mul_comm: algebra("mul_comm", "Flip ×", "▲×● → ●×▲", "Swap the two sides of a ×."),
   add_assoc: algebra("add_assoc", "Regroup", "(▲+●)+■\n⇄ ▲+(●+■)", "Move the brackets in a sum."),
   mul_add: algebra("mul_add", "Spread", "▲×(●+■)\n→ ▲×●+▲×■", "Multiply out a bracket."),
+  factor: { ...algebra("factor", "Gather", "▲×●+▲×■\n→ ▲×(●+■)", "Pull out a shared factor."), name: "← mul_add" },
   add_zero: algebra("add_zero", "Drop 0", "▲+0 → ▲", "Throw away a + 0."),
   mul_one: algebra("mul_one", "Drop 1", "▲×1 → ▲", "Throw away a × 1."),
 };
