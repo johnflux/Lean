@@ -48,7 +48,7 @@ body {
 .pick-opt { white-space: normal; }
 .chip { display: inline-flex; align-items: center; gap: 8px;
   font-family: var(--math); font-size: 22px; padding: 4px 12px; border-radius: 8px;
-  border: 1px solid var(--line); background: #1d3352; transition: box-shadow .2s, border-color .2s; }
+  border: 1px solid var(--line); background: #1d3352; transition: box-shadow .2s, border-color .2s, background-color .2s, transform .2s; }
 .chip.num { font-size: 26px; }
 .chip.num .type { color: var(--type); opacity: .55; }
 /* A fact's name (h) as its own purple tag. */
@@ -57,7 +57,7 @@ body {
 .colon { margin-left: -2px; }
 /* ← h: a slim gap rather than a full monospace space. */
 .name .rev { margin-right: .15em; }
-.chip.glow { border-color: var(--cue, var(--gold)); box-shadow: 0 0 14px color-mix(in srgb, var(--cue, var(--gold)) 65%, transparent); }
+.chip.glow { border-color: var(--cue, var(--gold)); background-color: color-mix(in srgb, var(--cue, var(--gold)) 18%, #1d3352); }
 
 /* The card being played, explained: a caption, not a box — a rule down its
    left in the card's own colour ties it to the card. */
@@ -301,10 +301,12 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
    you reach for one; then the one under the mouse lifts and lights. */
 .you { --cue: #7cc4f5; }
 .chip.usable { cursor: pointer; animation: beckon 1.8s ease-in-out infinite; }
-@keyframes beckon { 50% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--cue) 70%, transparent), 0 0 14px color-mix(in srgb, var(--cue) 55%, transparent); } }
+/* (no glow: the fact's own border and background breathe in the card's colour) */
+@keyframes beckon { 50% { border-color: color-mix(in srgb, var(--cue) 85%, transparent);
+  background-color: color-mix(in srgb, var(--cue) 14%, #1d3352); } }
 .you.reached .chip.usable { animation: none; }
 .chip.usable:hover { transform: translateY(-2px); animation: none;
-  border-color: var(--cue); box-shadow: 0 0 12px color-mix(in srgb, var(--cue) 60%, transparent); }
+  border-color: var(--cue); background-color: color-mix(in srgb, var(--cue) 18%, #1d3352); }
 /* The direction a picked fact swaps: y → x + 1. Click the fact to flip it. */
 .chip .dir { color: var(--gold); font-weight: bold; text-shadow: 0 0 8px #eac66eaa; padding: 0 2px; }
 
