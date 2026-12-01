@@ -361,6 +361,9 @@ function renderPick() {
   $("pick").classList.toggle("hidden", !P);
   if (!P) return;
   const k = CARDS[S.level.cards[P.slot]];
+  // (its rule takes the colour of the card being played)
+  const cardEl = $("hand").querySelector(`[data-slot="${P.slot}"] .card`);
+  if (cardEl) $("pick").style.setProperty("--edge", getComputedStyle(cardEl).getPropertyValue("--edge"));
   $("pickName").textContent = k.name;
   $("pickKind").textContent = k.title;
   // (An imported game's tactic docs are Markdown with LaTeX.)
@@ -373,11 +376,9 @@ function renderPick() {
   if (factMode(P)) {
     // The facts in You are the choice: no second list of them here — just
     // whatever else there is to pick (theorems, say).
+    // (No instructions: the facts it can use pulse, and that says it.)
     const rest = opts.map((c, i) => [c, i]).filter(([c]) => !c.fact);
-    $("pickTitle").textContent = rest.length ? (k.factOrTitle ?? "Click a fact above, or pick one of these:")
-      : k.factTitle ?? (P.choices.some((c) => c.move.reverse)
-        ? "Click a fact above to use it, click it again to flip which way it swaps, then click the card."
-        : "Click the fact above that says exactly what the goal says — that plays it.");
+    $("pickTitle").textContent = "";
     setHTML($("pickOptions"), rest.map(([c, i]) => option(c, i)).join(""));
     return;
   }

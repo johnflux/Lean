@@ -59,7 +59,10 @@ body {
 .name .rev { margin-right: .15em; }
 .chip.glow { border-color: var(--gold); box-shadow: 0 0 14px #eac66eaa; }
 
-.pick { padding: 12px; border-radius: 10px; border: 1px solid var(--gold); background: #101e33; box-shadow: 0 0 14px #eac66e33; }
+/* The card being played, explained: a caption, not a box — a rule down its
+   left in the card's own colour ties it to the card. */
+.pick { --edge: var(--gold); padding: 2px 0 4px 16px; border-left: 2px solid var(--edge); animation: caption-in .25s ease-out; }
+@keyframes caption-in { from { opacity: 0; transform: translateX(-8px); } }
 .pick-title { color: var(--gold); margin-bottom: 8px; }
 /* Two per row: each fact forwards, then backwards. */
 /* One option per row; long ones wrap rather than spill out of the box. */
@@ -106,13 +109,20 @@ body {
 /* Focused cards glow in their own border colour. */
 /* Focused (hovered) but not picked up: a softer glow — half the spread and
    strength of a picked-up card's. */
-.card-slot.selected .card { transform: translateY(-50px) scale(1.15);
-  box-shadow: var(--thick), 0 0 12px color-mix(in srgb, var(--edge) 50%, transparent), 0 16px 26px #000a; }
-.card-slot.aiming .card { transform: translateY(-50px) scale(1.15); box-shadow: var(--thick), 0 0 36px var(--edge), 0 0 12px var(--edge), 0 16px 26px #000a; }
+.card-slot.selected .card { transform: translateY(-50px) scale(1.15); box-shadow: var(--thick), 0 16px 26px #000a; }
+.card-slot.aiming .card { transform: translateY(-50px) scale(1.15); box-shadow: var(--thick), 0 16px 26px #000a; }
+/* The glow hugs the whole card, thickness included: it's drawn by a layer
+   reaching down over the card's edge, not by the face alone (whose glow the
+   dark edge would cut through). */
+.card { position: relative; }
+.card::after { content: ""; position: absolute; inset: -3px -3px -6px; border-radius: 16px; pointer-events: none;
+  opacity: 0; transition: opacity .15s; }
+.card-slot.selected .card::after { opacity: 1; box-shadow: 0 0 12px color-mix(in srgb, var(--edge) 50%, transparent); }
+.card-slot.aiming .card::after, .card-slot.centred .card::after { opacity: 1; box-shadow: 0 0 36px var(--edge), 0 0 12px var(--edge); }
 .card-slot.flying { pointer-events: none; }
 /* The card being played sits in the middle of the board. */
 .card-slot.centred { transform: translate(var(--cx), var(--cy)) rotate(0deg); transition-duration: .2s; }
-.card-slot.centred .card { transform: scale(1.2); box-shadow: var(--thick), 0 0 36px var(--edge), 0 0 12px var(--edge), 0 18px 30px #000a; }
+.card-slot.centred .card { transform: scale(1.2); box-shadow: var(--thick), 0 18px 30px #000a; }
 .card-name { font: bold 30px ui-monospace, Menlo, monospace; }
 .card-title { font-size: 15px; color: var(--gold); letter-spacing: 2px; text-transform: uppercase; }
 .card-art { font-family: var(--math); font-size: 26px; flex: 1; display: flex; align-items: center; color: var(--gold); }
@@ -287,7 +297,10 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .next-goal { cursor: pointer; }
 .next-goal:hover .goal-box.next { opacity: 1; border-color: var(--enemy); box-shadow: 0 0 12px #7cc4f544; }
 /* An equation fact you can click to swap with (a shortcut for rw). */
-.chip.usable { cursor: pointer; }
+.chip.usable { cursor: pointer; animation: beckon 1.8s ease-in-out infinite; }
+/* (facts the card in play can use pulse gently: that's the invitation) */
+@keyframes beckon { 50% { box-shadow: 0 0 16px #eac66ecc; } }
+.chip.usable:hover { transform: translateY(-2px); animation: none; }
 .chip.usable:hover { border-color: var(--gold); box-shadow: 0 0 10px #eac66e66; }
 /* The direction a picked fact swaps: y → x + 1. Click the fact to flip it. */
 .chip .dir { color: var(--gold); font-weight: bold; text-shadow: 0 0 8px #eac66eaa; padding: 0 2px; }
