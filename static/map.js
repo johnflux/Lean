@@ -166,7 +166,19 @@ async function showGame(gameId) {
       : `Start <span>${esc(next.world)} 1: ${esc(next.title)}</span>`;
   }
   drawMap();
+  fitArt();
 }
+
+// The picture stands as tall as the title, subtitle and button beside it
+// (or taller): its width follows from its own shape.
+function fitArt() {
+  const art = $("heroArt"), text = art.nextElementSibling;
+  if (innerWidth <= 600) { art.style.height = ""; return; }
+  // (twice: the picture's width changes how the text beside it wraps)
+  for (let k = 0; k < 2; k++) art.style.height = `${Math.max(190, text.offsetHeight)}px`;
+}
+addEventListener("resize", fitArt);
+$("heroArt").addEventListener("load", fitArt);
 
 $("aboutBtn").addEventListener("click", () => {
   const hidden = $("gameIntro").classList.toggle("hidden");

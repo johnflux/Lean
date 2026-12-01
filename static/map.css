@@ -89,15 +89,17 @@
 .game-bar-title img:not([src]) { display: none; }
 .game-progress { font-size: 13px; color: var(--dim); white-space: nowrap; }
 .game-hero {
-  display: flex; align-items: center; justify-content: center; gap: 32px; max-width: 900px; margin: 0 auto;
+  display: flex; align-items: center; justify-content: center; gap: 32px; max-width: 1040px; margin: 0 auto;
   padding: 36px 20px 14px; animation: rise .7s both;
 }
+/* The game's picture, whole (never cropped), at least as tall as the text
+   beside it (map.js sets the height to match). */
 .hero-art {
-  flex: none; width: 170px; aspect-ratio: 1; object-fit: cover; border-radius: 18px;
+  flex: none; height: 190px; width: auto; max-width: 62%; border-radius: 14px;
   box-shadow: 0 0 0 1px #ffffff22, 0 14px 40px #000a, 0 0 40px color-mix(in srgb, var(--accent, #e8c76a) 30%, transparent);
   animation: art-in .8s cubic-bezier(.2,.9,.25,1.1) both;
 }
-.hero-art.glyph-art { width: 122px; aspect-ratio: 5 / 7; object-fit: contain; border-radius: 10px; }
+.hero-art.glyph-art { border-radius: 10px; }
 @keyframes art-in { from { transform: rotate(-8deg) scale(.7); opacity: 0; } }
 .hero-text { min-width: 0; text-align: left; }
 .game-hero h1 { margin: 0; font-size: clamp(30px, 6vw, 48px); line-height: 1.1; font-weight: normal; color: var(--gold); }
@@ -174,7 +176,7 @@
   .game-hero { flex-direction: column; gap: 18px; padding-top: 26px; }
   .hero-text { text-align: center; }
   .game-caption { margin-left: auto; margin-right: auto; }
-  .hero-art { width: 130px; }
+  .hero-art { max-width: 100%; height: auto !important; max-height: 200px; }
   .world-panel { top: auto; height: 82vh; width: 100vw; border-left: 0; border-top: 1px solid #e8c76a55; border-radius: 18px 18px 0 0; transform: translateY(105%); }
   .deck { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; padding: 10px 16px 60px; }
   .game-name { font-size: 16px; }
