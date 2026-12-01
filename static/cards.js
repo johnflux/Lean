@@ -369,13 +369,14 @@ const attr = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</
 function decorate(html, tips, prose = false) {
   const tip = (sym, key = sym) => tips ? `<span class="sym" data-tip="${attr(TIPS[key])}">${sym}</span>` : sym;
   // One pass over each text part, so nothing already decorated is touched again.
-  const re = /ℕ → ℝ|succ(?=\s)| → |&lt;|&gt;|[∀∃∞≥≤×|]|(?<![\p{L}\p{N}_'])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/gu;
+  const re = /ℕ → ℝ|succ(?=\s)| → | = |&lt;|&gt;|[∀∃∞≥≤×|]|(?<![\p{L}\p{N}_'])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/gu;
   return html.split(/(<[^>]*>)/).map((part, i) => {
     if (i % 2) return part; // a tag
     return part.replace(re, (m) => {
       if (m === "ℕ → ℝ") return tip(m);
       if (m === "succ") return tip(m);
       if (m === " → ") return ` ${tip("→")} `;
+      if (m === " = ") return ' <span class="eq">=</span> '; // so rfl & co. can light it up
       if (m === "&lt;") return tip(m, "<");
       if (m === "&gt;") return tip(m, ">");
       if ("∀∃∞≥≤×|".includes(m)) return tip(m);

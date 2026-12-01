@@ -9,6 +9,7 @@ const S = {
   level: null,
   played: [],     // [{slot, move}] — slot is the index into level.cards (null: not a card)
   origins: {},    // case name -> what that case set out to prove
+  rank: {},       // case name -> its place in the goal list (order first seen)
   done: [],       // goals finished so far: [{target, case, at}] — at = index of the move that finished it
   result: null,   // server result for the moves played so far
   sel: -1,        // focused card: index into the current hand, -1 for none
@@ -228,24 +229,30 @@ function render() {
   else if (g && card?.pickTitle === "Where?" && !choice) html = decorate(highlightRanges(g.target, card.choices(g, moves()).map((c) => c.span)), true);
   else if (g) html = mathHTML(g.target, seqs);
   $("goal").dataset.html = html;
-  // Every goal gets its own box: finished ones (ticked), the one you're on,
-  // then the ones to come — which you can click to work on instead.
+  // Every goal gets its own box, kept in the order it first appeared:
+  // finished ones (ticked), the active one (framed), the ones waiting (click
+  // to work on). Lean always works on the first goal of its list, so making
+  // a goal active moves it to the front of *Lean's* list — but on screen
+  // nothing moves; only the frame does.
   const goals = S.result?.solved ? [] : S.result?.goals ?? [];
   const total = S.done.length + goals.length;
+  const rank = (c) => S.rank[c] ?? 1e6;
+  const places = [...S.done.map((d) => rank(d.case)), ...goals.map((g) => rank(g.case))].sort((x, y) => x - y);
+  const placeOf = (c) => places.indexOf(rank(c)) + 1;
   // Finished goals: one compact line each — tick, which case, statement.
   const shortCase = (c) => ({ zero: "0 case", succ: "next-number case" }[c] ?? (c ? `case ${c}` : `goal`));
   setHTML($("done"), total > 1 ? S.done.map((d) => `
-      <div class="done-goal" title="Finished">
+      <div class="done-goal" title="Finished" style="order:${rank(d.case)}">
         <span class="tick">✓</span><span class="done-label">${esc(shortCase(d.case))}</span>
         <span class="done-stmt">${mathHTML(d.target, seqs, { tips: false })}</span>
       </div>`).join("") : "");
-  const first = S.done.length + 1;
-  setHTML($("goalCase"), goals[0] && (total > 1 || goals[0].case) ? caseLabel(goals[0], first, total) : "");
+  $("active").style.order = goals[0] ? rank(goals[0].case) : 0;
+  setHTML($("goalCase"), goals[0] && (total > 1 || goals[0].case) ? caseLabel(goals[0], placeOf(goals[0].case), total) : "");
   // With several goals, the one your cards act on is framed.
   $("goal").classList.toggle("focused", total > 1);
   setHTML($("queue"), goals.slice(1).map((q, i) => `
-      <div class="next-goal" data-goal="${i + 2}" title="Work on this goal now">
-        <div class="goal-case">${caseLabel(q, first + i + 1, total)}</div>
+      <div class="next-goal" data-goal="${i + 2}" title="Work on this goal now" style="order:${rank(q.case)}">
+        <div class="goal-case">${caseLabel(q, placeOf(q.case), total)}</div>
         <div class="goal-box next">${mathHTML(q.target, seqs)}</div>
       </div>`).join(""));
   animateGoalChanges(goals.length);
@@ -262,7 +269,11 @@ const IH_TIP = "ih (the induction hypothesis): the statement for n, the number j
 // What each case set out to prove, as it first appeared — so a finished
 // case shows that, not the last step before it closed.
 function noteOrigins() {
-  for (const g of S.result?.goals ?? []) if (g.case && !(g.case in S.origins)) S.origins[g.case] = g.target;
+  for (const g of S.result?.goals ?? []) {
+    if (g.case && !(g.case in S.origins)) S.origins[g.case] = g.target;
+    // Each case's place in the goal list: the order it first appeared.
+    if (g.case && !(g.case in S.rank)) S.rank[g.case] = Object.keys(S.rank).length + 1;
+  }
 }
 
 // What each box is: "Goal 1 of 2 · the 0 case". Induction names its cases
@@ -283,8 +294,8 @@ function animateGoalChanges(count) {
       el.animate([{ transform: "translateY(-50px)", opacity: 0 }, { transform: "none", opacity: 1 }],
         { duration: 450, delay: 150 + i * 120, easing: "cubic-bezier(.3,.7,.3,1)", fill: "backwards" }));
   } else if (count < lastGoalCount && count > 0) {
-    $("goal").animate([{ transform: "translateY(70px)", opacity: 0.4 }, { transform: "none", opacity: 1 }],
-      { duration: 450, easing: "cubic-bezier(.3,.7,.3,1)" });
+    $("goal").animate([{ transform: "scale(.96)", opacity: 0.4 }, { transform: "none", opacity: 1 }],
+      { duration: 400, easing: "cubic-bezier(.3,.7,.3,1)" });
   }
   lastGoalCount = count;
 }
@@ -306,8 +317,9 @@ function fitGoal() {
   el.style.whiteSpace = "nowrap";
   el.innerHTML = el.dataset.html;
   let px = fits();
-  if (px < GOAL_SPLIT_BELOW_PX && el.dataset.html.includes(" = ")) {
-    el.innerHTML = el.dataset.html.replace(" = ", "<br>= ");
+  const EQ = ' <span class="eq">=</span> ';
+  if (px < GOAL_SPLIT_BELOW_PX && el.dataset.html.includes(EQ)) {
+    el.innerHTML = el.dataset.html.replace(EQ, '<br><span class="eq">=</span> ');
     px = fits();
   }
   el.style.fontSize = `${Math.max(GOAL_MIN_PX, px)}px`;
@@ -843,9 +855,10 @@ $("queue").addEventListener("click", async (e) => {
   if (!r.ok) return;
   S.played.push({ slot: null, move });
   S.result = r;
+  noteOrigins();
   render();
-  $("goal").animate([{ transform: "translateY(60px) scale(.9)", opacity: 0.3 }, { transform: "none", opacity: 1 }],
-    { duration: 380, easing: "cubic-bezier(.3,.7,.3,1)" });
+  $("goal").animate([{ transform: "scale(.96)", opacity: 0.5 }, { transform: "none", opacity: 1 }],
+    { duration: 300, easing: "cubic-bezier(.3,.7,.3,1)" });
 });
 
 $("quest").addEventListener("click", (e) => {
@@ -861,6 +874,7 @@ $("replayBtn").onclick = async () => {
   S.played = [];
   S.done = [];
   S.origins = {};
+  S.rank = {};
   S.sel = -1;
   S.active = null;
   S.result = await check([]);

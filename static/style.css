@@ -132,7 +132,11 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 
 /* Highlights: what the focused card will act on. */
 .goal-box { border-radius: 10px; transition: box-shadow .2s, background .2s; }
-.goal-box.glow { box-shadow: 0 0 0 2px #9be3a9, 0 0 24px #9be3a988; background: #9be3a910; }
+/* rfl, symm, exact act on the whole equation: rather than a box, the
+   equation glows softly and its = grows and shines. */
+.goal-box .eq { display: inline-block; transition: transform .2s, color .2s, text-shadow .2s; }
+.goal-box.glow { text-shadow: 0 0 16px #9be3a955; }
+.goal-box.glow .eq { color: #9be3a9; transform: scale(1.35); text-shadow: 0 0 12px #9be3a9, 0 0 24px #9be3a988; }
 /* Text only — no box — so highlighting never shifts the layout. */
 .goal-box mark { background: none; color: #ffd84a; text-shadow: 0 0 8px #ffd84acc, 0 0 18px #ffb80088; }
 
@@ -295,3 +299,7 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .hint-btn { font: italic 14px Georgia, serif; color: var(--dim); background: none; border: 1px dashed var(--line);
   border-radius: 999px; padding: 1px 12px; cursor: pointer; margin-top: 2px; }
 .hint-btn:hover { color: var(--gold); border-color: var(--gold); }
+
+/* The goal list keeps each goal's place: items are ordered by CSS order. */
+.goals { display: flex; flex-direction: column; gap: 8px; }
+#done, #queue { display: contents !important; }

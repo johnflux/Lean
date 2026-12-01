@@ -39,12 +39,18 @@
 
   <section class="side enemy" id="enemy">
     <h2 id="enemyTitle">Prove this</h2>
-    <!-- Goals already finished in this proof, ticked. -->
-    <div id="done" class="done-goals"></div>
-    <div id="goalCase" class="goal-case"></div>
-    <div id="goal" class="goal-box"></div>
-    <!-- Goals still to come (induction splits one into two): one box each. -->
-    <div id="queue" class="queue"></div>
+    <!-- Every goal, in the order it first appeared (Goal 1 is always the 0
+         case): finished ones ticked, the active one framed, the rest waiting.
+         Each item's CSS order is its place, so switching the active goal
+         moves the frame, not the boxes. -->
+    <div id="goals" class="goals">
+      <div id="done" class="done-goals"></div>
+      <div id="active">
+        <div id="goalCase" class="goal-case"></div>
+        <div id="goal" class="goal-box"></div>
+      </div>
+      <div id="queue" class="queue"></div>
+    </div>
   </section>
 </main>
 
