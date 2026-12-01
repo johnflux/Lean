@@ -546,7 +546,7 @@ import gameimport  # noqa: E402
 
 BUILTIN_GAME = {"id": "leancards", "title": "Lean Cards",
                 "caption": "Arithmetic from nothing, then limits — every theorem you prove becomes a card.",
-                "cover": None,
+                "cover": "img/leancards-cover.svg",  # (ours is served from static/)
                 "introduction": "Build arithmetic from nothing, then prove things about limits — every step "
                                 "checked by Lean. Each theorem you prove becomes a card."}
 GAMES = {"leancards": BUILTIN_GAME}

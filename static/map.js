@@ -6,6 +6,8 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const play = (id) => `play.html?level=${encodeURIComponent(id)}`;
 const asset = (g, path) => `/game-assets/${encodeURIComponent(g.id)}/${path.split("/").map(encodeURIComponent).join("/")}`;
+// A game's cover: ours is one of our own files; the others come from the game.
+const coverURL = (g) => g.id === "leancards" ? `/${g.cover}` : asset(g, g.cover);
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const store = {
   get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
@@ -60,7 +62,7 @@ function showHome() {
     // The cover whole, never cropped; a blurred copy of it fills any space
     // its shape leaves.
     const art = g.cover
-      ? `<img class="fill" src="${asset(g, g.cover)}" alt="" loading="lazy"><img class="main" src="${asset(g, g.cover)}" alt="" loading="lazy">`
+      ? `<img class="fill" src="${coverURL(g)}" alt="" loading="lazy"><img class="main" src="${coverURL(g)}" alt="" loading="lazy">`
       : `<div class="glyph">∀</div>`;
     return `<a class="game-card ${g.id === "leancards" ? "ours" : ""}" href="?game=${encodeURIComponent(g.id)}" data-game="${esc(g.id)}"
         style="--i:${i}; --accent:${accent(g.id)}">
@@ -102,8 +104,9 @@ document.addEventListener("pointermove", (e) => {
   card.style.animation = "none"; // (dealt already: let the tilt take over)
   card.style.setProperty("--ry", `${(x - .5) * 16}deg`);
   card.style.setProperty("--rx", `${(.5 - y) * 12}deg`);
-  card.style.setProperty("--mx", `${x * 100}%`);
-  card.style.setProperty("--my", `${y * 100}%`);
+  // the sheen slides the other way, like light on a tilting card
+  card.style.setProperty("--sx", `${(1 - x) * 100}%`);
+  card.style.setProperty("--sy", `${(1 - y) * 100}%`);
 });
 
 // Choosing one: it comes forward, the others fall away, then its worlds.
@@ -146,11 +149,11 @@ async function showGame(gameId) {
   $("gameName").textContent = GAME.title;
   $("gameTitle").textContent = GAME.title;
   $("gameCaption").textContent = GAME.caption ?? "";
-  if (meta.cover) $("gameCover").src = asset(meta, meta.cover); else $("gameCover").removeAttribute("src");
+  if (meta.cover) $("gameCover").src = coverURL(meta); else $("gameCover").removeAttribute("src");
   // The game's picture beside its title (ours has none: the ∀ card instead).
   const art = $("heroArt");
   art.classList.toggle("glyph-art", !meta.cover);
-  if (meta.cover) art.src = asset(meta, meta.cover);
+  if (meta.cover) art.src = coverURL(meta);
   else art.src = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3dc8f"/><stop offset="1" stop-color="#c99a35"/></linearGradient></defs><rect width="100" height="140" rx="10" fill="url(#g)"/><text x="50" y="92" font-size="72" text-anchor="middle" fill="#2a1d05" font-family="Cambria Math, Georgia, serif">∀</text></svg>`);
   $("gameIntro").innerHTML = proseHTML(GAME.introduction || GAME.caption || "");
   $("gameIntro").classList.add("hidden");

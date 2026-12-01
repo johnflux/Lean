@@ -39,7 +39,7 @@
   max-width: 1260px; margin: 0 auto; padding: 10px 24px 80px; perspective: 1200px;
 }
 .game-card {
-  --rx: 0deg; --ry: 0deg; --mx: 50%; --my: 50%;
+  --rx: 0deg; --ry: 0deg; --sx: 50%; --sy: 50%;
   position: relative; display: flex; flex-direction: column; border-radius: 16px; overflow: hidden;
   color: var(--text); text-decoration: none; background: linear-gradient(170deg, #1b2e4b, #101d31);
   border: 1px solid #ffffff1a; box-shadow: 0 10px 30px #0008;
@@ -51,9 +51,10 @@
   from { transform: translateY(70px) rotate(calc((var(--i) - 5) * 3deg)) scale(.85); opacity: 0; }
 }
 .game-card:hover { box-shadow: 0 22px 50px #000a, 0 0 30px var(--accent, #e8c76a)40; border-color: color-mix(in srgb, var(--accent, #e8c76a) 70%, transparent); }
-.game-card::after { /* the shine that follows the mouse */
-  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s;
-  background: radial-gradient(circle at var(--mx) var(--my), #ffffff2e, transparent 45%);
+.game-card::after { /* a sheen across the card, moving as it tilts */
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s;
+  background: linear-gradient(115deg, transparent 38%, #ffffff10 44%, #ffffff30 50%, #ffffff10 56%, transparent 62%) var(--sx, 50%) var(--sy, 50%) / 300% 300% no-repeat;
+  mix-blend-mode: screen;
 }
 .game-card:hover::after { opacity: 1; }
 .game-art { position: relative; flex: none; aspect-ratio: 2 / 1; overflow: hidden; background: #0b1424; }
