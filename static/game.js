@@ -203,7 +203,7 @@ function render() {
   // (highlighted goals keep their variable colours and hover help too)
   else if (g && choice?.span) html = decorate(highlightRanges(g.target, [choice.span]), true);
   else if (g && choice?.from) html = decorate(highlight(g.target, choice.from), true);
-  else if (g && card?.pickTitle === "Where?" && !P) html = decorate(highlightRanges(g.target, card.choices(g, moves()).map((c) => c.span)), true);
+  else if (g && card?.pickTitle === "Where?" && !choice) html = decorate(highlightRanges(g.target, card.choices(g, moves()).map((c) => c.span)), true);
   else if (g) html = mathHTML(g.target, seqs);
   $("goal").dataset.html = html;
   // Every goal gets its own box: finished ones (ticked), the one you're on,
@@ -313,8 +313,8 @@ function renderPick() {
   if (factMode(P)) {
     // The facts in You are the choice: no second list of them here.
     $("pickTitle").textContent = P.choices.some((c) => c.move.reverse)
-      ? "Click a fact above to use it — click it again to flip which way it swaps."
-      : "Click the fact above that says exactly what the goal says.";
+      ? "Click a fact above to use it, click it again to flip which way it swaps, then click the card."
+      : "Click the fact above that says exactly what the goal says — that plays it.";
     setHTML($("pickOptions"), "");
     return;
   }
@@ -415,7 +415,8 @@ function stage(i = S.sel) {
   if (!c) return;
   const k = CARDS[c.id];
   S.sel = i;
-  S.picking = { slot: c.slot, choices: k.choices ? k.choices(goal(), moves()) : null, idx: 0 };
+  // Nothing chosen to start with (idx -1): you pick.
+  S.picking = { slot: c.slot, choices: k.choices ? k.choices(goal(), moves()) : null, idx: -1 };
   S.active = c.slot;
   render();
 }
@@ -431,8 +432,17 @@ function commit() {
   const id = S.level.cards[P.slot];
   if (P.choices === null) return resolve(P.slot, { card: id });
   if (!P.choices.length) return fizzle(P.slot);
+  // Nothing chosen yet: nudge the panel to say "choose first".
+  if (!P.choices[P.idx]) {
+    $("pick").animate([{ transform: "translateX(0)" }, { transform: "translateX(8px)" }, { transform: "translateX(-6px)" }, { transform: "none" }], { duration: 260 });
+    return;
+  }
   return resolve(P.slot, P.choices[P.idx].move);
 }
+
+// Does choosing an option play the card at once? Yes, unless the card asks
+// two things — rw asks which fact *and* which way, so it waits for the card.
+const choiceIsFinal = (P) => !P.choices?.some((c) => c.move.reverse);
 
 async function resolve(slot, move) {
   S.busy = true;
@@ -651,8 +661,8 @@ document.addEventListener("keydown", (e) => {
   if (P) {
     // Options are one per row: ↑/↓ (or ←/→) move between them.
     const n = P.choices?.length ?? 0;
-    if (n && (k === "arrowup" || k === "arrowleft")) P.idx = (P.idx + n - 1) % n;
-    else if (n && (k === "arrowdown" || k === "arrowright")) P.idx = (P.idx + 1) % n;
+    if (n && (k === "arrowup" || k === "arrowleft")) P.idx = P.idx < 0 ? n - 1 : (P.idx + n - 1) % n;
+    else if (n && (k === "arrowdown" || k === "arrowright")) P.idx = P.idx < 0 ? 0 : (P.idx + 1) % n;
     else if (k === "enter" || k === "a" || k === " ") { e.preventDefault(); return commit(); }
     else if (k === "escape" || k === "b" || k === "backspace") S.picking = S.active = null;
     else return;
@@ -685,9 +695,13 @@ $("hand").addEventListener("click", (e) => {
   stage(+w.dataset.i);
 });
 // Options: clicking one chooses it; double-click (or Play) plays.
+// Clicking an option plays the card with it, straight away.
 $("pickOptions").addEventListener("click", (e) => {
   const b = e.target.closest(".pick-opt");
-  if (b) { S.picking.idx = +b.dataset.i; render(); }
+  if (!b || S.busy) return;
+  S.picking.idx = +b.dataset.i;
+  S.picking.hover = undefined;
+  commit();
 });
 // Hovering an option previews it in the goal (without choosing it).
 $("pickOptions").addEventListener("mouseover", (e) => {
@@ -697,9 +711,6 @@ $("pickOptions").addEventListener("mouseover", (e) => {
 });
 $("pickOptions").addEventListener("mouseleave", () => {
   if (S.picking && S.picking.hover !== undefined) { S.picking.hover = undefined; render(); }
-});
-$("pickOptions").addEventListener("dblclick", (e) => {
-  if (e.target.closest(".pick-opt")) commit();
 });
 // Hover help: anything with a data-tip (∀, ε, lim, …) explains itself.
 const tipEl = Object.assign(document.createElement("div"), { id: "tip", hidden: true });
@@ -744,6 +755,10 @@ $("facts").addEventListener("click", (e) => {
     const cur = P.choices[P.idx];
     const next = cur?.fact === name && mine.length > 1 ? mine.find((c) => c !== cur) : mine[0];
     P.idx = P.choices.indexOf(next);
+    P.hover = undefined;
+    // exact asks one thing, so the fact is the answer: play it. (rw asks
+    // the direction too: click again to flip, then the card.)
+    if (choiceIsFinal(P)) return commit();
     return render();
   }
   // Otherwise: the rw shortcut — pick rw up with this fact, forwards.
@@ -754,6 +769,20 @@ $("facts").addEventListener("click", (e) => {
   stage(i);
   S.picking.idx = Math.max(0, S.picking.choices.findIndex((c) => c.fact === name));
   render();
+});
+
+// While a fact-choosing card is up, hovering a fact previews it in the goal.
+$("facts").addEventListener("mouseover", (e) => {
+  const P = S.picking;
+  if (!P || !factMode(P)) return;
+  const name = e.target.closest(".chip[data-name]")?.dataset.name;
+  const cur = P.choices[P.idx];
+  const c = cur?.fact === name ? cur : P.choices.find((x) => x.fact === name);
+  const i = c ? P.choices.indexOf(c) : undefined;
+  if (P.hover !== i) { P.hover = i; render(); }
+});
+$("facts").addEventListener("mouseleave", () => {
+  if (S.picking && S.picking.hover !== undefined) { S.picking.hover = undefined; render(); }
 });
 
 // Clicking a waiting goal makes it the one your cards act on. It's a real
