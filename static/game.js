@@ -146,12 +146,17 @@ function renderPick() {
 }
 
 // Where a played card goes, relative to a card's home spot at the bottom
-// centre of the hand: the middle of the screen, level with you and the goal.
+// centre of the hand: centred across the screen, and centred vertically in
+// the playing area — from the top of the panels down to the tops of the
+// resting hand cards.
 function centreOffset() {
   const hand = $("hand").getBoundingClientRect();
   const arena = $("you").parentElement.getBoundingClientRect();
-  const homeY = hand.bottom - 20 - 130; // .card-slot: bottom 20px, height 260px
-  return { x: 0, y: arena.top + 175 - homeY };
+  const handTop = hand.bottom - 20 - 260; // .card-slot: bottom 20px, height 260px
+  const homeY = handTop + 130;
+  // Keep the (1.2× scaled, 312px tall) card from poking above the panels.
+  const y = Math.max((arena.top + handTop) / 2, arena.top + 156);
+  return { x: 0, y: y - homeY };
 }
 addEventListener("resize", () => S.level && renderHand());
 
