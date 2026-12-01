@@ -358,7 +358,7 @@ const TIPS = {
 // in You — so you can follow ε from ∀ ε > 0 to the ε you introduced.
 const VAR_COLOURS = { "ε": "#ffcf5c", "δ": "#ffcf5c", N: "#7be08b", n: "#6cc7ff", m: "#6cc7ff",
   a: "#ff9ecf", b: "#c9a3ff", c: "#f6a5a5", s: "#ffb38a", t: "#8ae6d8",
-  x: "#9fd3ff", y: "#ffd59e", z: "#b6f09c", d: "#e0b0ff", w: "#f0c0a0" };
+  x: "#b8e1ff", y: "#ffd59e", z: "#b6f09c", d: "#e0b0ff", w: "#f0c0a0" };
 const PALETTE = ["#ff9ecf", "#c9a3ff", "#ffb38a", "#8ae6d8", "#9fd3ff", "#ffd59e", "#b6f09c"];
 function varColour(name) {
   const base = name[0];
