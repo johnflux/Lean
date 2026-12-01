@@ -325,7 +325,7 @@ _LIMITS_WORLD = [
         "cards": ["unfold", "intro", "ask_h", "use_N", "cancel", "apply_hN"],
         "scripts": {
             "ask_h": {"name": "obtain", "title": "Ask h", "art": "ε ↦ N", "kind": "swap", "pickTitle": "Ask h with which ε?",
-                      "text": "A limit is a promise: give it any ε > 0, and it gives back an N.",
+                      "text": "A limit is a promise: name any ε > 0, and it names an N after which every term stays within ε.",
                       "options": [{"label": "h with ε", "tactic": "obtain ⟨N, hN⟩ := h ε hε"}]},
             "use_N": {"name": "use", "title": "Pick N", "art": "∃ N", "kind": "swap", "pickTitle": "Which N?",
                       "text": "Name the N that wins.",
@@ -388,11 +388,11 @@ _LIMITS_WORLD = [
         "cards": ["unfold", "intro", "ask_ha", "ask_hb", "use_N", "at_n", "split", "triangle", "linarith"],
         "scripts": {
             "ask_ha": {"name": "obtain", "title": "Ask ha", "art": "ε ↦ N₁", "kind": "swap", "pickTitle": "Ask ha with which ε?",
-                       "text": "A limit is a promise: give it any ε > 0, and it gives back an N.",
+                       "text": "A limit is a promise: name any ε > 0, and it names an N after which every term stays within ε.",
                        "options": [{"label": "ha with ε", "tactic": "obtain ⟨N₁, h₁⟩ := ha ε hε"},
                                    {"label": "ha with ε/2", "tactic": "obtain ⟨N₁, h₁⟩ := ha (ε / 2) (by positivity)"}]},
             "ask_hb": {"name": "obtain", "title": "Ask hb", "art": "ε ↦ N₂", "kind": "swap", "pickTitle": "Ask hb with which ε?",
-                       "text": "A limit is a promise: give it any ε > 0, and it gives back an N.",
+                       "text": "A limit is a promise: name any ε > 0, and it names an N after which every term stays within ε.",
                        "options": [{"label": "hb with ε", "tactic": "obtain ⟨N₂, h₂⟩ := hb ε hε"},
                                    {"label": "hb with ε/2", "tactic": "obtain ⟨N₂, h₂⟩ := hb (ε / 2) (by positivity)"}]},
             "use_N": {"name": "use", "title": "Pick N", "art": "∃ N", "kind": "swap", "pickTitle": "Which N?",
