@@ -368,3 +368,10 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .prose a, .game-intro a, .world-blurb a { color: #8fd0ff; }
 .prose a:visited { color: #b9b0ff; }
 .prose a:hover { color: #c3e6ff; }
+
+/* An imported level's task, in words, under "Prove this". */
+.enemy-task { font-size: 16px; color: var(--text); opacity: .9; margin: -4px 0 10px; max-width: none; }
+.enemy-task:empty { display: none; }
+.enemy-task p { margin: 4px 0; }
+
+.prose img { max-width: 100%; height: auto; display: block; margin: 10px auto; border-radius: 8px; background: #fff; }

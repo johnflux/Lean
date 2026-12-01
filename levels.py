@@ -585,6 +585,9 @@ def _register_game(game):
             "cards": [t for t in tactics if t not in disabled],
             "tactic_docs": {t: docs["tactic"].get(t, docs["tactic"].get(f"«{t}»", {})).get("text", "") for t in tactics},
             "theorems": list(theorems), "definitions": list(definitions),
+            # what the statement says, in words (the doc comment the game's
+            # authors put on it), when they wrote one
+            "task": l["doc"] or "",
             "notations": game["notations"],
             "solution_text": l["proof"],
             "_level": l,

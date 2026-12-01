@@ -132,6 +132,7 @@ async function showGame(gameId) {
   GAME = await fetch(`/api/levels?game=${encodeURIComponent(gameId)}`).then((r) => r.json());
   if (GAME.error) return go(null);
   store.set("leancards.lastGame", gameId);
+  PROSE_BASE = gameId === "leancards" ? "" : `/game-assets/${encodeURIComponent(gameId)}`;
   const meta = GAMES.find((g) => g.id === gameId) ?? {};
   document.title = `${GAME.title} · Lean Cards`;
   document.documentElement.style.setProperty("--accent", accent(gameId));

@@ -191,7 +191,12 @@ function render() {
   // Numbers: the name (in its colour), with a fainter blue ": ℕ".
   const num = (n, t) => `<span class="chip num" data-name="${esc(n)}"><b>${mathHTML(n)}</b><span class="type"> : ${mathHTML(t)}</span></span>`;
   // The header names the whole statement, as maths: "Prove lim 1/n = 0".
-  $("enemyTitle").innerHTML = `Prove ${S.start ? mathHTML(S.start, seqs, { tips: false }) : "this"}`;
+  // (An imported level says in words what to prove, when its authors wrote
+  // that; then — or if the statement is long — the header doesn't repeat
+  // the goal shown just below it.)
+  const say = L.imported && (L.task || (S.start ?? "").length > 40);
+  $("enemyTitle").innerHTML = say || !S.start ? "Prove this" : `Prove ${mathHTML(S.start, seqs, { tips: false })}`;
+  setHTML($("enemyTask"), L.imported && L.task && !S.result?.solved ? proseHTML(L.task) : "");
   $("enemyTitle").title = L.theorem ? `Proving this unlocks the card ${L.theorem}` : "";
   $("varsTitle").classList.toggle("hidden", !hyps.some(isThing));
   setHTML($("vars"), hyps.filter(isThing).flatMap((h) => h.names.map((n) => num(n, h.type))).join(""));
@@ -1025,6 +1030,7 @@ $("storyGo").onclick = () => $("story").classList.add("hidden");
   for (const [id, info] of Object.entries(S.level.scripts)) CARDS[id] = scriptCard(id, info);
   // An imported game deals its tactics: cards made from them here.
   if (S.level.imported) {
+    PROSE_BASE = `/game-assets/${encodeURIComponent(S.level.game)}`;
     for (const t of S.level.cards) CARDS[t] = importedCard(t, S.level);
     PROSE_READY.then(showStory);
     $("storyBtn").classList.remove("hidden");

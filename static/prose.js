@@ -2,6 +2,10 @@
 // LaTeX in $…$ / $$…$$. Maths is cut out first so Markdown can't mangle it,
 // then put back typeset by KaTeX. Without the libraries (offline), it falls
 // back to plain paragraphs with the TeX left as written.
+// Pictures in a game's text are given relative to the game's folder
+// (images/…): the page sets where that folder is served from.
+let PROSE_BASE = "";
+
 function proseHTML(md) {
   const escP = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const maths = [];
@@ -22,6 +26,9 @@ function proseHTML(md) {
     }
     return escP(display ? `$$${tex}$$` : `$${tex}$`);
   });
+  if (PROSE_BASE) {
+    html = html.replace(/(<img[^>]*?\ssrc=")(?![a-z]+:|\/)([^"]+)"/gi, (_, pre, src) => `${pre}${PROSE_BASE}/${src.replace(/^\.\//, "")}"`);
+  }
   return html;
 }
 
