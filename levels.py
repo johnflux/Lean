@@ -500,7 +500,7 @@ for _k, (_world, _i, _lvl, _total) in enumerate(_ALL):
     }
     if _lvl["theorem"]:
         THEOREMS[_lvl["theorem"]] = {"binders": _lvl["binders"], "statement": _lvl["statement"],
-                                     "position": _k, "world": _world}
+                                     "position": _k, "level": _lvl["id"]}
 
 FIRST = _ALL[0][2]["id"]
 
@@ -515,6 +515,13 @@ def script_info(name, level):
     return level.get("scripts", {}).get(name) or SCRIPTS.get(name)
 
 
+def proved_where(level_id):
+    """Where a theorem was proved, read off the level itself so it can't drift:
+    "You proved this in Addition World, level 3: Order doesn't matter."."""
+    lvl = LEVELS[level_id]
+    return f"You proved this in {lvl['world']}, level {lvl['number']}: {lvl['title']}."
+
+
 def lemma_info(name, level):
     """The rule or earlier theorem `name` as the client needs it, or None if
     this level can't use it (unknown, or not proved yet)."""
@@ -525,5 +532,5 @@ def lemma_info(name, level):
     t = THEOREMS.get(name)
     if t and t["position"] < level["position"]:
         return {"id": name, "kind": "theorem", "vars": binder_names(t["binders"]),
-                "statement": t["statement"], "text": f"You proved this in {t['world']}."}
+                "statement": t["statement"], "text": proved_where(t["level"])}
     return None
