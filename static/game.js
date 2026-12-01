@@ -100,6 +100,19 @@ function highlight(text, needle) {
   return out + esc(text.slice(last));
 }
 
+// HTML for `text` with every whole-word occurrence of any of `names` marked.
+function highlightNames(text, names) {
+  if (!names.length) return esc(text);
+  const alt = names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+  const re = new RegExp(`(?<![\\w'])(?:${alt})(?![\\w'])`, "g");
+  let out = "", last = 0;
+  for (const m of text.matchAll(re)) {
+    out += esc(text.slice(last, m.index)) + `<mark>${esc(m[0])}</mark>`;
+    last = m.index + m[0].length;
+  }
+  return out + esc(text.slice(last));
+}
+
 // HTML for `text` with the given [start, end) ranges highlighted (overlapping
 // ranges merge, so a piece inside another just lights up the bigger one).
 function highlightRanges(text, ranges) {
@@ -183,6 +196,13 @@ function render() {
       + `<span>${mathHTML(S.start ?? "", seqs)}</span><span class="proved-tag">proved</span></span>` : ""));
   if (solved) $("factsTitle").classList.remove("hidden");
   // Equation facts can be clicked to use them with rw (when rw is in hand).
+  // Numbers glow for a card that picks one (induction): the hovered/chosen
+  // one, or all of them while nothing is chosen. Clicking one chooses it.
+  for (const c of $("vars").querySelectorAll(".chip[data-name]")) {
+    const on = !solved && (choice?.var ? choice.var === c.dataset.name : !!card?.usesVars && !choice);
+    c.classList.toggle("glow", on);
+    c.classList.toggle("usable", !!S.picking && !!S.picking.choices?.some((x) => x.var === c.dataset.name));
+  }
   // (While a fact-choosing card is up, the facts it can use.)
   const rwInHand = !solved && hand().some((c) => c.id === "rw");
   const PP = S.picking;
@@ -203,6 +223,8 @@ function render() {
   // (highlighted goals keep their variable colours and hover help too)
   else if (g && choice?.span) html = decorate(highlightRanges(g.target, [choice.span]), true);
   else if (g && choice?.from) html = decorate(highlight(g.target, choice.from), true);
+  // induction focused, nothing chosen: every number it could be on
+  else if (g && card?.usesVars && !choice) html = decorate(highlightNames(g.target, g.hyps.filter(isThing).flatMap((h) => h.names)), true);
   else if (g && card?.pickTitle === "Where?" && !choice) html = decorate(highlightRanges(g.target, card.choices(g, moves()).map((c) => c.span)), true);
   else if (g) html = mathHTML(g.target, seqs);
   $("goal").dataset.html = html;
@@ -736,7 +758,7 @@ document.addEventListener("mouseover", (e) => {
 document.addEventListener("click", (e) => {
   // (Containers, not the clicked element: it may have been rebuilt — e.g. a
   // fact that starts glowing — and so no longer be inside anything.)
-  const inside = e.composedPath().some((el) => el.matches?.(".card-slot.centred, #pick, .hit, #facts"));
+  const inside = e.composedPath().some((el) => el.matches?.(".card-slot.centred, #pick, .hit, #facts, #vars"));
   if (S.picking && !S.busy && !inside) unstage();
 });
 // Clicking an equation fact is a shortcut for the rw card: it picks rw up
@@ -769,6 +791,29 @@ $("facts").addEventListener("click", (e) => {
   stage(i);
   S.picking.idx = Math.max(0, S.picking.choices.findIndex((c) => c.fact === name));
   render();
+});
+
+// Numbers: with a number-choosing card up (induction), hovering one previews
+// it and clicking it chooses it — which plays the card.
+$("vars").addEventListener("mouseover", (e) => {
+  const P = S.picking;
+  if (!P?.choices?.some((c) => c.var)) return;
+  const name = e.target.closest(".chip[data-name]")?.dataset.name;
+  const i = P.choices.findIndex((c) => c.var === name);
+  const h = i < 0 ? undefined : i;
+  if (P.hover !== h) { P.hover = h; render(); }
+});
+$("vars").addEventListener("mouseleave", () => {
+  if (S.picking && S.picking.hover !== undefined) { S.picking.hover = undefined; render(); }
+});
+$("vars").addEventListener("click", (e) => {
+  const P = S.picking;
+  const name = e.target.closest(".chip[data-name]")?.dataset.name;
+  const i = P?.choices?.findIndex((c) => c.var === name) ?? -1;
+  if (i < 0 || S.busy) return;
+  P.idx = i;
+  P.hover = undefined;
+  commit();
 });
 
 // While a fact-choosing card is up, hovering a fact previews it in the goal.

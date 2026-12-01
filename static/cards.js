@@ -215,10 +215,11 @@ const CARDS = {
     name: "induction", title: "Induction", art: "0 … n → n+1", kind: "power", small: true, glowGoal: true,
     text: "Prove it for 0, then for one more.",
     help: "To prove something for every number n: prove it for 0, then prove that if it's true for n, it's true for succ n (the next number). You get two goals; in the second, the fact ih says it's true for n. Like dominoes: the first falls, and each one knocks over the next.",
-    pickTitle: "Induction on which number?",
+    pickTitle: "Induction on which number?", usesVars: true,
     choices: (goal) =>
       goal.hyps.filter((h) => h.type === "ℕ").flatMap((h) =>
-        h.names.map((n) => ({ label: `induction on ${n}`, move: { card: "induction", var: n } }))),
+        // var: the number to light up (goal and Numbers); from: highlight it in the goal
+        h.names.map((n) => ({ label: `induction on ${n}`, var: n, from: n, move: { card: "induction", var: n } }))),
   },
 };
 
