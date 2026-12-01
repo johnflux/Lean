@@ -379,14 +379,25 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 /* Scroll bars: thin, rounded, gold on a clear track, kept clear of the
    rounded corners of the boxes they scroll. (WebKit/Blink; Firefox gets
    the same colours through scrollbar-color.) */
-::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar { width: 14px; height: 14px; }
 ::-webkit-scrollbar-track { background: transparent; margin: 14px 0; }
 ::-webkit-scrollbar-thumb {
   background: #e8c76a55; border-radius: 999px;
-  border: 3px solid transparent; background-clip: padding-box;
+  border: 4px solid transparent; background-clip: padding-box;
 }
 ::-webkit-scrollbar-thumb:hover { background-color: #e8c76a99; }
 ::-webkit-scrollbar-corner { background: transparent; }
 @supports not selector(::-webkit-scrollbar) {
   * { scrollbar-width: thin; scrollbar-color: #e8c76a66 transparent; }
 }
+
+/* Every button answers the mouse. */
+.win-box button, .entry-row button, .ref-tabs button, .controls button, .continue {
+  transition: background-color .15s, color .15s, border-color .15s, box-shadow .15s, transform .15s, filter .15s;
+}
+.win-box button:not(.primary):hover { background: #e8c76a22; box-shadow: 0 0 12px #e8c76a55; transform: translateY(-1px); }
+.win-box button.primary:hover, .entry-row button:hover { filter: brightness(1.12); box-shadow: 0 0 14px #e8c76a88; transform: translateY(-1px); }
+.win-box button:active, .entry-row button:active, .continue:active { transform: translateY(1px); }
+.ref-tabs button:hover:not(.on) { color: var(--text); border-bottom-color: #ffffff33; }
+.controls button:hover { color: var(--gold); }
+.continue:hover { box-shadow: 0 0 18px #e8c76a88; }
