@@ -23,18 +23,55 @@ class BadMove(Exception):
     pass
 
 
+# Library lemmas the algebra cards rewrite with: name -> number of arguments.
+LEMMAS = {
+    "Nat.add_comm": 2, "Nat.mul_comm": 2, "Nat.add_assoc": 3,
+    "Nat.left_distrib": 3, "Nat.right_distrib": 3,
+    "Nat.add_zero": 1, "Nat.zero_add": 1, "Nat.mul_one": 1, "Nat.one_mul": 1,
+}
+# Lemma arguments are subterms of the goal: names, numbers, + * and brackets.
+TERM = re.compile(r"^[A-Za-z0-9_' +*()]{1,200}$")
+
+
+def hyp_name(move):
+    hyp = move.get("hyp", "")
+    if not IDENT.match(hyp):
+        raise BadMove(f"bad hypothesis name: {hyp!r}")
+    return hyp
+
+
+def term(arg):
+    depth = 0
+    for ch in arg if isinstance(arg, str) else "":
+        depth += (ch == "(") - (ch == ")")
+        if depth < 0:
+            break
+    if not isinstance(arg, str) or not TERM.match(arg) or depth != 0:
+        raise BadMove(f"bad term: {arg!r}")
+    return f"({arg})"
+
+
 def move_to_tactic(move):
     """Turn a card play into a Lean tactic, rejecting anything unexpected."""
     card = move.get("card")
+    arrow = "← " if move.get("reverse") else ""
     if card == "rfl":
-        return "rfl"
+        # A strict rfl, like the Natural Number Game's: both sides must already
+        # match as written. Plain `rfl` would compute, e.g. close x + 0 = x.
+        return "with_reducible rfl"
+    if card == "symm":
+        return "symm"
+    if card == "exact":
+        return f"exact {hyp_name(move)}"
     if card == "rw":
-        hyp = move.get("hyp", "")
-        if not IDENT.match(hyp):
-            raise BadMove(f"bad hypothesis name: {hyp!r}")
         # `rewrite` rather than `rw`: core `rw` tries rfl afterwards and would
         # close the goal by itself, making the rfl card pointless.
-        return f"rewrite [{'← ' if move.get('reverse') else ''}{hyp}]"
+        return f"rewrite [{arrow}{hyp_name(move)}]"
+    if "lemma" in move:
+        name, args = move["lemma"], move.get("args")
+        if LEMMAS.get(name) is None or not isinstance(args, list) or len(args) != LEMMAS[name]:
+            raise BadMove(f"bad lemma use: {name!r} {args!r}")
+        return f"rewrite [{arrow}{name} {' '.join(term(a) for a in args)}]"
     raise BadMove(f"unknown card: {card!r}")
 
 

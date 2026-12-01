@@ -77,9 +77,14 @@ body {
 .card { width: 100%; height: 100%; border-radius: 14px; background: linear-gradient(#1f3556, #12223a);
   --edge: #b99a52; border: 3px solid var(--edge); display: flex; flex-direction: column; align-items: center; padding: 10px;
   text-align: center; transition: transform .2s ease, box-shadow .2s, border-color .2s; }
-/* Finish (rfl): a distinct green deck colour. */
-.card-rfl { --edge: #7fbf8f; background: linear-gradient(#1f4a3a, #10281f); }
-.card-rfl .card-title, .card-rfl .card-art { color: #9be3a9; }
+/* Card colours by kind: Swap gold (default), finishers green, algebra blue,
+   Mirror pink. */
+.kind-finish { --edge: #7fbf8f; background: linear-gradient(#1f4a3a, #10281f); }
+.kind-finish .card-title, .kind-finish .card-art { color: #9be3a9; }
+.kind-algebra { --edge: #6fa8dc; background: linear-gradient(#1d3a5c, #0f2238); }
+.kind-algebra .card-title, .kind-algebra .card-art { color: #a8cdf0; }
+.kind-mirror { --edge: #e08bd0; background: linear-gradient(#3d2347, #1f1226); }
+.kind-mirror .card-title, .kind-mirror .card-art { color: #f0b5e4; }
 .card-slot.selected { transform: translate(var(--x), 0) rotate(0deg); }
 /* Focused cards glow in their own border colour. */
 .card-slot.selected .card { transform: translateY(-50px) scale(1.15); box-shadow: 0 0 24px var(--edge); }
@@ -92,6 +97,9 @@ body {
 .card-title { font-size: 15px; color: var(--gold); letter-spacing: 2px; text-transform: uppercase; }
 .card-art { font-family: var(--math); font-size: 26px; flex: 1; display: flex; align-items: center; color: var(--gold); }
 .card-text { font-size: 15px; }
+.card-art.small { font-size: 18px; white-space: pre-line; line-height: 1.5; }
+.card-name { white-space: nowrap; }
+.card-name.long { font-size: 21px; line-height: 36px; }
 
 .controls { display: flex; justify-content: center; gap: 28px; padding: 10px; border-top: 1px solid var(--line); color: var(--dim); }
 .controls button { background: none; color: inherit; border: none; font: inherit; cursor: pointer; padding: 0; }

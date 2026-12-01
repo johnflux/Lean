@@ -2,33 +2,7 @@
 const LEVEL_ID = new URLSearchParams(location.search).get("level") || "tutorial-1";
 const goToLevel = (id) => id && (location.search = `?level=${encodeURIComponent(id)}`);
 
-const isEquality = (h) => h.type.includes(" = ");
-
-// Each card: what it says, and which choices you pick from when you play it.
-const CARDS = {
-  rw: {
-    name: "rw",
-    title: "Swap",
-    art: "▲ ⇄ ●",
-    text: "Swap something for what it equals.",
-    // Every equality fact, both ways round.
-    choices: (goal) =>
-      goal.hyps.filter(isEquality).flatMap((h) => {
-        const [lhs, rhs] = h.type.split(" = ");
-        return h.names.flatMap((n) => [
-          { fact: n, from: lhs, label: `${lhs} → ${rhs}`, move: { card: "rw", hyp: n } },
-          { fact: n, from: rhs, label: `${rhs} → ${lhs}`, move: { card: "rw", hyp: n, reverse: true } },
-        ]);
-      }),
-  },
-  rfl: {
-    name: "rfl",
-    title: "Finish",
-    art: "■ = ■",
-    text: "Use when both sides are exactly the same.",
-    choices: null,
-  },
-};
+// Cards (CARDS, isEquality) are defined in cards.js.
 
 const S = {
   level: null,
@@ -58,12 +32,17 @@ function check(moves) {
   return checks.get(key);
 }
 
+// Cards with no choices are checked straight away; for the rest, only the
+// focused (or being-played) card's choices, to keep Lean's load sensible.
 function prefetch() {
   const g = goal();
   if (!g || S.result?.solved) return;
-  for (const c of hand())
-    for (const opt of CARDS[c.id].choices?.(g) ?? [{ move: { card: c.id } }])
-      check([...moves(), opt.move]);
+  const focused = S.picking ? S.picking.slot : hand()[S.sel]?.slot;
+  for (const c of hand()) {
+    const k = CARDS[c.id];
+    if (!k.choices) check([...moves(), { card: c.id }]);
+    else if (c.slot === focused) for (const opt of k.choices(g).slice(0, 12)) check([...moves(), opt.move]);
+  }
 }
 
 async function fetchCheck(moves) {
@@ -94,6 +73,21 @@ function highlight(text, needle) {
   return out + esc(text.slice(last));
 }
 
+// HTML for `text` with the given [start, end) ranges highlighted (overlapping
+// ranges merge, so a piece inside another just lights up the bigger one).
+function highlightRanges(text, ranges) {
+  const on = new Array(text.length).fill(false);
+  for (const [s, e] of ranges) for (let i = s; i < e; i++) on[i] = true;
+  let out = "";
+  for (let i = 0; i < text.length; ) {
+    let j = i;
+    while (j < text.length && on[j] === on[i]) j++;
+    out += on[i] ? `<mark>${esc(text.slice(i, j))}</mark>` : esc(text.slice(i, j));
+    i = j;
+  }
+  return out;
+}
+
 const moves = () => S.played.map((p) => p.move);
 const hand = () => S.level.hand.map((id, slot) => ({ id, slot })).filter((c) => !S.played.some((p) => p.slot === c.slot));
 const goal = () => S.result?.goals?.[0];
@@ -121,16 +115,24 @@ function render() {
   // What lights up depends on the focused card: rw → your facts (the one being
   // used, once picking), rfl → the goal; while picking a swap, the parts of the
   // goal it would replace.
-  const focus = S.busy ? null : hand()[S.sel]?.id;
   const P = S.picking;
+  const card = P ? CARDS[S.level.hand[P.slot]] : S.busy ? null : CARDS[hand()[S.sel]?.id];
   const choice = P && P.choices[P.idx];
-  const factGlow = (n) => (choice ? (choice.fact === n ? "glow" : "") : focus === "rw" ? "glow" : "");
+  const factGlow = (n) => (choice?.fact ? (choice.fact === n ? "glow" : "") : card?.usesFacts ? "glow" : "");
+  $("factsTitle").classList.toggle("hidden", !hyps.some(isEquality));
   $("facts").innerHTML = hyps.filter(isEquality).flatMap((h) => h.names.map((n) => chip(n, h.type, factGlow(n)))).join("");
 
-  $("goal").classList.toggle("glow", !P && focus === "rfl" && !!g);
-  $("goal").dataset.html = S.result?.solved
-    ? `<span class="defeated">✓</span>`
-    : g ? highlight(g.target, choice?.from) : "…";
+  // The goal: whole thing glows for cards that act on all of it (rfl, symm,
+  // exact); otherwise the parts the card would change light up — the chosen
+  // one while picking, or every possible spot while a card is just focused.
+  $("goal").classList.toggle("glow", !!g && !!card?.glowGoal);
+  let html = "…";
+  if (S.result?.solved) html = `<span class="defeated">✓</span>`;
+  else if (g && choice?.span) html = highlightRanges(g.target, [choice.span]);
+  else if (g && choice?.from) html = highlight(g.target, choice.from);
+  else if (g && card?.kind === "algebra" && !P) html = highlightRanges(g.target, card.choices(g).map((c) => c.span));
+  else if (g) html = esc(g.target);
+  $("goal").dataset.html = html;
 
   fitGoal();
   renderPick();
@@ -167,10 +169,11 @@ function renderPick() {
   const P = S.picking;
   $("pick").classList.toggle("hidden", !P);
   if (!P) return;
-  $("pickTitle").textContent = "Swap which way?";
+  $("pickTitle").textContent = CARDS[S.level.hand[P.slot]].pickTitle || "Choose";
+  const tag = (t) => t.startsWith("← ") ? `<span class="rev">←</span>${esc(t.slice(2))}` : esc(t);
   $("pickOptions").innerHTML = P.choices
     .map((c, i) => `<button class="pick-opt ${i === P.idx ? "selected" : ""}" data-i="${i}">
-        <span class="name">${c.move.reverse ? `<span class="rev">←</span>` : ""}${esc(c.fact)}</span><span>${esc(c.label)}</span></button>`)
+        ${c.tag ? `<span class="name">${tag(c.tag)}</span>` : ""}<span>${esc(c.label)}</span></button>`)
     .join("");
 }
 
@@ -197,6 +200,8 @@ function renderHand() {
   const keep = new Map([...el.children].map((c) => [c.dataset.slot, c]));
   const fanned = cards.filter((c) => c.slot !== S.active);
   const mid = (fanned.length - 1) / 2;
+  // Bigger hands fan tighter so they stay on screen.
+  const step = Math.min(170, 760 / Math.max(1, fanned.length - 1));
   const centre = centreOffset();
   cards.forEach((c, i) => {
     const fi = fanned.indexOf(c);
@@ -207,10 +212,10 @@ function renderHand() {
       w = document.createElement("div");
       w.className = "card-slot";
       w.dataset.slot = c.slot;
-      w.innerHTML = `<div class="card card-${esc(c.id)}">
-          <div class="card-name">${esc(k.name)}</div>
+      w.innerHTML = `<div class="card card-${esc(c.id)} kind-${k.kind}">
+          <div class="card-name ${k.name.length > 5 ? "long" : ""}">${esc(k.name)}</div>
           <div class="card-title">${esc(k.title)}</div>
-          <div class="card-art">${esc(k.art)}</div>
+          <div class="card-art ${k.small ? "small" : ""}">${esc(k.art)}</div>
           <div class="card-text">${esc(k.text)}</div>
         </div>`;
       el.appendChild(w);
@@ -218,9 +223,11 @@ function renderHand() {
     const off = fi < 0 ? 0 : fi - mid;
     // The focused card leans a little towards the middle.
     const lean = i === S.sel ? -Math.sign(off) * 30 : 0;
-    w.style.setProperty("--x", `${off * 170 + lean}px`);
-    w.style.setProperty("--rot", `${off * 5}deg`);
-    w.style.setProperty("--y", `${Math.abs(off) * Math.abs(off) * 10}px`);
+    w.style.setProperty("--x", `${off * step + lean}px`);
+    // Tighter fans curve less, so the outer cards don't sink off screen.
+    const curve = step / 170;
+    w.style.setProperty("--rot", `${off * 5 * curve}deg`);
+    w.style.setProperty("--y", `${off * off * 5 * curve * curve}px`);
     w.style.zIndex = i === S.sel ? 100 : 10 + i;
     w.classList.toggle("selected", i === S.sel);
     w.classList.toggle("aiming", !!S.picking && S.picking.slot === c.slot);
@@ -244,6 +251,7 @@ function startPlay() {
   if (!card.choices) return resolve(c.slot, { card: c.id });
   const choices = card.choices(goal());
   if (!choices.length) return fizzle(c.slot);
+  if (choices.length === 1) return resolve(c.slot, choices[0].move); // nothing to choose
   S.picking = { slot: c.slot, choices, idx: 0 };
   S.active = c.slot;
   render();
@@ -280,7 +288,8 @@ async function resolve(slot, move) {
     await sleep(700);
     $("winScript").textContent = r.tactics.join("\n");
     $("nextBtn").classList.toggle("hidden", !S.level.next);
-    $("winTitle").textContent = S.level.next ? "Proved it!" : "World complete!";
+    $("nextBtn").textContent = S.level.world_end ? "Next world →" : "Next level →";
+    $("winTitle").textContent = S.level.world_end ? "World complete!" : "Proved it!";
     $("win").classList.remove("hidden");
   }
 }
