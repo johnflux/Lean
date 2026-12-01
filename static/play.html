@@ -25,10 +25,17 @@
     <div id="vars" class="chips"></div>
     <h3 id="factsTitle">Facts</h3>
     <div id="facts" class="chips"></div>
+    <!-- The card you've picked up: what it does, its options, and Play. -->
     <div id="pick" class="pick hidden">
+      <div class="pick-head"><span id="pickName" class="pick-name"></span><span id="pickKind" class="pick-kind"></span></div>
+      <div id="pickHelp" class="pick-help"></div>
       <div class="pick-title" id="pickTitle"></div>
       <div id="pickOptions" class="pick-options"></div>
-      <div class="pick-cancel"><kbd>Esc</kbd> cancel</div>
+      <div class="pick-actions">
+        <button id="playBtn" class="play-btn">Play ▶</button>
+        <button id="cancelBtn" class="cancel-btn">Put back</button>
+        <span class="pick-keys"><kbd>Enter</kbd> play · <kbd>Esc</kbd> put back</span>
+      </div>
     </div>
   </section>
 

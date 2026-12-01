@@ -273,15 +273,24 @@ _MULTIPLICATION_WORLD = [
 
 SCRIPTS = {
     "unfold": {"name": "unfold", "title": "Look inside", "art": "lim → ∀ε ∃N", "kind": "mirror",
-               "text": "Replace lim with what it means: for every ε > 0, an N.",
+               "text": "Spell out what lim means.",
+               "when": {"any": "TendsTo"}, "reuse": True,
+               "help": "lim aₙ = t is shorthand. Spelled out, it says: however small a distance ε you pick, "
+                       "there's a point N in the sequence after which every term aₙ is within ε of t. "
+                       "As a game: someone challenges you with an ε > 0, and you have to answer with an N that works.",
                "options": [{"label": "unfold TendsTo",
                             # beta_reduce: show a n + b n, not (fun n => a n + b n) n
                             "tactic": "(unfold TendsTo at *; beta_reduce at *)"}]},
     "linarith": {"name": "linarith", "title": "Add up", "art": "a < b, b < c ⊢ a < c", "kind": "finish",
                  "text": "Finish an inequality that follows from your facts by adding them up.",
+                 "reuse": True,
+                 "help": "Finishes a goal like x + y < 5 when it follows from your facts by adding them up "
+                         "(and multiplying by positive numbers): x < 3 and y < 2 give x + y < 5.",
                  "options": [{"label": "linarith", "tactic": "linarith"}]},
     "simp": {"name": "simp", "title": "Tidy", "art": "|c − c| → 0", "kind": "theorem",
              "text": "Simplify the goal: cancel, tidy, evaluate.",
+             "reuse": True,
+             "help": "Tidies the goal with standard steps: c − c becomes 0, |0| becomes 0, and so on.",
              "options": [{"label": "simp", "tactic": "simp"}]},
 }
 
@@ -407,6 +416,48 @@ _LIMITS_WORLD = [
                      S("at_n", 0), S("at_n", 1), S("split"), S("triangle"), S("linarith")],
     },
 ]
+
+# Plain-language explanations for the Limits World's cards, shown when you
+# pick one up, and how each card behaves in the hand.
+_LIMIT_HELP = {
+    "use_N": "The goal says ∃ N, … (\"there is some N such that …\"). You prove that by naming one. "
+             "Pick a value: the goal then asks you to show that your N really works.",
+    "ask_h": "h is a limit you already know, and a limit is a promise: give it any ε > 0 and it hands back an N "
+             "after which the sequence is within ε of its limit. Ask it, and its N and its promise (hN) join You.",
+    "ask_ha": "ha is a limit you already know: give it any ε > 0 and it hands back an N₁ after which aₙ is within "
+              "that ε of s. Which ε do you ask it for?",
+    "ask_hb": "hb is a limit you already know: give it any ε > 0 and it hands back an N₂ after which bₙ is within "
+              "that ε of t. Which ε do you ask it for?",
+    "cancel": "(x + c) − (y + c) is just x − y: adding c to both and then subtracting changes nothing.",
+    "apply_hN": "hN promises that every n from N onwards is close enough. Your n is one of those, so the promise "
+                "covers it — and that's exactly the goal.",
+    "archimedes": "However big a real number is, some whole number is bigger. You want N so large that 1/N is "
+                  "smaller than ε. Which number should N beat?",
+    "drop_abs": "|x| is the size of x, ignoring its sign. 1/n − 0 is never negative, so its size is just 1/n.",
+    "to_real": "hn says n ≥ N for whole numbers. The goal is about real numbers, so say the same thing there.",
+    "n_pos": "1/n only behaves when n > 0. And it is: 1/ε is positive, N is bigger than 1/ε, and n is at least N.",
+    "clear_fractions": "a/b < c is the same as a < c × b when b is positive — multiply both sides by b. "
+                       "Do it to each fraction.",
+    "nlinarith": "Like linarith, but it may also multiply facts together — enough to get 1 < ε × n from "
+                 "1 < N × ε and N ≤ n.",
+    "at_n": "h₁ promises aₙ is within ε/2 of s for every n ≥ N₁ (and h₂ the same for b, from N₂). "
+            "Apply a promise to your n — it only works if your n is late enough.",
+    "split": "(aₙ + bₙ) − (s + t) is the same as (aₙ − s) + (bₙ − t): a's error plus b's error.",
+    "triangle": "The size of a sum is at most the sum of the sizes: |x + y| ≤ |x| + |y|. "
+                "So the total error is at most a's error plus b's.",
+}
+for _lvl in _LIMITS_WORLD:
+    for _id, _card in _lvl.get("scripts", {}).items():
+        _card.setdefault("help", _LIMIT_HELP.get(_id))
+        if _id == "use_N" or _id.startswith("ask_"):
+            _card["kind"] = "power"  # ∀/∃ cards share intro's colour
+        if _id == "use_N":
+            _card["when"] = {"goal": "^∃"}
+            _card["flies"] = True  # the chosen N drops into the goal
+        if _id in ("at_n", "clear_fractions"):
+            _card["once"] = "option"
+        if _id == "nlinarith":
+            _card["reuse"] = True
 
 _WORLDS = [
     ("Rules World", _RULES_WORLD),

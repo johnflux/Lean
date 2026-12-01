@@ -144,11 +144,15 @@ function lemmaChoices(info, goal) {
 }
 
 function lemmaCard(info) {
+  const stmt = display(info.statement);
   return {
     name: info.id,
     title: info.kind === "rule" ? "Rule" : "Theorem",
-    art: display(info.statement),
+    art: stmt,
     text: info.text,
+    help: info.kind === "rule"
+      ? `A rule: true by definition. It says ${stmt}. Wherever one side appears in the goal, you can swap it for the other side.`
+      : `A theorem you proved yourself: ${stmt}. It works just like a rule: wherever one side appears in the goal, swap it for the other.`,
     kind: info.kind,
     small: true,
     pickTitle: "Where?",
@@ -161,6 +165,7 @@ const CARDS = {
   rw: {
     name: "rw", title: "Swap", art: "▲ ⇄ ●", kind: "swap",
     text: "Swap something for what a fact says it equals.",
+    help: "A fact like h : y = x + 1 says two things are equal, so wherever y appears in the goal you can write x + 1 instead (or the other way round: ← h). Every copy changes at once.",
     pickTitle: "Swap which way?", usesFacts: true,
     // Every equality fact, both ways round.
     choices: (goal) =>
@@ -175,11 +180,13 @@ const CARDS = {
   rfl: {
     name: "rfl", title: "Finish", art: "■ = ■", kind: "finish", glowGoal: true,
     text: "Use when both sides are exactly the same.",
+    help: "Finishes the goal when its two sides are written exactly the same, like a + b = a + b. It won't do any working out for you: a + 0 = a needs the add_zero rule first.",
     choices: null,
   },
   exact: {
     name: "exact", title: "Match", art: "■ ≡ h", kind: "finish", usesFacts: true, glowGoal: true,
     text: "Finish if the goal is one of your facts.",
+    help: "If one of your facts says exactly what the goal says, you're done: point at it. It has to match as written, so a fact back to front (b = a for a goal a = b) needs symm first.",
     pickTitle: "Which fact?",
     choices: (goal) =>
       goal.hyps.filter((h) => !isThing(h)).flatMap((h) =>
@@ -188,6 +195,9 @@ const CARDS = {
   intro: {
     name: "intro", title: "Take one", art: "∀ x → x", kind: "power", small: true, glowGoal: true,
     text: "For a goal that says \"for every x…\" or \"if… then…\": take one and go on.",
+    help: "When the goal says ∀ ε > 0, … (\"for every ε bigger than 0…\"), you have to deal with every possible ε at once. intro does it by taking one: \"let ε be any number bigger than 0\". That ε, and the fact that it's bigger than 0, move into You — and since you didn't choose it, the proof works for all of them.",
+    // Only in the hand while there's a ∀ or → to take apart.
+    spent: ({ goal }) => !goal || !introNames(goal),
     choices: (goal) => {
       const names = introNames(goal);
       return names ? [{ label: `intro ${names.join(" ")}`, move: { card: "intro", names } }] : [];
@@ -196,11 +206,13 @@ const CARDS = {
   symm: {
     name: "symm", title: "Mirror", art: "▲=● ⇄ ●=▲", kind: "mirror", small: true, glowGoal: true,
     text: "Swap the left and right sides.",
+    help: "Turns the goal around: a = b becomes b = a. Useful when a fact says the same thing as the goal, but back to front.",
     choices: null,
   },
   induction: {
     name: "induction", title: "Induction", art: "0 … n → n+1", kind: "power", small: true, glowGoal: true,
     text: "Prove it for 0, then for one more.",
+    help: "To prove something for every number n: prove it for 0, then prove that if it's true for n, it's true for succ n (the next number). You get two goals; in the second, the fact ih says it's true for n. Like dominoes: the first falls, and each one knocks over the next.",
     pickTitle: "Induction on which number?",
     choices: (goal) =>
       goal.hyps.filter((h) => h.type === "ℕ").flatMap((h) =>
@@ -239,13 +251,32 @@ function topLevelArrow(t) {
 
 // Cards whose moves the level wrote (the server holds the Lean; we only see
 // labels). One option plays at once; several ask which.
+//
+// Most of them only make sense once (ask a limit for its N, pick N…), so by
+// default a scripted card leaves the hand after it's played — or, with
+// once: "option", each option can be played once. `when` (a regex for the
+// goal, or for the goal and facts together via `any`) keeps a card out of the
+// hand while it has nothing to work on; `reuse` lets it be played again.
 function scriptCard(id, info) {
-  const many = info.options.length > 1;
+  const used = (moves) => new Set(moves.filter((m) => m.card === id).map((m) => m.option ?? 0));
+  const remaining = (moves) => info.options.map((label, option) => ({ label, option })).filter(
+    (o) => info.reuse || info.once !== "option" || !used(moves).has(o.option));
   return {
-    name: info.name ?? id, title: info.title, art: info.art ?? "", text: info.text,
+    name: info.name ?? id, title: info.title, art: info.art ?? "", text: info.text, help: info.help,
     kind: info.kind ?? "power", small: true, glowGoal: true, usesFacts: !!info.usesFacts,
-    pickTitle: info.pickTitle ?? "Which?",
-    choices: many ? () => info.options.map((label, option) => ({ label, move: { card: id, option } })) : null,
+    pickTitle: info.pickTitle ?? "Which?", options: info.options, flies: !!info.flies,
+    spent: ({ goal, moves }) => {
+      if (!info.reuse && info.once !== "option" && used(moves).size) return true;
+      if (!remaining(moves).length) return true;
+      if (!goal) return false;
+      const all = [goal.target, ...goal.hyps.map((h) => h.type)].join("\n");
+      if (info.when?.goal && !new RegExp(info.when.goal, "u").test(goal.target)) return true;
+      if (info.when?.any && !new RegExp(info.when.any, "u").test(all)) return true;
+      return false;
+    },
+    choices: info.options.length > 1
+      ? (goal, moves = []) => remaining(moves).map(({ label, option }) => ({ label, move: { card: id, option } }))
+      : null,
   };
 }
 
@@ -256,13 +287,17 @@ function scriptCard(id, info) {
 //   a n (a a sequence)             →  aₙ
 //   ↑n (Lean's "treat as a real")  →  n
 // `seqs` are the names of sequences (things of type ℕ → ℝ).
-function mathHTML(text, seqs = []) {
+function mathHTML(text, seqs = [], { tips = true, prose = false } = {}) {
+  return decorate(mathBody(text, seqs), tips, prose);
+}
+
+function mathBody(text, seqs) {
   const escH = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const unparen = (s) => (/^\(.*\)$/.test(s) && balanced(s.slice(1, -1)) ? s.slice(1, -1) : s);
   // A sum under the lim gets brackets: lim (aₙ + bₙ), not lim aₙ + bₙ.
   const wrap = (b) => (/ [+-] /.test(b.replace(/\([^()]*\)/g, "")) ? `(${inner(b)})` : inner(b));
   const lim = (v, body, to) =>
-    `<span class="lim"><span>lim</span><span class="lim-sub">${escH(v)}→∞</span></span> ${wrap(body)} = ${inner(unparen(to))}`;
+    `<span class="lim" data-tip="${attr(TIPS.lim)}"><span>lim</span><span class="lim-sub">${escH(v)}→∞</span></span> ${wrap(body)} = ${inner(unparen(to))}`;
   function inner(s) {
     let h = escH(s.replace(/↑/g, "").replace(/ - /g, " − "));
     for (const a of seqs) h = h.replace(new RegExp(`(?<![\\p{L}\\p{N}_'])${a} ([\\p{L}\\p{N}_]+)(?![\\p{L}\\p{N}_'])`, "gu"), `${a}<sub>$1</sub>`);
@@ -286,4 +321,66 @@ function balanced(s) {
     else if (c === ")" && --d < 0) return false;
   }
   return d === 0;
+}
+
+// ---------- hover help and variable colours ----------
+// Plain-English help for the symbols, shown when you hover over them.
+const TIPS = {
+  lim: "lim (limit). lim aₙ = t, with n→∞ underneath, says: as n gets bigger and bigger, aₙ gets as close to t as you like — and stays that close.",
+  "∀": "∀ means \"for every\". ∀ ε > 0, … reads \"for every ε bigger than 0, …\".",
+  "∃": "∃ means \"there is\" (at least one). ∃ N, … reads \"there is some N such that …\".",
+  "ε": "ε (epsilon): a small positive number. Read it as \"how close\": the challenge is to get within ε.",
+  "→": "→ means \"implies\": A → B reads \"if A, then B\".",
+  "ℕ → ℝ": "ℕ → ℝ: a sequence — a rule that gives a real number for each whole number n (a₀, a₁, a₂, …).",
+  "≥": "≥ means \"greater than or equal to\". ∀ n ≥ N reads \"for every n from N onwards\".",
+  "≤": "≤ means \"less than or equal to\".",
+  "<": "< means \"less than\".",
+  ">": "> means \"greater than\".",
+  "|": "|x| is the size of x, ignoring its sign: |−3| = 3. So |aₙ − t| is how far aₙ is from t.",
+  "∞": "∞ (infinity). n → ∞ means \"as n grows without end\".",
+  "ℕ": "ℕ: the whole numbers 0, 1, 2, 3, …",
+  "ℝ": "ℝ: the real numbers — any point on the number line, like 1/2, −3 or π.",
+  succ: "succ n: the number after n (one more than n).",
+  "×": "× means times.",
+};
+
+// Each variable keeps one colour everywhere — in the goal, the facts, and
+// in You — so you can follow ε from ∀ ε > 0 to the ε you introduced.
+const VAR_COLOURS = { "ε": "#ffcf5c", "δ": "#ffcf5c", N: "#7be08b", n: "#6cc7ff", m: "#6cc7ff",
+  a: "#ff9ecf", b: "#c9a3ff", c: "#f6a5a5", s: "#ffb38a", t: "#8ae6d8",
+  x: "#9fd3ff", y: "#ffd59e", z: "#b6f09c", d: "#e0b0ff", w: "#f0c0a0" };
+const PALETTE = ["#ff9ecf", "#c9a3ff", "#ffb38a", "#8ae6d8", "#9fd3ff", "#ffd59e", "#b6f09c"];
+function varColour(name) {
+  const base = name[0];
+  if (VAR_COLOURS[base]) return VAR_COLOURS[base];
+  let h = 0;
+  for (const ch of base) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return PALETTE[h % PALETTE.length];
+}
+
+// Add hover tips to symbols and colour to variables, in the text parts of
+// some HTML (never inside tags). A variable is a single letter, perhaps
+// with a subscript or prime: ε, N, N₁, n, a, x'.
+const attr = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+// In prose (card explanations), "a", "A" and "I" are words, not variables.
+function decorate(html, tips, prose = false) {
+  const tip = (sym, key = sym) => tips ? `<span class="sym" data-tip="${attr(TIPS[key])}">${sym}</span>` : sym;
+  // One pass over each text part, so nothing already decorated is touched again.
+  const re = /ℕ → ℝ|succ(?=\s)| → |&lt;|&gt;|[∀∃∞≥≤×|]|(?<![\p{L}\p{N}_'])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/gu;
+  return html.split(/(<[^>]*>)/).map((part, i) => {
+    if (i % 2) return part; // a tag
+    return part.replace(re, (m) => {
+      if (m === "ℕ → ℝ") return tip(m);
+      if (m === "succ") return tip(m);
+      if (m === " → ") return ` ${tip("→")} `;
+      if (m === "&lt;") return tip(m, "<");
+      if (m === "&gt;") return tip(m, ">");
+      if ("∀∃∞≥≤×|".includes(m)) return tip(m);
+      if (m === "ℕ" || m === "ℝ") return tip(m);
+      if (prose && (m === "a" || m === "A" || m === "I")) return m;
+      // a variable: its own colour (and, for ε, a tip)
+      const t = m === "ε" && tips ? ` data-tip="${attr(TIPS["ε"])}"` : "";
+      return `<span class="var${t ? " sym" : ""}" style="color:${varColour(m)}"${t}>${m}</span>`;
+    });
+  }).join("");
 }

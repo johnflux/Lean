@@ -11,7 +11,8 @@ const S = {
   result: null,   // server result for the moves played so far
   sel: -1,        // focused card: index into the current hand, -1 for none
   mouse: false,   // last input was the mouse (vs keyboard)
-  picking: null,  // {slot, choices, idx} while choosing a fact for a card
+  picking: null,  // {slot, choices, idx}: the card picked up and waiting to be played
+                  // (choices is null for a card with nothing to choose)
   active: null,   // slot of the card being played: it sits in the centre
   busy: false,
 };
@@ -48,7 +49,7 @@ function prefetch() {
   for (const c of hand()) {
     const k = CARDS[c.id];
     if (!k.choices) check([...moves(), { card: c.id }], { prefetch: true });
-    else if (c.slot === focused) for (const opt of k.choices(g).slice(0, 12)) check([...moves(), opt.move], { prefetch: true });
+    else if (c.slot === focused) for (const opt of k.choices(g, moves()).slice(0, 12)) check([...moves(), opt.move], { prefetch: true });
   }
 }
 
@@ -107,8 +108,12 @@ function highlightRanges(text, ranges) {
 }
 
 const moves = () => S.played.map((p) => p.move);
-// Cards are reusable: the hand is always every card the level deals.
-const hand = () => S.level.cards.map((id, slot) => ({ id, slot }));
+// Cards are reusable, except that a card with nothing left to do here (see
+// `spent` in cards.js: e.g. unfold once nothing says lim) leaves the hand.
+// The card being played always stays.
+const hand = () => S.level.cards.map((id, slot) => ({ id, slot }))
+  .filter((c) => c.slot === S.active || !CARDS[c.id].spent?.(playState()));
+const playState = () => ({ goal: goal(), moves: moves() });
 const goal = () => S.result?.goals?.[0];
 
 // ---------- rendering ----------
@@ -120,7 +125,6 @@ function render() {
   $("prevLevel").disabled = !L.prev;
   $("nextLevel").disabled = !L.next;
   $("quest").innerHTML = S.result?.solved ? "" : `${esc(L.learn)} <span class="hint">💡 <i>${esc(L.hint)}</i></span>`;
-  $("enemyTitle").textContent = L.theorem ? `Theorem ${L.theorem}` : "Prove this";
 
   const g = goal();
   // Once solved there are no goals left; keep showing the last known facts.
@@ -129,9 +133,12 @@ function render() {
   // Facts: purple name tag, then the statement.
   // Sequences (ℕ → ℝ) print with subscripts: a n → aₙ.
   const seqs = hyps.filter((h) => h.type === "ℕ → ℝ").flatMap((h) => h.names);
-  const chip = (n, t, cls = "") => `<span class="chip ${cls}"><span class="name">${esc(n)}</span><span class="colon">:</span><span>${mathHTML(t, seqs)}</span></span>`;
-  // Numbers: the name, with a fainter blue ": ℕ".
-  const num = (n, t) => `<span class="chip num"><b>${esc(n)}</b><span class="type"> : ${esc(t)}</span></span>`;
+  const chip = (n, t, cls = "") => `<span class="chip ${cls}" data-name="${esc(n)}"><span class="name">${esc(n)}</span><span class="colon">:</span><span>${mathHTML(t, seqs)}</span></span>`;
+  // Numbers: the name (in its colour), with a fainter blue ": ℕ".
+  const num = (n, t) => `<span class="chip num" data-name="${esc(n)}"><b>${mathHTML(n)}</b><span class="type"> : ${mathHTML(t)}</span></span>`;
+  // The header names the whole statement, as maths: "Prove lim 1/n = 0".
+  $("enemyTitle").innerHTML = `Prove ${S.start ? mathHTML(S.start, seqs, { tips: false }) : "this"}`;
+  $("enemyTitle").title = L.theorem ? `Proving this unlocks the card ${L.theorem}` : "";
   $("varsTitle").classList.toggle("hidden", !hyps.some(isThing));
   $("vars").innerHTML = hyps.filter(isThing).flatMap((h) => h.names.map((n) => num(n, h.type))).join("");
   // What lights up depends on the focused card: rw → your facts (the one being
@@ -139,7 +146,7 @@ function render() {
   // goal it would replace.
   const P = S.picking;
   const card = P ? CARDS[S.level.cards[P.slot]] : S.busy ? null : CARDS[hand()[S.sel]?.id];
-  const choice = P && P.choices[P.idx];
+  const choice = P && P.choices?.[P.idx];
   const factGlow = (n) => (choice?.fact ? (choice.fact === n ? "glow" : "") : card?.usesFacts ? "glow" : "");
   $("factsTitle").classList.toggle("hidden", !hyps.some((h) => !isThing(h)));
   $("facts").innerHTML = hyps.filter((h) => !isThing(h)).flatMap((h) => h.names.map((n) => chip(n, h.type, factGlow(n)))).join("");
@@ -152,7 +159,7 @@ function render() {
   if (S.result?.solved) html = `<span class="defeated">✓</span>`;
   else if (g && choice?.span) html = highlightRanges(g.target, [choice.span]);
   else if (g && choice?.from) html = highlight(g.target, choice.from);
-  else if (g && card?.pickTitle === "Where?" && !P) html = highlightRanges(g.target, card.choices(g).map((c) => c.span));
+  else if (g && card?.pickTitle === "Where?" && !P) html = highlightRanges(g.target, card.choices(g, moves()).map((c) => c.span));
   else if (g) html = mathHTML(g.target, seqs);
   $("goal").dataset.html = html;
   // Goals still to come after this one (induction makes two).
@@ -192,15 +199,22 @@ function fitGoal() {
   if (px < GOAL_MIN_PX) el.style.whiteSpace = "normal";
 }
 
+// The card you've picked up: its name, what it does in plain words, its
+// options (if it has any), and Play.
 function renderPick() {
   const P = S.picking;
   $("pick").classList.toggle("hidden", !P);
   if (!P) return;
-  $("pickTitle").textContent = CARDS[S.level.cards[P.slot]].pickTitle || "Choose";
+  const k = CARDS[S.level.cards[P.slot]];
+  $("pickName").textContent = k.name;
+  $("pickKind").textContent = k.title;
+  $("pickHelp").innerHTML = mathHTML(k.help || k.text, [], { tips: false, prose: true });
   const tag = (t) => t.startsWith("← ") ? `<span class="rev">←</span>${esc(t.slice(2))}` : esc(t);
-  $("pickOptions").innerHTML = P.choices
+  const opts = P.choices ?? [];
+  $("pickTitle").textContent = P.choices === null ? "" : opts.length ? (k.pickTitle || "Choose") : "Nothing for this card to do here.";
+  $("pickOptions").innerHTML = opts
     .map((c, i) => `<button class="pick-opt ${i === P.idx ? "selected" : ""}" data-i="${i}">
-        ${c.tag ? `<span class="name">${tag(c.tag)}</span>` : ""}<span>${mathHTML(c.label)}</span></button>`)
+        ${c.tag ? `<span class="name">${tag(c.tag)}</span>` : ""}<span>${mathHTML(c.label, [], { tips: false })}</span></button>`)
     .join("");
 }
 
@@ -253,7 +267,7 @@ function renderHand() {
       w.innerHTML = `<div class="card card-${esc(c.id)} kind-${k.kind}">
           <div class="card-name ${k.name.length > 5 ? "long" : ""}">${esc(k.name)}</div>
           <div class="card-title">${esc(k.title)}</div>
-          <div class="card-art ${k.small ? "small" : ""}">${mathHTML(k.art)}</div>
+          <div class="card-art ${k.small ? "small" : ""}"><span>${mathHTML(k.art, [], { tips: false })}</span></div>
           <div class="card-text">${esc(k.text)}</div>
         </div>`;
       el.insertBefore(w, hits);
@@ -286,18 +300,31 @@ function renderHand() {
 
 // ---------- playing ----------
 
-function startPlay() {
-  if (S.busy || S.picking || S.result?.solved) return;
-  const c = hand()[S.sel];
+// Playing takes two steps: pick the card up (it moves to the middle and the
+// details panel explains it, with any options), then play it.
+function stage(i = S.sel) {
+  if (S.busy || S.result?.solved) return;
+  const c = hand()[i];
   if (!c) return;
-  const card = CARDS[c.id];
-  if (!card.choices) return resolve(c.slot, { card: c.id });
-  const choices = card.choices(goal());
-  if (!choices.length) return fizzle(c.slot);
-  if (choices.length === 1) return resolve(c.slot, choices[0].move); // nothing to choose
-  S.picking = { slot: c.slot, choices, idx: 0 };
+  const k = CARDS[c.id];
+  S.sel = i;
+  S.picking = { slot: c.slot, choices: k.choices ? k.choices(goal(), moves()) : null, idx: 0 };
   S.active = c.slot;
   render();
+}
+
+function unstage() {
+  S.picking = S.active = null;
+  render();
+}
+
+function commit() {
+  const P = S.picking;
+  if (!P || S.busy) return;
+  const id = S.level.cards[P.slot];
+  if (P.choices === null) return resolve(P.slot, { card: id });
+  if (!P.choices.length) return fizzle(P.slot);
+  return resolve(P.slot, P.choices[P.idx].move);
 }
 
 async function resolve(slot, move) {
@@ -322,11 +349,17 @@ async function resolve(slot, move) {
   w.remove();
   S.active = null;
   hit();
+  const before = new Set((S.hyps ?? []).flatMap((h) => h.names));
   S.played.push({ slot, move });
   S.result = r;
   S.busy = false;
   if (S.mouse) S.sel = -1;
   render();
+  // Things the move brought into being (intro's ε and hε, obtain's N…) fly
+  // out of the goal into You.
+  const born = (goal()?.hyps ?? []).flatMap((h) => h.names).filter((n) => !before.has(n));
+  if (born.length) flyIntoYou(born);
+  else if (CARDS[S.level.cards[slot]].flies) flyIntoGoal(choiceLabel(slot, move));
   if (r.solved) {
     markSolved(LEVEL_ID);
     await sleep(700);
@@ -395,12 +428,61 @@ async function toCentre(slot) {
 // A card that can't even be aimed: lunge, shake, back.
 async function fizzle(slot) {
   S.busy = true;
+  S.picking = null;
   const w = $("hand").querySelector(`[data-slot="${slot}"]`);
   await toCentre(slot);
   await shakeBack(w, await lunge(w));
   S.busy = false;
   S.active = null;
   render();
+}
+
+// New things in You start in the goal and fly to their place, one after
+// another, each landing with a small pop.
+function flyIntoYou(names) {
+  const from = $("goal").getBoundingClientRect();
+  names.forEach((n, k) => {
+    const chip = document.querySelector(`#you .chip[data-name="${CSS.escape(n)}"]`);
+    if (!chip) return;
+    const to = chip.getBoundingClientRect();
+    const ghost = chip.cloneNode(true);
+    ghost.classList.add("flyer");
+    Object.assign(ghost.style, { left: `${to.left}px`, top: `${to.top}px`, width: `${to.width}px` });
+    document.body.appendChild(ghost);
+    chip.style.opacity = 0;
+    const dx = from.left + from.width / 2 - (to.left + to.width / 2), dy = from.top + from.height / 2 - (to.top + to.height / 2);
+    ghost.animate([
+      { transform: `translate(${dx}px, ${dy}px) scale(1.6)`, opacity: 0 },
+      { transform: `translate(${dx}px, ${dy}px) scale(1.6)`, opacity: 1, offset: 0.2 },
+      { transform: "translate(0, 0) scale(1)", opacity: 1 },
+    ], { duration: 650, delay: k * 220, easing: "cubic-bezier(.3,.7,.3,1)", fill: "both" }).finished.then(() => {
+      ghost.remove();
+      chip.style.opacity = "";
+      chip.animate([{ transform: "scale(1.25)", boxShadow: "0 0 18px #ffcf5c" }, { transform: "scale(1)", boxShadow: "none" }], { duration: 350 });
+    });
+  });
+}
+
+// "Pick N": the value you chose drops into the goal.
+function flyIntoGoal(label) {
+  if (!label) return;
+  const g = $("goal").getBoundingClientRect();
+  const ghost = document.createElement("div");
+  ghost.className = "flyer flyer-value";
+  ghost.innerHTML = mathHTML(label, [], { tips: false });
+  Object.assign(ghost.style, { left: `${g.left + g.width / 2}px`, top: `${g.top + g.height / 2}px` });
+  document.body.appendChild(ghost);
+  ghost.animate([
+    { transform: "translate(-50%, -260%) scale(1.4)", opacity: 0 },
+    { transform: "translate(-50%, -160%) scale(1.4)", opacity: 1, offset: 0.3 },
+    { transform: "translate(-50%, -50%) scale(.6)", opacity: 0 },
+  ], { duration: 700, easing: "ease-in", fill: "both" }).finished.then(() => ghost.remove());
+}
+
+// The value a "Pick N" option names: "N = max N₁ N₂" → "max N₁ N₂".
+function choiceLabel(slot, move) {
+  const label = CARDS[S.level.cards[slot]].options?.[move.option ?? 0];
+  return label?.includes(" = ") ? label.split(" = ").slice(1).join(" = ") : label;
 }
 
 function hit() {
@@ -412,7 +494,8 @@ function hit() {
 }
 
 async function undo() {
-  if (S.busy || S.picking || !S.played.length) return;
+  if (S.busy || !S.played.length) return;
+  S.picking = S.active = null;
   S.busy = true;
   S.played.pop();
   S.result = await check(moves());
@@ -437,12 +520,12 @@ document.addEventListener("keydown", (e) => {
   const P = S.picking;
   if (P) {
     // Options sit in a 2-wide grid: ←/→ step along, ↑/↓ move a row.
-    const n = P.choices.length;
-    if (k === "arrowleft") P.idx = (P.idx + n - 1) % n;
-    else if (k === "arrowright") P.idx = (P.idx + 1) % n;
-    else if (k === "arrowup") P.idx = (P.idx + n - 2) % n;
-    else if (k === "arrowdown") P.idx = (P.idx + 2) % n;
-    else if (k === "enter" || k === "a" || k === " ") return resolve(P.slot, P.choices[P.idx].move);
+    const n = P.choices?.length ?? 0;
+    if (n && k === "arrowleft") P.idx = (P.idx + n - 1) % n;
+    else if (n && k === "arrowright") P.idx = (P.idx + 1) % n;
+    else if (n && k === "arrowup") P.idx = (P.idx + n - 2) % n;
+    else if (n && k === "arrowdown") P.idx = (P.idx + 2) % n;
+    else if (k === "enter" || k === "a" || k === " ") { e.preventDefault(); return commit(); }
     else if (k === "escape" || k === "b" || k === "backspace") S.picking = S.active = null;
     else return;
     e.preventDefault();
@@ -452,7 +535,7 @@ document.addEventListener("keydown", (e) => {
   S.mouse = false;
   if (k === "arrowleft" || k === "l") select(S.sel < 0 ? n - 1 : (S.sel + n - 1) % n);
   else if (k === "arrowright" || k === "r") select(S.sel < 0 ? 0 : (S.sel + 1) % n);
-  else if (k === "enter" || k === "a" || k === " ") startPlay();
+  else if (k === "enter" || k === "a" || k === " ") stage();
   else if (k === "b" || k === "backspace") undo();
   else return;
   e.preventDefault();
@@ -465,21 +548,41 @@ document.addEventListener("mouseover", (e) => {
   select(w ? +w.dataset.i : -1);
 });
 $("hand").addEventListener("click", (e) => {
-  // While choosing, clicking the card in the middle (or the hand) puts it back.
-  if (S.picking && e.target.closest(".hit, .card-slot.centred")) { S.picking = S.active = null; render(); return; }
+  // Clicking the card in the middle plays it.
+  if (S.picking && e.target.closest(".card-slot.centred")) return commit();
   const w = e.target.closest(".hit");
-  if (!w) return;
-  select(+w.dataset.i);
-  startPlay();
+  if (!w || S.busy) return;
+  // Clicking a card in the hand picks it up (swapping for one already up).
+  S.picking = S.active = null;
+  stage(+w.dataset.i);
 });
+// Options: clicking one chooses it; double-click (or Play) plays.
 $("pickOptions").addEventListener("click", (e) => {
   const b = e.target.closest(".pick-opt");
-  if (b) resolve(S.picking.slot, S.picking.choices[+b.dataset.i].move);
+  if (b) { S.picking.idx = +b.dataset.i; render(); }
 });
-$("pickOptions").addEventListener("mouseover", (e) => {
-  const b = e.target.closest(".pick-opt");
-  if (b && S.picking.idx !== +b.dataset.i) { S.picking.idx = +b.dataset.i; render(); }
+$("pickOptions").addEventListener("dblclick", (e) => {
+  if (e.target.closest(".pick-opt")) commit();
 });
+// Hover help: anything with a data-tip (∀, ε, lim, …) explains itself.
+const tipEl = Object.assign(document.createElement("div"), { id: "tip", hidden: true });
+document.body.appendChild(tipEl);
+document.addEventListener("mouseover", (e) => {
+  const t = e.target.closest("[data-tip]");
+  if (!t) { tipEl.hidden = true; return; }
+  tipEl.textContent = t.dataset.tip;
+  tipEl.hidden = false;
+  const r = t.getBoundingClientRect();
+  const w = Math.min(320, innerWidth - 20);
+  tipEl.style.left = `${Math.max(10, Math.min(innerWidth - w - 10, r.left + r.width / 2 - w / 2))}px`;
+  tipEl.style.top = `${r.bottom + 10}px`;
+  // Above the symbol instead, if it would run off the bottom.
+  const h = tipEl.getBoundingClientRect().height;
+  if (r.bottom + 10 + h > innerHeight - 10) tipEl.style.top = `${r.top - h - 10}px`;
+});
+
+$("playBtn").onclick = () => commit();
+$("cancelBtn").onclick = () => unstage();
 $("undoBtn").onclick = undo;
 $("prevLevel").onclick = () => goToLevel(S.level.prev);
 $("nextLevel").onclick = () => goToLevel(S.level.next);
@@ -500,5 +603,6 @@ $("replayBtn").onclick = async () => {
   for (const [id, info] of Object.entries(S.level.lemmas)) CARDS[id] = lemmaCard(info);
   for (const [id, info] of Object.entries(S.level.scripts)) CARDS[id] = scriptCard(id, info);
   S.result = await check([]);
+  S.start = S.result.goals?.[0]?.target;
   render();
 })();
