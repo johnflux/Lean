@@ -250,7 +250,9 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
    mouse; these stay put at each card's resting place. */
 .card-slot { pointer-events: none; }
 #hits { position: absolute; inset: 0; z-index: 400; pointer-events: none; }
-.hit { position: absolute; left: 50%; bottom: 20px; width: 190px; height: 260px; margin-left: -95px;
+/* Shifted half a card left of the card it belongs to: each card's right part
+   is under its neighbour, so the visible part is what the mouse should find. */
+.hit { position: absolute; left: 50%; bottom: 20px; width: 190px; height: 260px; margin-left: -190px;
   transform-origin: 50% 120%; pointer-events: auto; cursor: pointer; }
 .card-slot.centred { pointer-events: auto; cursor: pointer; }
 
