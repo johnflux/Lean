@@ -220,6 +220,9 @@ function render() {
   setHTML($("enemyTask"), "");
   $("enemyTitle").title = L.theorem ? `Proving this unlocks the card ${L.theorem}` : "";
   $("varsTitle").classList.toggle("hidden", !hyps.some(isThing));
+  // (named for what's there: numbers, statements, or a mixture)
+  const kinds = new Set(hyps.filter(isThing).map((h) => (h.type === "Prop" ? "statement" : "number")));
+  $("varsTitle").textContent = kinds.size > 1 ? "Numbers and statements" : kinds.has("statement") ? "Statements" : "Numbers";
   setHTML($("vars"), hyps.filter(isThing).flatMap((h) => h.names.map((n) => num(n, h.type))).join(""));
   // What lights up depends on the focused card: rw → your facts (the one being
   // used, once picking), rfl → the goal; while picking a swap, the parts of the
