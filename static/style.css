@@ -242,3 +242,7 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 /* ih: the induction hypothesis — assumed, not proved. */
 .chip.assumed { border-style: dashed; }
 .assumed-tag { font: 11px Georgia, serif; color: var(--dim); letter-spacing: 1px; text-transform: uppercase; margin-left: 2px; }
+/* The finished theorem, shown in You once proved. */
+.chip.proved { border-color: #7fbf8f; box-shadow: 0 0 12px #7fbf8f55; }
+.chip.proved .name { background: #2b5a3a; border-color: #7fbf8f; }
+.proved-tag { font: 11px Georgia, serif; color: var(--good); letter-spacing: 1px; text-transform: uppercase; margin-left: 2px; }

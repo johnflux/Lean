@@ -127,9 +127,12 @@ function render() {
   $("quest").innerHTML = S.result?.solved ? "" : `${esc(L.learn)} <span class="hint">💡 <i>${esc(L.hint)}</i></span>`;
 
   const g = goal();
-  // Once solved there are no goals left; keep showing the last known facts.
+  // Once solved there are no goals left. Show what you started with plus
+  // what you've now proved — not the last goal's working facts (an ih from
+  // an induction is gone once the induction is complete).
   if (g) S.hyps = g.hyps;
-  const hyps = S.hyps || [];
+  const solved = !!S.result?.solved;
+  const hyps = solved ? S.startHyps ?? [] : S.hyps || [];
   // Facts: purple name tag, then the statement.
   // Sequences (ℕ → ℝ) print with subscripts: a n → aₙ.
   const seqs = hyps.filter((h) => h.type === "ℕ → ℝ").flatMap((h) => h.names);
@@ -152,7 +155,10 @@ function render() {
   const choice = P && P.choices?.[P.idx];
   const factGlow = (n) => (choice?.fact ? (choice.fact === n ? "glow" : "") : card?.usesFacts ? "glow" : "");
   $("factsTitle").classList.toggle("hidden", !hyps.some((h) => !isThing(h)));
-  $("facts").innerHTML = hyps.filter((h) => !isThing(h)).flatMap((h) => h.names.map((n) => chip(n, h.type, factGlow(n)))).join("");
+  $("facts").innerHTML = hyps.filter((h) => !isThing(h)).flatMap((h) => h.names.map((n) => chip(n, h.type, factGlow(n)))).join("")
+    + (solved ? `<span class="chip proved" data-name="proved"><span class="name">${esc(L.theorem ?? "✓")}</span><span class="colon">:</span>`
+      + `<span>${mathHTML(S.start ?? "", seqs)}</span><span class="proved-tag">proved</span></span>` : "");
+  if (solved) $("factsTitle").classList.remove("hidden");
 
   // The goal: whole thing glows for cards that act on all of it (rfl, symm,
   // exact); otherwise the parts the card would change light up — the chosen
@@ -645,5 +651,6 @@ $("replayBtn").onclick = async () => {
   for (const [id, info] of Object.entries(S.level.scripts)) CARDS[id] = scriptCard(id, info);
   S.result = await check([]);
   S.start = S.result.goals?.[0]?.target;
+  S.startHyps = S.result.goals?.[0]?.hyps ?? [];
   render();
 })();
