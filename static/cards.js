@@ -227,6 +227,52 @@ const CARDS = {
 //   ∀ ε > 0, …      → ε hε      (the number, and the fact about it)
 //   ∀ x, …          → x
 //   A → B           → h (or h2, h3… if h is taken)
+// What intro can take from an imported game's goal, step by step:
+// [["x"], ["hx"], ["p"]…], each step's names fresh.
+function intros(goal) {
+  const taken = new Set(goal.hyps.flatMap((h) => h.names));
+  const fresh = (n) => { let k = n || "h", i = 1; while (taken.has(k)) k = (n || "h") + i++; taken.add(k); return k; };
+  const idents = (x) => (x.match(/[A-Za-zα-ωΑ-Ω][\w']*(?:\.[\w']+)*/g) ?? [])
+    .flatMap((w) => w.split(".")).map((w) => w.replace(/^is(?=[A-Z])/, ""));
+  // a name for an assumption saying `a`
+  const named = (a) => {
+    a = unparen(a);
+    if (/^[A-Za-z][\w']*$/.test(a)) return a.length === 1 ? a.toLowerCase() : `h${a}`;
+    if (/^[A-Z¬()∧∨→↔×⊕\s]+$/.test(a) && /[A-Z]/.test(a)) return a.replace(/¬/g, "n").replace(/[^A-Zn]/g, "").toLowerCase();
+    return "h";
+  };
+  const negName = (x) => {
+    const ws = idents(x);
+    const j = ws.join("");
+    return !ws.length || j.length > 14 ? "h" : ws.every((w) => w.length === 1) ? `h${j}` : j;
+  };
+  const steps = [];
+  let t = unparen(goal.target);
+  for (let k = 0; k < 8; k++) {
+    let m = t.match(/^∀\s*\(?([^,:()≥>≤<∈]+?)\s*(?::\s*[^,()]+)?\)?\s*(?:([≥>≤<∈∉⊆]|≠)\s*[^,]+?)?,\s*(.*)$/);
+    if (m) {
+      const xs = m[1].trim().split(/\s+/);
+      steps.push(xs.map(fresh));
+      if (m[2]) steps.push([fresh(`h${xs[xs.length - 1]}`)]);
+      t = unparen(m[3]);
+      continue;
+    }
+    m = t.match(/^\(([^():]+) : ([^()]+)\) → (.*)$/);  // (y : A) → B y
+    if (m) { steps.push([fresh(m[1].trim())]); t = unparen(m[3]); continue; }
+    const imp = splitTop(t, [" → "]);
+    if (imp) { steps.push([fresh(named(imp[0]))]); t = unparen(imp[1]); continue; }
+    // (¬P ∨ ¬Q is an "or", not a "not")
+    if (splitTop(t, [" ∨ ", " or ", " ∧ ", " and ", " ↔ "])) break;
+    if (t.startsWith("¬")) { steps.push([fresh(negName(t.slice(1)))]); break; }
+    const ne = splitTop(t, [" ≠ ", " ∉ "]);
+    if (ne) { steps.push([fresh(negName(`${ne[0]} ${ne[1]}`))]); break; }
+    const sub = splitTop(t, [" ⊆ "]);
+    if (sub) { const x = fresh("x"); steps.push([x], [fresh(`h${x}`)]); break; }
+    break;
+  }
+  return steps;
+}
+
 function introNames(goal) {
   const t = goal.target;
   const taken = new Set(goal.hyps.flatMap((h) => h.names));
@@ -529,7 +575,7 @@ function freshPair(goal) {
 
 // A theorem's variables: "{α : Type} (s t : Finset α) (h : …) : …" → α s t h.
 function binderNames(statement) {
-  const head = statement.slice(0, Math.max(0, statement.lastIndexOf(") : ") + 1, statement.lastIndexOf("} : ") + 1));
+  const head = splitStatement(statement)[0];
   return [...head.matchAll(/[({[]\s*([^(){}[\]:]+?)\s*:/g)].flatMap((m) => m[1].split(/\s+/)).filter(Boolean);
 }
 // Does it take a proof as an explicit argument — (h : ¬p), (hab : a ≤ b)?
@@ -570,13 +616,61 @@ function matchPattern(side, vars, text, full = false) {
   const val = Object.fromEntries(order.map((v, i) => [v, m[i + 1]]));
   return { text: m[0], val, fill: (other) => fillIn(other, val) };
 }
+// Every place `side` appears in `text` as a real sub-expression — not
+// b + c inside a + b + c (that's (a + b) + c) — each with what its
+// variables are there: [{ text, val }].
+const PREC = { "^": 5, "*": 4, "×": 4, "/": 4, "•": 4, "+": 3, "-": 3, "=": 2, "≠": 2, "<": 2, ">": 2, "≤": 2,
+  "≥": 2, "∈": 2, "∉": 2, "∣": 2, "≡": 2, "⊆": 2, "∧": 1, "and": 1, "∨": 0, "or": 0, "→": -1, "↔": -2 };
+const RIGHT = new Set(["^", "∧", "and", "∨", "or", "→"]);
+function topOp(t) {
+  let depth = 0, best = null;
+  for (const tok of t.split(/(\s+|[()[\]{}⟨⟩])/)) {
+    if ("([{⟨".includes(tok) && tok) depth++;
+    else if (")]}⟩".includes(tok) && tok) depth--;
+    else if (depth === 0 && tok in PREC && (best === null || PREC[tok] < PREC[best])) best = tok;
+  }
+  return best;
+}
+function matchAll(side, vars, text) {
+  let s = unparen(side);
+  if (vars.includes(s)) return [];
+  const order = [];
+  const re = s.split(/([\wα-ωₐ-ₜ'.]+)/).map((tok) => {
+    if (!vars.includes(tok)) return tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*");
+    if (order.includes(tok)) return `\\${order.indexOf(tok) + 1}`;
+    order.push(tok);
+    return "(\\([^()]*\\)|[^\\s()]+)";
+  }).join("");
+  let rx;
+  try { rx = new RegExp(re, "y"); } catch { return []; }
+  const op = topOp(s);
+  const out = [];
+  for (let i = 0; i < text.length; i++) {
+    if (i && /[\w'₀-₉]/.test(text[i - 1])) continue;
+    rx.lastIndex = i;
+    const m = rx.exec(text);
+    if (!m || /[\w'₀-₉]/.test(text[i + m[0].length] ?? "")) continue;
+    const before = text.slice(0, i).trimEnd().split(/\s+/).pop() ?? "";
+    const after = text.slice(i + m[0].length).trimStart().split(/\s+/)[0] ?? "";
+    if (op) {
+      const lead = (t) => !t || /^[([{⟨,]$/.test(t.slice(-1));
+      const tail = (t) => !t || /^[)\]}⟩,]/.test(t);
+      const okBefore = lead(before) || (before in PREC && (PREC[before] < PREC[op] || (PREC[before] === PREC[op] && RIGHT.has(op))));
+      const okAfter = tail(after) || (after in PREC && (PREC[after] < PREC[op] || (PREC[after] === PREC[op] && !RIGHT.has(op))));
+      if (!okBefore || !okAfter) continue;
+    }
+    out.push({ text: m[0], val: Object.fromEntries(order.map((v, k) => [v, m[k + 1]])) });
+  }
+  return out;
+}
+
 // A theorem's text with its variables replaced (by what they matched).
 const fillIn = (text, val) => text.trim().replace(/^\((.*)\)$/, "$1").replace(/[\wα-ωₐ-ₜ'.]+/g, (w) => val[w] ?? w);
 
 // A theorem's explicit arguments, in order: [{ name, type, proof }] —
 // (a b : ℤ) (h : a ∣ b) → a, b (terms) and h (a proof of a ∣ b).
 function explicitArgs(statement) {
-  const head = statement.slice(0, Math.max(0, statement.lastIndexOf(") : ") + 1));
+  const head = splitStatement(statement)[0];
   // (its own statements: {p q : Prop} — then (hp : p) is a proof too)
   const props = new Set([...head.matchAll(/[({[]\s*([^(){}[\]:]+?)\s*:\s*Prop\s*[)}\]]/g)].flatMap((m) => m[1].split(/\s+/)));
   const proof = (t) => PROPISH.test(t) || t.split(" → ").every((x) => props.has(unparen(x)));
@@ -629,7 +723,10 @@ const arg = (t) => (/[\s]/.test(t.trim()) ? `(${t.trim()})` : t.trim());
 function parts(name, type) {
   const out = [];
   const walk = (path, t) => {
-    const s = splitTop(unparen(t), [" ∧ ", " and "]);
+    t = unfoldMem(unparen(t));
+    // (A → B ∧ C is an implication: → binds less tightly)
+    if (splitTop(t, [" → ", " ↔ "])) return;
+    const s = splitTop(t, [" ∧ ", " and ", " × "]);
     if (!s) return;
     for (const [k, side] of [[1, s[0]], [2, s[1]]]) {
       out.push({ term: `${path}.${k}`, type: unparen(side) });
@@ -642,10 +739,77 @@ function parts(name, type) {
   return out;
 }
 
+// Ways to prove `type` from what's on the board, a few steps deep: a fact
+// (or a thing: b : B for B); a part of one (h.2.1, p.1); one used on others
+// (h ha, h₁ hx for h₁ : A ⊆ B); both halves (⟨a, b⟩); one side of an "or"
+// (Or.inr hr, Sum.inl a). Terms, simplest first.
+// x ∈ S ∩ T is x ∈ S ∧ x ∈ T underneath (and ∪ an "or"): read it so.
+function unfoldMem(t) {
+  const mem = splitTop(t, [" ∈ "]);
+  if (!mem) return t;
+  const set = unparen(mem[1]);
+  const i = splitTop(set, [" ∩ "]) , u = !i && splitTop(set, [" ∪ "]);
+  if (i) return `${mem[0]} ∈ ${i[0]} ∧ ${mem[0]} ∈ ${i[1]}`;
+  if (u) return `${mem[0]} ∈ ${u[0]} ∨ ${mem[0]} ∈ ${u[1]}`;
+  return t;
+}
+function proofs(type, hyps, depth = 2) {
+  const want = unparen(type);
+  const wantU = unfoldMem(want);
+  const out = [];
+  const add = (t) => { if (!out.includes(t)) out.push(t); };
+  const have = hyps.flatMap((h) => h.names.filter((n) => !n.startsWith("inst"))
+    .flatMap((n) => [{ term: n, type: unparen(h.type) }, ...parts(n, h.type)]));
+  for (const h of have) if (h.type === want || h.type === wantU || unfoldMem(h.type) === wantU) add(h.term);
+  if (depth > 0) {
+    for (const h of have) {
+      // h : A → B → want, or h : S ⊆ T with want x ∈ T (then x ∈ S)
+      // (¬A is A → False)
+      const imp = (x) => { x = unparen(x); return x.startsWith("¬") ? [unparen(x.slice(1)), "False"] : splitTop(x, [" → "]); };
+      const args = [];
+      let t = h.type, ok = true;
+      for (let sp = imp(t); sp && t !== want; sp = imp(t)) {
+        const a = proofs(sp[0], hyps, depth - 1)[0];
+        if (!a) { ok = false; break; }
+        args.push(arg(a));
+        t = unparen(sp[1]);
+      }
+      if (ok && args.length && t === want) add(`${h.term} ${args.join(" ")}`);
+      // …or a part of what it gives: (h p).2
+      if (ok && args.length && t !== want) {
+        const p = parts("•", t).find((x) => unparen(x.type) === want);
+        if (p) add(p.term.replace("•", `(${h.term} ${args.join(" ")})`));
+      }
+      const sub = splitTop(h.type, [" ⊆ "]);
+      const mem = splitTop(want, [" ∈ "]);
+      if (sub && mem && unparen(sub[1]) === unparen(mem[1])) {
+        const a = proofs(`${mem[0]} ∈ ${sub[0]}`, hyps, depth - 1)[0];
+        if (a) add(`${h.term} ${arg(a)}`);
+      }
+    }
+    const both = splitTop(wantU, [" ∧ ", " and ", " × "]);
+    if (both) {
+      const [a, b] = both.map((x) => proofs(x, hyps, depth - 1)[0]);
+      if (a && b) add(`⟨${a}, ${b.startsWith("⟨") ? b.slice(1, -1) : b}⟩`);
+    }
+    const either = splitTop(wantU, [" ∨ ", " or ", " ⊕ "]);
+    if (either) {
+      const sum = wantU.includes(" ⊕ ") && !splitTop(wantU, [" ∨ ", " or "]);
+      const [l, r] = sum ? ["Sum.inl", "Sum.inr"] : ["Or.inl", "Or.inr"];
+      const a = proofs(either[0], hyps, depth - 1)[0];
+      if (a) add(`${l} ${arg(a)}`);
+      const b = proofs(either[1], hyps, depth)[0];  // (A ∨ B ∨ C: further along)
+      if (b) add(`${r} ${arg(b)}`);
+    }
+  }
+  return out.slice(0, 6);
+}
+
 // A theorem used with what's on the board: its conclusion matched against
 // `target`, each explicit argument filled — a term from the match, a proof
 // by a fact saying exactly that. The arguments (e.g. "d m (a - b) h2 h1"),
 // or null if something's missing.
+const proofs_ = (t, hyps) => proofs(t, hyps, 1);
 function fillTheorem(th, target, facts) {
   if (!th.statement) return null;
   const vars = binderNames(th.statement);
@@ -659,11 +823,11 @@ function fillTheorem(th, target, facts) {
   for (const a of given.filter((x) => x.proof)) {
     const open = vars.filter((v) => val[v] === undefined);
     const want = fillIn(a.type, val);
-    const f = facts.find((h) => unparen(h.type) === unparen(want))
-      ?? facts.find((h) => open.length && matchPattern(unparen(want), open, unparen(h.type), true));
-    if (!f) return null;
-    if (unparen(f.type) !== unparen(want)) Object.assign(val, matchPattern(unparen(want), open, unparen(f.type), true).val);
-    proofs[a.name] = f.names[0];
+    const direct = proofs_(want, facts)[0];
+    const f = direct ? null : facts.find((h) => open.length && matchPattern(unparen(want), open, unparen(h.type), true));
+    if (!direct && !f) return null;
+    if (f) Object.assign(val, matchPattern(unparen(want), open, unparen(f.type), true).val);
+    proofs[a.name] = direct ? arg(direct) : f.names[0];
   }
   const args = [];
   for (const a of given) {
@@ -675,9 +839,20 @@ function fillTheorem(th, target, facts) {
 }
 
 // What a theorem concludes: "(a b : ℤ) (h : …) : a ∣ a * b" → "a ∣ a * b".
+// A theorem's statement, as Lean prints it: binders, then " : ", then what
+// it says. The first ":" outside every bracket is that one.
+function splitStatement(statement) {
+  let depth = 0;
+  for (let i = 0; i < statement.length; i++) {
+    const c = statement[i];
+    if ("([{⟨⦃".includes(c)) depth++;
+    else if (")]}⟩⦄".includes(c)) depth--;
+    else if (c === ":" && depth === 0 && statement[i + 1] !== "=") return [statement.slice(0, i).trim(), statement.slice(i + 1).trim()];
+  }
+  return ["", statement.trim()];
+}
 function conclusion(statement) {
-  const i = statement.lastIndexOf(") : ");
-  return i >= 0 ? statement.slice(i + 4) : statement.replace(/^\s*:\s*/, "");
+  return splitStatement(statement)[1];
 }
 
 function importedCard(t, level) {
@@ -698,6 +873,16 @@ function importedCard(t, level) {
   if (argMode !== "none") card.input = { placeholder: argMode === "optional" ? "arguments (optional)" : "arguments", optional: argMode === "optional" };
   const mv = (args) => ({ card: t, args });
   const theorems = level.theorems ?? [];
+  // The game's equation theorems whose left side appears on the board.
+  const theoremsHere = (goal) => {
+    const texts = [goal.target, ...goal.hyps.filter((h) => isStatement(h, goal)).map((h) => h.type)];
+    return theorems.filter((th) => th.statement && !needsProof(th.statement)).filter((th) => {
+      const says = conclusion(th.statement);
+      if (!/ = | ↔ /.test(says)) return false;
+      const l = says.split(says.includes(" ↔ ") ? " ↔ " : " = ")[0];
+      return texts.some((x) => matchPattern(l, binderNames(th.statement), x));
+    }).map((th) => th.name);
+  };
   if (t === "rw" || t === "rewrite" || t === "rwa") {
     card.pickTitle = "Swap with which assumption or theorem?";
     // Each way to swap, in each place it can: the goal, or an assumption
@@ -705,6 +890,10 @@ function importedCard(t, level) {
     // the place usually follows from the fact; a theorem's can't be
     // matched by its text, so it's offered everywhere (the panel asks).
     card.choices = (goal) => {
+      const seen = new Set();
+      return swaps(goal).filter((c) => !seen.has(c.move.args) && seen.add(c.move.args));
+    };
+    const swaps = (goal) => {
       const places = [{ at: null, text: goal.target },
         ...facts(goal).flatMap((h) => h.names.map((n) => ({ at: n, text: h.type })))];
       const at = (p, args) => (p.at ? `${args} at ${p.at}` : args);
@@ -753,7 +942,18 @@ function importedCard(t, level) {
               ways.push({ val: m.val, args: given.map((a) => (a.proof ? f.names[0] : m.val[a.name] !== undefined ? arg(m.val[a.name]) : "_")).join(" ") });
             }
           }
-          return ways.flatMap(({ val, args }) => {
+          // (one that's told what to swap — add_comm a b — is offered at
+          // each place it fits, by name: add_comm a b, add_comm (a + b) c…)
+          // (and plain, add_comm: the first place it fits — below)
+          const terms = given.filter((a) => !a.proof);
+          const named = !proofs.length && terms.length ? places.flatMap((p) => [[l, r, ""], [r, l, "← "]].flatMap(([a, b, rev]) =>
+            matchAll(a, vars, p.text).flatMap((m) => {
+              if (!terms.every((x) => m.val[x.name] !== undefined)) return [];
+              const name = `${th.name} ${terms.map((x) => arg(m.val[x.name])).join(" ")}`;
+              return [{ tag: `${rev}${name}`, at: p.at, from: m.text, label: `${m.text} → ${fillIn(b, m.val)}`,
+                move: { ...mv(at(p, `[${rev}${name}]`)), ...(rev ? { reverse: true } : {}) } }];
+            }))) : [];
+          return [...named, ...ways.flatMap(({ val, args }) => {
             const open = vars.filter((v) => val[v] === undefined);
             const name = args ? `${th.name} ${args}`.replace(/( _)+$/, "") : th.name;
             return places.flatMap((p) => [[l, r, ""], [r, l, "← "]].flatMap(([a, b, rev]) => {
@@ -762,7 +962,7 @@ function importedCard(t, level) {
               return [{ tag: `${rev}${name}`, at: p.at, from: m.text, label: `${m.text} → ${m.fill(fillIn(b, val))}`,
                 move: { ...mv(at(p, `[${rev}${name}]`)), ...(rev ? { reverse: true } : {}) } }];
             }));
-          });
+          })];
         }),
       ];
     };
@@ -771,50 +971,29 @@ function importedCard(t, level) {
   } else if (t === "exact") {
     card.pickTitle = "Which assumption?";
     card.factTitle = "Click the fact that says exactly what the goal says — or type a term below.";
-    // A fact; or a part of one (h.1 of h : A ∧ B) that is the goal; or a
-    // fact used on facts (h ha, for h : A → goal and ha : A); or a theorem
-    // whose conclusion is the goal, filled in from the board.
+    // A fact; or a proof built from what's on the board (h.1, h ha, ⟨a, b⟩,
+    // Or.inr hr — see proofs); or a theorem whose conclusion is the goal,
+    // filled in from the board.
     card.choices = (goal) => {
       const fs = facts(goal);
       const target = unparen(goal.target);
-      const using = (term, type) => {
-        // term : A → B → goal, with facts for A and B → "term a b"
-        const args = [];
-        let t = unparen(type);
-        for (let s = splitTop(t, [" → "]); s; s = splitTop(t, [" → "])) {
-          const f = fs.find((h) => unparen(h.type) === unparen(s[0]));
-          if (!f) return null;
-          args.push(f.names[0]);
-          t = unparen(s[1]);
-        }
-        return args.length && t === target ? `${term} ${args.join(" ")}` : null;
-      };
-      // (what gives exactly the goal first: clicking a fact picks that)
-      const exactly = (c) => (unparen(c.label) === target ? 0 : 1);
+      const names = new Set(goal.hyps.flatMap((h) => h.names));
+      const built = proofs(target, goal.hyps, 3).map((term) => {
+        const head = term.match(/^\(?([^\s.()⟨]+)/)?.[1];
+        return { tag: term, ...(names.has(head) ? { fact: head } : {}), label: goal.target, move: mv(term) };
+      });
+      // (what gives exactly the goal first: clicking a fact picks that;
+      // each move once)
+      const seen = new Set();
       return [
-        ...fs.flatMap((h) => h.names.map((n) => ({ tag: n, fact: n, label: h.type, move: mv(n) }))),
-        ...fs.flatMap((h) => h.names.flatMap((n) => [{ term: n, type: h.type }, ...parts(n, h.type)].flatMap((p) => {
-          if (p.term !== n && unparen(p.type) === target) return [{ tag: p.term, fact: n, label: p.type, move: mv(p.term) }];
-          const u = using(p.term, p.type);
-          return u ? [{ tag: u, fact: n, label: goal.target, move: mv(u) }] : [];
-        }))),
-        // both halves at once: ⟨a, b⟩ for A ∧ B (and A ∧ B ∧ C: ⟨a, b, c⟩)
-        ...(() => {
-          const pieces = [];
-          let t = target;
-          for (let s = splitTop(t, [" ∧ ", " and "]); s; s = splitTop(t, [" ∧ ", " and "])) {
-            pieces.push(s[0]);
-            t = unparen(s[1]);
-          }
-          if (!pieces.length) return [];
-          const names = [...pieces, t].map((p) => fs.find((h) => unparen(h.type) === unparen(p))?.names[0]);
-          return names.every(Boolean) ? [{ tag: `⟨${names.join(", ")}⟩`, label: goal.target, move: mv(`⟨${names.join(", ")}⟩`) }] : [];
-        })(),
+        ...built,
+        ...fs.flatMap((h) => h.names.filter((n) => !built.some((b) => b.tag === n))
+          .map((n) => ({ tag: n, fact: n, label: h.type, move: mv(n) }))),
         ...theorems.flatMap((th) => {
-          const a = fillTheorem(th, goal.target, fs);
+          const a = fillTheorem(th, goal.target, goal.hyps);
           return a === null ? [] : [{ tag: a ? `${th.name} ${a}` : th.name, label: goal.target, move: mv(a ? `${th.name} ${a}` : th.name) }];
         }),
-      ].sort((x, y) => exactly(x) - exactly(y));
+      ].filter((c) => !seen.has(c.move.args) && seen.add(c.move.args));
     };
     card.input = { placeholder: "or type a term, e.g. dvd_trans_int x y z h1 h2",
       suggest: (goal) => [...theorems.map((th) => th.name), ...goal.hyps.flatMap((h) => h.names)] };
@@ -825,8 +1004,11 @@ function importedCard(t, level) {
     card.choices = (goal) => facts(goal).flatMap((h) => h.names.flatMap((n) => {
       // (by its outermost connective: see topConnective)
       const top = topConnective(h.type);
-      if (top === "∃" || top === "∣") {
-        const [k, hk] = freshPair(goal);
+      // (x ∈ ⋃₀ F is ∃ t ∈ F, x ∈ t underneath)
+      if (top === "∃" || top === "∣" || /^[^∀∃]*∈ ⋃/.test(h.type)) {
+        // (named as it says: ∃ t ∈ F, … gives t and ht; x ∈ ⋃₀ F, t too)
+        const bound = h.type.match(/^∃\s*\(?([^\s,:()]+)/)?.[1] ?? (top === "∣" ? null : "t");
+        const [k, hk] = bound ? freshNames(goal, [bound, `h${bound}`]) : freshPair(goal);
         return [{ tag: n, fact: n, label: `${h.type}  ⟶  ${k}, ${hk}`, move: mv(`⟨${k}, ${hk}⟩ := ${n}`) }];
       }
       if (top === "∧" || top === "↔") {
@@ -864,12 +1046,17 @@ function importedCard(t, level) {
     const somewhere = !["simp_all", "linarith", "nlinarith", "simpa"].includes(t);
     card.choices = (goal) => {
       const fs = facts(goal).filter((h) => isStatement(h, goal));
-      const board = [goal.target, ...goal.hyps.map((h) => h.type)].join(" ");
+      // (what's said, not what things are: p : Vec doesn't make Vec one)
+      const board = [goal.target, ...fs.map((h) => h.type)].join(" ");
       const here = defs.filter((d) => mentions(board, d.short));
+      // the game's theorems that fit somewhere here (norm_num [partial_xy])
+      const fits = theoremsHere(goal);
       const places = [{ at: null }, ...(somewhere ? fs.flatMap((h) => h.names.map((n) => ({ at: n }))) : [])];
       const sets = [
         ...(fs.length ? [{ tag: "your facts", names: (at) => fs.flatMap((h) => h.names).filter((n) => n !== at) }] : []),
         ...(here.length ? [{ tag: "definitions here", names: () => here.map((d) => d.name) }] : []),
+        ...(fits.length ? [{ tag: "theorems that fit", names: () => fits }] : []),
+        ...(fits.length && here.length ? [{ tag: "definitions & theorems", names: () => [...here.map((d) => d.name), ...fits] }] : []),
         ...(somewhere ? [{ tag: t, names: () => [] }] : []),
       ];
       return sets.flatMap((set) => places.flatMap((p) => {
@@ -880,6 +1067,11 @@ function importedCard(t, level) {
         return [{ tag: set.tag, at: p.at, label: ns.length ? ns.join(", ") : "", move: mv(args) }];
       }));
     };
+  } else if (["push_neg", "ring_nf", "norm_cast", "push_cast", "contrapose", "contrapose!"].includes(t) || !IMPORTED[t]) {
+    // Where: the goal (just play it) or a fact — push_neg at hf. (A game's
+    // own tactic, Knights' knave_interp say, too: Lean says if it fits.)
+    card.pickTitle = "";
+    card.choices = (goal) => facts(goal).flatMap((h) => h.names.map((n) => ({ tag: `at ${n}`, fact: n, label: h.type, move: mv(`at ${n}`) })));
   } else if (t === "use") {
     card.pickTitle = "";
     card.input = { placeholder: "the witness, e.g. 4 (or -1, 1 for two)",
@@ -888,9 +1080,14 @@ function importedCard(t, level) {
     card.pickTitle = "";
     card.input = { placeholder: "name : statement, e.g. h1 : 17 ≡ 2 (mod 5)" };
   } else if (t === "intro" || t === "rintro") {
+    // One step, or everything there is to take at once — named the way
+    // the games name them (P gives p, W → Q gives wq, ¬(A ∈ Knave) AKnave).
     card.choices = (goal) => {
-      const names = introNames(goal);
-      return names ? [{ label: `${t} ${names.join(" ")}`, move: mv(names.join(" ")) }] : [];
+      const steps = intros(goal);
+      if (!steps.length) return [];
+      const one = steps[0], all = steps.flat();
+      return [{ label: `${t} ${one.join(" ")}`, move: mv(one.join(" ")) },
+        ...(steps.length > 1 ? [{ label: `${t} ${all.join(" ")}`, move: mv(all.join(" ")) }] : [])];
     };
     card.input = { placeholder: "names, e.g. x hx", optional: true };
   } else if (t === "apply") {
@@ -901,6 +1098,32 @@ function importedCard(t, level) {
     card.choices = (goal) => [
       ...goal.hyps.filter((h) => !sort(h) && (!isThing(h) || h.type.includes("→")))
         .flatMap((h) => h.names.map((n) => ({ tag: n, fact: n, label: h.type, move: mv(n) }))),
+      // the goal's own shape: an "or" from one side, a pair from both…
+      ...(() => {
+        const t = unparen(goal.target);
+        const out = [];
+        const or = splitTop(t, [" ∨ ", " or "]), sum = !or && splitTop(t, [" ⊕ "]);
+        if (or) out.push(["Or.inl", or[0]], ["Or.inr", or[1]]);
+        if (sum) out.push(["Sum.inl", sum[0]], ["Sum.inr", sum[1]]);
+        if (splitTop(t, [" ∧ ", " and "])) out.push(["And.intro", "both"]);
+        if (splitTop(t, [" ↔ "])) out.push(["Iff.intro", "both ways"]);
+        return out.map(([n, what]) => ({ tag: n, label: what, move: mv(n) }));
+      })(),
+      // …a part of a fact that ends in the goal (apply h.1, for h : (A → B) ∧ C)
+      ...facts(goal).flatMap((h) => h.names.flatMap((n) => parts(n, h.type)
+        .filter((p) => { const sp = splitTop(unparen(p.type), [" → "]); return sp && unparen(sp[1]).endsWith(unparen(goal.target)); })
+        .map((p) => ({ tag: p.term, fact: n, label: p.type, move: mv(p.term) })))),
+      // …a theorem, forwards: one whose premise a fact says (apply succ_inj at hd)
+      ...theorems.filter((th) => th.statement).flatMap((th) => {
+        const ps = explicitArgs(th.statement).filter((a) => a.proof);
+        if (ps.length !== 1) return [];
+        const vars = binderNames(th.statement);
+        return facts(goal).flatMap((f) => {
+          const m = matchPattern(unparen(ps[0].type), vars, unparen(f.type), true);
+          return m ? f.names.map((n) => ({ tag: `${th.name} at ${n}`, at: n, label: `${n} becomes ${fillIn(conclusion(th.statement), m.val)}`,
+            move: mv(`${th.name} at ${n}`) })) : [];
+        });
+      }),
       // forwards: h : A → B used on a fact saying A (apply h at ha)
       ...facts(goal).flatMap((h) => {
         const s = splitTop(unparen(h.type), [" → "]);
@@ -921,18 +1144,22 @@ function importedCard(t, level) {
     // m ≥ N, h m hm); h : A → B with a fact saying A: h ha.
     card.choices = (goal) => {
       const fs = facts(goal);
-      const things = goal.hyps.filter((h) => !isStatement(h, goal) && h.type.trim() !== "Prop" && !/^(Type|Sort)\b/.test(h.type)).flatMap((h) => h.names);
       return fs.flatMap((h) => h.names.flatMap((n) => {
         const t = unparen(h.type);
         const imp = !t.startsWith("∀") && splitTop(t, [" → "]);
         if (imp) {
-          return fs.filter((f) => unparen(f.type) === unparen(imp[0]))
-            .map((f) => ({ tag: `${n} ${f.names[0]}`, fact: n, label: imp[1], move: mv(`${n} ${f.names[0]}`) }));
+          const pf = proofs(imp[0], goal.hyps, 1)[0];
+          return pf ? [{ tag: `${n} ${arg(pf)}`, fact: n, label: imp[1], move: mv(`${n} ${arg(pf)}`) }] : [];
         }
         // ∀ x, … / ∀ x y, … / ∀ x ≥ N, … / ∀ (x : T), …
-        const m = t.match(/^∀\s*\(?([^\s,:()]+)((?:\s+[^\s,:()≥>≤<∈]+)*)\s*(?::\s*[^,()]+)?\)?\s*(?:([≥>≤<∈∉⊆]|≠)\s*([^,]+?))?,\s*(.*)$/);
+        const m = t.match(/^∀\s*\(?([^\s,:()]+)((?:\s+[^\s,:()≥>≤<∈]+)*)\s*(?::\s*([^,()]+))?\)?\s*(?:([≥>≤<∈∉⊆]|≠)\s*([^,]+?))?,\s*(.*)$/);
         if (!m) return [];
-        const [, x, more, rel, bound, body] = m;
+        const [, x, more, ty, rel, bound, body] = m;
+        // what fits: things of its type (when it says), and the numbers about
+        const numeric = !ty || /^(ℕ|ℤ|ℚ|ℝ|ℂ)$/.test(ty.trim());
+        const numbers = numeric ? [...new Set([goal.target, ...goal.hyps.map((g) => g.type)].join(" ").match(/(?<![\w.'])\d+(?![\w.])/g) ?? [])].sort((a, b) => a - b) : [];
+        const things = [...goal.hyps.filter((g) => !isStatement(g, goal) && (ty ? g.type.trim() === ty.trim() : !g.type.includes("→")))
+          .flatMap((g) => g.names), ...numbers];
         const rest = more.trim() ? `∀ ${more.trim()}, ${body}` : body;
         return things.flatMap((v) => {
           const sub = (s) => s.replace(new RegExp(`(?<![\\w'])${x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w'])`, "g"), v);
@@ -940,8 +1167,8 @@ function importedCard(t, level) {
           const guard = `${v} ${rel} ${bound.trim()}`;
           // (n ≥ N is also written N ≤ n)
           const flip = { "≥": "≤", ">": "<", "≤": "≥", "<": ">" }[rel];
-          const f = fs.find((g) => unparen(g.type) === guard || (flip && unparen(g.type) === `${bound.trim()} ${flip} ${v}`));
-          return f ? [{ tag: `${n} ${v} ${f.names[0]}`, fact: n, label: sub(rest), move: mv(`${n} ${v} ${f.names[0]}`) }]
+          const pf = proofs(guard, goal.hyps, 1)[0] ?? (flip && proofs(`${bound.trim()} ${flip} ${v}`, goal.hyps, 1)[0]);
+          return pf ? [{ tag: `${n} ${v} ${arg(pf)}`, fact: n, label: sub(rest), move: mv(`${n} ${v} ${arg(pf)}`) }]
             : [{ tag: `${n} ${v}`, fact: n, label: `${guard} → ${sub(rest)}`, move: mv(`${n} ${v}`) }];
         });
       }));

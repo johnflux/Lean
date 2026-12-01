@@ -65,7 +65,8 @@ for lid in a.levels or [l for l, v in LEVELS.items() if v.get("imported")]:
                 pass
         # (a theorem by its full name or its short one is the same move:
         # rw [MyNat.add_zero] is the solution's rw [add_zero])
-        short = {th["name"]: th["name"].split(".")[-1] for th in level.get("theorems", []) if "." in th["name"]}
+        short = {th["name"]: th["name"].split(".")[-1] for th in level.get("theorems", []) + level.get("definitions", [])
+                 if "." in th["name"]}
         # (and h.left is h.1)
         norm = lambda t: re.sub(r"[\w.']+", lambda m: short.get(m.group(0), m.group(0)), t).replace(".left", ".1").replace(".right", ".2")
         # (a chain, rw [h1, h2], is a click per rewrite: its first one will do)
