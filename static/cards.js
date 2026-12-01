@@ -248,3 +248,41 @@ function scriptCard(id, info) {
     choices: many ? () => info.options.map((label, option) => ({ label, move: { card: id, option } })) : null,
   };
 }
+
+// ---------- showing statements as mathematics ----------
+// Lean's text → HTML that reads like maths:
+//   TendsTo (fun n => 1 / ↑n) 0   →  lim (n→∞ underneath) 1/n = 0, fraction stacked
+//   TendsTo a s                    →  lim aₙ = s
+//   a n (a a sequence)             →  aₙ
+//   ↑n (Lean's "treat as a real")  →  n
+// `seqs` are the names of sequences (things of type ℕ → ℝ).
+function mathHTML(text, seqs = []) {
+  const escH = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const unparen = (s) => (/^\(.*\)$/.test(s) && balanced(s.slice(1, -1)) ? s.slice(1, -1) : s);
+  // A sum under the lim gets brackets: lim (aₙ + bₙ), not lim aₙ + bₙ.
+  const wrap = (b) => (/ [+-] /.test(b.replace(/\([^()]*\)/g, "")) ? `(${inner(b)})` : inner(b));
+  const lim = (v, body, to) =>
+    `<span class="lim"><span>lim</span><span class="lim-sub">${escH(v)}→∞</span></span> ${wrap(body)} = ${inner(unparen(to))}`;
+  function inner(s) {
+    let h = escH(s.replace(/↑/g, "").replace(/ - /g, " − "));
+    for (const a of seqs) h = h.replace(new RegExp(`(?<![\\p{L}\\p{N}_'])${a} ([\\p{L}\\p{N}_]+)(?![\\p{L}\\p{N}_'])`, "gu"), `${a}<sub>$1</sub>`);
+    // a / b with simple top and bottom → stacked fraction
+    // (letters of any alphabet: 1 / ε stacks too)
+    return h.replace(/([\p{L}\p{N}_]+|\([^()]*\)) \/ ([\p{L}\p{N}_]+(?:<sub>[\p{L}\p{N}_]+<\/sub>)?|\([^()]*\))/gu,
+      (_, a, b) => `<span class="frac"><span>${unparen(a)}</span><span>${unparen(b)}</span></span>`);
+  }
+  let m = text.match(/^TendsTo \(fun (\w+) => (.+)\) (\S+|\(.+\))$/);
+  if (m) return lim(m[1], m[2], m[3]);
+  m = text.match(/^TendsTo (\w+) (\S+|\(.+\))$/);
+  if (m) return lim("n", `${m[1]} n`, m[2]);
+  return inner(text);
+}
+
+function balanced(s) {
+  let d = 0;
+  for (const c of s) {
+    if (c === "(") d++;
+    else if (c === ")" && --d < 0) return false;
+  }
+  return d === 0;
+}

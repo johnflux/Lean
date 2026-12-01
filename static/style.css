@@ -178,3 +178,10 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .tile.next { border-color: var(--gold); box-shadow: 0 0 14px #e8c76a55; }
 .tile.next .tile-num { background: var(--gold); color: #1a1408; }
 .win-box button + button { margin-left: 8px; }
+
+/* Maths notation (mathHTML): lim with n→∞ underneath, stacked fractions. */
+.lim { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1; margin-right: .15em; }
+.lim-sub { font-size: .45em; margin-top: .1em; }
+.frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle;
+  font-size: .78em; line-height: 1.05; margin: 0 .1em; }
+.frac > span:first-child { border-bottom: .06em solid currentColor; padding: 0 .15em; }

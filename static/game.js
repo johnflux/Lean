@@ -115,9 +115,12 @@ function render() {
   if (g) S.hyps = g.hyps;
   const hyps = S.hyps || [];
   // Facts: purple name tag, then the statement.
-  const chip = (n, t, cls = "") => `<span class="chip ${cls}"><span class="name">${esc(n)}</span><span class="colon">:</span><span>${esc(t)}</span></span>`;
+  // Sequences (ℕ → ℝ) print with subscripts: a n → aₙ.
+  const seqs = hyps.filter((h) => h.type === "ℕ → ℝ").flatMap((h) => h.names);
+  const chip = (n, t, cls = "") => `<span class="chip ${cls}"><span class="name">${esc(n)}</span><span class="colon">:</span><span>${mathHTML(t, seqs)}</span></span>`;
   // Numbers: the name, with a fainter blue ": ℕ".
   const num = (n, t) => `<span class="chip num"><b>${esc(n)}</b><span class="type"> : ${esc(t)}</span></span>`;
+  $("varsTitle").classList.toggle("hidden", !hyps.some(isThing));
   $("vars").innerHTML = hyps.filter(isThing).flatMap((h) => h.names.map((n) => num(n, h.type))).join("");
   // What lights up depends on the focused card: rw → your facts (the one being
   // used, once picking), rfl → the goal; while picking a swap, the parts of the
@@ -138,12 +141,12 @@ function render() {
   else if (g && choice?.span) html = highlightRanges(g.target, [choice.span]);
   else if (g && choice?.from) html = highlight(g.target, choice.from);
   else if (g && card?.pickTitle === "Where?" && !P) html = highlightRanges(g.target, card.choices(g).map((c) => c.span));
-  else if (g) html = esc(g.target);
+  else if (g) html = mathHTML(g.target, seqs);
   $("goal").dataset.html = html;
   // Goals still to come after this one (induction makes two).
   const rest = S.result?.goals?.slice(1) ?? [];
   $("queue").innerHTML = rest.length
-    ? `<div class="queue-title">Then:</div>` + rest.map((q) => `<div class="queue-goal">${esc(q.target)}</div>`).join("")
+    ? `<div class="queue-title">Then:</div>` + rest.map((q) => `<div class="queue-goal">${mathHTML(q.target, seqs)}</div>`).join("")
     : "";
 
   fitGoal();

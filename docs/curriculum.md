@@ -68,7 +68,7 @@ which N, which ε to ask a known limit for), plus `intro`, `linarith`, `simp`.
 | 1 | `x + y < 5` from `x < 3`, `y < 2` | linarith adds facts up | — |
 | 2 | **tendsTo_const**: a constant sequence tends to itself | a limit is a game: they pick ε, you pick N | tendsTo_const |
 | 3 | **tendsTo_add_const**: shifting a sequence shifts its limit | a known limit is a promise: give ε, get N | tendsTo_add_const |
-| 4 | **tendsTo_one_div**: 1/(n+1) → 0 | Archimedes: choose N past 1/ε | tendsTo_one_div |
+| 4 | **tendsTo_one_div**: lim 1/n = 0 | Archimedes: choose N past 1/ε | tendsTo_one_div |
 | 5 | **tendsTo_add**: limits add | the ε/2 trick, and N = max N₁ N₂ | tendsTo_add |
 
 ## Planned next (not built yet)
