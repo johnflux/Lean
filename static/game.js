@@ -1020,6 +1020,15 @@ $("refTabs").addEventListener("click", (e) => {
   if (b) { refTab = b.dataset.tab; renderRef(); }
 });
 $("storyGo").onclick = () => $("story").classList.add("hidden");
+// Its only button is "Let's go", so clicking anywhere outside it does too.
+$("story").addEventListener("click", (e) => {
+  if (!e.target.closest(".story-box")) $("story").classList.add("hidden");
+});
+// Likewise the reference drawer: a click elsewhere puts it away.
+document.addEventListener("click", (e) => {
+  if ($("ref").classList.contains("hidden")) return;
+  if (!e.composedPath().some((el) => el.matches?.("#ref, #refBtn"))) toggleRef(false);
+});
 
 (async function init() {
   S.level = await fetch(`/api/level/${LEVEL_ID}`).then((r) => r.json());
