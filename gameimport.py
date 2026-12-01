@@ -25,7 +25,10 @@ GAMES_DIR = os.path.join(ROOT, "games")
 # real Lean, and is kept).
 GAME_COMMANDS = {"World", "Level", "Title", "Introduction", "Conclusion", "Statement", "Info", "Languages",
                  "CaptionShort", "CaptionLong", "CoverImage", "Dependency", "MakeGame", "TacticDoc",
-                 "TheoremDoc", "DefinitionDoc", "LemmaDoc", "Hint", "Branch", "Template", "Hole", "import"}
+                 "TheoremDoc", "DefinitionDoc", "LemmaDoc", "Hint", "Branch", "Template", "Hole", "import",
+                 "extend_docs"}
+# (those written inside a proof)
+IN_PROOF = {"Hint", "Branch", "Template", "Hole"}
 # Commands that are the GameServer's, not Lean's: their arguments are read,
 # then the command is dropped from anything sent to Lean.
 DSL_ARGS = ("NewTactic", "NewTheorem", "NewDefinition", "NewHiddenTactic", "DisabledTactic",
@@ -133,12 +136,53 @@ def imports(src):
     return re.findall(r"^(?:public\s+|meta\s+)*import\s+(?:all\s+)?(\S+)", strip_comments_and_strings(src), re.M)
 
 
+# Fixes for a game written for an older Lean and Mathlib than ours, applied
+# to its files as they're read: (pattern, replacement), in order.
+PATCHES = {
+    "geometry": [
+        # Mathlib has its own SSet now (simplicial sets)
+        (r"\bSSet\b", "PointSet"),
+        # Membership.mem takes the collection first since Lean v4.12
+        (r"⟨PointSet\.mem⟩", "⟨fun a b => PointSet.mem b a⟩"),
+        (r"⟨belongs\.mem⟩", "⟨fun p l => belongs.mem l p⟩"),
+        (r"⟨λ x p ↦ p ∈ x⟩", "⟨fun x => {p | p ∈ x}⟩"),
+    ],
+    "knightsandknaves-lean4game": [
+        # simp no longer touches ¬(a ↔ b), and the next line wants it as is
+        (r"(?m)^[ \t]*simp at diff\n(?=(?:.*\n){0,12}?[ \t]*rw \[not_iff\] at diff)", ""),
+    ],
+    "realanalysisgame": [
+        # its own linarith, copied from Mathlib's: Lean has names like these now too
+        (r"\(← elabLinarithConfig cfg\)", "(← Mathlib.Tactic.elabLinarithConfig cfg)"),
+        (r"<\| Linarith\.linarith\b", "<| Mathlib.Tactic.Linarith.linarith"),
+        # `bound` no longer does odd powers of -1, or a function equal to a composite
+        (r"(\(-1 : ℝ\) \^ \(2 \* N \+ 1\) = -1 := by )bound", r"\1simp [pow_succ, pow_mul]"),
+        (r"(-a \(2 \* \(n \+ 1\) \+ 1\) by )bound\]", r"\1simp [pow_succ, pow_mul]]"),
+        (r"(have f2 : a = c ∘ σ := by )bound", r"\1funext n; exact f1 n"),
+        # field_simp leaves `3 < (n + 1) * ε` now, where bound runs out of time
+        (r"(have f4 : \(1 : ℝ\) / \(n \+ 1\) < ε / 3 := by field_simp; )bound", r"\1linarith [hN2, f4'', hε']"),
+        (r"(have f5 : \(1 : ℝ\) / \(m \+ 1\) < ε / 3 := by field_simp; )bound", r"\1linarith [hN2, f5'', hε']"),
+        (r"(have f2 : \(1 : ℝ\) / \(n \+ 1\) < ε / 2 := by field_simp; )bound", r"\1linarith [hN2, f2'', hε]"),
+        (r"(have h1 : \(1 : ℝ\) - 1 / \(n \+ 1\) ≤ 1 := by\n\s*field_simp\n\s*)bound", r"\1linarith"),
+    ],
+    "linearalgebragame": [
+        # renamed in Mathlib (its deprecated alias is only for products)
+        (r"\bsum_eq_sum_diff_singleton_add\b", "sum_eq_sum_sdiff_singleton_add"),
+        # field_simp no longer finishes x * (1 - 1) = 0 off; simp does it all
+        (r"\bfield_simp \[h_nonzero\]", "simp [h_nonzero]"),
+    ],
+}
+
+
 def read_lean(path):
     """A game's Lean file, as a plain (non-module) file: newer games use
     Lean's module system (`module`, `public import`, `public section`), which
     only means something between compiled modules — not when we paste a
     game's files together."""
     src = open(path, encoding="utf-8").read()
+    game = os.path.relpath(path, GAMES_DIR).split(os.sep)[0]
+    for pattern, repl in PATCHES.get(game, []):
+        src = re.sub(pattern, repl, src)
     src = re.sub(r"^module\s*$", "", src, flags=re.M)
     src = re.sub(r"^(?:public\s+|meta\s+)*import\s+\S+.*$", "", src, flags=re.M)
     src = re.sub(r"^(?:@\[expose\]\s*)?public\s+section\b", "section", src, flags=re.M)
@@ -224,7 +268,9 @@ def split_commands(src, code=None):
             # (A continuation line at column 0 — `[DecidableEq K]` after a
             # `variable`, a proof written flush left — is indented: newer
             # Lean wants what continues a command to sit to its right.)
-            text = [src_lines[cur[0]]] + [("  " + src_lines[k]) if lines[k][:1].strip() else src_lines[k] for k in cur[1:]]
+            # (All of them move together, so what's nested stays nested.)
+            shift = "  " if any(lines[k][:1].strip() for k in cur[1:]) else ""
+            text = [src_lines[cur[0]]] + [(shift + src_lines[k]) if src_lines[k].strip() else "" for k in cur[1:]]
             out.append((first, "\n".join(text)))
 
     # The last line was just `@[…]`, or ended `… in` (open X in, omit … in,
@@ -276,11 +322,19 @@ def close_scopes(cmds):
     return [f"end {n}".strip() for n in reversed(stack)]
 
 
+def _no_hints(text):
+    """A lemma in a level file can have the GameServer's Hints in its proof
+    too: they go, as from the level's own proof."""
+    if re.search(r"^\s+(?:·\s*)?(?:Hint|Branch)\b", strip_comments_and_strings(text), re.M):
+        return strip_game_tactics(text)
+    return text
+
+
 def lean_commands(src, code, keep_scope=False):
     """The real Lean in a stretch of a game file: every top-level command
     that isn't one of the GameServer's (and, unless keep_scope, not a scope
     command either — see parse_level)."""
-    return "\n".join(text for word, text in split_commands(src, code)
+    return "\n".join(_no_hints(text) for word, text in split_commands(src, code)
                      if word not in GAME_COMMANDS and word not in DSL_ARGS and (keep_scope or word not in SCOPE))
 
 
@@ -293,9 +347,16 @@ def strip_game_tactics(proof):
         line = lines[i]
         s = line.strip()
         indent = len(line) - len(line.lstrip())
-        if s.startswith("Branch"):
+        if s.startswith("· Branch"):
+            # a bullet whose first line is an alternative: keep the bullet
+            out.append(line[:indent] + "·")
+            indent += 2
+        if s.startswith("Branch") or s.startswith("· Branch"):
             i += 1
-            while i < len(lines) and (not lines[i].strip() or len(lines[i]) - len(lines[i].lstrip()) > indent):
+            depth = 0  # inside a /- comment -/, a line flush left still belongs
+            while i < len(lines) and (depth > 0 or not lines[i].strip()
+                                      or len(lines[i]) - len(lines[i].lstrip()) > indent):
+                depth = max(0, depth + lines[i].count("/-") - lines[i].count("-/"))
                 i += 1
             continue
         if s.startswith("· Hint"):
@@ -331,8 +392,12 @@ def proof_hints(proof, code):
         s = clines[i].strip().lstrip("·").strip()
         indent = len(line) - len(line.lstrip())
         if s.startswith("Branch"):
+            if clines[i].strip().startswith("·"):  # a bullet, then the Branch
+                indent += 2
+                step += 1
             i += 1
-            while i < len(lines) and (not lines[i].strip() or len(lines[i]) - len(lines[i].lstrip()) > indent):
+            # (a comment's lines are blank in `code`: they don't end the block)
+            while i < len(lines) and (not clines[i].strip() or len(lines[i]) - len(lines[i].lstrip()) > indent):
                 i += 1
             continue
         if s.startswith("Hint"):
@@ -374,7 +439,7 @@ def parse_level(path):
         "conclusion": command_string(src, "Conclusion") or "",
     }
     for cmd in DSL_ARGS:
-        level[cmd] = [n for m in re.finditer(rf"^{cmd}\s+(.+)$", code, re.M) for n in m.group(1).split()]
+        level[cmd] = [n for m in re.finditer(rf"^[ \t]*{cmd}\s+(.+)$", code, re.M) for n in m.group(1).split()]
     # [@[attr]] Statement [name] binders : goal := by proof
     m = re.search(r"^(?:@\[[^\]]*\]\s*)?Statement\b", code, re.M)
     start = m.end()
@@ -395,10 +460,39 @@ def parse_level(path):
             split = k
             break
     level["theorem"] = name
+    # (preamble := tactics): the game runs them before the player's proof
+    level["preamble"] = None
+    pm = re.search(r"\(\s*preamble\s*:=", head[:split] if split is not None else "")
+    if pm:
+        depth, k = 0, pm.start()
+        while k < len(head):
+            depth += head[k] in "([{⟨"
+            depth -= head[k] in ")]}⟩"
+            k += 1
+            if depth == 0:
+                break
+        level["preamble"] = " ".join(head[pm.end():k - 1].split())
+        head = head[:pm.start()] + head[k:]
+        split -= k - pm.start()
+    # (@[simp] Statement …: later levels' simp uses it)
+    level["attrs"] = (re.match(r"@\[[^\]]*\]", code[m.start():]) or [""])[0] + " " if code[m.start()] == "@" else ""
     level["binders"] = head[:split].strip()
     # (a `let` on its own line ends there: on one line it needs its ";")
     goal = re.sub(r"^([ \t]*)(let .*?)(?<!;)\n(?=\1\S)", r"\1\2;\n", head[split + 1:], flags=re.M)
     level["statement"] = re.sub(r"\s+", " ", goal).strip()
+    # A statement's leading `let f := …;` are on the board from the start
+    # (the proofs say `simp [f]`), as the game shows them.
+    lets, rest = [], level["statement"]
+    while (lm := re.match(r"let\s+([^\s:(]+)", rest)):
+        depth, k = 0, lm.end()
+        while k < len(rest) and not (depth == 0 and rest[k] == ";"):
+            depth += rest[k] in "([{⟨"
+            depth -= rest[k] in ")]}⟩"
+            k += 1
+        lets.append(lm.group(1))
+        rest = rest[k + 1:].lstrip()
+    if lets:
+        level["preamble"] = "; ".join([f"intro {' '.join(lets)}"] + ([level["preamble"]] if level["preamble"] else []))
     level["doc"] = _german_quotes(tr(doc_before(src, m.start())))
     # The level's Lean scope: the namespaces it's in and what it opens, so
     # its statement (and later levels' uses of it) mean the same here.
@@ -409,11 +503,26 @@ def parse_level(path):
             level["namespaces"].remove(n)
     level["opens"] = [text for word, text in split_commands(src[:m.start()], code[:m.start()])
                       if word in ("open", "variable")]
+    # …in the order written: `open Nat` then `namespace Set` isn't
+    # `namespace Set` then `open Nat` (which opens Set.Nat)
+    context = []
+    for word, text in split_commands(src[:m.start()], code[:m.start()]):
+        if word in ("open", "variable", "namespace"):
+            context.append(text)
+        elif word == "end" and len(text.split()) > 1:
+            name = text.split()[1]
+            k = max((i for i, c in enumerate(context) if c.split()[:2] == ["namespace", name]), default=None)
+            if k is not None:
+                del context[k:]
+    # (and once more inside the namespace, where `open Nat` also finds the
+    # namespace's own Nat: reintroductiontoproofs' theorems live there)
+    last_ns = max((i for i, c in enumerate(context) if c.split()[0] == "namespace"), default=-1)
+    level["context"] = context + [c for c in context[:last_ns] if c.split()[0] == "open"]
     level["lean"] = lean_commands(src[:m.start()], code[:m.start()])
     # …and as commands with their scope (`open Finset`, namespaces): the
     # REPL keeps scope from one command to the next, and a command that
     # doesn't fit is skipped alone.
-    cmds = [text for word, text in split_commands(src[:m.start()], code[:m.start()])
+    cmds = [_no_hints(text) for word, text in split_commands(src[:m.start()], code[:m.start()])
             if word not in GAME_COMMANDS and word not in DSL_ARGS]
     level["lean_commands"] = ["section"] + cmds + close_scopes(cmds) + ["end"] if any(w not in SCOPE for w, _ in
                                                               split_commands(src[:m.start()], code[:m.start()])
@@ -428,7 +537,12 @@ def parse_level(path):
     stop, pos = len(src), start_proof
     for line in code[start_proof:].split("\n")[1:]:
         pos = code.index("\n", pos) + 1
-        if _starts_command(line):
+        # (or at a GameServer command indented to look like part of it,
+        # as Robo writes `Conclusion` and `DisabledTactic`)
+        word = (re.match(r"\s*([\w']+)", line) or [None, None])[1]
+        if word in IN_PROOF:  # (a Hint, even flush left, is still the proof)
+            continue
+        if _starts_command(line) or (line[:1].isspace() and (word in GAME_COMMANDS or word in DSL_ARGS)):
             stop = pos
             break
     # (not the comments after it, e.g. the doc of a command that follows)
@@ -538,7 +652,7 @@ def load_game(game_id):
                 lvl = parse_level(path)
                 cmds = list(lvl["lean_commands"])
                 if lvl["theorem"]:
-                    cmds.append(scoped(lvl, f"theorem {lvl['theorem']} {lvl['binders']} : {lvl['statement']} := by\n  sorry\n"))
+                    cmds.append(scoped(lvl, f"{lvl.get('attrs', '')}theorem {lvl['theorem']} {lvl['binders']} : {lvl['statement']} := by\n  sorry\n"))
                 if lvl.get("after"):
                     cmds.append(scoped(lvl, lvl["after"] + "\n"))
                 files[mod] = ([d for d in imports(open(path, encoding="utf-8").read()) if d.startswith("Game.")], cmds)
@@ -563,9 +677,9 @@ def load_game(game_id):
             cmds = [f"{PRIVATE_MARK}\nopen private {n} from {m_all}" for n in used] + cmds
         # Each file is its own scope: what it leaves open closes at its end.
         cmds = cmds + close_scopes(cmds)
-        if game_id in SEPARATE_SUPPORT:
-            # (and its `variable`s end with it, as at the end of a file)
-            cmds = ["section"] + cmds + ["end"]
+        # (and its `open`s and `variable`s end with it, as at the end of a
+        # file: Robo's `open Lean` would otherwise make `trace` ambiguous)
+        cmds = ["section"] + cmds + ["end"]
         files[mod] = ([d for d in deps if d.startswith("Game.")], cmds)
 
     for w in worlds.values():
@@ -606,13 +720,48 @@ def load_game(game_id):
         attrs |= set(re.findall(r"register\w*Attr\b[^\n]*?`(\S+)", c))
     if attrs:
         alt = "|".join(re.escape(a) for a in sorted(attrs, key=len, reverse=True))
+        # A simp set made that way (Robo's `game_simp`: the only lemmas its
+        # `simp` may use) is written out by name wherever it's used.
+        members = {a: [] for a in attrs}
+        scopes, module = [], None  # (namespaces, to name what's tagged @[…])
+        for mod, c in support:
+            if mod != module:
+                scopes, module = [], mod
+            word = (c.split() or [""])[0]
+            if word in ("namespace", "section", "noncomputable") and c.split()[:2] != ["noncomputable", "def"]:
+                if word == "namespace":
+                    scopes.append(c.split()[1])
+                elif word == "section" or c.split()[1:2] == ["section"]:
+                    scopes.append("")
+            elif word == "end" and scopes:
+                scopes.pop()
+            m = re.match(r"\s*attribute\s*\[([^\]]*)\]\s*(.*)", c, re.S)
+            tagged = re.match(r"\s*@\[([^\]]*)\]\s*(?:(?:noncomputable|private|protected|nonrec)\s+)*"
+                              r"(?:theorem|lemma|axiom|def|abbrev|instance)\s+([^\s(:{\[]+)", c)
+            for a in (x.strip() for x in ((m or tagged).group(1).split(",") if (m or tagged) else [])):
+                if a not in members:
+                    continue
+                if m:
+                    names = strip_comments_and_strings(m.group(2)).split()
+                else:
+                    name = tagged.group(2)
+                    names = [name[len("_root_."):] if name.startswith("_root_.")
+                             else ".".join([x for x in scopes if x] + [name])]
+                members[a] += [n for n in names if n not in members[a]]
+        def expand(c):
+            new = c
+            for a, names in members.items():
+                if names:
+                    new = re.sub(rf"(?<![\w.]){re.escape(a)}(?![\w.])(?=[^\[\]]*\])", ", ".join(names), new)
+            # (a macro naming hundreds of lemmas takes a while to compile)
+            return c if new == c else "set_option maxHeartbeats 0 in\n" + new
         cleaned = []
         for m, c in support:
             if re.match(rf"\s*attribute\s*\[\s*(?:{alt})\s*\]", c) or re.search(r"register_(?:simp|label)_attr|register\w*Attr", c):
                 continue
             c = re.sub(rf"@\[\s*(?:{alt})\s*\]\s*", "", c)
             c = re.sub(rf"(@\[[^\]]*?)(?:,\s*(?:{alt})\b|\b(?:{alt})\s*,\s*)", r"\1", c)
-            cleaned.append((m, c))
+            cleaned.append((m, expand(c)))
         support = cleaned
 
     # Which of those files each level sees. Pasted together they can clash:
@@ -707,18 +856,19 @@ def library(game, level):
         if l is level:
             break
         if l["theorem"]:
-            out.append(scoped(l, f"theorem {l['theorem']} {l['binders']} : {l['statement']} := by\n  sorry\n"))
+            out.append(scoped(l, f"{l.get('attrs', '')}theorem {l['theorem']} {l['binders']} : {l['statement']} := by\n  sorry\n"))
     return "\n".join(out)
 
 
 def scoped(level, cmd):
     """A command as if written where the level's statement is: inside its
     namespaces, with what it opens."""
-    ns = level.get("namespaces", [])
-    head = "".join(f"namespace {n}\n" for n in ns) + "".join(f"{o}\n" for o in level.get("opens", []))
-    if not head:
+    context = context_commands(level)
+    if not context:
         return cmd
-    return head + cmd + "".join(f"end {n}\n" for n in reversed(ns)) if ns else "section\n" + head + cmd + "end\n"
+    ns = [c.split()[1] for c in context if c.split()[0] == "namespace"]
+    return ("section\n" + "".join(f"{c}\n" for c in context) + cmd
+            + "".join(f"end {n}\n" for n in reversed(ns)) + "end\n")
 
 
 def level_header(game, level):
@@ -732,7 +882,9 @@ def level_setup(game, level):
     """The level's setup for the REPL: the game's imports, then its own Lean
     and the earlier levels' theorems, command by command (see mathrepl)."""
     return {"imports": game["imports"],
-            "stages": [prelude_commands(game, level), library_commands(game, level), context_commands(level)]}
+            # (the lakefile's options hold in every file of the game)
+            "stages": [[f"set_option {o}" for o in level.get("options", [])] + prelude_commands(game, level),
+                       library_commands(game, level), context_commands(level)]}
 
 
 def prelude_commands(game, level):
@@ -746,6 +898,8 @@ def context_commands(level):
     """Where the level's statement stands: inside its namespaces, with what
     it opens. (The REPL keeps these from one command to the next; one that
     doesn't fit here is skipped, not fatal.)"""
+    if "context" in level:
+        return list(level["context"])
     return [f"namespace {n}" for n in level.get("namespaces", [])] + list(level.get("opens", []))
 
 
@@ -756,10 +910,10 @@ def library_commands(game, level):
         if l is level:
             break
         if l["theorem"]:
-            out.append(scoped(l, f"theorem {l['theorem']} {l['binders']} : {l['statement']} := by\n  sorry\n"))
+            out.append(scoped(l, f"{l.get('attrs', '')}theorem {l['theorem']} {l['binders']} : {l['statement']} := by\n  sorry\n"))
             # (if what it states is data, not a proposition, `theorem` won't
             # do — then this one goes in instead; otherwise it's skipped)
-            out.append(scoped(l, f"def {l['theorem']} {l['binders']} : {l['statement']} := by\n  sorry\n"))
+            out.append(scoped(l, f"{l.get('attrs', '')}def {l['theorem']} {l['binders']} : {l['statement']} := by\n  sorry\n"))
         if l.get("after"):
             out.append(scoped(l, l["after"] + "\n"))
     return out
@@ -767,7 +921,8 @@ def library_commands(game, level):
 
 def level_body(level, tactics):
     """The level's theorem, proved by these tactics (after level_setup)."""
-    body = "\n".join(f"  {t}" for t in tactics) or "  skip"
+    pre = [level["preamble"]] if level.get("preamble") else []
+    body = "\n".join(f"  {t}" for t in pre + list(tactics)) or "  skip"
     # (the game's own options, e.g. names from `cases` you can use: on the
     # same line, so the proof's lines are numbered as before)
     opts = "".join(f"set_option {o} in " for o in level.get("options", []))

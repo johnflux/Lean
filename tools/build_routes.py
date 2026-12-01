@@ -115,7 +115,10 @@ def proof_checks(level):
     import gameimport as gi
     game = server.GAMES[level["game"]]["_game"]
     lvl = level["_level"]
-    proof = "\n".join("  " + x for x in lvl["proof"].split("\n"))
+    lines = lvl["proof"].split("\n")
+    if lvl.get("preamble"):  # (run first, at the proof's indentation)
+        lines.insert(0, " " * min(len(x) - len(x.lstrip()) for x in gi.strip_comments_and_strings(lvl["proof"]).split("\n") if x.strip()) + lvl["preamble"])
+    proof = "\n".join("  " + x for x in lines)
     opts = "".join(f"set_option {o} in " for o in lvl.get("options", []))
     body = f"{opts}example {lvl['binders']} : {lvl['statement']} := by\n{proof}\n"
     msgs = server.REPL.run_setup(gi.level_setup(game, lvl), body)
