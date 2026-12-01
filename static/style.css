@@ -10,6 +10,7 @@
   --good: #6fd68a;
   --bad: #f07a7a;
   --enemy: #c25b5b;
+  --type: #3aa8ff;
   --math: "Cambria Math", "STIX Two Math", Georgia, serif;
 }
 * { box-sizing: border-box; }
@@ -41,12 +42,12 @@ body {
 .chip, .pick-opt { white-space: nowrap; }
 .chip { font-family: var(--math); font-size: 22px; padding: 4px 12px; border-radius: 8px;
   border: 1px solid var(--line); background: #1d3352; transition: box-shadow .2s, border-color .2s; }
-.chip.num { position: relative; overflow: hidden; min-width: 64px; height: 64px; padding: 0 16px;
-  display: inline-flex; align-items: center; justify-content: center; font-size: 32px; }
-.chip.num::before { content: attr(data-type); position: absolute; inset: 0; display: flex;
-  align-items: center; justify-content: center; font: 58px/1 var(--math);
-  color: var(--glow); opacity: .22; pointer-events: none; }
-.chip.num b { position: relative; }
+.chip.num { font-size: 26px; }
+.chip.num .type { color: var(--type); opacity: .55; }
+/* A fact's name (h) as its own purple tag. */
+.name { display: inline-block; font: bold 18px/1.3 ui-monospace, Menlo, monospace; color: #f2e9ff;
+  background: #7b3fd1; border: 1px solid #b48cff; border-radius: 6px; padding: 1px 8px; margin-right: 8px;
+  vertical-align: 3px; }
 .chip.glow { border-color: var(--gold); box-shadow: 0 0 14px #e8c76aaa; }
 
 .pick { margin-top: 14px; padding: 10px; border-radius: 10px; border: 1px dashed var(--gold); background: var(--panel); }
@@ -54,7 +55,6 @@ body {
 .pick-options { display: flex; flex-direction: column; gap: 8px; }
 .pick-opt { font: 22px var(--math); color: var(--text); background: #12233a; border: 2px solid var(--line);
   border-radius: 10px; padding: 6px 12px; cursor: pointer; text-align: left; }
-.pick-opt b { color: var(--gold); margin-right: 8px; }
 .pick-opt.selected { border-color: var(--gold); box-shadow: 0 0 10px #e8c76a88; }
 .pick-cancel { margin-top: 8px; font-size: 13px; color: var(--dim); }
 

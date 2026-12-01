@@ -44,13 +44,21 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Lean prints multiplication as `*`; show the proper times sign.
+const pretty = (s) => s.replace(/ \* /g, " × ");
+
 async function check(moves) {
   const r = await fetch("/api/check", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ level: LEVEL_ID, moves }),
-  });
-  return r.json();
+  }).then((res) => res.json());
+  // Prettify once here so everything shown (and matched for highlights) agrees.
+  for (const g of r.goals || []) {
+    g.target = pretty(g.target);
+    for (const h of g.hyps) h.type = pretty(h.type);
+  }
+  return r;
 }
 
 // HTML for `text` with every occurrence of `needle` wrapped in a highlight.
@@ -84,9 +92,10 @@ function render() {
   // Once solved there are no goals left; keep showing the last known facts.
   if (g) S.hyps = g.hyps;
   const hyps = S.hyps || [];
-  const chip = (n, t, cls = "") => `<span class="chip ${cls}"><b>${esc(n)}</b> : ${esc(t)}</span>`;
-  // A number shows just its name; its type (ℕ) is a faint watermark behind it.
-  const num = (n, t) => `<span class="chip num" data-type="${esc(t)}" title="${esc(n)} : ${esc(t)}"><b>${esc(n)}</b></span>`;
+  // Facts: purple name tag, then the statement.
+  const chip = (n, t, cls = "") => `<span class="chip ${cls}"><span class="name">${esc(n)}</span> ${esc(t)}</span>`;
+  // Numbers: the name, with a fainter blue ": ℕ".
+  const num = (n, t) => `<span class="chip num"><b>${esc(n)}</b><span class="type"> : ${esc(t)}</span></span>`;
   $("vars").innerHTML = hyps.filter((h) => !isEquality(h)).flatMap((h) => h.names.map((n) => num(n, h.type))).join("");
   // What lights up depends on the focused card: rw → your facts (the one being
   // used, once picking), rfl → the goal; while picking a swap, the parts of the
@@ -113,7 +122,7 @@ function renderPick() {
   $("pickTitle").textContent = "Swap which way?";
   $("pickOptions").innerHTML = P.choices
     .map((c, i) => `<button class="pick-opt ${i === P.idx ? "selected" : ""}" data-i="${i}">
-        <b>${esc(c.fact)}</b> ${esc(c.label)}</button>`)
+        <span class="name">${esc(c.fact)}</span> ${esc(c.label)}</button>`)
     .join("");
 }
 
