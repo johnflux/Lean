@@ -7,15 +7,17 @@
 //   fact  — the fact it uses (that fact glows)
 //   from  — text in the goal it replaces (highlighted, rw only)
 //   span  — [start, end] of the exact part of the goal it acts on
+//
+// Rule and theorem cards are built from their statements (see lemmaCard).
 
 const isEquality = (h) => h.type.includes(" = ");
 
 // ---------- reading the goal ----------
-// A tiny parser for the goals Lean prints here: names, numbers, + and ×
-// (or *), brackets, and one "=". Every node remembers where it sits in the
-// text (s..e, including its brackets), so a card can point at exactly the
-// piece it acts on. Anything else (−, ^, …) parses as null: no choices.
-function parseGoal(text) {
+// A small parser for the terms here: names, numbers, succ x, + and × (or *),
+// brackets, and one "=". Every node remembers where it sits in the text
+// (s..e, including its brackets) so a card can point at exactly the piece it
+// acts on. Anything else parses as null: no choices.
+function parseTerm(text, { equation }) {
   const toks = [];
   const re = /\s*(\d+|[A-Za-z_][\w']*|[+*×()=])/y;
   while (re.lastIndex < text.length) {
@@ -35,6 +37,7 @@ function parseGoal(text) {
       if (close?.v !== ")") fail();
       return { ...n, s: t.s, e: close.e };
     }
+    if (t.v === "succ") { const a = atom(); return { t: "succ", a, s: t.s, e: a.e }; }
     if (/^\d/.test(t.v)) return { t: "num", v: t.v, s: t.s, e: t.e };
     if (/^[A-Za-z_]/.test(t.v)) return { t: "var", v: t.v, s: t.s, e: t.e };
     fail();
@@ -51,6 +54,7 @@ function parseGoal(text) {
   }
   try {
     const l = sum();
+    if (!equation) return i === toks.length ? l : null;
     if (peek() !== "=") return null;
     i++;
     const r = sum();
@@ -59,99 +63,102 @@ function parseGoal(text) {
     return null;
   }
 }
+const parseGoal = (text) => parseTerm(text, { equation: true });
 
 // Print a node with every grouping shown: a sum inside a sum (or a product
 // inside a product) always gets its brackets, so (a + b) + c and a + (b + c)
 // look different — Lean itself hides the first pair as a + b + c. Usual
-// precedence still applies between + and ×: a × b + c needs none.
+// precedence still applies between + and ×, and succ binds tightest.
 function show(n, need = 0) {
   if (n.t === "num" || n.t === "var") return n.v;
-  const [p, s] = n.t === "add"
-    ? [1, `${show(n.a, 2)} + ${show(n.b, 2)}`]
-    : [2, `${show(n.a, 3)} × ${show(n.b, 3)}`];
+  const [p, s] = n.t === "add" ? [1, `${show(n.a, 2)} + ${show(n.b, 2)}`]
+    : n.t === "mul" ? [2, `${show(n.a, 3)} × ${show(n.b, 3)}`]
+    : [4, `succ ${show(n.a, 5)}`];
   return p < need ? `(${s})` : s;
 }
 
-// How the game shows a Lean statement: × for *, and all brackets visible.
-// Equations are re-printed through the parser; anything else (ℕ) as is.
+// How the game shows a Lean statement: × for *, all brackets visible, and
+// the game's numbers N as ℕ.
 function display(text) {
+  if (text.trim() === "N") return "ℕ";
   const t = text.replace(/ \* /g, " × ");
   const tree = t.includes(" = ") ? parseGoal(t) : null;
   return tree ? `${show(tree.l)} = ${show(tree.r)}` : t;
 }
+
 const leanArg = (n) => show(n).replace(/×/g, "*");
-const add = (a, b) => ({ t: "add", a, b });
-const mul = (a, b) => ({ t: "mul", a, b });
-const isNum = (n, v) => n.t === "num" && n.v === v;
 
 function* subterms(n) {
   yield n;
-  if (n.a) { yield* subterms(n.a); yield* subterms(n.b); }
+  if (n.a) yield* subterms(n.a);
+  if (n.b) yield* subterms(n.b);
 }
 
-// Rewrite rules: a Lean lemma, and how it reshapes a matching piece of the goal.
-// `match(n)` returns { args, out } — the lemma's arguments and the new piece.
-const RULES = {
-  add_comm: [{ lemma: "Nat.add_comm", match: (n) => n.t === "add" && { args: [n.a, n.b], out: add(n.b, n.a) } }],
-  mul_comm: [{ lemma: "Nat.mul_comm", match: (n) => n.t === "mul" && { args: [n.a, n.b], out: mul(n.b, n.a) } }],
-  add_assoc: [
-    { lemma: "Nat.add_assoc", match: (n) => n.t === "add" && n.a.t === "add" &&
-        { args: [n.a.a, n.a.b, n.b], out: add(n.a.a, add(n.a.b, n.b)) } },
-    { lemma: "Nat.add_assoc", reverse: true, match: (n) => n.t === "add" && n.b.t === "add" &&
-        { args: [n.a, n.b.a, n.b.b], out: add(add(n.a, n.b.a), n.b.b) } },
-  ],
-  mul_add: [
-    { lemma: "Nat.left_distrib", match: (n) => n.t === "mul" && n.b.t === "add" &&
-        { args: [n.a, n.b.a, n.b.b], out: add(mul(n.a, n.b.a), mul(n.a, n.b.b)) } },
-    { lemma: "Nat.right_distrib", match: (n) => n.t === "mul" && n.a.t === "add" &&
-        { args: [n.a.a, n.a.b, n.b], out: add(mul(n.a.a, n.b), mul(n.a.b, n.b)) } },
-  ],
-  // Gather: the reverse of Spread. Only works when the two products share a factor.
-  factor: [
-    { lemma: "Nat.left_distrib", reverse: true, match: (n) => n.t === "add" && n.a.t === "mul" && n.b.t === "mul" &&
-        show(n.a.a) === show(n.b.a) && { args: [n.a.a, n.a.b, n.b.b], out: mul(n.a.a, add(n.a.b, n.b.b)) } },
-    { lemma: "Nat.right_distrib", reverse: true, match: (n) => n.t === "add" && n.a.t === "mul" && n.b.t === "mul" &&
-        show(n.a.b) === show(n.b.b) && { args: [n.a.a, n.b.a, n.a.b], out: mul(add(n.a.a, n.b.a), n.a.b) } },
-  ],
-  add_zero: [
-    { lemma: "Nat.add_zero", match: (n) => n.t === "add" && isNum(n.b, "0") && { args: [n.a], out: n.a } },
-    { lemma: "Nat.zero_add", match: (n) => n.t === "add" && isNum(n.a, "0") && { args: [n.b], out: n.b } },
-  ],
-  mul_one: [
-    { lemma: "Nat.mul_one", match: (n) => n.t === "mul" && isNum(n.b, "1") && { args: [n.a], out: n.a } },
-    { lemma: "Nat.one_mul", match: (n) => n.t === "mul" && isNum(n.a, "1") && { args: [n.b], out: n.b } },
-  ],
-};
+// ---------- rule and theorem cards ----------
+// Match a statement's side (a pattern whose variables are `vars`) against a
+// piece of the goal, binding each variable to a piece consistently.
+function match(pat, node, vars, env) {
+  if (pat.t === "var" && vars.includes(pat.v)) {
+    if (env[pat.v]) return show(env[pat.v]) === show(node);
+    env[pat.v] = node;
+    return true;
+  }
+  if (pat.t !== node.t) return false;
+  if (pat.t === "num" || pat.t === "var") return pat.v === node.v;
+  return match(pat.a, node.a, vars, env) && (!pat.b || match(pat.b, node.b, vars, env));
+}
 
-// Every place in the goal a rule-based card can act on.
-function ruleChoices(cardId, goal) {
+function subst(pat, vars, env) {
+  if (pat.t === "var" && vars.includes(pat.v)) return env[pat.v];
+  if (pat.t === "num" || pat.t === "var") return pat;
+  return { t: pat.t, a: subst(pat.a, vars, env), b: pat.b && subst(pat.b, vars, env) };
+}
+
+// Every place in the goal a rule/theorem can rewrite, in either direction.
+// The move names every variable explicitly, so Lean rewrites exactly there.
+function lemmaChoices(info, goal) {
+  const stmt = parseGoal(display(info.statement));
   const tree = parseGoal(goal.target);
-  if (!tree) return [];
+  if (!stmt || !tree) return [];
   const seen = new Set(), out = [];
   for (const n of [...subterms(tree.l), ...subterms(tree.r)]) {
-    for (const rule of RULES[cardId]) {
-      const m = rule.match(n);
-      if (!m || show(n) === show(m.out)) continue;
-      const move = { card: cardId, lemma: rule.lemma, args: m.args.map(leanArg), reverse: !!rule.reverse };
+    for (const [from, to, reverse] of [[stmt.l, stmt.r, false], [stmt.r, stmt.l, true]]) {
+      // A side that is just a variable (like a in a + 0 = a) matches every
+      // piece of the goal; rewriting that way only ever adds clutter.
+      if (from.t === "var" && info.vars.includes(from.v)) continue;
+      const env = {};
+      if (!match(from, n, info.vars, env)) continue;
+      if (!info.vars.every((v) => env[v])) continue; // that direction can't name every variable
+      const out_ = subst(to, info.vars, env);
+      if (show(n) === show(out_)) continue;
+      const move = { card: info.id, lemma: info.id, args: info.vars.map((v) => leanArg(env[v])), reverse };
       const key = JSON.stringify(move);
       if (seen.has(key)) continue;
       seen.add(key);
-      out.push({ label: `${show(n)} → ${show(m.out)}`, span: [n.s, n.e], move });
+      out.push({ label: `${show(n)} → ${show(out_)}`, span: [n.s, n.e], move });
     }
   }
   return out;
 }
 
-const algebra = (id, title, art, text) => ({
-  name: id, title, art, text, kind: "algebra", small: true,
-  pickTitle: "Where?",
-  choices: (goal) => ruleChoices(id, goal),
-});
+function lemmaCard(info) {
+  return {
+    name: info.id,
+    title: info.kind === "rule" ? "Rule" : "Theorem",
+    art: display(info.statement),
+    text: info.text,
+    kind: info.kind,
+    small: true,
+    pickTitle: "Where?",
+    choices: (goal) => lemmaChoices(info, goal),
+  };
+}
 
+// ---------- tactic cards ----------
 const CARDS = {
   rw: {
     name: "rw", title: "Swap", art: "▲ ⇄ ●", kind: "swap",
-    text: "Swap something for what it equals.",
+    text: "Swap something for what a fact says it equals.",
     pickTitle: "Swap which way?", usesFacts: true,
     // Every equality fact, both ways round.
     choices: (goal) =>
@@ -181,11 +188,12 @@ const CARDS = {
     text: "Swap the left and right sides.",
     choices: null,
   },
-  add_comm: algebra("add_comm", "Flip +", "▲+● → ●+▲", "Swap the two sides of a +."),
-  mul_comm: algebra("mul_comm", "Flip ×", "▲×● → ●×▲", "Swap the two sides of a ×."),
-  add_assoc: algebra("add_assoc", "Regroup", "(▲+●)+■\n⇄ ▲+(●+■)", "Slide the brackets over to the other pair."),
-  mul_add: algebra("mul_add", "Spread", "▲×(●+■)\n→ ▲×●+▲×■", "Multiply out a bracket."),
-  factor: { ...algebra("factor", "Gather", "▲×●+▲×■\n→ ▲×(●+■)", "Pull out a shared factor."), name: "← mul_add" },
-  add_zero: algebra("add_zero", "Drop 0", "▲+0 → ▲", "Throw away a + 0."),
-  mul_one: algebra("mul_one", "Drop 1", "▲×1 → ▲", "Throw away a × 1."),
+  induction: {
+    name: "induction", title: "Induction", art: "0 … n → n+1", kind: "power", small: true, glowGoal: true,
+    text: "Prove it for 0, then for one more.",
+    pickTitle: "Induction on which number?",
+    choices: (goal) =>
+      goal.hyps.filter((h) => h.type === "ℕ").flatMap((h) =>
+        h.names.map((n) => ({ label: `induction on ${n}`, move: { card: "induction", var: n } }))),
+  },
 };

@@ -12,7 +12,7 @@ import subprocess
 import tempfile
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-from levels import LEVELS
+from levels import LEVELS, lemma_info
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PORT = int(os.environ.get("PORT", 8765))
@@ -23,21 +23,16 @@ class BadMove(Exception):
     pass
 
 
-# Library lemmas the algebra cards rewrite with: name -> number of arguments.
-LEMMAS = {
-    "Nat.add_comm": 2, "Nat.mul_comm": 2, "Nat.add_assoc": 3,
-    "Nat.left_distrib": 3, "Nat.right_distrib": 3,
-    "Nat.add_zero": 1, "Nat.zero_add": 1, "Nat.mul_one": 1, "Nat.one_mul": 1,
-}
 # Lemma arguments are subterms of the goal: names, numbers, + * and brackets.
 TERM = re.compile(r"^[A-Za-z0-9_' +*()]{1,200}$")
+PRELUDE = open(os.path.join(ROOT, "lean", "Prelude.lean"), encoding="utf-8").read()
 
 
-def hyp_name(move):
-    hyp = move.get("hyp", "")
-    if not IDENT.match(hyp):
-        raise BadMove(f"bad hypothesis name: {hyp!r}")
-    return hyp
+def hyp_name(move, key="hyp"):
+    name = move.get(key, "")
+    if not isinstance(name, str) or not IDENT.match(name):
+        raise BadMove(f"bad name: {name!r}")
+    return name
 
 
 def term(arg):
@@ -51,13 +46,16 @@ def term(arg):
     return f"({arg})"
 
 
-def move_to_tactic(move):
-    """Turn a card play into a Lean tactic, rejecting anything unexpected."""
+def move_to_tactic(level, move):
+    """Turn a card play into a Lean tactic, rejecting anything unexpected:
+    the card must be one the level deals."""
     card = move.get("card")
+    if card not in level["cards"]:
+        raise BadMove(f"card not in this level: {card!r}")
     arrow = "← " if move.get("reverse") else ""
     if card == "rfl":
-        # A strict rfl, like the Natural Number Game's: both sides must already
-        # match as written. Plain `rfl` would compute, e.g. close x + 0 = x.
+        # Strict, like the Natural Number Game's: both sides must already match
+        # as written. Plain `rfl` would compute, e.g. close a + 0 = a.
         return "with_reducible rfl"
     if card == "symm":
         return "symm"
@@ -66,21 +64,37 @@ def move_to_tactic(move):
         return f"with_reducible exact {hyp_name(move)}"
     if card == "rw":
         # `rewrite` rather than `rw`: core `rw` tries rfl afterwards and would
-        # close the goal by itself, making the rfl card pointless.
+        # close goals by itself, making the rfl card pointless.
         return f"rewrite [{arrow}{hyp_name(move)}]"
-    if "lemma" in move:
-        name, args = move["lemma"], move.get("args")
-        if LEMMAS.get(name) is None or not isinstance(args, list) or len(args) != LEMMAS[name]:
-            raise BadMove(f"bad lemma use: {name!r} {args!r}")
-        return f"rewrite [{arrow}{name} {' '.join(term(a) for a in args)}]"
+    if card == "induction":
+        # Two goals, 0 and succ, with the hypothesis named ih. (Lines after the
+        # first are indented to sit in the proof's tactic block.)
+        v = hyp_name(move, "var")
+        return f"induction {v} with\n  | zero => ?_\n  | succ {v} ih => ?_"
+    info = lemma_info(card, level)
+    if info and move.get("lemma") == card:
+        args = move.get("args")
+        if not isinstance(args, list) or len(args) != len(info["vars"]):
+            raise BadMove(f"bad use of {card}: {args!r}")
+        return f"rewrite [{arrow}{card}{''.join(' ' + term(a) for a in args)}]"
     raise BadMove(f"unknown card: {card!r}")
+
+
+def library(level):
+    """Lean source of every theorem proved before `level`, using each
+    level's reference solution as the proof."""
+    out = []
+    for lvl in LEVELS.values():
+        if lvl["theorem"] and lvl["position"] < level["position"]:
+            body = "\n".join(f"  {move_to_tactic(lvl, m)}" for m in lvl["solution"])
+            out.append(f"theorem {lvl['theorem']} {lvl['binders']} : {lvl['statement']} := by\n{body}\n")
+    return "\n".join(out)
 
 
 def lean_source(level, tactics):
     body = "\n".join(f"  {t}" for t in tactics) or "  skip"
-    # ℕ is Mathlib notation; core Lean needs it declared or it silently
-    # becomes an auto-bound type variable.
-    return f"notation \"ℕ\" => Nat\n\ntheorem level {level['binders']} : {level['statement']} := by\n{body}\n"
+    return (f"{PRELUDE}\n{library(level)}\n"
+            f"theorem level {level['binders']} : {level['statement']} := by\n{body}\n")
 
 
 def parse_goals(text):
@@ -111,7 +125,7 @@ def parse_goals(text):
 
 def check(level_id, moves):
     level = LEVELS[level_id]
-    tactics = [move_to_tactic(m) for m in moves]
+    tactics = [move_to_tactic(level, m) for m in moves]
     with tempfile.NamedTemporaryFile("w", suffix=".lean", delete=False, encoding="utf-8") as f:
         f.write(lean_source(level, tactics))
         path = f.name
@@ -154,7 +168,12 @@ class Handler(SimpleHTTPRequestHandler):
             lid = self.path.rsplit("/", 1)[1]
             if lid not in LEVELS:
                 return self._json({"error": "no such level"}, 404)
-            return self._json({"id": lid, **LEVELS[lid]})
+            level = LEVELS[lid]
+            # The client gets everything but the solution, plus what each
+            # rule/theorem card says.
+            public = {k: v for k, v in level.items() if k != "solution"}
+            lemmas = {c: lemma_info(c, level) for c in level["cards"] if lemma_info(c, level)}
+            return self._json({"id": lid, **public, "lemmas": lemmas})
         return super().do_GET()
 
     def do_POST(self):

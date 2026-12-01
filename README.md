@@ -2,9 +2,13 @@
 
 A card game for proving theorems, where every move is checked by the real Lean 4 compiler.
 
+You build arithmetic from nothing: numbers are just `0` and `succ`, addition and
+multiplication are defined by rule cards, and every theorem you prove becomes a
+card for later levels. See [docs/curriculum.md](docs/curriculum.md) for the plan.
+
 ## Run
 
-Needs Lean 4 (`brew install elan-init && elan default stable`) and Python 3.
+Needs Lean 4 (`brew install elan-init && elan default stable`), Python 3 and Node.
 
     python3 server.py
 
@@ -12,11 +16,12 @@ Then open http://localhost:8765 (`?level=<id>` picks a level).
 
 ## Layout
 
-- `server.py` — serves the game; turns card plays into whitelisted tactics (rfl is a strict `with_reducible rfl`, so `x + 0 = x` doesn't count), runs `lean --json`, parses the remaining goals.
-- `levels.py` — level definitions, in play order (theorem, quest or steps, hint, hand of cards).
-- `test_levels.py` — checks every level in Lean: its solution works, rfl alone doesn't, and its traps are dead ends. Run `python3 test_levels.py` after changing levels.
-- `tools/solve.py` — measures how forgiving a level is by playing every card sequence through Lean: the chance a random player wins, how many first moves still win, and a shortest solution. `python3 tools/solve.py algebra-3` (no ids = every level; a big level takes a minute or two).
-- `static/cards.js` — the cards: what each one says and what you can choose when you play it (algebra cards read the goal to find where they apply).
+- `lean/Prelude.lean` — the game's own numbers `N` and the rules (definitions).
+- `levels.py` — the curriculum: worlds, levels, the cards each deals, and a reference solution for each.
+- `server.py` — serves the game; turns card plays into whitelisted tactics, builds each level's Lean file (prelude + every theorem proved so far + this level), runs `lean --json`, parses the goals.
+- `static/cards.js` — the cards: tactic cards, and rule/theorem cards built from their statements (they find every place they apply by pattern matching).
 - `static/` — the rest of the card UI.
+- `test_levels.py` — every level's solution proves it in Lean (this also checks the whole theorem library).
+- `tools/check_choices.py` — replays each solution and checks the game actually offers every move it needs.
 
-Controls: A/Enter play, ←/→ scroll hand, ↑/↓ choose option, B/Backspace undo.
+Controls: A/Enter play, ←/→ choose card, ↑/↓ choose option, B/Backspace undo.

@@ -1,12 +1,12 @@
 // Lean Cards client. All proof checking happens on the server, in real Lean.
-const LEVEL_ID = new URLSearchParams(location.search).get("level") || "tutorial-1";
+const LEVEL_ID = new URLSearchParams(location.search).get("level") || "rules-1";
 const goToLevel = (id) => id && (location.search = `?level=${encodeURIComponent(id)}`);
 
 // Cards (CARDS, isEquality) are defined in cards.js.
 
 const S = {
   level: null,
-  played: [],     // [{slot, move}] — slot is the index into level.hand
+  played: [],     // [{slot, move}] — slot is the index into level.cards
   result: null,   // server result for the moves played so far
   sel: -1,        // focused card: index into the current hand, -1 for none
   mouse: false,   // last input was the mouse (vs keyboard)
@@ -87,7 +87,8 @@ function highlightRanges(text, ranges) {
 }
 
 const moves = () => S.played.map((p) => p.move);
-const hand = () => S.level.hand.map((id, slot) => ({ id, slot })).filter((c) => !S.played.some((p) => p.slot === c.slot));
+// Cards are reusable: the hand is always every card the level deals.
+const hand = () => S.level.cards.map((id, slot) => ({ id, slot }));
 const goal = () => S.result?.goals?.[0];
 
 // ---------- rendering ----------
@@ -98,8 +99,8 @@ function render() {
   $("levelTitle").textContent = `${L.number}/${L.total}: ${L.title}`;
   $("prevLevel").disabled = !L.prev;
   $("nextLevel").disabled = !L.next;
-  const step = S.result?.solved ? null : L.steps ? L.steps[S.played.length] : L.quest;
-  $("quest").innerHTML = step ? `${esc(step)} <span class="hint">💡 <i>${esc(L.hint)}</i></span>` : "";
+  $("quest").innerHTML = S.result?.solved ? "" : `${esc(L.learn)} <span class="hint">💡 <i>${esc(L.hint)}</i></span>`;
+  $("enemyTitle").textContent = L.theorem ? `Theorem ${L.theorem}` : "Prove this";
 
   const g = goal();
   // Once solved there are no goals left; keep showing the last known facts.
@@ -109,12 +110,12 @@ function render() {
   const chip = (n, t, cls = "") => `<span class="chip ${cls}"><span class="name">${esc(n)}</span><span class="colon">:</span><span>${esc(t)}</span></span>`;
   // Numbers: the name, with a fainter blue ": ℕ".
   const num = (n, t) => `<span class="chip num"><b>${esc(n)}</b><span class="type"> : ${esc(t)}</span></span>`;
-  $("vars").innerHTML = hyps.filter((h) => !isEquality(h)).flatMap((h) => h.names.map((n) => num(n, h.type))).join("");
+  $("vars").innerHTML = hyps.filter((h) => h.type === "ℕ").flatMap((h) => h.names.map((n) => num(n, h.type))).join("");
   // What lights up depends on the focused card: rw → your facts (the one being
   // used, once picking), rfl → the goal; while picking a swap, the parts of the
   // goal it would replace.
   const P = S.picking;
-  const card = P ? CARDS[S.level.hand[P.slot]] : S.busy ? null : CARDS[hand()[S.sel]?.id];
+  const card = P ? CARDS[S.level.cards[P.slot]] : S.busy ? null : CARDS[hand()[S.sel]?.id];
   const choice = P && P.choices[P.idx];
   const factGlow = (n) => (choice?.fact ? (choice.fact === n ? "glow" : "") : card?.usesFacts ? "glow" : "");
   $("factsTitle").classList.toggle("hidden", !hyps.some(isEquality));
@@ -128,9 +129,14 @@ function render() {
   if (S.result?.solved) html = `<span class="defeated">✓</span>`;
   else if (g && choice?.span) html = highlightRanges(g.target, [choice.span]);
   else if (g && choice?.from) html = highlight(g.target, choice.from);
-  else if (g && card?.kind === "algebra" && !P) html = highlightRanges(g.target, card.choices(g).map((c) => c.span));
+  else if (g && card?.pickTitle === "Where?" && !P) html = highlightRanges(g.target, card.choices(g).map((c) => c.span));
   else if (g) html = esc(g.target);
   $("goal").dataset.html = html;
+  // Goals still to come after this one (induction makes two).
+  const rest = S.result?.goals?.slice(1) ?? [];
+  $("queue").innerHTML = rest.length
+    ? `<div class="queue-title">Then:</div>` + rest.map((q) => `<div class="queue-goal">${esc(q.target)}</div>`).join("")
+    : "";
 
   fitGoal();
   renderPick();
@@ -167,7 +173,7 @@ function renderPick() {
   const P = S.picking;
   $("pick").classList.toggle("hidden", !P);
   if (!P) return;
-  $("pickTitle").textContent = CARDS[S.level.hand[P.slot]].pickTitle || "Choose";
+  $("pickTitle").textContent = CARDS[S.level.cards[P.slot]].pickTitle || "Choose";
   const tag = (t) => t.startsWith("← ") ? `<span class="rev">←</span>${esc(t.slice(2))}` : esc(t);
   $("pickOptions").innerHTML = P.choices
     .map((c, i) => `<button class="pick-opt ${i === P.idx ? "selected" : ""}" data-i="${i}">
@@ -288,6 +294,7 @@ async function resolve(slot, move) {
     $("nextBtn").classList.toggle("hidden", !S.level.next);
     $("nextBtn").textContent = S.level.world_end ? "Next world →" : "Next level →";
     $("winTitle").textContent = S.level.world_end ? "World complete!" : "Proved it!";
+    $("winUnlock").textContent = S.level.theorem ? `New card: ${S.level.theorem}` : "";
     $("win").classList.remove("hidden");
   }
 }
@@ -447,6 +454,8 @@ $("replayBtn").onclick = async () => {
 
 (async function init() {
   S.level = await fetch(`/api/level/${LEVEL_ID}`).then((r) => r.json());
+  // Rule and theorem cards are built from what they state.
+  for (const [id, info] of Object.entries(S.level.lemmas)) CARDS[id] = lemmaCard(info);
   S.result = await check([]);
   render();
 })();

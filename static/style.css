@@ -83,6 +83,14 @@ body {
 .kind-finish .card-title, .kind-finish .card-art { color: #9be3a9; }
 .kind-algebra { --edge: #6fa8dc; background: linear-gradient(#1d3a5c, #0f2238); }
 .kind-algebra .card-title, .kind-algebra .card-art { color: #a8cdf0; }
+/* Rules (the definitions) are bronze; theorems you proved are blue;
+   induction is orange. */
+.kind-rule { --edge: #c8915a; background: linear-gradient(#3a2a1c, #20160e); }
+.kind-rule .card-title, .kind-rule .card-art { color: #f0c79a; }
+.kind-theorem { --edge: #6fa8dc; background: linear-gradient(#1d3a5c, #0f2238); }
+.kind-theorem .card-title, .kind-theorem .card-art { color: #a8cdf0; }
+.kind-power { --edge: #f0a04b; background: linear-gradient(#45301a, #241809); }
+.kind-power .card-title, .kind-power .card-art { color: #ffc985; }
 .kind-mirror { --edge: #e08bd0; background: linear-gradient(#3d2347, #1f1226); }
 .kind-mirror .card-title, .kind-mirror .card-art { color: #f0b5e4; }
 .card-slot.selected { transform: translate(var(--x), 0) rotate(0deg); }
@@ -124,3 +132,13 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .level-nav:hover:not(:disabled) { color: var(--text); }
 .level-nav:disabled { opacity: .25; cursor: default; }
 .win-box button.primary { background: var(--gold); color: #1a1408; margin-left: 8px; }
+
+/* Goals waiting after the current one. */
+.queue { text-align: center; color: var(--dim); font-family: var(--math); font-size: 18px; }
+.queue-title { font: 13px Georgia, serif; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 4px; }
+.queue-goal { opacity: .75; }
+.win-unlock { color: var(--good); margin-bottom: 10px; }
+.win-unlock:empty { display: none; }
+/* Cards are reusable: a played card is dealt back into the hand. */
+.card-slot .card { animation: dealIn .3s ease-out; }
+@keyframes dealIn { from { opacity: 0; translate: 0 40px; } }
