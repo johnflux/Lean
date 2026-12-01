@@ -128,13 +128,39 @@ function render() {
   $("facts").innerHTML = hyps.filter(isEquality).flatMap((h) => h.names.map((n) => chip(n, h.type, factGlow(n)))).join("");
 
   $("goal").classList.toggle("glow", !P && focus === "rfl" && !!g);
-  $("goal").innerHTML = S.result?.solved
+  $("goal").dataset.html = S.result?.solved
     ? `<span class="defeated">✓</span>`
     : g ? highlight(g.target, choice?.from) : "…";
 
+  fitGoal();
   renderPick();
   renderHand();
   prefetch();
+}
+
+// Long goals must stay inside the Prove this box. In order of preference:
+// one line at full size; one line a bit smaller; split at "=" onto two lines
+// (as big as fits); smaller still; and finally ordinary wrapping.
+const GOAL_MAX_PX = 40, GOAL_SPLIT_BELOW_PX = 30, GOAL_MIN_PX = 18;
+function fitGoal() {
+  const el = $("goal");
+  if (!el.dataset.html) return;
+  const pad = parseFloat(getComputedStyle(el).paddingLeft) * 2;
+  // Font size at which the current content fits on its line(s).
+  const fits = () => {
+    el.style.fontSize = `${GOAL_MAX_PX}px`;
+    const room = el.clientWidth - pad, need = el.scrollWidth - pad;
+    return need <= room ? GOAL_MAX_PX : Math.floor(GOAL_MAX_PX * room / need);
+  };
+  el.style.whiteSpace = "nowrap";
+  el.innerHTML = el.dataset.html;
+  let px = fits();
+  if (px < GOAL_SPLIT_BELOW_PX && el.dataset.html.includes(" = ")) {
+    el.innerHTML = el.dataset.html.replace(" = ", "<br>= ");
+    px = fits();
+  }
+  el.style.fontSize = `${Math.max(GOAL_MIN_PX, px)}px`;
+  if (px < GOAL_MIN_PX) el.style.whiteSpace = "normal";
 }
 
 function renderPick() {
@@ -161,7 +187,7 @@ function centreOffset() {
   const y = Math.max((arena.top + handTop) / 2, arena.top + 156);
   return { x: 0, y: y - homeY };
 }
-addEventListener("resize", () => S.level && renderHand());
+addEventListener("resize", () => { if (S.level) { fitGoal(); renderHand(); } });
 
 function renderHand() {
   const cards = hand();

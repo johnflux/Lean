@@ -65,7 +65,7 @@ body {
 .pick-cancel { margin-top: 8px; font-size: 13px; color: var(--dim); }
 
 .enemy { border-width: 2px; box-shadow: 0 0 18px #c25b5b44, inset 0 0 40px #c25b5b18; }
-.goal-box { font-family: var(--math); font-size: clamp(20px, 3.4vw, 40px); white-space: nowrap; text-align: center; padding: 26px 8px 34px; }
+.goal-box { font-family: var(--math); font-size: 40px; white-space: nowrap; overflow: hidden; text-align: center; padding: 26px 8px 34px; }
 .goal-box .defeated { color: var(--good); font-size: 48px; }
 
 /* The hand: a fan at the bottom; the selected card pops up in front. */
