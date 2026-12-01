@@ -490,3 +490,7 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
    choose them, so there it stays plain.) */
 .card-slot.centred .sym, .pick-help .sym { border-bottom: 1px dotted color-mix(in srgb, currentColor 55%, transparent); }
 .card-slot:not(.centred) .sym { cursor: inherit; }
+
+/* A card that does several things shows a few of them, one per line. */
+.card-art.several { flex-direction: column; justify-content: center; gap: 4px; font-size: 16px; }
+.card-art.several > span { display: block; white-space: nowrap; }

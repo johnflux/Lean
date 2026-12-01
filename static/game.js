@@ -470,7 +470,9 @@ function renderHand() {
       w.innerHTML = `<div class="card card-${esc(c.id)} kind-${k.kind}">
           <div class="card-name ${k.name.length > 5 ? "long" : ""}">${esc(k.name)}</div>
           <div class="card-title">${esc(k.title)}</div>
-          <div class="card-art ${k.small ? "small" : ""}"><span>${mathHTML(k.art, [], { tips: true })}</span></div>
+          <div class="card-art ${k.small ? "small" : ""} ${Array.isArray(k.art) ? "several" : ""}">${Array.isArray(k.art)
+            ? k.art.map((a) => `<span>${mathHTML(a, [], { tips: true })}</span>`).join("")
+            : `<span>${mathHTML(k.art, [], { tips: true })}</span>`}</div>
           <div class="card-text">${mathHTML(k.text, [], { tips: true, prose: true })}</div>
         </div>`;
       el.insertBefore(w, hits);

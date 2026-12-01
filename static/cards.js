@@ -474,7 +474,8 @@ const IMPORTED = {
   contradiction: { title: "Contradiction", art: "P, ¬P ⊢ …", kind: "finish", args: "none" },
   trivial: { title: "Trivial", art: "⊢ True", kind: "finish", args: "none" },
   decide: { title: "Check it", art: "2 + 2 = 4 ✓", kind: "finish", args: "none" },
-  tauto: { title: "Logic", art: "P ∧ Q → Q ∧ P", kind: "finish", args: "none" },
+  // (a few of the many things it knows, so it doesn't look like a one-trick card)
+  tauto: { title: "Logic", art: ["P ∧ Q → Q ∧ P", "¬¬P → P", "P ∨ ¬P"], kind: "finish", args: "none" },
   simp: { title: "Simplify", art: "x + 0 → x", kind: "mirror" },
   simp_all: { title: "Simplify all", art: "x + 0 → x", kind: "mirror" },
   simpa: { title: "Simplify & match", art: "x + 0 ≡ h", kind: "finish" },
