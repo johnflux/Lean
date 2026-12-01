@@ -980,8 +980,8 @@
     "lim-4": {
       "title": "1/n → 0",
       "lines": [
-        "Whatever ε you're given, there's always a whole number bigger than 1/ε.",
-        "Use it as your N: after that, 1/n stays within ε of 0."
+        "Archimedes: however big a number you name, some whole number is bigger.",
+        "So however small ε is, 1/n eventually drops below it — and stays there."
       ]
     },
     "lim-5": {
