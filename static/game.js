@@ -8,7 +8,7 @@ const CARDS = {
   rw: {
     name: "rw",
     title: "Swap",
-    art: `<span class="slot-box"></span><span class="arrow">↔</span><span class="slot-box"></span>`,
+    art: "▲ ⇄ ●",
     text: "Swap something for what it equals.",
     // Every equality fact, both ways round.
     choices: (goal) =>
@@ -26,7 +26,6 @@ const CARDS = {
     art: "■ = ■",
     text: "Use when both sides are exactly the same.",
     choices: null,
-    plain: true, // no fancy curved face: Finish keeps its own simple green look
   },
 };
 
@@ -48,7 +47,25 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Lean prints multiplication as `*`; show the proper times sign.
 const pretty = (s) => s.replace(/ \* /g, " × ");
 
-async function check(moves) {
+// Lean takes ~0.5s per check, so results are cached by move list, and every
+// move you could make next is checked in the background (see prefetch) so a
+// play usually has its answer ready before the card finishes moving.
+const checks = new Map();
+function check(moves) {
+  const key = JSON.stringify(moves);
+  if (!checks.has(key)) checks.set(key, fetchCheck(moves));
+  return checks.get(key);
+}
+
+function prefetch() {
+  const g = goal();
+  if (!g || S.result?.solved) return;
+  for (const c of hand())
+    for (const opt of CARDS[c.id].choices?.(g) ?? [{ move: { card: c.id } }])
+      check([...moves(), opt.move]);
+}
+
+async function fetchCheck(moves) {
   const r = await fetch("/api/check", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -114,6 +131,7 @@ function render() {
 
   renderPick();
   renderHand();
+  prefetch();
 }
 
 function renderPick() {
@@ -155,10 +173,10 @@ function renderHand() {
       w = document.createElement("div");
       w.className = "card-slot";
       w.dataset.slot = c.slot;
-      w.innerHTML = `<div class="card card-${esc(c.id)} ${k.plain ? "" : "fancy"}">
+      w.innerHTML = `<div class="card card-${esc(c.id)}">
           <div class="card-name">${esc(k.name)}</div>
           <div class="card-title">${esc(k.title)}</div>
-          <div class="card-art">${k.art}</div>
+          <div class="card-art">${esc(k.art)}</div>
           <div class="card-text">${esc(k.text)}</div>
         </div>`;
       el.appendChild(w);
@@ -201,10 +219,11 @@ async function resolve(slot, move) {
   S.busy = true;
   S.picking = null;
   const w = $("hand").querySelector(`[data-slot="${slot}"]`);
+  // Ask Lean straight away; the card moves while it thinks.
+  const pending = check([...moves(), move]);
   await toCentre(slot);
-
-  // Lunge at the enemy while Lean checks the move.
-  const [r, path] = await Promise.all([check([...moves(), move]), lunge(w)]);
+  const path = await lunge(w);
+  const r = await pending;
 
   if (!r.ok) {
     // It doesn't work: shake and go back. No explanation — that's the puzzle.
@@ -247,7 +266,7 @@ async function lunge(w) {
   w.classList.add("flying");
   const path = cardPath(w);
   await path.card.animate([{ transform: path.at(0) }, { transform: path.at(0.4) }],
-    { duration: 300, easing: "ease-out", fill: "forwards" }).finished;
+    { duration: 110, easing: "ease-out", fill: "forwards" }).finished;
   return path;
 }
 
@@ -257,14 +276,21 @@ async function finishFlight(w, { card, at }) {
     { duration: 260, easing: "ease-in", fill: "forwards" }).finished;
 }
 
+// Failed play, after the 110ms lunge: a quick shake (160ms), then straight
+// back to the hand (130ms). About 400ms in all.
 async function shakeBack(w, { card, at }) {
   const jiggle = (x) => `translate(${x}px, 0) ${at(0.4)}`;
   await card.animate(
-    [0, -14, 12, -9, 6, 0].map((x) => ({ transform: jiggle(x) })),
-    { duration: 380, fill: "forwards" }).finished;
-  await card.animate([{ transform: at(0.4) }, { transform: at(0) }],
-    { duration: 280, easing: "ease-in-out", fill: "forwards" }).finished;
+    [0, -12, 10, -6, 0].map((x) => ({ transform: jiggle(x) })),
+    { duration: 160, fill: "forwards" }).finished;
+  // The slot heads home while the card unwinds its lunge, in one movement.
+  w.style.transition = "transform 130ms ease-out";
+  S.active = null;
+  render();
   card.getAnimations().forEach((a) => a.cancel());
+  await card.animate([{ transform: at(0.4) }, { transform: at(0) }],
+    { duration: 130, easing: "ease-out" }).finished;
+  w.style.transition = "";
   w.classList.remove("flying");
 }
 
@@ -273,7 +299,7 @@ async function toCentre(slot) {
   const already = S.active === slot;
   S.active = slot;
   render();
-  if (!already) await sleep(330);
+  if (!already) await sleep(200);
 }
 
 // A card that can't even be aimed: lunge, shake, back.

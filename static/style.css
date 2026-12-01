@@ -82,7 +82,7 @@ body {
 .card-slot.aiming .card { transform: translateY(-50px) scale(1.15); box-shadow: 0 0 36px var(--edge), 0 0 12px var(--edge); }
 .card-slot.flying { pointer-events: none; }
 /* The card being played sits in the middle of the board. */
-.card-slot.centred { transform: translate(var(--cx), var(--cy)) rotate(0deg); }
+.card-slot.centred { transform: translate(var(--cx), var(--cy)) rotate(0deg); transition-duration: .2s; }
 .card-slot.centred .card { transform: scale(1.2); box-shadow: 0 0 36px var(--edge), 0 0 12px var(--edge); }
 .card-name { font: bold 30px ui-monospace, Menlo, monospace; }
 .card-title { font-size: 15px; color: var(--gold); letter-spacing: 2px; text-transform: uppercase; }
@@ -106,25 +106,3 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 /* Text only — no box — so highlighting never shifts the layout. */
 .goal-box mark { background: none; color: #ffd84a; text-shadow: 0 0 8px #ffd84acc, 0 0 18px #ffb80088; }
 
-/* Fancy card face (every card but the plain ones): a light curved header
-   sweeping over a dark body, a fine inner gold line, and a ruled text panel. */
-.card { position: relative; overflow: hidden; }
-.card > * { position: relative; z-index: 1; }
-.card.fancy {
-  background: linear-gradient(180deg, #1c2f4d, #0f1c30 70%);
-}
-/* Fine inner gold line (its own layer so the focus glow doesn't replace it). */
-.card.fancy::after { content: ""; position: absolute; inset: 5px; z-index: 2; pointer-events: none;
-  border: 1px solid #e8c76a66; border-radius: 9px; }
-.card.fancy::before {
-  content: ""; position: absolute; inset: 0 0 auto 0; height: 60%; z-index: 0;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='.35' y2='1'%3E%3Cstop offset='0' stop-color='%23f3d98e' stop-opacity='.55'/%3E%3Cstop offset='.45' stop-color='%236d8cc0' stop-opacity='.45'/%3E%3Cstop offset='1' stop-color='%232d4672' stop-opacity='.6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 0H100V58C76 46 44 80 0 68Z' fill='url(%23g)'/%3E%3Cpath d='M0 68C44 80 76 46 100 58' fill='none' stroke='%23f3d98e' stroke-opacity='.7' stroke-width='1.5' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") no-repeat top / 100% 100%;
-}
-.card.fancy .card-name { font: bold 36px/1.1 Georgia, serif; color: #fff4d6; text-shadow: 0 1px 6px #0008; }
-.card.fancy .card-title { color: #f3d98e; }
-.card.fancy .card-text { align-self: stretch; margin: 0 4px; padding-top: 10px;
-  border-top: 1px solid #e8c76a44; color: #f2ead6; }
-.card.fancy .card-art { gap: 10px; }
-.slot-box { width: 36px; height: 36px; border-radius: 7px; border: 1px solid #a9c3e6;
-  background: linear-gradient(#d9e7f8, #a9c3e6); box-shadow: 0 2px 6px #0006; }
-.arrow { color: #f3d98e; font-size: 28px; }

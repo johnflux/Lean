@@ -10,7 +10,7 @@ import os
 import re
 import subprocess
 import tempfile
-from http.server import HTTPServer, SimpleHTTPRequestHandler
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from levels import LEVELS
 
@@ -133,4 +133,5 @@ class Handler(SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     print(f"Lean Cards on http://localhost:{PORT}")
-    HTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
+    # Threaded: the client prefetches several checks at once.
+    ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
