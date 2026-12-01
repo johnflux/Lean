@@ -1,0 +1,1 @@
+{"facts":[],"goals":[[null,"velocity (fun s => ![s, s ^ 2, 0]) 0 = ![1, 0, 0] ∧ velocity (velocity fun s => ![s, s ^ 2, 0]) 0 = ![0, 2, 0] ∧ speed (fun s => ![s, s ^ 2, 0]) 0 = 1",[]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"a5a6795c0b8ecfe8"}

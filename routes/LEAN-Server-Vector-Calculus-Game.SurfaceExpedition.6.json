@@ -1,0 +1,1 @@
+{"facts":[],"goals":[[null,"surfaceFlux (fun x => ![0, 0, 1]) (fun u v => ![v, u, 0]) 0 1 0 1 = -surfaceFlux (fun x => ![0, 0, 1]) patch 0 1 0 1 ∧ surfaceIntegral (fun x => 1) (fun u v => ![v, u, 0]) 0 1 0 1 = surfaceIntegral (fun x => 1) patch 0 1 0 1",[]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"99a20dd08aafd00e"}

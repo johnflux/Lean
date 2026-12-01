@@ -1,0 +1,1 @@
+{"facts":[["ℝ","u","v"]],"goals":[[null,"velocity (fun t => patch t v) u = ![1, 0, 0] ∧ velocity (patch u) v = ![0, 1, 0] ∧ surfaceNormal patch u v = ![0, 0, 1]",[0]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"088f8bad9a535f71"}

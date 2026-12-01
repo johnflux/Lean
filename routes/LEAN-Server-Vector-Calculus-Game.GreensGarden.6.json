@@ -1,0 +1,1 @@
+{"facts":[],"goals":[[null,"squareCirculation rotation = ∫ (x : ℝ) (y : ℝ) in 0..1, 1 ∧ squareCirculation rotation = 1",[]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"8694153336efd05e"}
