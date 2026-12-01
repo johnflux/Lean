@@ -345,6 +345,16 @@ const TIPS = {
   "ℝ": "ℝ: the real numbers — any point on the number line.\nExample: 1/2, −3, π, √2.",
   succ: "succ n: the number after n.\nExample: succ 2 = 3, and succ 0 = 1.",
   "×": "× means times.\nExample: 2 × 3 = 6.",
+  "≠": "≠ means \"is not equal to\".\nExample: 2 ≠ 3.",
+  "∈": "x ∈ A means \"x is in the set A\".\nExample: 2 ∈ {1, 2, 3}.",
+  "⊆": "A ⊆ B means every element of A is also in B.\nExample: {1, 2} ⊆ {1, 2, 3}.",
+  "√": "√x is the number that, squared, gives x.\nExample: √9 = 3, because 3 × 3 = 9.",
+  "π": "π is the ratio of a circle's circumference to its diameter.\nExample: π ≈ 3.14159.",
+  "∑": "∑ means \"add them all up\".\nExample: ∑ of i for i from 1 to 4 is 1 + 2 + 3 + 4 = 10.",
+  "∫": "∫ is an integral: the area under a curve.\nExample: ∫ of 1 from 0 to 3 is 3.",
+  "∘": "f ∘ g means \"do g, then f\".\nExample: if g x = x + 1 and f x = 2x, then (f ∘ g) 3 = 8.",
+  max: "max a b is the larger of a and b.\nExample: max 3 7 = 7.",
+  min: "min a b is the smaller of a and b.\nExample: min 3 7 = 3.",
   "∣": "a ∣ b means \"a divides b\": b is a times some whole number k (b = a × k), which may be negative.\nExample: 3 ∣ 12, since 12 = 3 × 4; 5 ∣ −15, since −15 = 5 × (−3). But 5 ∤ 12.",
   "≡": "a ≡ b (mod m): a and b leave the same remainder when divided by m — m divides a − b.\nExample: 17 ≡ 2 (mod 5): both leave remainder 2, and 5 ∣ 17 − 2 = 15.",
   "ℤ": "ℤ: the integers — whole numbers, negative ones too.\nExample: …, −2, −1, 0, 1, 2, …",
@@ -378,7 +388,7 @@ const attr = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</
 function decorate(html, tips, prose = false) {
   const tip = (sym, key = sym) => tips ? `<span class="sym" data-tip="${attr(TIPS[key])}">${sym}</span>` : sym;
   // One pass over each text part, so nothing already decorated is touched again.
-  const re = /ℕ → ℝ|succ(?=\s)| → | = |&lt;|&gt;|[∀∃∞≥≤×|∣≡∧∨¬↔]|(?<![\p{L}\p{N}_'])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/gu;
+  const re = /ℕ → ℝ|succ(?=\s)|\b(?:max|min)(?=\s)| → | = |&lt;|&gt;|[∀∃∞≥≤×|∣≡∧∨¬↔≠∈⊆√π∑∫∘]|(?<![\p{L}\p{N}_'])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/gu;
   return html.split(/(<[^>]*>)/).map((part, i) => {
     if (i % 2) return part; // a tag
     return part.replace(re, (m) => {
@@ -388,7 +398,8 @@ function decorate(html, tips, prose = false) {
       if (m === " = ") return ' <span class="eq">=</span> '; // so rfl & co. can light it up
       if (m === "&lt;") return tip(m, "<");
       if (m === "&gt;") return tip(m, ">");
-      if ("∀∃∞≥≤×|∣≡∧∨¬↔".includes(m)) return tip(m);
+      if ("∀∃∞≥≤×|∣≡∧∨¬↔≠∈⊆√π∑∫∘".includes(m)) return tip(m);
+      if (m === "max" || m === "min") return tip(m);
       if (m === "ℕ" || m === "ℝ" || m === "ℤ") return tip(m);
       if (prose && (m === "a" || m === "A" || m === "I")) return m;
       // a variable: its own colour (and, for ε, a tip)

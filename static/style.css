@@ -484,3 +484,9 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .lh-line:empty { display: none; }
 .vars-note { margin: 8px 0 0; font-size: 13px; color: var(--dim); }
 .vars-note:empty { display: none; }
+
+/* On the card in the middle (and its caption), symbols explain themselves on
+   hover: a faint dotted underline says so. (Cards in the hand are hovered to
+   choose them, so there it stays plain.) */
+.card-slot.centred .sym, .pick-help .sym { border-bottom: 1px dotted color-mix(in srgb, currentColor 55%, transparent); }
+.card-slot:not(.centred) .sym { cursor: inherit; }
