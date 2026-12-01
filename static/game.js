@@ -457,7 +457,10 @@ function renderPick() {
     // The facts in You are the choice: no second list of them here — just
     // whatever else there is to pick (theorems, say).
     // (No instructions: the facts it can use pulse, and that says it.)
-    const rest = opts.map((c, i) => [c, i]).filter(([c]) => !onBoard(c) && shown(c));
+    // (and the chosen fact's own options, when it has several: which way,
+    // what to plug in)
+    const mine = cur?.fact ? opts.filter((x) => x.fact === cur.fact && x.at === cur.at) : [];
+    const rest = opts.map((c, i) => [c, i]).filter(([c]) => (!onBoard(c) || (mine.length > 1 && mine.includes(c))) && shown(c));
     $("pickTitle").textContent = "";
     setHTML($("pickOptions"), whereRow + rest.map(([c, i]) => option(c, i)).join(""));
     return;
@@ -658,7 +661,12 @@ function commit() {
 
 // Does choosing an option play the card at once? Yes, unless the card asks
 // two things — rw asks which fact *and* which way, so it waits for the card.
-const choiceIsFinal = (P) => !P.choices?.some((c) => c.move.reverse || c.at);
+const choiceIsFinal = (P) => {
+  if (P.choices?.some((c) => c.move.reverse || c.at)) return false;
+  // (a fact with several options — what to plug in — waits for the pick)
+  const c = P.choices?.[P.idx];
+  return !c?.fact || P.choices.filter((x) => x.fact === c.fact).length < 2;
+};
 
 async function resolve(slot, move) {
   S.busy = true;
@@ -1003,8 +1011,9 @@ $("facts").addEventListener("click", (e) => {
     const mine = P.choices.filter((c) => c.fact === name);
     if (!mine.length) return;
     const cur = P.choices[P.idx];
-    const flip = cur?.fact === name && mine.find((c) => c.tag !== cur.tag && c.at === cur.at);
-    const next = flip || (cur?.fact === name ? mine.find((c) => c.tag !== cur.tag) ?? cur : mine.find((c) => !c.at) ?? mine[0]);
+    // again: its next option, in the same place (rw: the other way round)
+    const same = cur?.fact === name ? mine.filter((c) => c.at === cur.at) : [];
+    const next = same.length ? same[(same.indexOf(cur) + 1) % same.length] : mine.find((c) => !c.at) ?? mine[0];
     P.idx = P.choices.indexOf(next);
     P.hover = undefined;
     // exact asks one thing, so the fact is the answer: play it. (rw asks
@@ -1130,14 +1139,36 @@ function inspect() {
 
 // An imported level's story: the world's introduction at its first level,
 // then the level's own.
+// With the world's picture, it plays in: the picture fades up and drifts,
+// then the story, a paragraph at a time. A click shows the rest at once.
 function showStory() {
   const L = S.level;
   const text = [L.world_intro, L.introduction].filter((t) => t?.trim()).join("\n\n---\n\n");
-  if (!text) return;
+  if (!text && !L.world_image) return;
   $("storyText").innerHTML = proseHTML(text);
+  $("storyPic").classList.toggle("hidden", !L.world_image);
+  if (L.world_image) $("storyImg").src = `${PROSE_BASE}/${L.world_image}`;
+  const box = $("story").querySelector(".story-box");
+  box.classList.toggle("pictured", !!L.world_image);
+  box.classList.remove("shown");
+  // each paragraph after the last, the picture first
+  [...$("storyText").children].forEach((el, i) => { el.style.animationDelay = `${(L.world_image ? 1.1 : 0.2) + i * 0.9}s`; });
+  $("storyGo").style.animationDelay = `${(L.world_image ? 1.1 : 0.2) + $("storyText").children.length * 0.9}s`;
+  box.classList.remove("playing");
+  void box.offsetWidth;  // (so the animation starts over)
+  box.classList.add("playing");
+  box.scrollTop = 0;
   $("story").classList.remove("hidden");
 }
 $("storyBtn").onclick = showStory;
+// (each paragraph scrolls into view as it appears)
+$("story").querySelector(".story-box").addEventListener("animationstart", (e) => {
+  if (e.animationName === "story-line" && !e.currentTarget.classList.contains("shown")) e.target.scrollIntoView({ behavior: "smooth", block: "nearest" });
+});
+// A click in the story: everything at once (then Let's go starts).
+$("story").querySelector(".story-box").addEventListener("click", (e) => {
+  if (!e.target.closest("#storyGo")) e.currentTarget.classList.add("shown");
+});
 
 // The reference drawer: Definitions, Theorems, Tactics — what the game's
 // text calls its tabs. Tab opens and closes it.
@@ -1216,9 +1247,13 @@ document.addEventListener("click", (e) => {
   if (S.level.imported) {
     PROSE_BASE = `/game-assets/${encodeURIComponent(S.level.game)}`;
     for (const t of S.level.cards) CARDS[t] = importedCard(t, S.level);
-    // (The full introduction no longer pops up: the header says what's
-    // needed, and Story has the rest.)
-    $("storyBtn").classList.toggle("hidden", !(S.level.introduction || S.level.world_intro));
+    // (A level's introduction doesn't pop up — the header says what's
+    // needed, and Story has the rest — but a world's opening plays once,
+    // the first time you're there.)
+    $("storyBtn").classList.toggle("hidden", !(S.level.introduction || S.level.world_intro || S.level.world_image));
+    let seen = true;
+    try { seen = !!localStorage.getItem(`leancards.story.${LEVEL_ID}`); localStorage.setItem(`leancards.story.${LEVEL_ID}`, "1"); } catch { /* shown every time */ seen = false; }
+    if (S.level.number === 1 && (S.level.world_intro || S.level.world_image) && !seen) setTimeout(showStory, 0);
     $("refBtn").classList.remove("hidden");
   }
   // Our own levels' one hint joins the same Hint link.

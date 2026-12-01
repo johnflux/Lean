@@ -672,6 +672,8 @@ def _register_game(game):
             "learn": l["title"], "hint": "",
             "introduction": l["introduction"], "conclusion": l["conclusion"],
             "world_intro": w["introduction"] if l["number"] == 1 else "",
+            # (the world's picture, for its story)
+            "world_image": w.get("image"),
             "cards": [t for t in tactics if t not in disabled],
             "tactic_docs": {t: docs["tactic"].get(t, docs["tactic"].get(f"«{t}»", {})).get("text", "") for t in tactics},
             "theorems": list(theorems), "definitions": list(definitions),

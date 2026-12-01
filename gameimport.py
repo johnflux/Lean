@@ -438,8 +438,23 @@ def parse_level(path):
         "introduction": command_string(src, "Introduction") or "",
         "conclusion": command_string(src, "Conclusion") or "",
     }
+    # (a list may go on over the lines below, indented further:
+    #  OnlyTactic
+    #    intro
+    #    apply)
+    # (or, from a bare `NewTheorem`, flush left until a blank line or the
+    # next command, as Robo writes them)
+    def dsl_list(m):
+        words = m.group(2).split()
+        if not words:
+            for line in code[m.end():].split("\n")[1:]:
+                if not line.strip() or _starts_command(line.strip()):
+                    break
+                words += line.split()
+        return words
     for cmd in DSL_ARGS:
-        level[cmd] = [n for m in re.finditer(rf"^[ \t]*{cmd}\s+(.+)$", code, re.M) for n in m.group(1).split()]
+        level[cmd] = [n for m in re.finditer(rf"^([ \t]*){cmd}\b([^\n]*(?:\n\1[ \t]+[^\n]*\S[^\n]*)*)", code, re.M)
+                      for n in dsl_list(m)]
     # [@[attr]] Statement [name] binders : goal := by proof
     m = re.search(r"^(?:@\[[^\]]*\]\s*)?Statement\b", code, re.M)
     start = m.end()
@@ -604,7 +619,9 @@ def load_game(game_id):
         if not levels:
             continue
         worlds[wid] = {"id": wid, "title": command_string(wsrc, "Title") or wid,
-                       "introduction": command_string(wsrc, "Introduction") or "", "levels": levels}
+                       "introduction": command_string(wsrc, "Introduction") or "", "levels": levels,
+                       # (its picture: Image "images/QueenOfLogic.png")
+                       "image": (re.search(r'^Image\s+"([^"]+)"', wsrc, re.M) or [None, None])[1]}
 
     # World order: a topological sort of the Dependency arrows, ties broken
     # by the order Game.lean imports them.
