@@ -19,7 +19,6 @@ const CARDS = {
           { fact: n, from: rhs, label: `${rhs} → ${lhs}`, move: { card: "rw", hyp: n, reverse: true } },
         ]);
       }),
-    fail: "Nothing to swap there.",
   },
   rfl: {
     name: "rfl",
@@ -27,7 +26,6 @@ const CARDS = {
     art: "■ = ■",
     text: "Use when both sides are exactly the same.",
     choices: null,
-    fail: "The two sides aren't the same yet.",
   },
 };
 
@@ -35,7 +33,8 @@ const S = {
   level: null,
   played: [],     // [{slot, move}] — slot is the index into level.hand
   result: null,   // server result for the moves played so far
-  sel: 0,         // index into the current hand (cards not yet played)
+  sel: -1,        // focused card: index into the current hand, -1 for none
+  mouse: false,   // last input was the mouse (vs keyboard)
   picking: null,  // {slot, choices, idx} while choosing a fact for a card
   busy: false,
 };
@@ -93,7 +92,7 @@ function render() {
   if (g) S.hyps = g.hyps;
   const hyps = S.hyps || [];
   // Facts: purple name tag, then the statement.
-  const chip = (n, t, cls = "") => `<span class="chip ${cls}"><span class="name">${esc(n)}</span> ${esc(t)}</span>`;
+  const chip = (n, t, cls = "") => `<span class="chip ${cls}"><span class="name">${esc(n)}</span><span class="colon">:</span><span>${esc(t)}</span></span>`;
   // Numbers: the name, with a fainter blue ": ℕ".
   const num = (n, t) => `<span class="chip num"><b>${esc(n)}</b><span class="type"> : ${esc(t)}</span></span>`;
   $("vars").innerHTML = hyps.filter((h) => !isEquality(h)).flatMap((h) => h.names.map((n) => num(n, h.type))).join("");
@@ -122,13 +121,13 @@ function renderPick() {
   $("pickTitle").textContent = "Swap which way?";
   $("pickOptions").innerHTML = P.choices
     .map((c, i) => `<button class="pick-opt ${i === P.idx ? "selected" : ""}" data-i="${i}">
-        <span class="name">${c.move.reverse ? "← " : ""}${esc(c.fact)}</span> ${esc(c.label)}</button>`)
+        <span class="name">${c.move.reverse ? "← " : ""}${esc(c.fact)}</span><span>${esc(c.label)}</span></button>`)
     .join("");
 }
 
 function renderHand() {
   const cards = hand();
-  S.sel = Math.min(S.sel, Math.max(0, cards.length - 1));
+  if (S.sel >= cards.length) S.sel = cards.length - 1;
   const el = $("hand");
   // Keep existing card elements so CSS transitions animate between layouts.
   const keep = new Map([...el.children].map((c) => [c.dataset.slot, c]));
@@ -150,7 +149,9 @@ function renderHand() {
       el.appendChild(w);
     }
     const off = i - mid;
-    w.style.setProperty("--x", `${off * 170}px`);
+    // The focused card leans a little towards the middle.
+    const lean = i === S.sel ? -Math.sign(off) * 30 : 0;
+    w.style.setProperty("--x", `${off * 170 + lean}px`);
     w.style.setProperty("--rot", `${off * 5}deg`);
     w.style.setProperty("--y", `${Math.abs(off) * Math.abs(off) * 10}px`);
     w.style.zIndex = i === S.sel ? 100 : 10 + i;
@@ -170,7 +171,7 @@ function startPlay() {
   const card = CARDS[c.id];
   if (!card.choices) return resolve(c.slot, { card: c.id });
   const choices = card.choices(goal());
-  if (!choices.length) return toast("You have no facts to swap with.");
+  if (!choices.length) return fizzle(c.slot);
   S.picking = { slot: c.slot, choices, idx: 0 };
   render();
 }
@@ -182,20 +183,23 @@ async function resolve(slot, move) {
   const w = $("hand").querySelector(`[data-slot="${slot}"]`);
   const id = S.level.hand[slot];
 
-  // Fly the card at the enemy while Lean checks the move.
-  const [r] = await Promise.all([check([...moves(), move]), flyAt(w)]);
+  // Lunge at the enemy while Lean checks the move.
+  const [r, path] = await Promise.all([check([...moves(), move]), lunge(w)]);
 
   if (!r.ok) {
-    await flyBack(w);
+    // It doesn't work: shake and go back. No explanation — that's the puzzle.
+    await shakeBack(w, path);
     S.busy = false;
-    toast(CARDS[id].fail, r.error);
+    render();
     return;
   }
+  await finishFlight(w, path);
   w.remove();
   hit();
   S.played.push({ slot, move });
   S.result = r;
   S.busy = false;
+  if (S.mouse) S.sel = -1;
   render();
   if (r.solved) {
     await sleep(700);
@@ -204,31 +208,51 @@ async function resolve(slot, move) {
   }
 }
 
-function flyAt(w) {
+// Card animations. Each keyframe prefixes a screen-space translate to the
+// card's current (lifted, scaled) transform, so nothing snaps at the start.
+function cardPath(w) {
   const card = w.querySelector(".card");
+  const base = getComputedStyle(card).transform.replace("none", "");
   const a = card.getBoundingClientRect();
   const b = $("goal").getBoundingClientRect();
   const dx = b.left + b.width / 2 - (a.left + a.width / 2);
   const dy = b.top + b.height / 2 - (a.top + a.height / 2);
-  w.classList.add("flying");
-  return card.animate(
-    [
-      { transform: "translate(0,0) scale(1)", opacity: 1 },
-      { transform: `translate(${dx * 0.15}px, ${dy * 0.15 - 60}px) scale(1.1)`, opacity: 1, offset: 0.35 },
-      { transform: `translate(${dx}px, ${dy}px) scale(0.3) rotate(20deg)`, opacity: 0 },
-    ],
-    { duration: 550, easing: "ease-in", fill: "forwards" },
-  ).finished;
+  const at = (f, extra = "") => `translate(${dx * f}px, ${dy * f}px) ${base} ${extra}`;
+  return { card, at };
 }
 
-async function flyBack(w) {
-  const card = w.querySelector(".card");
-  card.getAnimations().forEach((a) => a.cancel());
+async function lunge(w) {
+  w.classList.add("flying");
+  const path = cardPath(w);
+  await path.card.animate([{ transform: path.at(0) }, { transform: path.at(0.4) }],
+    { duration: 300, easing: "ease-out", fill: "forwards" }).finished;
+  return path;
+}
+
+async function finishFlight(w, { card, at }) {
   await card.animate(
-    [{ transform: "translateY(-120px) scale(0.6)", opacity: 0 }, { transform: "none", opacity: 1 }],
-    { duration: 350, easing: "ease-out" },
-  ).finished;
+    [{ transform: at(0.4), opacity: 1 }, { transform: at(1, "scale(0.3) rotate(20deg)"), opacity: 0 }],
+    { duration: 260, easing: "ease-in", fill: "forwards" }).finished;
+}
+
+async function shakeBack(w, { card, at }) {
+  const jiggle = (x) => `translate(${x}px, 0) ${at(0.4)}`;
+  await card.animate(
+    [0, -14, 12, -9, 6, 0].map((x) => ({ transform: jiggle(x) })),
+    { duration: 380, fill: "forwards" }).finished;
+  await card.animate([{ transform: at(0.4) }, { transform: at(0) }],
+    { duration: 280, easing: "ease-in-out", fill: "forwards" }).finished;
+  card.getAnimations().forEach((a) => a.cancel());
   w.classList.remove("flying");
+}
+
+// A card that can't even be aimed: lunge, shake, back.
+async function fizzle(slot) {
+  S.busy = true;
+  const w = $("hand").querySelector(`[data-slot="${slot}"]`);
+  await shakeBack(w, await lunge(w));
+  S.busy = false;
+  render();
 }
 
 function hit() {
@@ -246,15 +270,6 @@ async function undo() {
   S.result = await check(moves());
   S.busy = false;
   render();
-}
-
-function toast(msg, detail) {
-  const t = $("toast");
-  t.textContent = msg;
-  t.title = detail || "";
-  t.classList.remove("hidden");
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => t.classList.add("hidden"), 3000);
 }
 
 // ---------- input ----------
@@ -279,17 +294,20 @@ document.addEventListener("keydown", (e) => {
     return render();
   }
   const n = hand().length;
-  if (k === "arrowleft" || k === "l") select((S.sel + n - 1) % n);
-  else if (k === "arrowright" || k === "r") select((S.sel + 1) % n);
+  S.mouse = false;
+  if (k === "arrowleft" || k === "l") select(S.sel < 0 ? n - 1 : (S.sel + n - 1) % n);
+  else if (k === "arrowright" || k === "r") select(S.sel < 0 ? 0 : (S.sel + 1) % n);
   else if (k === "enter" || k === "a" || k === " ") startPlay();
   else if (k === "b" || k === "backspace") undo();
   else return;
   e.preventDefault();
 });
 
-$("hand").addEventListener("mouseover", (e) => {
+// Hovering a card focuses it; anywhere else, nothing is focused.
+document.addEventListener("mouseover", (e) => {
+  S.mouse = true;
   const w = e.target.closest(".card-slot");
-  if (w) select(+w.dataset.i);
+  select(w ? +w.dataset.i : -1);
 });
 $("hand").addEventListener("click", (e) => {
   const w = e.target.closest(".card-slot");
@@ -310,7 +328,7 @@ $("undoBtn").onclick = undo;
 $("replayBtn").onclick = async () => {
   $("win").classList.add("hidden");
   S.played = [];
-  S.sel = 0;
+  S.sel = -1;
   S.result = await check([]);
   render();
 };

@@ -35,31 +35,33 @@ body {
 .side h3 { margin: 10px 0 6px; font-weight: normal; font-size: 15px; color: var(--dim); }
 .you { flex: 0 0 auto; min-width: 260px; position: relative; z-index: 200; }
 .you h2 { color: var(--good); }
-.enemy { flex: 0 1 480px; border-color: var(--enemy); }
+.enemy { flex: 0 1 520px; min-width: 0; border-color: var(--enemy); }
 .enemy h2 { color: var(--enemy); }
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; min-height: 36px; }
 .chip, .pick-opt { white-space: nowrap; }
-.chip { font-family: var(--math); font-size: 22px; padding: 4px 12px; border-radius: 8px;
+.chip { display: inline-flex; align-items: center; gap: 8px;
+  font-family: var(--math); font-size: 22px; padding: 4px 12px; border-radius: 8px;
   border: 1px solid var(--line); background: #1d3352; transition: box-shadow .2s, border-color .2s; }
 .chip.num { font-size: 26px; }
 .chip.num .type { color: var(--type); opacity: .55; }
 /* A fact's name (h) as its own purple tag. */
 .name { display: inline-block; font: bold 18px/1.3 ui-monospace, Menlo, monospace; color: #f2e9ff;
-  background: #7b3fd1; border: 1px solid #b48cff; border-radius: 6px; padding: 1px 8px; margin-right: 8px;
-  vertical-align: 3px; }
+  background: #7b3fd1; border: 1px solid #b48cff; border-radius: 6px; padding: 1px 8px; }
+.colon { margin-left: -2px; }
 .chip.glow { border-color: var(--gold); box-shadow: 0 0 14px #e8c76aaa; }
 
 .pick { margin-top: 14px; padding: 10px; border-radius: 10px; border: 1px dashed var(--gold); background: var(--panel); }
 .pick-title { color: var(--gold); margin-bottom: 8px; }
 .pick-options { display: flex; flex-direction: column; gap: 8px; }
 .pick-opt { font: 22px var(--math); color: var(--text); background: #12233a; border: 2px solid var(--line);
-  border-radius: 10px; padding: 6px 12px; cursor: pointer; text-align: left; }
+  border-radius: 10px; padding: 6px 12px; cursor: pointer; text-align: left;
+  display: flex; align-items: center; gap: 10px; }
 .pick-opt.selected { border-color: var(--gold); box-shadow: 0 0 10px #e8c76a88; }
 .pick-cancel { margin-top: 8px; font-size: 13px; color: var(--dim); }
 
 .enemy { border-width: 2px; box-shadow: 0 0 18px #c25b5b44, inset 0 0 40px #c25b5b18; }
-.goal-box { font-family: var(--math); font-size: 40px; white-space: nowrap; text-align: center; padding: 26px 8px 34px; }
+.goal-box { font-family: var(--math); font-size: clamp(20px, 3.4vw, 40px); white-space: nowrap; text-align: center; padding: 26px 8px 34px; }
 .goal-box .defeated { color: var(--good); font-size: 48px; }
 
 /* The hand: a fan at the bottom; the selected card pops up in front. */
@@ -68,14 +70,15 @@ body {
   transform: translate(var(--x), var(--y)) rotate(var(--rot));
   transform-origin: 50% 120%; transition: transform .25s ease; cursor: pointer; }
 .card { width: 100%; height: 100%; border-radius: 14px; background: linear-gradient(#1f3556, #12223a);
-  border: 3px solid #b99a52; display: flex; flex-direction: column; align-items: center; padding: 10px;
+  --edge: #b99a52; border: 3px solid var(--edge); display: flex; flex-direction: column; align-items: center; padding: 10px;
   text-align: center; transition: transform .2s ease, box-shadow .2s, border-color .2s; }
 /* Finish (rfl): a distinct green deck colour. */
-.card-rfl { background: linear-gradient(#1f4a3a, #10281f); border-color: #7fbf8f; }
+.card-rfl { --edge: #7fbf8f; background: linear-gradient(#1f4a3a, #10281f); }
 .card-rfl .card-title, .card-rfl .card-art { color: #9be3a9; }
 .card-slot.selected { transform: translate(var(--x), 0) rotate(0deg); }
-.card-slot.selected .card { transform: translateY(-50px) scale(1.15); border-color: var(--glow); box-shadow: 0 0 24px var(--glow); }
-.card-slot.aiming .card { transform: translateY(-50px) scale(1.15); border-color: var(--gold); box-shadow: 0 0 30px var(--gold); }
+/* Focused cards glow in their own border colour. */
+.card-slot.selected .card { transform: translateY(-50px) scale(1.15); box-shadow: 0 0 24px var(--edge); }
+.card-slot.aiming .card { transform: translateY(-50px) scale(1.15); box-shadow: 0 0 36px var(--edge), 0 0 12px var(--edge); }
 .card-slot.flying { pointer-events: none; }
 .card-name { font: bold 30px ui-monospace, Menlo, monospace; }
 .card-title { font-size: 15px; color: var(--gold); letter-spacing: 2px; text-transform: uppercase; }
@@ -86,8 +89,6 @@ body {
 .controls button { background: none; color: inherit; border: none; font: inherit; cursor: pointer; padding: 0; }
 kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); border-radius: 4px; padding: 0 5px; margin-right: 3px; }
 
-.toast { position: fixed; top: 45%; left: 50%; transform: translateX(-50%); background: #3a1620;
-  border: 1px solid var(--bad); padding: 10px 18px; border-radius: 8px; font-size: 18px; }
 .win { position: fixed; inset: 0; z-index: 1000; background: #000a; display: flex; align-items: center; justify-content: center; }
 .win-box { background: var(--panel); border: 2px solid var(--gold); border-radius: 14px; padding: 24px 32px; text-align: center; }
 .win-box h2 { color: var(--gold); }
