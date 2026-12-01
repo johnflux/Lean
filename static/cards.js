@@ -356,10 +356,12 @@ const TIPS = {
 
 // Each variable keeps one colour everywhere — in the goal, the facts, and
 // in You — so you can follow ε from ∀ ε > 0 to the ε you introduced.
-const VAR_COLOURS = { "ε": "#ffcf5c", "δ": "#ffcf5c", N: "#7be08b", n: "#6cc7ff", m: "#6cc7ff",
-  a: "#ff9ecf", b: "#c9a3ff", c: "#f6a5a5", s: "#ffb38a", t: "#8ae6d8",
-  x: "#b8e1ff", y: "#ffd59e", z: "#b6f09c", d: "#e0b0ff", w: "#f0c0a0" };
-const PALETTE = ["#ff9ecf", "#c9a3ff", "#ffb38a", "#8ae6d8", "#9fd3ff", "#ffd59e", "#b6f09c"];
+// (All equally bright to the eye — relative luminance 0.65 — so no letter
+// stands out just for its hue.)
+const VAR_COLOURS = { "ε": "#ffcc51", "δ": "#ffcc51", N: "#92e6a0", n: "#9fdaff", m: "#9fdaff",
+  a: "#ffc1e1", b: "#e0c9ff", c: "#f9c7c7", s: "#ffc7a9", t: "#81e4d5",
+  x: "#a6d9ff", y: "#ffca84", z: "#91e86a", d: "#e9c6ff", w: "#f3cbb1" };
+const PALETTE = ["#ffc1e1", "#e0c9ff", "#ffc7a9", "#81e4d5", "#aad8ff", "#ffca84", "#91e86a"];
 function varColour(name) {
   const base = name[0];
   if (VAR_COLOURS[base]) return VAR_COLOURS[base];
