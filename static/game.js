@@ -31,9 +31,10 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 // A long statement may wrap — after its main connective (the ↔ of P ↔ Q ∨ R,
 // outside any brackets), each side kept whole as long as it fits.
 const CONNECTIVES = [["↔"], ["→"], ["∨", "or"], ["∧", "and"]];
-function breakable(html) {
+function breakable(html, deep = 0) {
   // (text only: a tag's attributes — a tooltip's example — don't count)
   const tokens = html.split(/(<[^>]*>)/);
+  if (deep > 8) return html;
   for (const ops of CONNECTIVES) {
     const word = new RegExp(`( (?:${ops.join("|")}) )`);
     const sides = [];
@@ -41,6 +42,9 @@ function breakable(html) {
     tokens.forEach((tok, k) => {
       if (k % 2) {
         cur += tok;
+        // (a highlight stays in one piece)
+        if (tok === "<mark>") depth++;
+        else if (tok === "</mark>") depth--;
         if (after && tok === "</span>") { sides.push(cur); cur = ""; after = false; }
         return;
       }
@@ -56,7 +60,8 @@ function breakable(html) {
     if (cur.replace(/<[^>]*>/g, "").trim()) sides.push(cur);
     else if (sides.length) sides[sides.length - 1] += cur;
     // (and each side the same way, should it still be too wide)
-    if (sides.length > 1) return sides.map((p) => `<span class="seg">${breakable(p)}</span>`).join(" ");
+    // (no progress — a side that's the whole again — and it stops)
+    if (sides.length > 1 && !sides.includes(html)) return sides.map((p) => `<span class="seg">${breakable(p, deep + 1)}</span>`).join(" ");
   }
   return html;
 }
@@ -231,7 +236,9 @@ function render() {
   // A fact's statement. While a rw is picked up, the chosen fact shows which
   // way it swaps: y → x + 1 replaces y with x + 1; y ← x + 1 the reverse.
   const stmt = (n, t) => {
-    const P = S.picking, c = P && factMode(P) && P.choices[P.idx];
+    const P = S.picking, c = P && factMode(P) && P.choices[P.hover ?? P.idx];
+    // (a swap *in* this fact: what it replaces lights up)
+    if (c?.at === n && c.from) return decorate(highlight(t, c.from), true);
     if (!c || c.fact !== n || !c.from || !t.includes(" = ")) return mathHTML(t, seqs);
     const [l, ...r] = t.split(" = ");
     const arrow = c.move.reverse ? "←" : "→";
@@ -303,7 +310,7 @@ function render() {
   if (S.result?.solved) html = `<span class="defeated">✓</span>`;
   // (highlighted goals keep their variable colours and hover help too)
   else if (g && choice?.span) html = decorate(highlightRanges(g.target, [choice.span]), true);
-  else if (g && choice?.from) html = decorate(highlight(g.target, choice.from), true);
+  else if (g && choice?.from && !choice.at) html = decorate(highlight(g.target, choice.from), true);
   // induction focused, nothing chosen: every number it could be on
   else if (g && card?.usesVars && !choice) html = decorate(highlightNames(g.target, g.hyps.filter(isThing).flatMap((h) => h.names)), true);
   else if (g && card?.pickTitle === "Where?" && !choice) html = decorate(highlightRanges(g.target, card.choices(g, moves()).map((c) => c.span)), true);
@@ -437,20 +444,27 @@ function renderPick() {
   $("pickHelp").classList.toggle("long", !!k.markdown);
   const tag = (t) => t.startsWith("← ") ? `<span class="rev">←</span>${esc(t.slice(2))}` : esc(t);
   const opts = P.choices ?? [];
+  // A rule that fits in several places (rw: the goal, or an assumption) is
+  // listed once; the row below says where.
+  const cur = opts[P.idx];
+  const shown = (c) => !c.tag || opts.find((x) => x.tag === c.tag && (cur?.tag === c.tag ? x === cur : true)) === c;
+  const where = cur ? opts.filter((x) => x.tag === cur.tag) : [];
+  const whereRow = where.length > 1 ? `<div class="pick-where">In: ${where.map((x) =>
+    `<button class="${x === cur ? "selected" : ""}" data-i="${opts.indexOf(x)}">${x.at ? esc(x.at) : "the goal"}</button>`).join("")}</div>` : "";
   const option = (c, i) => `<button class="pick-opt ${i === P.idx ? "selected" : ""}" data-i="${i}">
-        ${c.tag ? `<span class="name">${tag(c.tag)}</span>` : ""}<span>${mathHTML(c.label, [], { tips: false })}</span></button>`;
+        ${c.tag ? `<span class="name">${tag(c.tag)}</span>` : ""}<span>${mathHTML(c.label, [], { tips: false })}</span>${c.at && opts.filter((x) => x.tag === c.tag).length < 2 ? `<span class="in">in ${esc(c.at)}</span>` : ""}</button>`;
   if (factMode(P) || opts.some((c) => c.var)) {
     // The facts in You are the choice: no second list of them here — just
     // whatever else there is to pick (theorems, say).
     // (No instructions: the facts it can use pulse, and that says it.)
-    const rest = opts.map((c, i) => [c, i]).filter(([c]) => !onBoard(c));
+    const rest = opts.map((c, i) => [c, i]).filter(([c]) => !onBoard(c) && shown(c));
     $("pickTitle").textContent = "";
-    setHTML($("pickOptions"), rest.map(([c, i]) => option(c, i)).join(""));
+    setHTML($("pickOptions"), whereRow + rest.map(([c, i]) => option(c, i)).join(""));
     return;
   }
   $("pickTitle").textContent = P.choices === null ? "" : opts.length ? (k.pickTitle || "Choose")
     : k.input ? "" : "Nothing for this card to do here.";
-  setHTML($("pickOptions"), opts.map(option).join(""));
+  setHTML($("pickOptions"), whereRow + opts.map((c, i) => [c, i]).filter(([c]) => shown(c)).map(([c, i]) => option(c, i)).join(""));
 }
 
 // Where a played card goes, relative to a card's home spot at the bottom
@@ -644,7 +658,7 @@ function commit() {
 
 // Does choosing an option play the card at once? Yes, unless the card asks
 // two things — rw asks which fact *and* which way, so it waits for the card.
-const choiceIsFinal = (P) => !P.choices?.some((c) => c.move.reverse);
+const choiceIsFinal = (P) => !P.choices?.some((c) => c.move.reverse || c.at);
 
 async function resolve(slot, move) {
   S.busy = true;
@@ -926,15 +940,22 @@ $("hand").addEventListener("click", (e) => {
 // Options: clicking one chooses it; double-click (or Play) plays.
 // Clicking an option plays the card with it, straight away.
 $("pickOptions").addEventListener("click", (e) => {
-  const b = e.target.closest(".pick-opt");
+  const b = e.target.closest(".pick-opt, .pick-where button");
   if (!b || S.busy) return;
-  S.picking.idx = +b.dataset.i;
-  S.picking.hover = undefined;
+  const P = S.picking;
+  // (a rule that fits in several places waits for the place: the In: row)
+  const c = P.choices[+b.dataset.i];
+  const cur = P.choices[P.idx];
+  const places = P.choices.filter((x) => x.tag === c.tag);
+  P.idx = b.matches(".pick-opt") && places.length > 1
+    ? P.choices.indexOf(places.find((x) => x.at === cur?.at) ?? places[0]) : +b.dataset.i;
+  P.hover = undefined;
+  if (b.matches(".pick-opt") && places.length > 1) return render();
   commit();
 });
 // Hovering an option previews it in the goal (without choosing it).
 $("pickOptions").addEventListener("mouseover", (e) => {
-  const b = e.target.closest(".pick-opt");
+  const b = e.target.closest(".pick-opt, .pick-where button");
   const i = b ? +b.dataset.i : undefined;
   if (S.picking && S.picking.hover !== i) { S.picking.hover = i; render(); }
 });
@@ -982,7 +1003,8 @@ $("facts").addEventListener("click", (e) => {
     const mine = P.choices.filter((c) => c.fact === name);
     if (!mine.length) return;
     const cur = P.choices[P.idx];
-    const next = cur?.fact === name && mine.length > 1 ? mine.find((c) => c !== cur) : mine[0];
+    const flip = cur?.fact === name && mine.find((c) => c.tag !== cur.tag && c.at === cur.at);
+    const next = flip || (cur?.fact === name ? mine.find((c) => c.tag !== cur.tag) ?? cur : mine.find((c) => !c.at) ?? mine[0]);
     P.idx = P.choices.indexOf(next);
     P.hover = undefined;
     // exact asks one thing, so the fact is the answer: play it. (rw asks

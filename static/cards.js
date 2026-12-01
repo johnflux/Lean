@@ -527,6 +527,52 @@ function freshPair(goal) {
   }
 }
 
+// A theorem's variables: "{α : Type} (s t : Finset α) (h : …) : …" → α s t h.
+function binderNames(statement) {
+  const head = statement.slice(0, Math.max(0, statement.lastIndexOf(") : ") + 1, statement.lastIndexOf("} : ") + 1));
+  return [...head.matchAll(/[({[]\s*([^(){}[\]:]+?)\s*:/g)].flatMap((m) => m[1].split(/\s+/)).filter(Boolean);
+}
+// Does it take a proof as an explicit argument — (h : ¬p), (hab : a ≤ b)?
+function needsProof(statement) {
+  const head = statement.slice(0, Math.max(0, statement.lastIndexOf(") : ") + 1));
+  return [...head.matchAll(/\(\s*[^():]+:\s*([^()]*(?:\([^()]*\)[^()]*)*)\)/g)]
+    .some((m) => /[¬=≠<>≤≥∈∉⊆∣∧∨↔→]| and | or /.test(m[1]));
+}
+// Where `side` (a theorem's side, its variables standing for anything)
+// appears in `text`: { text: what it matched, fill(other side) }, or null.
+function matchPattern(side, vars, text) {
+  let s = side.trim();
+  if (/^\(.*\)$/.test(s)) s = s.slice(1, -1);
+  if (vars.includes(s)) return null;  // (a lone variable matches anything)
+  const build = (any) => {
+    const order = [];
+    const re = s.split(/([\wα-ωₐ-ₜ'.]+)/).map((tok) => {
+      if (!vars.includes(tok)) return tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*");
+      if (order.includes(tok)) return `\\${order.indexOf(tok) + 1}`;
+      order.push(tok);
+      return any;
+    }).join("");
+    return [re, order];
+  };
+  // First as a whole (sub)expression — between brackets or the ends, a
+  // variable taking all it can (A ∈ Knight or False: p is A ∈ Knight) —
+  // else anywhere, a variable taking one term.
+  let m, order;
+  try {
+    const [whole, o1] = build("(\\([^()]*\\)|[^()]+?)");
+    m = new RegExp(`(?:^|(?<=\\())${whole}(?=$|\\))`).exec(text);
+    order = o1;
+    if (!m) {
+      const [part, o2] = build("(\\([^()]*\\)|[^\\s()]+)");
+      m = new RegExp(`(?<![\\w'])${part}(?![\\w'])`).exec(text);
+      order = o2;
+    }
+  } catch { return null; }
+  if (!m) return null;
+  const val = Object.fromEntries(order.map((v, i) => [v, m[i + 1]]));
+  return { text: m[0], fill: (other) => other.trim().replace(/^\((.*)\)$/, "$1").replace(/[\wα-ωₐ-ₜ'.]+/g, (w) => val[w] ?? w) };
+}
+
 // What a theorem concludes: "(a b : ℤ) (h : …) : a ∣ a * b" → "a ∣ a * b".
 function conclusion(statement) {
   const i = statement.lastIndexOf(") : ");
@@ -553,26 +599,50 @@ function importedCard(t, level) {
   const theorems = level.theorems ?? [];
   if (t === "rw" || t === "rewrite" || t === "rwa") {
     card.pickTitle = "Swap with which assumption or theorem?";
-    card.choices = (goal) => [
-      // (only the ways that find something in the goal)
-      ...facts(goal).filter((h) => / = | ↔ /.test(h.type)).flatMap((h) => h.names.flatMap((n) => {
-        const [l, r] = h.type.split(/ = | ↔ /);
-        return [
-          { tag: n, fact: n, from: l, label: `${l} → ${r}`, move: mv(`[${n}]`) },
-          { tag: `← ${n}`, fact: n, from: r, label: `${r} → ${l}`, move: { ...mv(`[← ${n}]`), reverse: true } },
-        ].filter((c) => mentions(goal.target, c.from));
-      })),
-      // theorems that state an equation (or ↔) can swap too, either way
-      ...theorems.map((th) => ({ ...th, says: conclusion(th.statement ?? "") }))
-        .filter((th) => / = | ↔ /.test(th.says)).flatMap((th) => {
-          const [l, r] = th.says.split(/ = | ↔ /);
-          return [
-            { tag: th.name, label: `${l} → ${r}`, move: mv(`[${th.name}]`) },
-            { tag: `← ${th.name}`, label: `${r} → ${l}`, move: { ...mv(`[← ${th.name}]`), reverse: true } },
-          ];
+    // Each way to swap, in each place it can: the goal, or an assumption
+    // (`at h`). A fact's swap goes only where its left side appears, so
+    // the place usually follows from the fact; a theorem's can't be
+    // matched by its text, so it's offered everywhere (the panel asks).
+    card.choices = (goal) => {
+      const places = [{ at: null, text: goal.target },
+        ...facts(goal).flatMap((h) => h.names.map((n) => ({ at: n, text: h.type })))];
+      const at = (p, args) => (p.at ? `${args} at ${p.at}` : args);
+      const rules = facts(goal).flatMap((h) => h.names.flatMap((n) => {
+        if (/ = | ↔ /.test(h.type)) {
+          const [l, r] = h.type.split(h.type.includes(" ↔ ") ? " ↔ " : " = ");
+          return [{ tag: n, fact: n, from: l, to: r, args: `[${n}]` },
+            { tag: `← ${n}`, fact: n, from: r, to: l, args: `[← ${n}]`, reverse: true }];
+        }
+        // ¬Q says Q is False (and any other fact says it's True): swap it in
+        const not = h.type.match(/^¬\s*(.*)$/);
+        const what = not ? not[1].replace(/^\((.*)\)$/, "$1") : h.type;
+        return [{ tag: n, fact: n, from: what, to: not ? "False" : "True", args: `[${not ? "eq_false" : "eq_true"} ${n}]` }];
+      }));
+      return [
+        ...rules.flatMap((r) => places.filter((p) => p.at !== r.fact && mentions(p.text, r.from)).map((p) => ({
+          tag: r.tag, fact: r.fact, from: r.from, at: p.at, label: `${r.from} → ${r.to}`,
+          move: { ...mv(at(p, r.args)), ...(r.reverse ? { reverse: true } : {}) },
+        }))),
+        // theorems that state an equation (or ↔) can swap too, either way
+        // (split at ↔ before =: `s.card = 1 ↔ ∃ a, …`). Its variables are
+        // a pattern: offered where it matches, labelled with what it finds
+        // there (P or False → P). One that needs a proof first (eq_false's
+        // h : ¬p) can't swap on its own: not offered.
+        ...theorems.filter((th) => th.statement && !needsProof(th.statement)).flatMap((th) => {
+          const says = conclusion(th.statement);
+          if (!/ = | ↔ /.test(says)) return [];
+          const [l, r] = says.split(says.includes(" ↔ ") ? " ↔ " : " = ");
+          const vars = binderNames(th.statement);
+          return places.flatMap((p) => [[l, r, ""], [r, l, "← "]].flatMap(([a, b, rev]) => {
+            const m = matchPattern(a, vars, p.text);
+            if (!m) return [];
+            return [{ tag: `${rev}${th.name}`, at: p.at, from: m.text, label: `${m.text} → ${m.fill(b)}`,
+              move: { ...mv(at(p, `[${rev}${th.name}]`)), ...(rev ? { reverse: true } : {}) } }];
+          }));
         }),
-    ];
-    card.input = { placeholder: "or type: h1, ← h2", toArgs: (v) => (v.startsWith("[") ? v : `[${v}]`),
+      ];
+    };
+    card.input = { placeholder: "or type: h1, ← h2 at h3", toArgs: (v) => (v.startsWith("[") ? v : v.replace(/^(.*?)(\s+at\s+.*)?$/, "[$1]$2")),
       suggest: (goal) => [...facts(goal).flatMap((h) => h.names), ...theorems.map((th) => th.name)] };
   } else if (t === "exact") {
     card.pickTitle = "Which assumption?";

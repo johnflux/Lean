@@ -610,6 +610,13 @@ def _world_graph(game):
     return anc
 
 
+try:
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "theorem_statements.json"), encoding="utf-8") as _f:
+        _STATEMENTS = json.load(_f)
+except (OSError, ValueError):
+    _STATEMENTS = {}
+
+
 def _register_game(game):
     ancestors = _world_graph(game)
     flat = [(w, l) for w in game["worlds"] for l in w["levels"]]
@@ -629,7 +636,9 @@ def _register_game(game):
             add(mine["tactics"], t.strip("«»"))
         for t in l["NewTheorem"]:
             seen_th.setdefault(t, {"name": t, "doc": docs["theorem"].get(t, {}).get("text", ""),
-                                   "tab": docs["theorem"].get(t, {}).get("tab")})
+                                   "tab": docs["theorem"].get(t, {}).get("tab"),
+                                   # (Mathlib's: what it says, as Lean told tools/theorem_statements.py)
+                                   "statement": _STATEMENTS.get(game["id"], {}).get(t)})
             add(mine["theorems"], t)
         for d in l["NewDefinition"]:
             add(mine["definitions"], d)

@@ -78,6 +78,12 @@ body {
 /* Hover: lift and brighten (the goal previews what this option would change). */
 .pick-opt { transition: border-color .12s, background .12s, transform .12s; }
 .pick-opt:hover { border-color: var(--gold); box-shadow: 0 0 10px #eac66e88; transform: translateX(3px); }
+.pick-opt .in { margin-left: auto; font: 14px var(--ui, inherit); color: var(--dim); white-space: nowrap; }
+/* Where a swap goes: the goal, or one of your facts. */
+.pick-where { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--dim); font-size: 14px; }
+.pick-where button { font: 16px var(--math); color: var(--text); background: #12233a; border: 2px solid var(--line);
+  border-radius: 8px; padding: 2px 10px; cursor: pointer; }
+.pick-where button:hover, .pick-where button.selected { border-color: var(--gold); }
 .pick-cancel { margin-top: 8px; font-size: 13px; color: var(--dim); }
 
 .enemy { border-width: 2px; box-shadow: 0 0 18px #7cc4f544, inset 0 0 40px #7cc4f514; }
@@ -161,7 +167,8 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .goal-box.glow { text-shadow: 0 0 16px #9be3a955; }
 .goal-box.glow .eq { color: #9be3a9; transform: scale(1.35); text-shadow: 0 0 12px #9be3a9, 0 0 24px #9be3a988; }
 /* Text only — no box — so highlighting never shifts the layout. */
-.goal-box mark { background: none; color: #ffd84a; text-shadow: 0 0 8px #ffd84acc, 0 0 18px #ffb80088; }
+.goal-box mark, .chip mark { background: none; color: #ffd84a; text-shadow: 0 0 8px #ffd84acc, 0 0 18px #ffb80088; }
+.chip mark .var { color: inherit !important; }
 
 
 /* Level navigation */
