@@ -34,14 +34,14 @@
     <div id="gameProgress" class="game-progress"></div>
   </header>
   <div class="game-hero">
-    <h1 id="gameTitle"></h1>
-    <p id="gameCaption" class="game-caption"></p>
-    <div class="hero-actions">
+    <img id="heroArt" class="hero-art" alt="">
+    <div class="hero-text">
+      <h1 id="gameTitle"></h1>
+      <p class="game-caption"><span id="gameCaption"></span> <button id="aboutBtn" class="about-link">About this game ›</button></p>
       <a id="continue" class="continue hidden" href="#"></a>
-      <button id="aboutBtn" class="about-btn">About this game</button>
     </div>
-    <div id="gameIntro" class="game-intro prose hidden"></div>
   </div>
+  <div id="gameIntro" class="game-intro prose hidden"></div>
   <div id="worldMap" class="world-map">
     <svg id="paths" class="paths"></svg>
     <div id="nodes"></div>

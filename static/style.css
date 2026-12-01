@@ -363,3 +363,8 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 #refBtn kbd { font-size: 10px; opacity: .7; }
 .tile.broken { opacity: .4; }
 .world-broken { font-size: 12px; color: var(--dim); }
+
+/* Links in game text: light blue, readable on the dark background. */
+.prose a, .game-intro a, .world-blurb a { color: #8fd0ff; }
+.prose a:visited { color: #b9b0ff; }
+.prose a:hover { color: #c3e6ff; }

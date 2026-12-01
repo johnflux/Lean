@@ -88,13 +88,23 @@
 .game-bar-title img { width: 30px; height: 30px; border-radius: 6px; object-fit: cover; }
 .game-bar-title img:not([src]) { display: none; }
 .game-progress { font-size: 13px; color: var(--dim); white-space: nowrap; }
-.game-hero { text-align: center; padding: 34px 16px 10px; animation: rise .7s both; }
-.game-hero h1 { margin: 0; font-size: clamp(30px, 6vw, 50px); font-weight: normal; color: var(--gold); }
-.game-caption { color: var(--dim); margin: 8px auto 0; max-width: 620px; }
-.hero-actions { display: flex; gap: 12px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 20px; }
-.about-btn { font: inherit; font-size: 14px; color: var(--dim); background: none; border: 1px solid #ffffff22; border-radius: 999px; padding: 8px 16px; cursor: pointer; }
-.about-btn:hover { color: var(--text); border-color: #ffffff55; }
-.game-intro { max-width: 680px; margin: 18px auto 0; text-align: left; color: var(--dim); background: #0b142499; border: 1px solid #ffffff12; border-radius: 12px; padding: 6px 22px; }
+.game-hero {
+  display: flex; align-items: center; justify-content: center; gap: 32px; max-width: 900px; margin: 0 auto;
+  padding: 36px 20px 14px; animation: rise .7s both;
+}
+.hero-art {
+  flex: none; width: 170px; aspect-ratio: 1; object-fit: cover; border-radius: 18px;
+  box-shadow: 0 0 0 1px #ffffff22, 0 14px 40px #000a, 0 0 40px color-mix(in srgb, var(--accent, #e8c76a) 30%, transparent);
+  animation: art-in .8s cubic-bezier(.2,.9,.25,1.1) both;
+}
+.hero-art.glyph-art { width: 122px; aspect-ratio: 5 / 7; object-fit: contain; border-radius: 10px; }
+@keyframes art-in { from { transform: rotate(-8deg) scale(.7); opacity: 0; } }
+.hero-text { min-width: 0; text-align: left; }
+.game-hero h1 { margin: 0; font-size: clamp(30px, 6vw, 48px); line-height: 1.1; font-weight: normal; color: var(--gold); }
+.game-caption { color: var(--dim); margin: 10px 0 18px; max-width: 560px; }
+.about-link { font: inherit; color: #8fd0ff; background: none; border: 0; padding: 0; cursor: pointer; white-space: nowrap; }
+.about-link:hover { color: #c3e6ff; text-decoration: underline; }
+.game-intro { max-width: 680px; margin: 6px auto 10px; text-align: left; color: var(--dim); background: #0b142499; border: 1px solid #ffffff12; border-radius: 12px; padding: 6px 22px; position: relative; z-index: 1; animation: rise .4s both; }
 .continue.small { font-size: 15px; padding: 9px 20px; }
 
 .world-map { position: relative; max-width: 1100px; margin: 10px auto 80px; padding: 0 16px; }
@@ -161,6 +171,10 @@
 .panel-intro { color: var(--dim); font-size: 15px; border-top: 1px solid #ffffff14; padding-top: 6px; }
 
 @media (max-width: 600px) {
+  .game-hero { flex-direction: column; gap: 18px; padding-top: 26px; }
+  .hero-text { text-align: center; }
+  .game-caption { margin-left: auto; margin-right: auto; }
+  .hero-art { width: 130px; }
   .world-panel { top: auto; height: 82vh; width: 100vw; border-left: 0; border-top: 1px solid #e8c76a55; border-radius: 18px 18px 0 0; transform: translateY(105%); }
   .deck { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; padding: 10px 16px 60px; }
   .game-name { font-size: 16px; }

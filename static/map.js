@@ -142,10 +142,15 @@ async function showGame(gameId) {
   $("gameTitle").textContent = GAME.title;
   $("gameCaption").textContent = GAME.caption ?? "";
   if (meta.cover) $("gameCover").src = asset(meta, meta.cover); else $("gameCover").removeAttribute("src");
+  // The game's picture beside its title (ours has none: the ∀ card instead).
+  const art = $("heroArt");
+  art.classList.toggle("glyph-art", !meta.cover);
+  if (meta.cover) art.src = asset(meta, meta.cover);
+  else art.src = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3dc8f"/><stop offset="1" stop-color="#c99a35"/></linearGradient></defs><rect width="100" height="140" rx="10" fill="url(#g)"/><text x="50" y="92" font-size="72" text-anchor="middle" fill="#2a1d05" font-family="Cambria Math, Georgia, serif">∀</text></svg>`);
   $("gameIntro").innerHTML = proseHTML(GAME.introduction || GAME.caption || "");
   $("gameIntro").classList.add("hidden");
   $("aboutBtn").classList.toggle("hidden", !GAME.introduction);
-  $("aboutBtn").textContent = "About this game";
+  $("aboutBtn").textContent = "About this game ›";
 
   const solved = solvedLevels();
   const all = GAME.worlds.flatMap((w) => w.levels.map((l) => ({ ...l, world: w.world })));
@@ -164,7 +169,7 @@ async function showGame(gameId) {
 
 $("aboutBtn").addEventListener("click", () => {
   const hidden = $("gameIntro").classList.toggle("hidden");
-  $("aboutBtn").textContent = hidden ? "About this game" : "Hide";
+  $("aboutBtn").textContent = hidden ? "About this game ›" : "Hide ‹";
 });
 
 // Worlds go in rows: each one below every world it builds on. Arrows join
