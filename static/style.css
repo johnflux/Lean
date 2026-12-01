@@ -44,7 +44,11 @@ body {
 .enemy h2 { color: var(--enemy); }
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; min-height: 36px; }
-.chip { white-space: nowrap; }
+.chip { white-space: nowrap; max-width: 100%; box-sizing: border-box; }
+/* A long one wraps inside its chip rather than spilling out of the panel
+   (its name stays beside it). */
+.chip > :last-child { white-space: normal; min-width: 0; }
+.chip .seg { display: inline-block; max-width: 100%; }
 .pick-opt { white-space: normal; }
 .chip { display: inline-flex; align-items: center; gap: 8px;
   font-family: var(--math); font-size: 22px; padding: 4px 12px; border-radius: 8px;

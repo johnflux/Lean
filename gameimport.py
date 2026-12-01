@@ -82,6 +82,11 @@ def tr(text):
     return text
 
 
+def _german_quotes(text):
+    """„…“ left over from a German original reads as English “…”."""
+    return re.sub(r"„([^„“\n]*)“", r"“\1”", text) if text else text
+
+
 def command_string(src, name):
     """The string argument of a top-level command like `Title "..."`."""
     # (the command itself, not one in a comment: Robo keeps its German
@@ -90,7 +95,7 @@ def command_string(src, name):
     for m in re.finditer(rf"^{name}\b", code, re.M):
         q = re.match(r"\s*\"", src[m.end():])
         if q:
-            return tr(lean_string(src, m.end() + q.end() - 1)[0])
+            return _german_quotes(tr(lean_string(src, m.end() + q.end() - 1)[0]).replace("\\{", "{"))
     return None
 
 
@@ -241,6 +246,20 @@ def split_commands(src, code=None):
 PRIVATE_MARK = "-- (a private name, perhaps)"
 
 
+def _own_fintype(cmd):
+    """`deriving Fintype` doesn't work on our Mathlib (its proof fails to
+    rewrite), so a plain enumeration — `inductive T | A | B` — gets its
+    instance written out instead, listing the constructors in order."""
+    m = re.match(r"(\s*inductive\s+(\S+)\s*((?:\|\s*[^\s|]+\s*)+))deriving\s+([^\n]*)$", cmd.rstrip(), re.S)
+    if not m or "Fintype" not in m.group(4):
+        return [cmd]
+    head, name, ctors, derived = m.groups()
+    rest = [d.strip() for d in derived.split(",") if d.strip() != "Fintype"]
+    names = ", ".join(f"{name}.{c}" for c in re.findall(r"\|\s*([^\s|]+)", ctors))
+    return [head.rstrip() + ("\n  deriving " + ", ".join(rest) if rest else "") + "\n",
+            f"instance : Fintype {name} := Fintype.ofList [{names}] (fun x => by cases x <;> simp)\n"]
+
+
 def close_scopes(cmds):
     """`end` commands for the namespaces and sections these leave open."""
     stack = []
@@ -325,8 +344,16 @@ def proof_hints(proof, code):
             # and translation keys are written without that indent)
             first, _, rest = hint.partition("\n")
             hint = tr(first + ("\n" + textwrap.dedent(rest) if rest else ""))
-            hint = re.sub(r"(?<!\{)\{([^{}\s]+)\}(?!\})", r"\1", hint)
-            out.append({"text": hint.strip(), "hidden": "hidden := true" in text[:q], "step": step})
+            # (\{ is a literal brace — LaTeX's \begin\{aligned}, a set \\\{0,1\\} —
+            # kept escaped until now so it isn't taken for one of these)
+            hint = re.sub(r"(?<![\\{])\{([^{}\s]+)\}(?!\})", r"\1", hint)
+            hint = _german_quotes(hint.replace("\\{", "{"))
+            # Robo leaves some authors' notes as hints ("Explain `range f` …",
+            # "Remind …"): not for the player. "Explain `simp`: what it does"
+            # is the explanation itself.
+            hint = re.sub(r"^Explain `[^`]+`: ", "", hint.strip())
+            if not re.match(r"(Explain|Remind) ", hint):
+                out.append({"text": hint, "hidden": "hidden := true" in text[:q], "step": step})
             i += text[:end].count("\n") + 1
             continue
         if s and not s.startswith("--"):
@@ -369,8 +396,10 @@ def parse_level(path):
             break
     level["theorem"] = name
     level["binders"] = head[:split].strip()
-    level["statement"] = re.sub(r"\s+", " ", head[split + 1:]).strip()
-    level["doc"] = tr(doc_before(src, m.start()))
+    # (a `let` on its own line ends there: on one line it needs its ";")
+    goal = re.sub(r"^([ \t]*)(let .*?)(?<!;)\n(?=\1\S)", r"\1\2;\n", head[split + 1:], flags=re.M)
+    level["statement"] = re.sub(r"\s+", " ", goal).strip()
+    level["doc"] = _german_quotes(tr(doc_before(src, m.start())))
     # The level's Lean scope: the namespaces it's in and what it opens, so
     # its statement (and later levels' uses of it) mean the same here.
     level["namespaces"] = [n for kind, n in re.findall(r"^(namespace|end)\s+(\S+)", code[:m.start()], re.M)
@@ -523,7 +552,8 @@ def load_game(game_id):
         raw = open(path, encoding="utf-8").read()
         src = read_lean(path)
         # (Their GameServer commands — docs, NewTactic… — dropped.)
-        cmds = [text for word, text in split_commands(src) if word not in GAME_COMMANDS and word not in DSL_ARGS]
+        cmds = [c for word, text in split_commands(src) if word not in GAME_COMMANDS and word not in DSL_ARGS
+                for c in _own_fintype(text)]
         # `import all M` (module system) reaches M's private names; outside
         # modules that's `open private … from M`. Which names isn't written
         # down, so offer each name the file uses: Lean takes the private
@@ -532,7 +562,11 @@ def load_game(game_id):
             used = sorted(set(re.findall(r"(?<![\w.`])([a-z][A-Za-z0-9]+[A-Z][A-Za-z0-9]*)\b", strip_comments_and_strings(src))))
             cmds = [f"{PRIVATE_MARK}\nopen private {n} from {m_all}" for n in used] + cmds
         # Each file is its own scope: what it leaves open closes at its end.
-        files[mod] = ([d for d in deps if d.startswith("Game.")], cmds + close_scopes(cmds))
+        cmds = cmds + close_scopes(cmds)
+        if game_id in SEPARATE_SUPPORT:
+            # (and its `variable`s end with it, as at the end of a file)
+            cmds = ["section"] + cmds + ["end"]
+        files[mod] = ([d for d in deps if d.startswith("Game.")], cmds)
 
     for w in worlds.values():
         for l in w["levels"]:
@@ -560,26 +594,58 @@ def load_game(game_id):
         file_order.append(nxt)
         done.add(nxt)
         pending.remove(nxt)
-    support = [c for m in file_order for c in files[m][1]]
+    support = [(m, c) for m in file_order for c in files[m][1]]
 
     # Attributes the game registers itself (register_simp_attr …) only exist
     # in files that *import* the one registering them; pasted together, they
     # don't. Their uses are taken out (the definitions still work; only the
     # game's custom automation that collects them is lost).
     attrs = set()
-    for c in support:
+    for _, c in support:
         attrs |= set(re.findall(r"register_(?:simp|label)_attr\s+(\S+)", c))
         attrs |= set(re.findall(r"register\w*Attr\b[^\n]*?`(\S+)", c))
     if attrs:
         alt = "|".join(re.escape(a) for a in sorted(attrs, key=len, reverse=True))
         cleaned = []
-        for c in support:
+        for m, c in support:
             if re.match(rf"\s*attribute\s*\[\s*(?:{alt})\s*\]", c) or re.search(r"register_(?:simp|label)_attr|register\w*Attr", c):
                 continue
             c = re.sub(rf"@\[\s*(?:{alt})\s*\]\s*", "", c)
             c = re.sub(rf"(@\[[^\]]*?)(?:,\s*(?:{alt})\b|\b(?:{alt})\s*,\s*)", r"\1", c)
-            cleaned.append(c)
+            cleaned.append((m, c))
         support = cleaned
+
+    # Which of those files each level sees. Pasted together they can clash:
+    # the Knights and Knaves game has three files that each define their own
+    # A, B, Knight… (and its levels open one or another). There, a level
+    # gets just what its own file imports, and on — as lean4game builds it.
+    # Elsewhere the whole, as before (and as their known routes were made).
+    def reach(mods, seen):
+        for mod in mods:
+            if mod in seen or not mod.startswith("Game."):
+                continue
+            seen.add(mod)
+            path = module_path(game_dir, mod)
+            if os.path.exists(path):
+                reach(imports(open(path, encoding="utf-8").read()), seen)
+        return seen
+    # (and what Game.lean brings in itself, worlds aside)
+    common = reach([m for m in imports(main) if m not in world_modules], set())
+    # The options the game's lakefile sets that change what a proof means:
+    # most turn tactic hygiene off, so `cases h` leaves an `h_1` you can name.
+    options = []
+    for lf in ("lakefile.lean", "lakefile.toml"):
+        if os.path.exists(os.path.join(game_dir, lf)):
+            text = strip_comments_and_strings(open(os.path.join(game_dir, lf), encoding="utf-8").read()) \
+                if lf.endswith(".lean") else open(os.path.join(game_dir, lf), encoding="utf-8").read()
+            if re.search(r"tactic\.hygienic\s*,\s*false|tactic\.hygienic\s*=\s*false", text):
+                options.append("tactic.hygienic false")
+    for w in worlds.values():
+        for l in w["levels"]:
+            l["options"] = options
+            mine = reach(imports(open(l["file"], encoding="utf-8").read()), set(common))
+            l["support"] = (sorted(m for m in files if m in mine)
+                            if game_id in SEPARATE_SUPPORT and not all(m in mine for m, _ in support) else None)
     outside.discard("all")
     outside |= {m for w in worlds.values() for l in w["levels"]
                 for m in imports(open(l["file"], encoding="utf-8").read()) if not m.startswith("Game.")}
@@ -587,7 +653,7 @@ def load_game(game_id):
 
     # Notations the game defines, by the name they stand for: the pieces of
     # text that give each away in a goal (ModEq → "≡", "(mod").
-    prelude = "\n".join(support)
+    prelude = "\n".join(c for _, c in support)
     notations = {}
     for m in re.finditer(r"^notation[^\n]*?=>\s*([A-Za-z_][\w.']*)", prelude, re.M):
         pieces = [p.strip() for p in re.findall(r'"([^"]*)"', m.group(0)) if p.strip()]
@@ -607,11 +673,16 @@ def load_game(game_id):
         "worlds": [worlds[w] for w in order],
         "dependencies": edges,
         "prelude": prelude,
-        "prelude_commands": support,
+        "prelude_commands": [c for _, c in support],
+        "support": support,
         "imports": outside or ["Mathlib"],
         "notations": notations,
         "docs": read_docs(game_dir),
     }
+
+
+# Games whose support files can't all be pasted together (see load_game).
+SEPARATE_SUPPORT = {"knightsandknaves-lean4game"}
 
 
 def available_games():
@@ -652,7 +723,8 @@ def scoped(level, cmd):
 
 def level_header(game, level):
     """The level's setup as one text (what the known routes are keyed on)."""
-    return ("\n".join(f"import {m}" for m in game["imports"]) + f"\n{game['prelude']}\n\n{library(game, level)}\n"
+    prelude = game["prelude"] if level.get("support") is None else "\n".join(prelude_commands(game, level))
+    return ("\n".join(f"import {m}" for m in game["imports"]) + f"\n{prelude}\n\n{library(game, level)}\n"
             + "\n".join(context_commands(level)))
 
 
@@ -660,7 +732,14 @@ def level_setup(game, level):
     """The level's setup for the REPL: the game's imports, then its own Lean
     and the earlier levels' theorems, command by command (see mathrepl)."""
     return {"imports": game["imports"],
-            "stages": [game["prelude_commands"], library_commands(game, level), context_commands(level)]}
+            "stages": [prelude_commands(game, level), library_commands(game, level), context_commands(level)]}
+
+
+def prelude_commands(game, level):
+    """The game's own Lean that this level sees (see load_game)."""
+    if level.get("support") is None:
+        return game["prelude_commands"]
+    return [c for m, c in game["support"] if m in level["support"]]
 
 
 def context_commands(level):
@@ -689,5 +768,8 @@ def library_commands(game, level):
 def level_body(level, tactics):
     """The level's theorem, proved by these tactics (after level_setup)."""
     body = "\n".join(f"  {t}" for t in tactics) or "  skip"
+    # (the game's own options, e.g. names from `cases` you can use: on the
+    # same line, so the proof's lines are numbered as before)
+    opts = "".join(f"set_option {o} in " for o in level.get("options", []))
     # (`example`, not `theorem`: some levels construct data, not a proof)
-    return f"example {level['binders']} : {level['statement']} := by\n{body}\n"
+    return f"{opts}example {level['binders']} : {level['statement']} := by\n{body}\n"

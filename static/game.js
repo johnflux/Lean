@@ -28,6 +28,38 @@ function setHTML(el, html) {
   if (el._html !== html) { el.innerHTML = html; el._html = html; }
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+// A long statement may wrap — after its main connective (the ↔ of P ↔ Q ∨ R,
+// outside any brackets), each side kept whole as long as it fits.
+const CONNECTIVES = [["↔"], ["→"], ["∨", "or"], ["∧", "and"]];
+function breakable(html) {
+  // (text only: a tag's attributes — a tooltip's example — don't count)
+  const tokens = html.split(/(<[^>]*>)/);
+  for (const ops of CONNECTIVES) {
+    const word = new RegExp(`( (?:${ops.join("|")}) )`);
+    const sides = [];
+    let depth = 0, cur = "", after = false;  // after: break once this span closes
+    tokens.forEach((tok, k) => {
+      if (k % 2) {
+        cur += tok;
+        if (after && tok === "</span>") { sides.push(cur); cur = ""; after = false; }
+        return;
+      }
+      if (depth === 0 && tokens[k - 1]?.startsWith('<span class="sym"') && ops.includes(tok.trim())) {
+        cur += tok; after = true; return;
+      }
+      tok.split(word).forEach((part, m) => {
+        cur += part;
+        if (m % 2) { if (depth === 0) { sides.push(cur); cur = ""; } }
+        else depth += (part.match(/[([{⟨]/g) || []).length - (part.match(/[)\]}⟩]/g) || []).length;
+      });
+    });
+    if (cur.replace(/<[^>]*>/g, "").trim()) sides.push(cur);
+    else if (sides.length) sides[sides.length - 1] += cur;
+    // (and each side the same way, should it still be too wide)
+    if (sides.length > 1) return sides.map((p) => `<span class="seg">${breakable(p)}</span>`).join(" ");
+  }
+  return html;
+}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 
@@ -207,8 +239,8 @@ function render() {
   };
   // ih is the induction hypothesis: assumed, not proved — say so.
   const chip = (n, t, cls = "") => n === "ih"
-    ? `<span class="chip assumed ${cls}" data-name="ih"><span class="name sym" data-tip="${esc(IH_TIP)}">ih</span><span class="colon">:</span><span>${stmt(n, t)}</span><span class="assumed-tag">assumed</span></span>`
-    : `<span class="chip ${cls}" data-name="${esc(n)}"><span class="name">${esc(n)}</span><span class="colon">:</span><span>${stmt(n, t)}</span></span>`;
+    ? `<span class="chip assumed ${cls}" data-name="ih"><span class="name sym" data-tip="${esc(IH_TIP)}">ih</span><span class="colon">:</span><span>${breakable(stmt(n, t))}</span><span class="assumed-tag">assumed</span></span>`
+    : `<span class="chip ${cls}" data-name="${esc(n)}"><span class="name">${esc(n)}</span><span class="colon">:</span><span>${breakable(stmt(n, t))}</span></span>`;
   // Numbers: the name (in its colour), with a fainter blue ": ℕ".
   const num = (n, t) => `<span class="chip num" data-name="${esc(n)}"><b>${mathHTML(n)}</b><span class="type"> : ${mathHTML(t)}</span></span>`;
   // The header names the whole statement, as maths: "Prove lim 1/n = 0".

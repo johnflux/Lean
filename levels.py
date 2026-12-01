@@ -542,6 +542,7 @@ def lemma_info(name, level):
 # theorems (NewTheorem + earlier named statements) are shown for use with
 # exact / rw / apply rather than as cards of their own.
 
+import collections
 import json
 import os
 
@@ -555,25 +556,100 @@ BUILTIN_GAME = {"id": "leancards", "title": "Lean Cards",
 GAMES = {"leancards": BUILTIN_GAME}
 
 
+def _world_graph(game):
+    """Which worlds each world builds on, as lean4game sees it: the game's
+    stated dependencies, plus those its proofs imply — a world whose proofs
+    use a tactic or theorem first introduced in another world builds on that
+    world. The worlds are re-ordered so each comes after what it builds on.
+    Returns {world id: set of worlds it builds on, transitively}."""
+    worlds = game["worlds"]
+    intro = {}
+    for w in worlds:
+        for l in w["levels"]:
+            for t in l["NewTactic"]:
+                intro.setdefault(t.strip("«»"), w["id"])
+            for t in l["NewTheorem"] + ([l["theorem"]] if l["theorem"] else []):
+                intro.setdefault(t, w["id"])
+    edges = {tuple(e) for e in game["dependencies"]}
+
+    def reaches(a, b, seen=None):
+        seen = seen or set()
+        if a == b:
+            return True
+        seen.add(a)
+        return any(reaches(y, b, seen) for x, y in edges if x == a and y not in seen)
+
+    for w in worlds:
+        used = set()
+        for l in w["levels"]:
+            for line in l["proof"].split("\n"):
+                line = line.strip().lstrip("·").strip()
+                used.add(line.split(" ")[0] if line else "")
+                used |= set(re.findall(r"[\w.'₀-₉]+", line))
+        for name in used:
+            x = intro.get(name)
+            if x and x != w["id"] and not reaches(w["id"], x):
+                edges.add((x, w["id"]))
+    # re-order: each world after everything it builds on (else as before)
+    order, placed = [], set()
+    rest = list(worlds)
+    while rest:
+        nxt = next((w for w in rest if all(a in placed for a, b in edges if b == w["id"])), rest[0])
+        order.append(nxt)
+        placed.add(nxt["id"])
+        rest.remove(nxt)
+    game["worlds"] = order
+    anc = {}
+    for w in order:
+        direct = {a for a, b in edges if b == w["id"]}
+        anc[w["id"]] = set(direct).union(*(anc.get(a, set()) for a in direct))
+    # (the map shows only direct links: A → C goes when A → B → C says it)
+    direct = {(a, b) for a, b in edges if not any((c, b) in edges and a in anc[c] for c in anc[b] if c != a)}
+    pos = [w["id"] for w in order]
+    game["dependencies"] = sorted(direct, key=lambda e: (pos.index(e[0]), pos.index(e[1])))
+    return anc
+
+
 def _register_game(game):
+    ancestors = _world_graph(game)
     flat = [(w, l) for w in game["worlds"] for l in w["levels"]]
-    tactics, theorems, definitions = [], [], []
     ids = [f"{game['id']}.{l['world']}.{l['number']}" for _, l in flat]
     docs = game["docs"]
+    # What each world unlocks, in order — a level gets what the worlds it
+    # builds on unlocked, plus what its own world has unlocked so far.
+    unlocks = {w["id"]: {"tactics": [], "theorems": [], "definitions": []} for w in game["worlds"]}
+    seen_th = {}  # theorem name -> its entry
+
+    def add(lst, x):
+        if x not in lst:
+            lst.append(x)
     for k, (w, l) in enumerate(flat):
+        mine = unlocks[w["id"]]
         for t in l["NewTactic"]:
-            t = t.strip("«»")
-            if t not in tactics:
-                tactics.append(t)
+            add(mine["tactics"], t.strip("«»"))
         for t in l["NewTheorem"]:
-            if t not in [x["name"] for x in theorems]:
-                theorems.append({"name": t, "doc": docs["theorem"].get(t, {}).get("text", ""),
-                                 "tab": docs["theorem"].get(t, {}).get("tab")})
+            seen_th.setdefault(t, {"name": t, "doc": docs["theorem"].get(t, {}).get("text", ""),
+                                   "tab": docs["theorem"].get(t, {}).get("tab")})
+            add(mine["theorems"], t)
         for d in l["NewDefinition"]:
-            if d not in [x["name"] for x in definitions]:
-                definitions.append({"name": d, "doc": docs["definition"].get(d, {}).get("text", ""),
-                                    "display": docs["definition"].get(d, {}).get("display", d)})
+            add(mine["definitions"], d)
+        before = [a["id"] for a in game["worlds"] if a["id"] in ancestors[w["id"]]]
+        tactics, theorem_names, def_names = [], [], []
+        for src in before + [w["id"]]:
+            for t in unlocks[src]["tactics"]:
+                add(tactics, t)
+            for t in unlocks[src]["theorems"]:
+                add(theorem_names, t)
+            for d in unlocks[src]["definitions"]:
+                add(def_names, d)
+        theorems = [seen_th[t] for t in theorem_names if t in seen_th]
+        definitions = [{"name": d, "doc": docs["definition"].get(d, {}).get("text", ""),
+                        "display": docs["definition"].get(d, {}).get("display", d)} for d in def_names]
         disabled = {t.strip("«»") for t in l["DisabledTactic"]}
+        # (OnlyTactic: this level allows just these — say rw, for practice)
+        only = {t.strip("«»") for t in l.get("OnlyTactic", [])}
+        if only:
+            disabled |= {t for t in tactics if t not in only}
         nxt = flat[k + 1] if k + 1 < len(flat) else None
         LEVELS[ids[k]] = {
             "id": ids[k], "game": game["id"], "imported": True, "mathlib": True,
@@ -599,8 +675,11 @@ def _register_game(game):
             "_level": l,
         }
         if l["theorem"]:
-            theorems.append({"name": l["theorem"], "doc": l["doc"] or "",
-                             "statement": f"{l['binders']} : {l['statement']}".strip()})
+            # (proved here: available from the next level on, and to worlds
+            # that build on this one)
+            seen_th.setdefault(l["theorem"], {"name": l["theorem"], "doc": l["doc"] or "",
+                                              "statement": f"{l['binders']} : {l['statement']}".strip()})
+            add(mine["theorems"], l["theorem"])
     GAMES[game["id"]] = {"id": game["id"], "title": game["title"], "caption": game["caption"],
                          "cover": game["cover"], "introduction": game["introduction"], "info": game["info"],
                          "caption_long": game["caption_long"], "prerequisites": game["prerequisites"],
@@ -631,12 +710,16 @@ for _lid, _l in LEVELS.items():
     if _l.get("imported"):
         _l["world_line"] = _TEXT.get(_l["game"], {}).get("worlds", {}).get(_l["world_id"], {}).get("subtitle", "")
 # …and, per level, the header above the board (title, lines, note).
+_titles = collections.Counter((l.get("world_id"), l["title"]) for l in LEVELS.values())
 for _lid, _h in _TEXT.get("levels", {}).items():
     if _lid in LEVELS:
         LEVELS[_lid]["header"] = _h
-        # A level with no name of its own ("Level 3") takes its header's title,
-        # so the level list and top bar show it too.
-        if _h.get("title") and re.fullmatch(r"Level \d+", LEVELS[_lid]["title"]):
+        # A level with no name of its own ("Level 3", "Problem 2", or one its
+        # world gives several levels) takes its header's title, so the level
+        # list and top bar show it too.
+        _t = LEVELS[_lid]["title"]
+        if _h.get("title") and (re.fullmatch(r"(Level|Problem|Exercise|Intro)\s*\d*", _t)
+                                or _titles[(LEVELS[_lid].get("world_id"), _t)] > 1):
             LEVELS[_lid]["title"] = _h["title"]
 
 

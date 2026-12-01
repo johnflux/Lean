@@ -59,7 +59,13 @@ def solution_moves(level):
     the same order either way."""
     if not level.get("imported"):
         return level["solution"]
-    moves, lines = [], [l for l in level["solution_text"].split("\n") if l.strip()]
+    # (a proof wrapped in { … }, as the Knights and Knaves game writes them:
+    # the braces aren't moves)
+    # Nor are comments, or a #check left in.
+    text = re.sub(r"/-.*?-/", "", level["solution_text"], flags=re.S)
+    text = re.sub(r"--[^\n]*", "", text)
+    moves, lines = [], [l for l in text.split("\n")
+                        if l.strip() not in ("", "{", "}") and not l.strip().startswith("#")]
     indent = lambda l: len(l) - len(l.lstrip())
     k = 0
     while k < len(lines):
@@ -76,6 +82,7 @@ def solution_moves(level):
         while line.startswith("·"):
             line = line[1:].strip()
         if line:
+            line = re.sub(r"^(\w+):=", r"\1 :=", line)  # (`have:= …`)
             card, _, args = line.partition(" ")
             moves.append({"card": card, "args": " ".join(args.split())})
     return moves
@@ -109,7 +116,8 @@ def proof_checks(level):
     game = server.GAMES[level["game"]]["_game"]
     lvl = level["_level"]
     proof = "\n".join("  " + x for x in lvl["proof"].split("\n"))
-    body = f"example {lvl['binders']} : {lvl['statement']} := by\n{proof}\n"
+    opts = "".join(f"set_option {o} in " for o in lvl.get("options", []))
+    body = f"{opts}example {lvl['binders']} : {lvl['statement']} := by\n{proof}\n"
     msgs = server.REPL.run_setup(gi.level_setup(game, lvl), body)
     return not any(m.get("severity") == "error" for m in msgs)
 

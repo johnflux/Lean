@@ -1088,6 +1088,1490 @@
         "Unpack the assumptions, split the goal, pick sides: all you've learned so far.",
         "Prove (A ∨ B) ∧ (A ∨ C) from A ∨ (B ∧ C)."
       ]
+    },
+    "robo.Implis.1": {
+      "title": "Assume, then build",
+      "lines": [
+        "To prove A → (something), assume A with intro, then prove the something.",
+        "With A assumed and B given, build A ∧ B."
+      ]
+    },
+    "robo.Implis.2": {
+      "title": "Modus ponens",
+      "lines": [
+        "revert is intro backwards: it puts an assumption back into the goal as A → …",
+        "You know A, and that A implies B. Conclude B."
+      ]
+    },
+    "robo.Implis.3": {
+      "title": "Apply it",
+      "lines": [
+        "apply uses an implication A → B: knowing A gives you B; needing B, it asks for A.",
+        "Same as before, but without revert: use A → B directly."
+      ]
+    },
+    "robo.Implis.4": {
+      "title": "Chain two links",
+      "lines": [
+        "have states a stepping stone you prove first, then use like any assumption.",
+        "From A → B and B → C, get A → C."
+      ]
+    },
+    "robo.Implis.5": {
+      "title": "Find the path",
+      "lines": [
+        "Implications chain like roads on a map: follow arrows from A, one step at a time.",
+        "Among a dozen implications, find a route from A to I."
+      ]
+    },
+    "robo.Implis.6": {
+      "title": "Both directions",
+      "lines": [
+        "A ↔ B means A → B and B → A together: two halves, like ∧.",
+        "You already have both halves. Put them together."
+      ]
+    },
+    "robo.Implis.7": {
+      "title": "The wrong way round",
+      "lines": [
+        "symm turns A ↔ B around into B ↔ A, in the goal or in an assumption.",
+        "Flip the equivalence you have into the one you want."
+      ]
+    },
+    "robo.Implis.8": {
+      "title": "Rewrite",
+      "lines": [
+        "rw uses an assumption A ↔ B to swap A for B in the goal; ← swaps the other way.",
+        "B, A, D and C are all linked. Rewrite until both sides match."
+      ]
+    },
+    "robo.Implis.9": {
+      "title": "Step by step",
+      "lines": [
+        "trans splits X ↔ Z into two steps, X ↔ Y and Y ↔ Z, through a middle Y you pick.",
+        "Walk from B to C through A and D."
+      ]
+    },
+    "robo.Implis.10": {
+      "title": "Half an equivalence",
+      "lines": [
+        "An equivalence h : A ↔ B holds an implication: h.mp is its A → B half.",
+        "Without rw, get from A to C using h and g."
+      ]
+    },
+    "robo.Implis.11": {
+      "title": "Take it apart",
+      "lines": [
+        "obtain splits an assumption A ↔ B into its two implications, A → B and B → A.",
+        "Show an equivalence gives you its forward direction — without rw or apply."
+      ]
+    },
+    "robo.Implis.12": {
+      "title": "One or the other",
+      "lines": [
+        "by_cases splits the proof in two: one where A is true, one where it's false.",
+        "Show that either ¬A or A holds."
+      ]
+    },
+    "robo.Implis.13": {
+      "title": "Double negatives",
+      "lines": [
+        "A lemma that is an ↔, like not_not : ¬¬A ↔ A, can be used with rw.",
+        "Clear away the double negations until both sides are the same."
+      ]
+    },
+    "robo.Implis.14": {
+      "title": "What → really means",
+      "lines": [
+        "A → B holds exactly when A is false or B is true.",
+        "Prove both directions; split on whether A holds when you need to."
+      ]
+    },
+    "robo.Quantus.1": {
+      "title": "Name one",
+      "lines": [
+        "To show something exists, use names an example; then show it fits.",
+        "Show there is at least one natural number."
+      ]
+    },
+    "robo.Quantus.2": {
+      "title": "Something in A",
+      "lines": [
+        "A is like a set, and the assumption Nonempty A says it has an element.",
+        "Find some a in A with a = a."
+      ]
+    },
+    "robo.Quantus.3": {
+      "title": "Even 42",
+      "lines": [
+        "Even n means n = r + r for some r; for a concrete number, decide checks it.",
+        "Show that 42 is even."
+      ]
+    },
+    "robo.Quantus.4": {
+      "title": "Even squares",
+      "lines": [
+        "unfold opens a definition; choose takes the witness out of an assumption ∃ r, ….",
+        "If n is even, so is n²: find the r that makes n² = r + r."
+      ]
+    },
+    "robo.Quantus.5": {
+      "title": "Odd powers of −1",
+      "lines": [
+        "A lemma like Odd.neg_pow tells you what (−1) to an odd power is.",
+        "For odd i, show (−1)ⁱ + 1 = 0."
+      ]
+    },
+    "robo.Quantus.6": {
+      "title": "Even or odd",
+      "lines": [
+        "Split on whether i is even; a number that isn't even is odd.",
+        "Show (−1)ⁱ and (−1)ⁱ⁺¹ always cancel out."
+      ]
+    },
+    "robo.Quantus.7": {
+      "title": "For every x",
+      "lines": [
+        "∀ x in the goal works like an implication: intro x picks an arbitrary x.",
+        "Show one more than any even number is odd."
+      ]
+    },
+    "robo.Quantus.8": {
+      "title": "Nobody, everybody",
+      "lines": [
+        "push moves a ¬ inside: ¬∃ becomes ∀¬, and ¬∀ becomes ∃¬.",
+        "Show “nothing has P” is the same as “everything lacks P”."
+      ]
+    },
+    "robo.Quantus.9": {
+      "title": "Not always odd",
+      "lines": [
+        "Push the ¬ inward first, and the ∃ turns into a ∀ you can work with.",
+        "Show no n makes n + k odd for every k: pick a k that fails."
+      ]
+    },
+    "robo.Quantus.10": {
+      "title": "The drinker's paradox",
+      "lines": [
+        "Split on whether everyone is drinking; each case suggests a different person.",
+        "Find someone who, if they drink, everyone drinks."
+      ]
+    },
+    "robo.Saturn.1": {
+      "title": "Equal to equal",
+      "lines": [
+        "rw works with = just as it did with ↔: swap one side for the other.",
+        "Link b to c through the equations you're given."
+      ]
+    },
+    "robo.Saturn.2": {
+      "title": "Squaring a sum",
+      "lines": [
+        "ring proves any equation that follows from the ordinary rules of algebra.",
+        "Expand (x + y)²."
+      ]
+    },
+    "robo.Saturn.3": {
+      "title": "Polynomials commute",
+      "lines": [
+        "ring works for polynomials too, not just numbers.",
+        "Show a variable times a polynomial is the same either way round."
+      ]
+    },
+    "robo.Saturn.4": {
+      "title": "Brackets don't matter",
+      "lines": [
+        "ring even works where there's no subtraction, like polynomials over ℕ.",
+        "Show a · b · c = a · (b · c)."
+      ]
+    },
+    "robo.Saturn.5": {
+      "title": "Sums of two squares",
+      "lines": [
+        "Replace A and B by what they stand for, then let algebra do the rest.",
+        "Show a product of two sums of two squares is itself a sum of two squares."
+      ]
+    },
+    "robo.Spinoza.1": {
+      "title": "A stepping stone",
+      "lines": [
+        "A goal of False means: show the assumptions contradict each other.",
+        "State ¬B as an intermediate result with have, prove it, then use it."
+      ]
+    },
+    "robo.Spinoza.2": {
+      "title": "Goal first",
+      "lines": [
+        "suffices is have in reverse order: use the stepping stone first, prove it after.",
+        "Again find the clash between A → ¬B, A and B."
+      ]
+    },
+    "robo.Spinoza.3": {
+      "title": "Suppose not",
+      "lines": [
+        "To prove ¬A, assume A with by_contra and reach a contradiction.",
+        "If A led to B, but B is false, then A must be false."
+      ]
+    },
+    "robo.Spinoza.4": {
+      "title": "Contraposition",
+      "lines": [
+        "A → B is the same as ¬B → ¬A: if B fails, A must fail too.",
+        "Prove both directions of the equivalence."
+      ]
+    },
+    "robo.Spinoza.5": {
+      "title": "Odd squares",
+      "lines": [
+        "contrapose turns “h implies goal” into “not goal implies not h”.",
+        "If n² is odd, n is odd: show instead that even n gives even n²."
+      ]
+    },
+    "robo.Spinoza.6": {
+      "title": "Odd squares, again",
+      "lines": [
+        "The same result, this time by contradiction: suppose n is not odd.",
+        "Show that n not being odd clashes with n² being odd."
+      ]
+    },
+    "robo.Luna.1": {
+      "title": "Keeping order",
+      "lines": [
+        "≤ is reflexive: every number is at most itself.",
+        "Show n ≤ n."
+      ]
+    },
+    "robo.Luna.2": {
+      "title": "Not zero",
+      "lines": [
+        "omega settles statements about whole numbers built from +, −, < and ≤.",
+        "Show an integer is nonzero exactly when it's positive or negative."
+      ]
+    },
+    "robo.Luna.3": {
+      "title": "Less, equal or more",
+      "lines": [
+        "linarith proves an inequality that follows from the ones you have by adding them up.",
+        "Show any two real numbers are in one of three orders."
+      ]
+    },
+    "robo.Luna.4": {
+      "title": "Between m and n",
+      "lines": [
+        "For whole numbers with ∧, ¬ and →, omega can still do all the work.",
+        "If x is between l and n, but not between m and n, then x ≤ m."
+      ]
+    },
+    "robo.Luna.5": {
+      "title": "Now in ℝ",
+      "lines": [
+        "omega stops at whole numbers; for ℝ, unpack the logic so linarith can finish.",
+        "The same claim for real numbers."
+      ]
+    },
+    "robo.Luna.6": {
+      "title": "One more in the interval",
+      "lines": [
+        "Icc a b is the interval from a to b, both ends included.",
+        "Adding b + 1 to the interval from a to b gives the interval from a to b + 1."
+      ]
+    },
+    "robo.Luna.7": {
+      "title": "Fractions everywhere",
+      "lines": [
+        "linarith copes with messy coefficients: it finds the right mix of assumptions.",
+        "From two inequalities in x and y, show y ≤ 34/7."
+      ]
+    },
+    "robo.Luna.8": {
+      "title": "Below three",
+      "lines": [
+        "A \\ B is everything in A that is not in B.",
+        "If x is in [0, n] but not in [3, n], then x is 0, 1 or 2."
+      ]
+    },
+    "robo.Luna.9": {
+      "title": "Something in between",
+      "lines": [
+        "Between two different real numbers there's always a third.",
+        "Name a b between a and c, whichever of them is bigger."
+      ]
+    },
+    "robo.Luna.10": {
+      "title": "Interval inside interval",
+      "lines": [
+        "One interval sits inside another exactly when its ends do.",
+        "For a nonempty [a₁, b₁], show it's inside [a₂, b₂] iff a₂ ≤ a₁ and b₁ ≤ b₂."
+      ]
+    },
+    "robo.Babylon.1": {
+      "title": "Counting with sums",
+      "lines": [
+        "∑ i ∈ I, 1 adds a 1 for every element of the set I.",
+        "Show that this sum is just the number of elements of I."
+      ]
+    },
+    "robo.Babylon.2": {
+      "title": "Twos",
+      "lines": [
+        "Adding 2 once for each element of I is like counting I and doubling.",
+        "Show the sum of 2 over I is twice the size of I."
+      ]
+    },
+    "robo.Babylon.3": {
+      "title": "Nothing but zeros",
+      "lines": [
+        "If every term of a sum is 0, the whole sum is 0.",
+        "Every term here is 0 by assumption: show the sum is 0 too."
+      ]
+    },
+    "robo.Babylon.4": {
+      "title": "Missing first floors",
+      "lines": [
+        "Terms that are 0 can be dropped from a sum without changing it.",
+        "For i = 0, 1, 2 the term is 0, so summing from 0 or from 3 gives the same."
+      ]
+    },
+    "robo.Babylon.5": {
+      "title": "Odd ones vanish",
+      "lines": [
+        "(−1)ⁱ + 1 is 2 when i is even and 0 when i is odd.",
+        "Show the sum equals twice the number of even elements of I."
+      ]
+    },
+    "robo.Babylon.6": {
+      "title": "Gauss's tower",
+      "lines": [
+        "Induction: prove it for 0, then show each n + 1 follows from n.",
+        "Show 0 + 1 + … + n = n(n + 1)/2."
+      ]
+    },
+    "robo.Babylon.7": {
+      "title": "Balanced",
+      "lines": [
+        "Induction again, but now the interval grows at both ends: −n − 1 and n + 1.",
+        "Show the integers from −n to n add up to 0."
+      ]
+    },
+    "robo.Babylon.8": {
+      "title": "Odd numbers",
+      "lines": [
+        "Induction works the same way as for Gauss's sum.",
+        "Show 1 + 3 + 5 + … + (2n + 1) is the square (n + 1)²."
+      ]
+    },
+    "robo.Babylon.9": {
+      "title": "The deep voice",
+      "lines": [
+        "Induction, using Gauss's formula you proved earlier for 0 + 1 + … + m.",
+        "Show the sum of the first cubes is the square of the sum of the numbers."
+      ]
+    },
+    "robo.Cantor.1": {
+      "title": "The trick set",
+      "lines": [
+        "Suppose such an a exists: then ask whether a belongs to its own f a.",
+        "Show no a has f a equal to the set of x not in f x."
+      ]
+    },
+    "robo.Cantor.2": {
+      "title": "Power set is bigger",
+      "lines": [
+        "Given any f : A → Set A, the set of x ∉ f x is never hit by f.",
+        "Show no map from A onto all its subsets exists."
+      ]
+    },
+    "robo.Cantor.3": {
+      "title": "Fixed points of |x|",
+      "lines": [
+        "A fixed point of f is an x with f x = x.",
+        "Show |x| = x exactly when x ≥ 0."
+      ]
+    },
+    "robo.Cantor.4": {
+      "title": "Fixed points of −x",
+      "lines": [
+        "fixedPoints f is the set of all x with f x = x.",
+        "Show that −x = x only for x = 0."
+      ]
+    },
+    "robo.Cantor.5": {
+      "title": "Not its own negation",
+      "lines": [
+        "¬ can be seen as a map from statements to statements.",
+        "Show no statement P is equal to its own negation ¬P."
+      ]
+    },
+    "robo.Cantor.6": {
+      "title": "Odd functions",
+      "lines": [
+        "f is odd: f(−x) = −f(x) for every x.",
+        "Show x is a fixed point of f exactly when −x is."
+      ]
+    },
+    "robo.Cantor.7": {
+      "title": "Doing it twice",
+      "lines": [
+        "f ∘ f = f means applying f a second time changes nothing.",
+        "Show the values of f are exactly its fixed points."
+      ]
+    },
+    "robo.Cantor.8": {
+      "title": "Along the diagonal",
+      "lines": [
+        "A map A → A → Y is a map on pairs; f a a is its value on the diagonal.",
+        "Show s fixes f a a, using what f a is."
+      ]
+    },
+    "robo.Cantor.9": {
+      "title": "Every map has a fixed point",
+      "lines": [
+        "If f is onto, the map a ↦ s (f a a) is f a for some a.",
+        "Show every s : Y → Y has a fixed point."
+      ]
+    },
+    "robo.Cantor.10": {
+      "title": "Subsets as predicates",
+      "lines": [
+        "A subset S of A is the same as a map A → Prop, sending a to a ∈ S.",
+        "Show f stays onto when its subsets are read as predicates."
+      ]
+    },
+    "robo.Cantor.11": {
+      "title": "Cantor, again",
+      "lines": [
+        "If a surjection existed, ¬ would need a fixed point — and it has none.",
+        "Prove once more that A has no surjection onto its subsets."
+      ]
+    },
+    "robo.Cantor.12": {
+      "title": "Uncountably many seats",
+      "lines": [
+        "The same diagonal trick works for maps ℕ → ℕ: n ↦ n + 1 has no fixed point.",
+        "Show no f : ℕ → ℕ → ℕ hits every sequence of numbers."
+      ]
+    },
+    "robo.Robotswana.1": {
+      "title": "Matrix units",
+      "lines": [
+        "E i j is the matrix with a single 1 at row i, column j, and 0 elsewhere.",
+        "Show a number times E i j is the matrix with just that number there."
+      ]
+    },
+    "robo.Robotswana.2": {
+      "title": "Mismatched units",
+      "lines": [
+        "Multiplying E i j by E k l matches column j with row k.",
+        "Show the product is the zero matrix when j ≠ k."
+      ]
+    },
+    "robo.Robotswana.3": {
+      "title": "Matching units",
+      "lines": [
+        "When the inner indices match, E i j · E j k joins them up.",
+        "Show E i j times E j k is E i k."
+      ]
+    },
+    "robo.Robotswana.4": {
+      "title": "Built from units",
+      "lines": [
+        "Every matrix is the sum of its entries, each placed by its matrix unit.",
+        "Show A is the sum of A i j · E i j over all i and j."
+      ]
+    },
+    "robo.Robotswana.5": {
+      "title": "The identity",
+      "lines": [
+        "The identity matrix has 1s on the diagonal and 0s elsewhere.",
+        "Show the diagonal units E i i add up to the identity matrix 1."
+      ]
+    },
+    "robo.Robotswana.6": {
+      "title": "Equal on the diagonal",
+      "lines": [
+        "f (A B) = f (B A): f can't tell the order of a product.",
+        "Show f gives the same value on every E i i."
+      ]
+    },
+    "robo.Robotswana.7": {
+      "title": "Off the diagonal",
+      "lines": [
+        "f (A B) = f (B A) again; now write E i j as a product that swaps to 0.",
+        "Show f is 0 on every E i j with i ≠ j."
+      ]
+    },
+    "robo.Robotswana.8": {
+      "title": "Only the diagonal counts",
+      "lines": [
+        "f is linear, so f of a sum of units is the sum of f on each unit.",
+        "Show f A depends only on the diagonal entries A i i."
+      ]
+    },
+    "robo.Robotswana.9": {
+      "title": "How big it is",
+      "lines": [
+        "There are n diagonal units, all with the same value under f, and f 1 = n.",
+        "Show f is 1 on each E i i."
+      ]
+    },
+    "robo.Robotswana.10": {
+      "title": "Tracy",
+      "lines": [
+        "Two linear maps agree if they agree on every matrix.",
+        "Show any f with these properties is exactly the trace."
+      ]
+    },
+    "robo.Robotswana.11": {
+      "title": "Playing with Tracy",
+      "lines": [
+        "The trace is linear, and the trace of the n × n identity is n.",
+        "Show the trace of A − t · 1 is trace A − t · n."
+      ]
+    },
+    "robo.Prado.1": {
+      "title": "2 is prime",
+      "lines": [
+        "Whether a specific number is prime can simply be checked.",
+        "Show that 2 is a prime number."
+      ]
+    },
+    "robo.Prado.2": {
+      "title": "Divides a sum",
+      "lines": [
+        "a ∣ b means b = a · k for some number k.",
+        "Show if a divides both b and c, it divides b + c."
+      ]
+    },
+    "robo.Prado.3": {
+      "title": "Even means divisible",
+      "lines": [
+        "Even a means a = k + k; 2 ∣ a means a = 2 · k.",
+        "Show these two say the same thing."
+      ]
+    },
+    "robo.Prado.4": {
+      "title": "A prime factor of 99",
+      "lines": [
+        "To prove something exists, name it, then show it works.",
+        "Find a prime that divides 99."
+      ]
+    },
+    "robo.Prado.5": {
+      "title": "Strictly between",
+      "lines": [
+        "If n divided m, m would be a multiple of n.",
+        "Show n can't divide m when m lies between n · k and n · (k + 1)."
+      ]
+    },
+    "robo.Prado.6": {
+      "title": "Divisors of a prime",
+      "lines": [
+        "specialize feeds a ∀ assumption one particular value, so it says something about just that.",
+        "A divisor a ≥ 2 of a prime p must be p itself."
+      ]
+    },
+    "robo.Prado.7": {
+      "title": "Five divides a product",
+      "lines": [
+        "A prime divides a product exactly when it divides one of the factors.",
+        "Show 5 ∣ a · b just when 5 ∣ a or 5 ∣ b."
+      ]
+    },
+    "robo.Prado.8": {
+      "title": "A huge number",
+      "lines": [
+        "Every number other than 1 has some prime factor — you needn't find it.",
+        "Show some prime divides 67280421310721."
+      ]
+    },
+    "robo.Prado.9": {
+      "title": "Exactly one",
+      "lines": [
+        "∃! m means there is an m that works, and any other m that works equals it.",
+        "Show the quotient m with a · m = b is unique."
+      ]
+    },
+    "robo.Prado.10": {
+      "title": "The only even prime",
+      "lines": [
+        "Prove existence and uniqueness: name the prime, then rule out the others.",
+        "Show exactly one prime number is even."
+      ]
+    },
+    "robo.Euklid.1": {
+      "title": "A positive product",
+      "lines": [
+        "∏ a ∈ A, a multiplies together all the numbers in A.",
+        "Show a product of primes is greater than 0."
+      ]
+    },
+    "robo.Euklid.2": {
+      "title": "Dividing a factor",
+      "lines": [
+        "Split the product into one factor a times the product of the rest.",
+        "If b divides some number in A, show b divides their product."
+      ]
+    },
+    "robo.Euklid.3": {
+      "title": "Multiple of every prime",
+      "lines": [
+        "If there were only finitely many primes, you could multiply them all.",
+        "Find a positive number that every prime divides."
+      ]
+    },
+    "robo.Euklid.4": {
+      "title": "Infinitely many primes",
+      "lines": [
+        "Euclid: the product of all primes, plus 1, has a prime factor that isn't on the list.",
+        "Show the set of primes is not finite."
+      ]
+    },
+    "robo.Vieta.1": {
+      "title": "Maps",
+      "lines": [
+        "f : ℤ → ℕ is a map from integers to natural numbers, and f n is its value at n.",
+        "Every natural number is at least 0, whatever f n turns out to be."
+      ]
+    },
+    "robo.Vieta.2": {
+      "title": "A map of your own",
+      "lines": [
+        "fun x ↦ x ^ 2 is the map that squares its input; let gives it the name f.",
+        "Work out f 2 and check that it is 4."
+      ]
+    },
+    "robo.Vieta.3": {
+      "title": "Always smaller",
+      "lines": [
+        "To prove a map exists, name one: write it as fun x ↦ … and use it.",
+        "Find a map from ℤ to ℤ whose value is always below its input."
+      ]
+    },
+    "robo.Vieta.4": {
+      "title": "Undo, almost",
+      "lines": [
+        "g ∘ f is f followed by g: (g ∘ f) x is g (f x).",
+        "f adds 5; find a g so that doing f, then g, adds 2 overall."
+      ]
+    },
+    "robo.Vieta.5": {
+      "title": "Same map",
+      "lines": [
+        "funext: two maps are equal when they agree at every point x.",
+        "Show that squaring x and squaring −x give the same map."
+      ]
+    },
+    "robo.Vieta.6": {
+      "title": "They commute",
+      "lines": [
+        "A map defined with if … then … else needs a case for each branch.",
+        "Show f ∘ g = g ∘ f: check both orders agree at every x, case by case."
+      ]
+    },
+    "robo.Vieta.7": {
+      "title": "From ℕ to ℤ",
+      "lines": [
+        "n.toNat turns an integer n into a natural number — the same one when n ≥ 0.",
+        "Extend f from ℕ to all of ℤ: build a g that agrees with f on ℕ."
+      ]
+    },
+    "robo.Vieta.8": {
+      "title": "Equal in, equal out",
+      "lines": [
+        "congr_arg: if x = y, then f x = f y, for any map f.",
+        "g 0 is 3, so f gives the same value at both."
+      ]
+    },
+    "robo.Vieta.9": {
+      "title": "Equal maps, equal values",
+      "lines": [
+        "congr_fun: if f = g as maps, then f x = g x at every x.",
+        "Turn the equality of maps into an equality of values at x."
+      ]
+    },
+    "robo.Vieta.10": {
+      "title": "Every value reached",
+      "lines": [
+        "f ∘ g = succ ∘ f says: stepping by g raises the value of f by exactly 1.",
+        "Some a has f a = 0; show every natural number is a value of f."
+      ]
+    },
+    "robo.Epo.1": {
+      "title": "Surjective",
+      "lines": [
+        "f is surjective when every y is hit: ∀ y, ∃ x, f x = y.",
+        "Show that adding 1 hits every integer."
+      ]
+    },
+    "robo.Epo.2": {
+      "title": "Missing one",
+      "lines": [
+        "Not surjective means some value is never hit; push the ¬ inwards to see it.",
+        "f lists maps A → B; it misses one exactly when some g differs from every f n."
+      ]
+    },
+    "robo.Epo.3": {
+      "title": "Two names, one idea",
+      "lines": [
+        "g is a right inverse of f means f (g y) = y for every y.",
+        "Show this is the same as f being a left inverse of g."
+      ]
+    },
+    "robo.Epo.4": {
+      "title": "Composing to id",
+      "lines": [
+        "id is the map that leaves everything where it is.",
+        "Show g is a right inverse of f exactly when f ∘ g is id."
+      ]
+    },
+    "robo.Epo.5": {
+      "title": "Find the inverse",
+      "lines": [
+        "To show f has a right inverse, name a g with f (g y) = y for every y.",
+        "f sends (m, n) to (m + n, m + 2n); find a map that undoes it."
+      ]
+    },
+    "robo.Epo.6": {
+      "title": "Choose a preimage",
+      "lines": [
+        "choose turns \"every b has some x with f x = b\" into a map g picking one x for each b.",
+        "Every b is hit; build a right inverse of f from that."
+      ]
+    },
+    "robo.Epo.7": {
+      "title": "Surjective ⇔ right inverse",
+      "lines": [
+        "The last two levels are the two halves of this equivalence.",
+        "Show f is surjective exactly when it has a right inverse."
+      ]
+    },
+    "robo.Mono.1": {
+      "title": "Injective",
+      "lines": [
+        "f is injective when different inputs give different outputs: f a = f b → a = b.",
+        "Show that adding 3 is injective."
+      ]
+    },
+    "robo.Mono.2": {
+      "title": "Different stays different",
+      "lines": [
+        "An injective map sends different inputs to different outputs.",
+        "1 and −1 differ, so f 1 and f (−1) must too."
+      ]
+    },
+    "robo.Mono.3": {
+      "title": "A collision",
+      "lines": [
+        "To show a map is not injective, find two different inputs with the same value.",
+        "f squares even n and adds 1 to odd n; find two inputs where f + f agrees."
+      ]
+    },
+    "robo.Mono.4": {
+      "title": "Constant tuples",
+      "lines": [
+        "diag a is the map that sends every index i to a — think of it as (a, a, …, a).",
+        "Show that different a give different tuples."
+      ]
+    },
+    "robo.Mono.5": {
+      "title": "Strictly increasing",
+      "lines": [
+        "StrictMono.injective: a map that strictly increases is injective.",
+        "Show n ↦ n³ + n + 3 strictly increases, instead of facing injectivity head-on."
+      ]
+    },
+    "robo.Mono.6": {
+      "title": "Why increasing works",
+      "lines": [
+        "lt_trichotomy: for any a and b, a < b, a = b or a > b.",
+        "Prove StrictMono.injective yourself: if f a = f b, rule out a < b and a > b."
+      ]
+    },
+    "robo.Mono.7": {
+      "title": "Undoing +1",
+      "lines": [
+        "A left inverse g undoes f: g (f n) = n for every n.",
+        "Find a map that takes n + 1 back to n."
+      ]
+    },
+    "robo.Mono.8": {
+      "title": "Left becomes right",
+      "lines": [
+        "You know f (g y) = y for every y; since f is injective, you can cancel f.",
+        "Show the other way round too: g (f x) = x for every x."
+      ]
+    },
+    "robo.Mono.9": {
+      "title": "Left inverse ⇒ injective",
+      "lines": [
+        "If g undoes f, then f a = f b gives g (f a) = g (f b), so a = b.",
+        "Show any map with a left inverse is injective."
+      ]
+    },
+    "robo.Mono.10": {
+      "title": "Mind the brackets",
+      "lines": [
+        "The ∨ sits inside the ∃: for each b, pick one a that does either job.",
+        "If b has a preimage, use it; if not, any a will do — A is not empty."
+      ]
+    },
+    "robo.Mono.11": {
+      "title": "Injective ⇔ left inverse",
+      "lines": [
+        "choose can build the left inverse from the last level's statement.",
+        "For non-empty A, show f is injective exactly when it has a left inverse."
+      ]
+    },
+    "robo.Samarkand.1": {
+      "title": "Image of a preimage",
+      "lines": [
+        "f '' S is the image of S under f; f ⁻¹' T is everything f sends into T.",
+        "Take an element of the image of the preimage, and show it lies in T."
+      ]
+    },
+    "robo.Samarkand.2": {
+      "title": "Images compose",
+      "lines": [
+        "image f is the map sending a set S to f '' S.",
+        "Show taking images along g ∘ f is the same as along f, then along g."
+      ]
+    },
+    "robo.Samarkand.3": {
+      "title": "The whole range",
+      "lines": [
+        "range f is the set of all values of f; univ is the set of everything.",
+        "Show f is surjective exactly when its range is everything."
+      ]
+    },
+    "robo.Samarkand.4": {
+      "title": "Nothing lost",
+      "lines": [
+        "The image of a preimage always sits inside T; surjectivity gives the reverse.",
+        "For surjective f, show the image of the preimage of T is exactly T."
+      ]
+    },
+    "robo.Samarkand.5": {
+      "title": "Exactly one",
+      "lines": [
+        "∃! a means there is an a, and no other works: give it, then show it is unique.",
+        "b is a value of the injective f; show exactly one a maps to it."
+      ]
+    },
+    "robo.Samarkand.6": {
+      "title": "Non-empty fibre",
+      "lines": [
+        "f ⁻¹' {y} is everything that f sends to y; ≠ ∅ means it has an element.",
+        "Show it is non-empty exactly when y is a value of f."
+      ]
+    },
+    "robo.Samarkand.7": {
+      "title": "Back where it started",
+      "lines": [
+        "g is a left inverse of f: g (f a) = a for every a.",
+        "Show that f sends S into the set of points g sends back into S."
+      ]
+    },
+    "robo.Samarkand.8": {
+      "title": "Preimages and surjectivity",
+      "lines": [
+        "preimage f sends each subset of B to its preimage, a subset of A.",
+        "Show this map is injective exactly when f is surjective."
+      ]
+    },
+    "robo.Iso.1": {
+      "title": "Bijective",
+      "lines": [
+        "Bijective means injective and surjective: prove both halves.",
+        "Show that adding 1 is a bijection of the integers."
+      ]
+    },
+    "robo.Iso.2": {
+      "title": "An inverse both ways",
+      "lines": [
+        "A bijection has one inverse g that undoes f on both sides.",
+        "Show f is bijective exactly when it has such a two-sided inverse."
+      ]
+    },
+    "robo.Ciao.1": {
+      "title": "Always a bigger one",
+      "lines": [
+        "For each n, you get to name the m.",
+        "Show that every natural number has a bigger one."
+      ]
+    },
+    "robo.Piazza.1": {
+      "title": "Is it in?",
+      "lines": [
+        "x ∈ S means x is an element of the set S.",
+        "Show that 1 is in the set {1, 6, 4}."
+      ]
+    },
+    "robo.Piazza.2": {
+      "title": "Odd one in",
+      "lines": [
+        "simp rewrites with many known facts at once, here unpacking what ∈ {n | …} means.",
+        "Show 9 is in the set of odd numbers."
+      ]
+    },
+    "robo.Piazza.3": {
+      "title": "Distributive sets",
+      "lines": [
+        "ext: two sets are equal when they have the same elements — check each x.",
+        "Show ∩ distributes over ∪."
+      ]
+    },
+    "robo.Piazza.4": {
+      "title": "Even or odd",
+      "lines": [
+        "univ is the set of all natural numbers.",
+        "Show that every number is even or odd."
+      ]
+    },
+    "robo.Piazza.5": {
+      "title": "Never both",
+      "lines": [
+        "∅ is the empty set: showing a set is ∅ means showing nothing is in it.",
+        "Show no number is both even and odd."
+      ]
+    },
+    "robo.Piazza.6": {
+      "title": "Set differences",
+      "lines": [
+        "A \\ B is everything in A but not in B; univ \\ A is everything outside A.",
+        "Show the two sides have the same elements."
+      ]
+    },
+    "robo.Piazza.7": {
+      "title": "Inside each other",
+      "lines": [
+        "A ⊆ B means every element of A is also in B.",
+        "Show two sets are equal exactly when each sits inside the other."
+      ]
+    },
+    "robo.Piazza.8": {
+      "title": "What ⊆ means",
+      "lines": [
+        "s₁ ⊆ s₂ is defined as: every x in s₁ is in s₂.",
+        "Show that is exactly what it says."
+      ]
+    },
+    "robo.Piazza.9": {
+      "title": "Chain of inclusions",
+      "lines": [
+        "To show A ⊆ C, take any element of A and follow it along.",
+        "A sits in B and B sits in C; show A sits in C."
+      ]
+    },
+    "robo.Piazza.10": {
+      "title": "Two small checks",
+      "lines": [
+        "A finite set {2, 7} has just two elements to check.",
+        "Show 2 and 7 each lie in {2} or among the odd numbers."
+      ]
+    },
+    "robo.Piazza.11": {
+      "title": "Taking one out",
+      "lines": [
+        "Finset.erase A a is the finite set A with a removed.",
+        "Show that is the same as A \\ {a}."
+      ]
+    },
+    "robo.Piazza.12": {
+      "title": "Putting one in",
+      "lines": [
+        "insert a A is the finite set A with a added.",
+        "Show that is the same as A ∪ {a}."
+      ]
+    },
+    "robo.Piazza.13": {
+      "title": "Back home",
+      "lines": [
+        "Remove a from s and put it back: if a was in s, nothing changed.",
+        "Compare elements, treating the element a separately from the rest."
+      ]
+    },
+    "knightsandknaves-lean4game.Logic.1": {
+      "title": "Exactly what you need",
+      "lines": [
+        "When an assumption says exactly what the goal says, that assumption is the proof.",
+        "You have proofs of P, Q and R. Prove P."
+      ]
+    },
+    "knightsandknaves-lean4game.DSL_Knights_Knaves.3": {
+      "title": "What did A say?",
+      "lines": [
+        "knight_interp turns a goal 'B is a knave' into 'B is not a knight', so you can assume he is.",
+        "B reports A said 'I am a knave'; C says B lies. Show B is a knave, C a knight."
+      ]
+    },
+    "knightsandknaves-lean4game.DSL_Knights_Knaves.8": {
+      "title": "Ira is my type",
+      "lines": [
+        "Anyone, knight or knave, who says 'Ira is my type' makes Ira a knight.",
+        "Ira says Robert is truthful. Show both are knights: start with Ira."
+      ]
+    },
+    "knightsandknaves-lean4game.DSL_Knights_Knaves.9": {
+      "title": "Same type",
+      "lines": [
+        "knight_or_knave A splits the proof in two: once with A a knight, once a knave.",
+        "A calls B a knave; B says A and C are the same type. Show C is a knave."
+      ]
+    },
+    "knightsandknaves-lean4game.DSL_Knights_Knaves.14": {
+      "title": "How many knights?",
+      "lines": [
+        "B only reports what A said, so if B is a knight, A really said it.",
+        "B says A claimed 'one of us is a knight'; C calls B a liar. What are B and C?"
+      ]
+    },
+    "knightsandknaves-lean4game.KnightsAndKnaves2.1": {
+      "title": "Zoey and Mel",
+      "lines": [
+        "Here each islander is a statement, true for a knight: 'Zoey says S' becomes Zoey ↔ S.",
+        "Zoey says Mel is a knave; Mel says neither is. Show Zoey is the knight."
+      ]
+    },
+    "knightsandknaves-lean4game.KnightsAndKnaves2.2": {
+      "title": "Nobody's honest",
+      "lines": [
+        "¬A ↔ ¬S is the same claim seen from the other side: if A is a knave, S is false.",
+        "A vouches for B and C; B vouches for C and calls A a knave. Show all are knaves."
+      ]
+    },
+    "knightsandknaves-lean4game.KnightsAndKnaves2.3": {
+      "title": "My type, simplified",
+      "lines": [
+        "'Ira is my type' is (Ira ∧ Robert) ∨ (¬Ira ∧ ¬Robert), which is just Ira ↔ Robert.",
+        "Ira says Robert is truthful. Show both are knights."
+      ]
+    },
+    "knightsandknaves-lean4game.KnightsAndKnaves2.4": {
+      "title": "Gary speaks twice",
+      "lines": [
+        "Two claims from one islander: both true for a knight, both false for a knave.",
+        "Gary vouches for Alice and Xavier; Alice backs Gary. Show all are knights."
+      ]
+    },
+    "knightsandknaves-lean4game.KnightsAndKnaves2.5": {
+      "title": "Alike or not",
+      "lines": [
+        "To use an ∨, split into cases; to prove one, pick the side that holds.",
+        "A: C or B is a knight. B: A and C are alike. Show all three are knights."
+      ]
+    },
+    "knightsandknaves-lean4game.KnightsAndKnaves2.6": {
+      "title": "One knave among three",
+      "lines": [
+        "Settle one islander at a time: by_contra assumes the opposite, then chase the clash.",
+        "A: C is a knave or B a knight. B: A's a knave ↔ C's a knight. Who is the knave?"
+      ]
+    },
+    "knightsandknaves-lean4game.KnightsAndKnaves2.7": {
+      "title": "All three honest",
+      "lines": [
+        "¬C ↔ ¬A says the same as C ↔ A: both knights or both knaves.",
+        "A: B or C is a knight. B: C is a knave iff A is. Show all three are knights."
+      ]
+    },
+    "knightsandknaves-lean4game.KnightsAndKnaves2.8": {
+      "title": "If C is a knave",
+      "lines": [
+        "A claim P → Q is false only when P holds and Q fails.",
+        "B: A is a knight ↔ C is a knave. Show A and C are knights and B a knave."
+      ]
+    },
+    "knightsandknaves-lean4game.SetTheory_Knights_Knaves.1": {
+      "title": "I am a knave",
+      "lines": [
+        "A ∈ Knight ↔ S says A's claim S is true exactly when A is a knight.",
+        "A claims to be a knave. Show no islander can say that."
+      ]
+    },
+    "knightsandknaves-lean4game.SetTheory_Knights_Knaves.2": {
+      "title": "Or 2 + 2 = 5",
+      "lines": [
+        "simp clears away a false part: P ∨ (2 + 2 = 5) is just P.",
+        "A says 'I am a knave or 2 + 2 = 5'. Show that's impossible too."
+      ]
+    },
+    "knightsandknaves-lean4game.SetTheory_Knights_Knaves.3": {
+      "title": "The mumbled answer",
+      "lines": [
+        "knight_interp turns a goal B ∈ Knave into B ∉ Knight, so you can assume B is a knight.",
+        "B says A said 'I am a knave'; C calls B a liar. Show B is a knave, C a knight."
+      ]
+    },
+    "knightsandknaves-lean4game.SetTheory_Knights_Knaves.4": {
+      "title": "Me or B",
+      "lines": [
+        "knave_interp turns a goal A ∈ Knight into A ∉ Knave, so you can assume A is a knave.",
+        "A says 'I am a knave or B is'. Show A is a knight and B a knave."
+      ]
+    },
+    "knightsandknaves-lean4game.SetTheory_Knights_Knaves.5": {
+      "title": "Me, or B a knight",
+      "lines": [
+        "A knave's claim is false, and ¬(P ∨ Q) means neither P nor Q holds.",
+        "A says 'I am a knave or B is a knight'. Show both are knights."
+      ]
+    },
+    "knightsandknaves-lean4game.SetTheory_Knights_Knaves.6": {
+      "title": "But B isn't",
+      "lines": [
+        "If A were a knight, A's claim would hold, and it says A is a knave: a clash.",
+        "A says 'I am a knave, but B isn't'. Show both are knaves."
+      ]
+    },
+    "knightsandknaves-lean4game.SetTheory_Knights_Knaves.7": {
+      "title": "Different types",
+      "lines": [
+        "An assumption P ↔ Q lets you rewrite P as Q inside another assumption.",
+        "A says B is a knight; B says they differ. Show both are knaves."
+      ]
+    },
+    "knightsandknaves-lean4game.SetTheory_Knights_Knaves.8": {
+      "title": "Ira is my type",
+      "lines": [
+        "by_contra assumes the goal is false; then hunt for a contradiction.",
+        "Robert says Ira is his type; Ira says Robert is truthful. Show both are knights."
+      ]
+    },
+    "knightsandknaves-lean4game.SetTheory_Knights_Knaves.9": {
+      "title": "Same type",
+      "lines": [
+        "'The same type' is an ↔: both knights, or both knaves.",
+        "A calls B a knave; B says A and C are alike. Show C is a knave."
+      ]
+    },
+    "knightsandknaves-lean4game.SetTheory_Knights_Knaves.10": {
+      "title": "Knights as a set",
+      "lines": [
+        "Knight = {A, B} says the knights are exactly A and B: a claim about the whole set.",
+        "A: we're all knights. B: exactly one of us is a knave. Show A is a knave."
+      ]
+    },
+    "knightsandknaves-lean4game.SetTheory_Knights_Knaves.11": {
+      "title": "All or nothing",
+      "lines": [
+        "Knight = {A, B, C} means everyone is a knight; Knave = {A, B, C}, everyone a knave.",
+        "From what each of the three claims, show they are all knights or all knaves."
+      ]
+    },
+    "knightsandknaves-lean4game.SetTheory_Knights_Knaves.12": {
+      "title": "Counting knaves",
+      "lines": [
+        "card counts a set: Knave.card = 1 says there is exactly one knave.",
+        "A: we're all knaves. B: exactly one of us is. Show A is a knave, C a knight."
+      ]
+    },
+    "knightsandknaves-lean4game.SetTheory_Knights_Knaves.14": {
+      "title": "How many knights?",
+      "lines": [
+        "grind is a strong automatic tactic: it chases many small consequences to the end.",
+        "B says A claimed there's one knight; C calls B a liar. What are B and C?"
+      ]
+    },
+    "nng4.Implication.6": {
+      "title": "Assume and deduce",
+      "lines": [
+        "To prove P → Q, intro assumes P for you; then you prove Q.",
+        "Show that if x = 37, then x = 37."
+      ]
+    },
+    "realanalysisgame.L1Pset.1": {
+      "title": "Some value of f(3)",
+      "lines": [
+        "To prove ∃ a, …, use names a value for a; then you check it works.",
+        "f(u) = 2u + 1 for every u. Show f(3) equals something."
+      ]
+    },
+    "realanalysisgame.L1Pset.2": {
+      "title": "Find the constant c",
+      "lines": [
+        "have lets you state a step in the form you want, then prove it on the side.",
+        "If x² + y² = 2 and xy = 1, then (x + y)² is always one number. Which?"
+      ]
+    },
+    "realanalysisgame.L1Pset.3": {
+      "title": "From g(0) to g(1)",
+      "lines": [
+        "rewrite can work inside an assumption too, not only in the goal.",
+        "g(x + 1) = g(x) + 3 and g(0) = 5. Show g(1) = 8."
+      ]
+    },
+    "realanalysisgame.L1Pset.4": {
+      "title": "Two steps up",
+      "lines": [
+        "specialize uses up a ∀ assumption; have can take a special case and keep the original.",
+        "With the same g, climb from g(0) = 5 to g(2) = 11."
+      ]
+    },
+    "realanalysisgame.L1Pset.5": {
+      "title": "Rewrite backwards",
+      "lines": [
+        "An assumption X = Y can also rewrite backwards, turning Y into X.",
+        "p(t) = t² + 2t and p(x) = 15. Show x² + 2x equals some number."
+      ]
+    },
+    "realanalysisgame.L2Pset.1": {
+      "title": "The next term of √(1+x)",
+      "lines": [
+        "Squaring the series must give back 1 + x, so c is the number that kills the x⁵ term.",
+        "Find the next term in the expansion of √(1 + x)."
+      ]
+    },
+    "realanalysisgame.L2Pset.2": {
+      "title": "Expanding (1+x)^(3/2)",
+      "lines": [
+        "With several ∃ at once, use can give all the values together, separated by commas.",
+        "Find c, d, e so the square matches (1 + x)³ up to the x⁵ terms."
+      ]
+    },
+    "realanalysisgame.L3Pset.1": {
+      "title": "Archimedes in full",
+      "lines": [
+        "However small x > 0 is, enough copies of it add up past any y.",
+        "Find a whole number N with y < x · N."
+      ]
+    },
+    "realanalysisgame.L3Pset.2": {
+      "title": "A limit of (n+1)/n",
+      "lines": [
+        "(n + 1)/n = 1 + 1/n, so it behaves just like 1/n, shifted up.",
+        "Name the limit, then adapt the proof that 1/n → 0."
+      ]
+    },
+    "realanalysisgame.L3Pset.3": {
+      "title": "A limit of 1/n²",
+      "lines": [
+        "1/n² is no bigger than 1/n once n ≥ 1, so you can be lazy choosing N.",
+        "Find the limit of 1/n² and prove the sequence gets there."
+      ]
+    },
+    "realanalysisgame.L3Pset.4": {
+      "title": "A limit of (3n+8)/(2n+5)",
+      "lines": [
+        "abs_of_nonneg: once you know 0 ≤ X, you may replace |X| by X.",
+        "Find where (3n + 8)/(2n + 5) settles, and prove it converges there."
+      ]
+    },
+    "realanalysisgame.L4Pset.1": {
+      "title": "Torn between two",
+      "lines": [
+        "To diverge is to have no limit at all: every L you might name fails for some ε.",
+        "Even terms approach 3, odd terms approach 1. Show the sequence diverges."
+      ]
+    },
+    "realanalysisgame.L6Pset.1": {
+      "title": "Three at once",
+      "lines": [
+        "split_ands breaks a goal P ∧ Q ∧ R into separate goals, one for each part.",
+        "Given x = 2, y = 3 and z = 4, prove all three together."
+      ]
+    },
+    "realanalysisgame.L6Pset.2": {
+      "title": "Take one out",
+      "lines": [
+        "cases' splits an assumption P ∧ Q into its two parts.",
+        "From x = 2 ∧ y = 3 ∧ z = 4, get z = 4 on its own."
+      ]
+    },
+    "realanalysisgame.L6Pset.3": {
+      "title": "Eventually positive",
+      "lines": [
+        "Terms close enough to 5 can't be 0 or below: choose how close.",
+        "a converges to 5. Show that from some point on, every term is positive."
+      ]
+    },
+    "realanalysisgame.L6Pset.4": {
+      "title": "No small limit",
+      "lines": [
+        "To prove ¬∃, assume such an L exists and reach a contradiction.",
+        "a keeps returning beyond 10 in size. Show it has no limit with |L| < 5."
+      ]
+    },
+    "realanalysisgame.L6Pset.5": {
+      "title": "Squeezed twice",
+      "lines": [
+        "Squeeze: a sequence trapped between two with the same limit shares that limit.",
+        "a ≤ b ≤ c ≤ d ≤ e, and a, c, e → L. Show b and d → L too."
+      ]
+    },
+    "realanalysisgame.L7Pset.1": {
+      "title": "Eventually at most 2|L|",
+      "lines": [
+        "Once a n is close to L, |a n| is at most |L| plus the gap.",
+        "a converges to L ≠ 0. Show that eventually |a n| ≤ 2|L|."
+      ]
+    },
+    "realanalysisgame.L7Pset.2": {
+      "title": "Overtaking",
+      "lines": [
+        "Between L and M there is room: each sequence eventually stays on its own side.",
+        "a → L, b → M and L < M. Show that eventually a n < b n."
+      ]
+    },
+    "realanalysisgame.L7Pset.3": {
+      "title": "The reverse triangle",
+      "lines": [
+        "by_cases splits on whether a condition, like 0 ≤ x, holds or not.",
+        "Prove | |x| − |y| | ≤ |x − y| for all real x and y, without quoting it."
+      ]
+    },
+    "realanalysisgame.L8Pset.1": {
+      "title": "Doubling beats adding",
+      "lines": [
+        "induction' proves a claim for every n: show it for 0, then step from n to n + 1.",
+        "Show 2n + 9 ≤ 2ⁿ⁺⁴ for every natural number n."
+      ]
+    },
+    "realanalysisgame.L8Pset.2": {
+      "title": "n² ≤ 2ⁿ, eventually",
+      "lines": [
+        "Shifting n by N starts the induction at N instead of at 0.",
+        "Find where n² ≤ 2ⁿ starts holding for good, and prove it from there."
+      ]
+    },
+    "realanalysisgame.L8Pset.3": {
+      "title": "Divisible by 6",
+      "lines": [
+        "A multiple of 6 is 6k for some k; induction lets you build k step by step.",
+        "Show n(n + 1)(2n + 1) is a multiple of 6 for every n."
+      ]
+    },
+    "realanalysisgame.L8Pset.4": {
+      "title": "Strictly increasing indices",
+      "lines": [
+        "A strictly increasing σ on whole numbers climbs by at least 1 each step.",
+        "Show σ(n) ≥ n for every n."
+      ]
+    },
+    "realanalysisgame.L9Pset.1": {
+      "title": "Convergent means bounded",
+      "lines": [
+        "by_cases on whether L = 0: the case L ≠ 0 is a theorem you already have.",
+        "Show any convergent sequence is bounded, even when its limit is 0."
+      ]
+    },
+    "realanalysisgame.L9Pset.2": {
+      "title": "N(N+1) is even",
+      "lines": [
+        "Even means 2k for some k; induction lets you build k step by step.",
+        "Show N(N + 1) is twice some natural number, for every N."
+      ]
+    },
+    "realanalysisgame.L9Pset.3": {
+      "title": "Summing 1 to N",
+      "lines": [
+        "∑ k ∈ range N runs over k = 0, …, N − 1; induction peels off the last term.",
+        "Show twice 1 + 2 + … + N is N(N + 1)."
+      ]
+    },
+    "realanalysisgame.L10Pset.1": {
+      "title": "Zero times bounded",
+      "lines": [
+        "If |b n| ≤ M for all n, then a n · b n is at most M times as big as a n.",
+        "a → 0 and b is bounded. Show a n · b n → 0."
+      ]
+    },
+    "realanalysisgame.L10Pset.2": {
+      "title": "Limit of a product",
+      "lines": [
+        "Split the gap a n b n − LM into two pieces, each small.",
+        "a → L and b → M. Show a n · b n → L · M."
+      ]
+    },
+    "realanalysisgame.L10Pset.3": {
+      "title": "Strict, then not",
+      "lines": [
+        "Limits keep inequalities, but strict ones may soften: K < a n only gives K ≤ L.",
+        "Every term is above K and a → L. Show K ≤ L."
+      ]
+    },
+    "realanalysisgame.L10Pset.4": {
+      "title": "Positive, yet to zero",
+      "lines": [
+        "let defines your own sequence, to offer as the example.",
+        "Find a sequence of strictly positive terms that converges to 0."
+      ]
+    },
+    "realanalysisgame.L10Pset.5": {
+      "title": "n is unbounded",
+      "lines": [
+        "Unbounded: whatever bound you're given, some term goes past it.",
+        "Show the sequence a n = n is not bounded."
+      ]
+    },
+    "realanalysisgame.L10Pset.6": {
+      "title": "Two different limits",
+      "lines": [
+        "If a converges, every subsequence converges to that same limit.",
+        "Two subsequences of a head to different limits. Show a itself diverges."
+      ]
+    },
+    "realanalysisgame.L11Pset.1": {
+      "title": "No convergent subsequence",
+      "lines": [
+        "A convergent sequence is bounded, but any subsequence of n grows without bound.",
+        "Show no subsequence of a n = n converges."
+      ]
+    },
+    "realanalysisgame.L12Pset.1": {
+      "title": "Decreasing and bounded below",
+      "lines": [
+        "Flip the sign: −a is monotone and bounded above, and Cauchy passes back to a.",
+        "Show a non-increasing sequence that is bounded below is Cauchy."
+      ]
+    },
+    "realanalysisgame.L12Pset.2": {
+      "title": "1/n, neither way",
+      "lines": [
+        "In Lean 1/0 = 0, so 1/n begins 0, 1, 1/2, …: up first, then down.",
+        "Show 1/n is Cauchy but neither monotone nor antitone."
+      ]
+    },
+    "realanalysisgame.L13Pset.1": {
+      "title": "Peaks make a descent",
+      "lines": [
+        "A peak is a term no later term beats; ever later peaks form a non-increasing run.",
+        "With peaks arbitrarily far out, build a subsequence that is antitone."
+      ]
+    },
+    "realanalysisgame.L15Pset.1": {
+      "title": "0.111… = 1, in binary",
+      "lines": [
+        "Two Cauchy sequences are equivalent when their difference tends to 0.",
+        "Show 1 − 1/2ⁿ and the constant 1 get within any ε of each other."
+      ]
+    },
+    "realanalysisgame.L16Pset.1": {
+      "title": "Finite geometric series",
+      "lines": [
+        "Induction on n: adding one more term xⁿ keeps the identity true.",
+        "Show (1 − x)(1 + x + … + xⁿ⁻¹) = 1 − xⁿ."
+      ]
+    },
+    "realanalysisgame.L16Pset.2": {
+      "title": "Scaling a series",
+      "lines": [
+        "Series a n is a partial sum, so induction on n carries the factor c along.",
+        "If b n = c · a n, show each partial sum of b is c times that of a."
+      ]
+    },
+    "realanalysisgame.L16Pset.3": {
+      "title": "Adding series",
+      "lines": [
+        "Partial sums add term by term; induction on n keeps them in step.",
+        "If c n = a n + b n, show each partial sum of c is that of a plus that of b."
+      ]
+    },
+    "knightsandknaves-lean4game.DSL_Knights_Knaves.10": {
+      "title": "One of us is a knave",
+      "lines": [
+        "A says they're both knights; B says at least one of them is a knave.",
+        "Could B be lying? Show that A is the knave."
+      ]
     }
   }
 }
