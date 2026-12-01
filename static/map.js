@@ -51,6 +51,7 @@ let GAMES = null;
 
 function showHome() {
   document.title = "Lean Cards";
+  document.body.classList.remove("game-open");
   $("gameView").classList.add("hidden");
   $("home").classList.remove("hidden");
   closePanel();
@@ -155,7 +156,8 @@ async function showGame(gameId) {
   art.classList.toggle("glyph-art", !meta.cover);
   if (meta.cover) art.src = coverURL(meta);
   else art.src = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3dc8f"/><stop offset="1" stop-color="#c99a35"/></linearGradient></defs><rect width="100" height="140" rx="10" fill="url(#g)"/><text x="50" y="92" font-size="72" text-anchor="middle" fill="#2a1d05" font-family="Cambria Math, Georgia, serif">∀</text></svg>`);
-  $("aboutBtn").classList.toggle("hidden", !(GAME.introduction || GAME.info || GAME.caption_long));
+  fillAbout();
+  document.body.classList.add("game-open");
 
   const solved = solvedLevels();
   const all = GAME.worlds.flatMap((w) => w.levels.map((l) => ({ ...l, world: w.world })));
@@ -184,21 +186,23 @@ function fitArt() {
 addEventListener("resize", fitArt);
 $("heroArt").addEventListener("load", fitArt);
 
-// About the game: its longer description, what to know first, its
-// introduction (each heading a card of its own) and its info (credits, links).
-function openAbout() {
-  const cards = (md) => {
-    const html = proseHTML(md || "");
-    // a new card at each heading
-    return html.split(/(?=<h[1-4][ >])/).filter((part) => part.trim())
-      .map((part, i) => `<section class="about-card" style="--i:${i}">${part}</section>`).join("");
-  };
+// About the game: a few sentences on what it is and what to know first —
+// our own words where we've written them (game_text.json), else the game's
+// shorter description. The game's full introduction and info stay one
+// click away. Wide screens keep this docked beside the map; narrow ones
+// open it from "About this game".
+function fillAbout() {
+  const intro = GAME.summary || GAME.caption_long || GAME.caption || "";
+  const before = GAME.before || GAME.prerequisites || "";
+  const more = [GAME.introduction, GAME.info].filter((t) => t && t.trim());
   $("aboutBody").innerHTML = `
     <h2 class="about-title">${esc(GAME.title)}</h2>
-    ${GAME.caption_long ? `<p class="about-lead">${esc(GAME.caption_long)}</p>` : ""}
-    ${GAME.prerequisites ? `<p class="about-pre"><b>Before you start:</b> ${esc(GAME.prerequisites)}</p>` : ""}
-    ${GAME.introduction ? `<h3 class="about-sec">Introduction</h3>${cards(GAME.introduction)}` : ""}
-    ${GAME.info ? `<h3 class="about-sec">Game info</h3>${cards(GAME.info)}` : ""}`;
+    <div class="about-lead prose">${proseHTML(intro)}</div>
+    ${before ? `<h3 class="about-sec">Before you begin</h3><div class="about-before prose">${proseHTML(before)}</div>` : ""}
+    ${more.length ? `<details class="about-more"><summary>More from the game</summary>
+      <div class="prose">${more.map((t) => proseHTML(t)).join("<hr>")}</div></details>` : ""}`;
+}
+function openAbout() {
   $("aboutPanel").classList.add("open");
   $("aboutPanel").setAttribute("aria-hidden", "false");
   $("aboutPanel").scrollTop = 0;

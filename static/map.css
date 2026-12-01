@@ -198,24 +198,38 @@
 .brand + .tagline { margin-top: 22px; }
 .lean-logo { height: var(--brand-h); width: auto; display: block; overflow: visible; }
 
-/* About a game: a panel from the left, its introduction in cards. */
+/* About a game: a panel from the left (docked open on wide screens). */
 .about-panel {
-  position: fixed; z-index: 40; top: 0; left: 0; bottom: 0; width: min(520px, 100vw); overflow-y: auto;
+  position: fixed; z-index: 40; top: 0; left: 0; bottom: 0; width: min(420px, 100vw); overflow-y: auto;
   background: linear-gradient(180deg, #172a45, #0f1c30); border-right: 1px solid #e8c76a55; box-shadow: 20px 0 50px #000a;
-  padding: 26px 22px 40px; transform: translateX(-105%); transition: transform .4s cubic-bezier(.2,.8,.2,1);
+  padding: 26px 26px 40px; transform: translateX(-105%); transition: transform .4s cubic-bezier(.2,.8,.2,1);
 }
 .about-panel.open { transform: none; }
-.about-title { margin: 0 30px 6px 0; font-weight: normal; font-size: 26px; color: var(--gold); }
-.about-lead { color: var(--text); opacity: .9; margin: 6px 0 10px; }
-.about-pre { color: var(--dim); font-size: 14px; margin: 0 0 8px; }
-.about-pre b { color: var(--text); font-weight: normal; }
-.about-sec { margin: 22px 0 10px; font-weight: normal; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--dim); }
-.about-card {
-  margin: 0 0 10px; padding: 4px 16px; border-radius: 12px; background: #ffffff09; border: 1px solid #ffffff12;
-  color: var(--text); line-height: 1.55; animation: slide-right .4s both; animation-delay: calc(var(--i) * 40ms + .1s);
-}
-@keyframes slide-right { from { transform: translateX(-16px); opacity: 0; } }
-.about-card h1, .about-card h2, .about-card h3, .about-card h4 { margin: 12px 0 4px; font-weight: normal; color: var(--gold); font-size: 19px; }
-.about-card p { margin: 8px 0; }
-.about-card a { color: #8fd0ff; }
+.about-title { margin: 0 30px 14px 0; font-weight: normal; font-size: 26px; color: var(--gold); line-height: 1.2; }
+.about-lead { font-size: 17px; line-height: 1.6; color: var(--text); max-width: none; }
+.about-lead p { margin: 0 0 12px; }
+.about-sec { margin: 22px 0 6px; font-weight: normal; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gold); opacity: .85; }
+.about-before { color: var(--dim); font-size: 15px; line-height: 1.55; max-width: none; }
+.about-before p { margin: 0 0 8px; }
+.about-more { margin-top: 26px; border-top: 1px solid #ffffff14; padding-top: 12px; }
+.about-more summary { cursor: pointer; color: var(--dim); font-size: 14px; list-style: none; }
+.about-more summary::before { content: "▸ "; }
+.about-more[open] summary::before { content: "▾ "; }
+.about-more summary:hover { color: var(--text); }
+.about-more .prose { color: var(--dim); font-size: 14px; line-height: 1.55; max-width: none; }
+.about-more .prose h1, .about-more .prose h2, .about-more .prose h3, .about-more .prose h4 { font-size: 15px; color: var(--text); margin: 16px 0 4px; }
+.about-more hr { border: 0; border-top: 1px solid #ffffff14; margin: 18px 0; }
 @media (max-width: 600px) { .about-panel { width: 100vw; } }
+
+/* Wide screens: the panel stays open beside the map, below the top bar. */
+@media (min-width: 1100px) {
+  .game-open .about-panel {
+    transform: none; top: 53px; width: 380px; z-index: 15; box-shadow: none;
+    background: linear-gradient(180deg, #13223acc, #0b1424cc); backdrop-filter: blur(6px);
+    animation: dock-in .5s cubic-bezier(.2,.8,.2,1) both;
+  }
+  .game-open .about-panel .close-panel, .game-open #aboutBtn, .game-open .about-title { display: none; }
+  .game-open .game-hero, .game-open .world-map { margin-left: 400px; }
+  .game-open .game-hero { max-width: none; justify-content: flex-start; }
+}
+@keyframes dock-in { from { transform: translateX(-30px); opacity: 0; } }

@@ -1,0 +1,47 @@
+{
+  "_about": "Our own short text for each game's page, shown in place of the game's long introduction (which stays available, collapsed). intro: what the game is, in a few sentences. before: what to know first. Markdown, $…$ for maths.",
+  "leancards": {
+    "intro": "Build arithmetic from nothing — numbers are just `0` and `succ` — then prove things about limits. Every theorem you prove becomes a card for the levels after it."
+  },
+  "LEAN-Server-Vector-Calculus-Game": {
+    "intro": "Explore vectors, curves, multivariable derivatives, multiple integrals, and vector integral theorems across **16 worlds and 96 challenges**.",
+    "before": "You should have completed the Natural Number Game and studied single-variable calculus. New calculus notation and a small set of additional tactics are explained where you need them."
+  },
+  "ProgramVerificationGame": {
+    "intro": "Most programmers test. This game is about the other thing you can do: **prove**. Describe what a program *does* — states, transitions, runs — then what it *should* do, then prove that it does, using CSlib, Lean's library of computer-science abstractions.\n\nWorlds 1–4 are the core path; World 5, on refinement and simulation, is optional.",
+    "before": "No formal-methods, automata or CSlib knowledge is assumed. Some basic Lean helps: `intro`, `exact`, `rw`, `simp` and simple induction."
+  },
+  "geometry": {
+    "intro": "Visit the axioms Hilbert proposed to describe the plane, and finish by proving the *Plane Separation Theorem*.",
+    "before": "No Lean experience needed: it starts from zero."
+  },
+  "knightsandknaves-lean4game": {
+    "intro": "Learn the basics of Lean and logic, then solve knights-and-knaves puzzles: from what the islanders say, work out who is a knight (always truthful) and who is a knave (always lying)."
+  },
+  "lean4game-logic": {
+    "intro": "A mostly self-contained introduction to constructive logic. For each connective — and, or, implies, not, iff — learn how to build evidence for it and how to use it, with both proof terms and tactics.\n\nEach tutorial world has an optional **Redux** world: the same levels, solved a different way."
+  },
+  "linearalgebragame": {
+    "intro": "Linear algebra through theorem proving, following Axler's *Linear Algebra Done Right*: vector spaces, linear independence, span and inner products, up to the Cauchy–Schwarz inequality."
+  },
+  "nng4": {
+    "intro": "Build the natural numbers from scratch, from the Peano axioms. First prove $2 + 2 = 4$, then $x + y = y + x$, and on from there.",
+    "before": "Nothing: this is the classic first game for Lean."
+  },
+  "numbertheorygame": {
+    "intro": "Start from the definition of divisibility and build a toolkit for modular arithmetic: work with congruences, prove the classic divisibility rules, and reach the Chinese Remainder Theorem."
+  },
+  "realanalysisgame": {
+    "intro": "Real analysis through the crises that forced mathematicians to rebuild calculus in the 19th century: the real numbers, rigorous $\\varepsilon$–$\\delta$ calculus and basic point-set topology.\n\nWritten for Rutgers Math 311H by [Alex Kontorovich](https://math.rutgers.edu/~alexk), with [lecture notes and videos](https://alexkontorovich.github.io/2025F311H) to follow along."
+  },
+  "reintroductiontoproofs": {
+    "intro": "Learn to write proofs in the precise language of dependent type theory — the same language states theorems and defines mathematical objects — with skills that carry over to proofs on paper, in conversation, or in your head."
+  },
+  "robo": {
+    "intro": "Theorem proving with Lean and mathlib, on topics from a first year of mathematics: sum formulas by induction, surjective maps and right inverses, the uncountably many sequences of natural numbers, and the trace among maps on square matrices.",
+    "before": "Some first-year mathematics: linear algebra, analysis, set theory and logic."
+  },
+  "stg4": {
+    "intro": "Learn theorem proving in Lean by proving facts about sets: unions, intersections and complements."
+  }
+}

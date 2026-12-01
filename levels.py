@@ -542,6 +542,9 @@ def lemma_info(name, level):
 # theorems (NewTheorem + earlier named statements) are shown for use with
 # exact / rw / apply rather than as cards of their own.
 
+import json
+import os
+
 import gameimport  # noqa: E402
 
 BUILTIN_GAME = {"id": "leancards", "title": "Lean Cards",
@@ -609,6 +612,17 @@ for _gid in gameimport.available_games():
         _register_game(gameimport.load_game(_gid))
     except Exception as _e:  # a broken game shouldn't take the built-in one down
         print(f"could not import game {_gid}: {_e}")
+
+# Our own short text for each game's page (game_text.json): what it is, and
+# what to know first — in place of the game's long introduction.
+try:
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "game_text.json"), encoding="utf-8") as _f:
+        _TEXT = json.load(_f)
+except (OSError, ValueError):
+    _TEXT = {}
+for _gid, _g in GAMES.items():
+    _g["summary"] = _TEXT.get(_gid, {}).get("intro", "")
+    _g["before"] = _TEXT.get(_gid, {}).get("before", "")
 
 
 def game_map(game_id):
