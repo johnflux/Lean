@@ -251,8 +251,9 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
    mouse; these stay put at each card's resting place. */
 .card-slot { pointer-events: none; }
 #hits { position: absolute; inset: 0; z-index: 400; pointer-events: none; }
-.hit { position: absolute; left: 50%; bottom: 20px; width: 190px; height: 260px; margin-left: -95px;
-  transform-origin: 50% 120%; pointer-events: auto; cursor: pointer; }
+/* Upright strips, side by side (left and width set in renderHand); tall
+   enough to cover a focused card raised above the fan. */
+.hit { position: absolute; bottom: 20px; height: 310px; pointer-events: auto; cursor: pointer; }
 .card-slot.centred { pointer-events: auto; cursor: pointer; }
 
 /* The card you've picked up (details panel in You). */

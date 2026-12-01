@@ -507,6 +507,13 @@ function renderHand() {
   // Bigger hands fan tighter so they stay on screen.
   const step = Math.min(170, (innerWidth * 0.7 - 190) / Math.max(1, fanned.length - 1));
   const centre = centreOffset();
+  const sel = fanned.indexOf(cards[S.sel]);
+  // How far the neighbours move: enough to uncover the focused card's sides,
+  // less when the fan is already loose.
+  const push = Math.max(0, Math.min(80, 205 - step));
+  // Where a fanned card's middle shows: tilting it about a point 182px below
+  // its middle (transform-origin 50% 120%) carries it outwards.
+  const seen = (f) => (f - mid) * step + 182 * Math.sin(((f - mid) * 5 * (step / 170) * Math.PI) / 180);
   cards.forEach((c, i) => {
     const fi = fanned.indexOf(c);
     let w = keep.get(String(c.slot));
@@ -527,12 +534,20 @@ function renderHand() {
       el.insertBefore(w, hits);
     }
     const off = fi < 0 ? 0 : fi - mid;
+    // Each card's hit area is an upright strip reaching halfway to its
+    // neighbours' resting centres (the end ones out to the card's edge), so
+    // the mouse picks the nearest card, whatever is drawn on top.
     const hit = hits.children[i];
     hit.dataset.i = i;
-    hit.style.transform = `translate(${off * step}px, ${off * off * 5 * (step / 170) ** 2}px) rotate(${off * 5 * (step / 170)}deg)`;
-    hit.style.zIndex = 10 + i;
+    const left = fi === 0 ? seen(fi) - 95 : (seen(fi - 1) + seen(fi)) / 2;
+    const right = fi === fanned.length - 1 ? seen(fi) + 95 : (seen(fi) + seen(fi + 1)) / 2;
+    hit.style.left = `calc(50% + ${left}px)`;
+    hit.style.width = `${right - left}px`;
     hit.hidden = S.active === c.slot;
-    w.style.setProperty("--x", `${off * step}px`);
+    // The focused card's neighbours slide aside to make room for it (the hit
+    // strips stay put, so this never moves what's under the mouse).
+    const pushed = sel < 0 || fi < 0 || fi === sel ? 0 : Math.sign(fi - sel) * push;
+    w.style.setProperty("--x", `${off * step + pushed}px`);
     // Tighter fans curve less, so the outer cards don't sink off screen.
     const curve = step / 170;
     w.style.setProperty("--rot", `${off * 5 * curve}deg`);
