@@ -32,16 +32,17 @@
       <div class="pick-title" id="pickTitle"></div>
       <div id="pickOptions" class="pick-options"></div>
       <div class="pick-actions">
-        <button id="playBtn" class="play-btn">Play ▶</button>
+        <span class="pick-play">Click the card again to play it.</span>
         <button id="cancelBtn" class="cancel-btn">Put back</button>
-        <span class="pick-keys"><kbd>Enter</kbd> play · <kbd>Esc</kbd> put back</span>
       </div>
     </div>
   </section>
 
   <section class="side enemy" id="enemy">
     <h2 id="enemyTitle">Prove this</h2>
+    <div id="goalCase" class="goal-case"></div>
     <div id="goal" class="goal-box"></div>
+    <!-- Goals still to come (induction splits one into two): one box each. -->
     <div id="queue" class="queue"></div>
   </section>
 </main>

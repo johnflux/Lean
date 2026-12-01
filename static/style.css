@@ -220,3 +220,17 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 /* Things flying into place (intro's ε into You; a chosen N into the goal). */
 .flyer { position: fixed; z-index: 1500; margin: 0; pointer-events: none; }
 .flyer-value { font: 34px var(--math); color: #7be08b; text-shadow: 0 0 14px #7be08b; white-space: nowrap; }
+
+/* One box per goal: the focused one bright, the ones to come dimmer below. */
+.goal-case { color: var(--dim); font-size: 13px; letter-spacing: 1px; text-align: center; margin-bottom: 4px; }
+.goal-case:empty { display: none; }
+.goal-num { color: var(--enemy); text-transform: uppercase; letter-spacing: 2px; }
+.queue { margin-top: 12px; display: grid; gap: 10px; }
+.next-goal .goal-box.next { font-size: 22px; padding: 12px 8px; border: 1px dashed #7cc4f566; border-radius: 10px;
+  opacity: .75; white-space: normal; }
+.pick-play { color: var(--gold); font-size: 14px; }
+.goal-box.focused { border: 2px solid var(--enemy); box-shadow: 0 0 16px #7cc4f566; }
+/* The panel row sits above the cards; its empty middle must let clicks
+   through to the card being played. */
+.arena { pointer-events: none; }
+.arena > * { pointer-events: auto; }

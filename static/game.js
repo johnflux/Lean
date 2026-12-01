@@ -162,16 +162,44 @@ function render() {
   else if (g && card?.pickTitle === "Where?" && !P) html = highlightRanges(g.target, card.choices(g, moves()).map((c) => c.span));
   else if (g) html = mathHTML(g.target, seqs);
   $("goal").dataset.html = html;
-  // Goals still to come after this one (induction makes two).
-  const rest = S.result?.goals?.slice(1) ?? [];
-  $("queue").innerHTML = rest.length
-    ? `<div class="queue-title">Then:</div>` + rest.map((q) => `<div class="queue-goal">${mathHTML(q.target, seqs)}</div>`).join("")
-    : "";
+  // Every goal gets its own box: the one you're on, then the ones to come.
+  const goals = S.result?.solved ? [] : S.result?.goals ?? [];
+  $("goalCase").innerHTML = goals.length > 1 ? caseLabel(goals[0], 1, goals.length) : "";
+  // With several goals, the one your cards act on is framed.
+  $("goal").classList.toggle("focused", goals.length > 1);
+  $("queue").innerHTML = goals.slice(1).map((q, i) => `
+      <div class="next-goal">
+        <div class="goal-case">${caseLabel(q, i + 2, goals.length)}</div>
+        <div class="goal-box next">${mathHTML(q.target, seqs)}</div>
+      </div>`).join("");
+  animateGoalChanges(goals.length);
 
   fitGoal();
   renderPick();
   renderHand();
   prefetch();
+}
+
+// What each box is: "Goal 1 of 2 · the 0 case". Induction names its cases
+// zero and succ.
+function caseLabel(g, k, total) {
+  const name = { zero: "the 0 case", succ: "the next-number case" }[g.case] ?? (g.case ? `case ${esc(g.case)}` : "");
+  return `<span class="goal-num">Goal ${k} of ${total}</span>${name ? ` · ${name}` : ""}`;
+}
+
+// When a goal splits, the new boxes slide out from under the current one;
+// when one is finished, the next slides up into its place.
+let lastGoalCount = 1;
+function animateGoalChanges(count) {
+  if (count > lastGoalCount) {
+    [...$("queue").children].slice(-(count - lastGoalCount)).forEach((el, i) =>
+      el.animate([{ transform: "translateY(-50px)", opacity: 0 }, { transform: "none", opacity: 1 }],
+        { duration: 450, delay: 150 + i * 120, easing: "cubic-bezier(.3,.7,.3,1)", fill: "backwards" }));
+  } else if (count < lastGoalCount && count > 0) {
+    $("goal").animate([{ transform: "translateY(70px)", opacity: 0.4 }, { transform: "none", opacity: 1 }],
+      { duration: 450, easing: "cubic-bezier(.3,.7,.3,1)" });
+  }
+  lastGoalCount = count;
 }
 
 // Long goals must stay inside the Prove this box. In order of preference:
@@ -581,7 +609,6 @@ document.addEventListener("mouseover", (e) => {
   if (r.bottom + 10 + h > innerHeight - 10) tipEl.style.top = `${r.top - h - 10}px`;
 });
 
-$("playBtn").onclick = () => commit();
 $("cancelBtn").onclick = () => unstage();
 $("undoBtn").onclick = undo;
 $("prevLevel").onclick = () => goToLevel(S.level.prev);
