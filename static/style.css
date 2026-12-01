@@ -66,6 +66,10 @@ body {
   border-radius: 10px; padding: 4px 10px; cursor: pointer; text-align: left;
   display: flex; align-items: center; gap: 10px; }
 .pick-opt.selected { border-color: var(--gold); box-shadow: 0 0 10px #e8c76a88; }
+/* Hover: lift and brighten (the goal previews what this option would change). */
+.pick-opt { transition: border-color .12s, background .12s, transform .12s; }
+.pick-opt:hover { border-color: var(--glow); background: #183052; transform: translateX(3px); }
+.pick-opt.selected:hover { border-color: var(--gold); }
 .pick-cancel { margin-top: 8px; font-size: 13px; color: var(--dim); }
 
 .enemy { border-width: 2px; box-shadow: 0 0 18px #7cc4f544, inset 0 0 40px #7cc4f514; }

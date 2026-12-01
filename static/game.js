@@ -169,7 +169,8 @@ function render() {
   // goal it would replace.
   const P = S.picking;
   const card = P ? CARDS[S.level.cards[P.slot]] : S.busy ? null : CARDS[hand()[S.sel]?.id];
-  const choice = P && P.choices?.[P.idx];
+  // The goal previews the option under the mouse; otherwise the chosen one.
+  const choice = P && P.choices?.[P.hover ?? P.idx];
   const factGlow = (n) => (choice?.fact ? (choice.fact === n ? "glow" : "") : card?.usesFacts ? "glow" : "");
   $("factsTitle").classList.toggle("hidden", !hyps.some((h) => !isThing(h)));
   // (Glow is toggled on the existing chips below, not baked into the HTML:
@@ -311,14 +312,14 @@ function renderPick() {
     $("pickTitle").textContent = P.choices.some((c) => c.move.reverse)
       ? "Click a fact above to use it — click it again to flip which way it swaps."
       : "Click the fact above that says exactly what the goal says.";
-    $("pickOptions").innerHTML = "";
+    setHTML($("pickOptions"), "");
     return;
   }
   $("pickTitle").textContent = P.choices === null ? "" : opts.length ? (k.pickTitle || "Choose") : "Nothing for this card to do here.";
-  $("pickOptions").innerHTML = opts
+  setHTML($("pickOptions"), opts
     .map((c, i) => `<button class="pick-opt ${i === P.idx ? "selected" : ""}" data-i="${i}">
         ${c.tag ? `<span class="name">${tag(c.tag)}</span>` : ""}<span>${mathHTML(c.label, [], { tips: false })}</span></button>`)
-    .join("");
+    .join(""));
 }
 
 // Where a played card goes, relative to a card's home spot at the bottom
@@ -669,6 +670,15 @@ $("hand").addEventListener("click", (e) => {
 $("pickOptions").addEventListener("click", (e) => {
   const b = e.target.closest(".pick-opt");
   if (b) { S.picking.idx = +b.dataset.i; render(); }
+});
+// Hovering an option previews it in the goal (without choosing it).
+$("pickOptions").addEventListener("mouseover", (e) => {
+  const b = e.target.closest(".pick-opt");
+  const i = b ? +b.dataset.i : undefined;
+  if (S.picking && S.picking.hover !== i) { S.picking.hover = i; render(); }
+});
+$("pickOptions").addEventListener("mouseleave", () => {
+  if (S.picking && S.picking.hover !== undefined) { S.picking.hover = undefined; render(); }
 });
 $("pickOptions").addEventListener("dblclick", (e) => {
   if (e.target.closest(".pick-opt")) commit();
