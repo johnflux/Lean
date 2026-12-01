@@ -31,16 +31,18 @@ CASES = {
     "tutorial-1": ([rw("h"), RFL], []),
     "tutorial-2": ([rw("h2"), RFL], [[rw("h1")], [rw("h3")]]),
     "tutorial-3": ([rw("h1"), rw("h2"), RFL], []),
-    "tutorial-4": ([rw("h1", True), rw("h2"), RFL], [[rw("h1")], [rw("h2")]]),
-    "tutorial-5": ([rw("h"), RFL], []),
-    "tutorial-6": ([rw("h1"), rw("h2"), rw("h3"), RFL], []),
-    # Wrong order: swap y first, then x → y + 3 = 3 + 3 with no swaps left.
-    "tutorial-7": ([rw("h1"), rw("h2"), RFL], [[rw("h2"), rw("h1"), RFL]]),
-    # Trap: h4 breaks up x + y.
-    "tutorial-8": ([rw("h3"), rw("h2"), rw("h1", True), RFL],
-                   [[rw("h3"), rw("h2"), rw("h4"), RFL]]),
+    "tutorial-4": ([rw("h1"), exact("h2")], [[exact("h2")], [rw("h2")]]),
+    "tutorial-5": ([rw("h1", True), exact("h2")], [[rw("h1")], [rw("h2")], [rw("h2", True), exact("h1")]]),
+    # Without the mirror, h2 is back to front.
+    "tutorial-6": ([SYMM, rw("h1"), exact("h2")], [[rw("h1"), exact("h2")]]),
+    "tutorial-7": ([rw("h1"), rw("h2"), SYMM, exact("h3")], [[rw("h1"), rw("h2"), exact("h3")]]),
+    # Trap: h4 breaks up x + y; and forgetting the mirror leaves h5 back to front.
+    "tutorial-8": ([SYMM, rw("h3"), rw("h2"), rw("h1"), exact("h5")],
+                   [[SYMM, rw("h3"), rw("h2"), rw("h4"), exact("h5")],
+                    [rw("h3"), rw("h2"), rw("h1"), exact("h5")]]),
     "algebra-1": ([lem("Nat.add_comm", "x", "y"), RFL], []),
-    "algebra-2": ([SYMM, exact("h")], [[exact("h")]]),
+    "algebra-2": ([lem("Nat.mul_comm", "a", "b"), lem("Nat.add_comm", "b * a", "c"), RFL],
+                  [[lem("Nat.add_comm", "a * b", "c"), RFL]]),
     "algebra-3": ([lem("Nat.add_zero", "x"), lem("Nat.mul_one", "x"), lem("Nat.one_mul", "x"), RFL],
                   [[lem("Nat.add_zero", "x"), lem("Nat.mul_one", "x"), RFL]]),
     "algebra-4": ([lem("Nat.add_assoc", "a", "b", "c"), lem("Nat.add_comm", "b", "c"), RFL],

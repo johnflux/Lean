@@ -62,7 +62,8 @@ def move_to_tactic(move):
     if card == "symm":
         return "symm"
     if card == "exact":
-        return f"exact {hyp_name(move)}"
+        # Strict like rfl: the fact must match the goal as written.
+        return f"with_reducible exact {hyp_name(move)}"
     if card == "rw":
         # `rewrite` rather than `rw`: core `rw` tries rfl afterwards and would
         # close the goal by itself, making the rfl card pointless.
