@@ -16,6 +16,7 @@ Games live in games/<id>/ (a clone of the game's repository; not committed).
 """
 import os
 import re
+import textwrap
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 GAMES_DIR = os.path.join(ROOT, "games")
@@ -299,6 +300,41 @@ def strip_game_tactics(proof):
     return "\n".join(l for l in out if l.strip())
 
 
+def proof_hints(proof, code):
+    """The hints written into a reference proof, in order: [{text, hidden,
+    step}], step = how many moves of the proof come before the hint. (Hints
+    inside Branch blocks belong to other routes and are left out.)"""
+    # (lines of `code` — comments and strings blanked — say what each line
+    # is, so a hint in a comment, like Robo's German originals, isn't one)
+    lines, clines, out, step, i = proof.split("\n"), code.split("\n"), [], 0, 0
+    while i < len(lines):
+        line = lines[i]
+        s = clines[i].strip().lstrip("·").strip()
+        indent = len(line) - len(line.lstrip())
+        if s.startswith("Branch"):
+            i += 1
+            while i < len(lines) and (not lines[i].strip() or len(lines[i]) - len(lines[i].lstrip()) > indent):
+                i += 1
+            continue
+        if s.startswith("Hint"):
+            text = "\n".join(lines[i:])
+            q = text.index('"')
+            hint, end = lean_string(text, q)
+            # {h} in a hint names something on the board: show it as code
+            # (continuation lines are indented to fit the proof: not code —
+            # and translation keys are written without that indent)
+            first, _, rest = hint.partition("\n")
+            hint = tr(first + ("\n" + textwrap.dedent(rest) if rest else ""))
+            hint = re.sub(r"(?<!\{)\{([^{}\s]+)\}(?!\})", r"\1", hint)
+            out.append({"text": hint.strip(), "hidden": "hidden := true" in text[:q], "step": step})
+            i += text[:end].count("\n") + 1
+            continue
+        if s and not s.startswith("--"):
+            step += 1
+        i += 1
+    return out
+
+
 def parse_level(path):
     src = read_lean(path)
     code = strip_comments_and_strings(src)
@@ -371,6 +407,7 @@ def parse_level(path):
     proof_end = code.find("\n", last)
     proof_end = stop if proof_end < 0 or proof_end > stop else proof_end
     level["proof"] = strip_game_tactics(src[start_proof:proof_end])
+    level["hints"] = proof_hints(src[start_proof:proof_end], code[start_proof:proof_end])
     level["after"] = lean_commands(src[stop:], code[stop:])
     return level
 
@@ -564,6 +601,8 @@ def load_game(game_id):
         "introduction": command_string(main, "Introduction") or "",
         "info": command_string(main, "Info") or "",
         "caption": command_string(main, "CaptionShort") or "",
+        "caption_long": command_string(main, "CaptionLong") or "",
+        "prerequisites": command_string(main, "Prerequisites") or "",
         "cover": cover.group(1) if cover else None,
         "worlds": [worlds[w] for w in order],
         "dependencies": edges,

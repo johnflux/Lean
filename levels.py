@@ -564,7 +564,8 @@ def _register_game(game):
                 tactics.append(t)
         for t in l["NewTheorem"]:
             if t not in [x["name"] for x in theorems]:
-                theorems.append({"name": t, "doc": docs["theorem"].get(t, {}).get("text", "")})
+                theorems.append({"name": t, "doc": docs["theorem"].get(t, {}).get("text", ""),
+                                 "tab": docs["theorem"].get(t, {}).get("tab")})
         for d in l["NewDefinition"]:
             if d not in [x["name"] for x in definitions]:
                 definitions.append({"name": d, "doc": docs["definition"].get(d, {}).get("text", ""),
@@ -589,6 +590,7 @@ def _register_game(game):
             # what the statement says, in words (the doc comment the game's
             # authors put on it), when they wrote one
             "task": l["doc"] or "",
+            "hints": l["hints"],
             "notations": game["notations"],
             "solution_text": l["proof"],
             "_level": l,
@@ -598,6 +600,7 @@ def _register_game(game):
                              "statement": f"{l['binders']} : {l['statement']}".strip()})
     GAMES[game["id"]] = {"id": game["id"], "title": game["title"], "caption": game["caption"],
                          "cover": game["cover"], "introduction": game["introduction"], "info": game["info"],
+                         "caption_long": game["caption_long"], "prerequisites": game["prerequisites"],
                          "first": ids[0] if ids else None, "_game": game}
 
 

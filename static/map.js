@@ -155,10 +155,7 @@ async function showGame(gameId) {
   art.classList.toggle("glyph-art", !meta.cover);
   if (meta.cover) art.src = coverURL(meta);
   else art.src = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3dc8f"/><stop offset="1" stop-color="#c99a35"/></linearGradient></defs><rect width="100" height="140" rx="10" fill="url(#g)"/><text x="50" y="92" font-size="72" text-anchor="middle" fill="#2a1d05" font-family="Cambria Math, Georgia, serif">∀</text></svg>`);
-  $("gameIntro").innerHTML = proseHTML(GAME.introduction || GAME.caption || "");
-  $("gameIntro").classList.add("hidden");
-  $("aboutBtn").classList.toggle("hidden", !GAME.introduction);
-  $("aboutBtn").textContent = "About this game ›";
+  $("aboutBtn").classList.toggle("hidden", !(GAME.introduction || GAME.info || GAME.caption_long));
 
   const solved = solvedLevels();
   const all = GAME.worlds.flatMap((w) => w.levels.map((l) => ({ ...l, world: w.world })));
@@ -187,10 +184,28 @@ function fitArt() {
 addEventListener("resize", fitArt);
 $("heroArt").addEventListener("load", fitArt);
 
-$("aboutBtn").addEventListener("click", () => {
-  const hidden = $("gameIntro").classList.toggle("hidden");
-  $("aboutBtn").textContent = hidden ? "About this game ›" : "Hide ‹";
-});
+// About the game: its longer description, what to know first, its
+// introduction (each heading a card of its own) and its info (credits, links).
+function openAbout() {
+  const cards = (md) => {
+    const html = proseHTML(md || "");
+    // a new card at each heading
+    return html.split(/(?=<h[1-4][ >])/).filter((part) => part.trim())
+      .map((part, i) => `<section class="about-card" style="--i:${i}">${part}</section>`).join("");
+  };
+  $("aboutBody").innerHTML = `
+    <h2 class="about-title">${esc(GAME.title)}</h2>
+    ${GAME.caption_long ? `<p class="about-lead">${esc(GAME.caption_long)}</p>` : ""}
+    ${GAME.prerequisites ? `<p class="about-pre"><b>Before you start:</b> ${esc(GAME.prerequisites)}</p>` : ""}
+    ${GAME.introduction ? `<h3 class="about-sec">Introduction</h3>${cards(GAME.introduction)}` : ""}
+    ${GAME.info ? `<h3 class="about-sec">Game info</h3>${cards(GAME.info)}` : ""}`;
+  $("aboutPanel").classList.add("open");
+  $("aboutPanel").setAttribute("aria-hidden", "false");
+  $("aboutPanel").scrollTop = 0;
+  $("scrim").classList.add("on");
+}
+$("aboutBtn").addEventListener("click", openAbout);
+$("closeAbout").addEventListener("click", closePanel);
 
 // Worlds go in rows: each one below every world it builds on. Arrows join
 // them. (A game without arrows is a path, world after world.)
@@ -330,6 +345,8 @@ function openPanel(worldId) {
 }
 
 function closePanel() {
+  $("aboutPanel").classList.remove("open");
+  $("aboutPanel").setAttribute("aria-hidden", "true");
   $("worldPanel").classList.remove("open");
   $("worldPanel").setAttribute("aria-hidden", "true");
   $("scrim").classList.remove("on");

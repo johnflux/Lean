@@ -13,6 +13,7 @@
   <div class="level-title" id="levelTitle"></div>
   <button class="level-nav" id="nextLevel" title="Next level">›</button>
   <div class="spacer"></div>
+  <button class="story-btn hidden" id="hintsBtn" title="The game's hints for this level, one at a time">💡 Hint</button>
   <button class="story-btn hidden" id="refBtn" title="Definitions, theorems and tactics (Tab)">📚 Reference <kbd>Tab</kbd></button>
   <button class="story-btn hidden" id="storyBtn" title="Read this level's introduction again">📖 Story</button>
 </header>
@@ -71,6 +72,12 @@
   <span><kbd>Enter</kbd> play</span>
   <span><button id="undoBtn"><kbd>B</kbd> undo</button></span>
 </footer>
+
+<!-- The game's own hints for this level, revealed one at a time. -->
+<aside id="hintBox" class="hint-box hidden">
+  <div id="hintList" class="hint-list"></div>
+  <button id="moreHint" class="more-hint">Another hint</button>
+</aside>
 
 <!-- Reference (Tab): the game's definitions, the theorems you have, and
      the tactics' docs — a drawer over the board, so it takes no room. -->

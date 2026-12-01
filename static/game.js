@@ -1000,13 +1000,17 @@ function renderRef() {
   const L = S.level;
   const sections = {
     Definitions: (L.definitions ?? []).map((d) => ({ name: d.name, stmt: d.display !== d.name ? d.display : "", body: d.doc })),
-    Theorems: (L.theorems ?? []).map((t) => ({ name: t.name, stmt: t.statement, body: t.doc })),
+    // (grouped by the game's own theorem tabs, when it has them)
+    Theorems: (L.theorems ?? []).map((t) => ({ name: t.name, stmt: t.statement, body: t.doc, group: t.tab }))
+      .sort((a, b) => (a.group ?? "").localeCompare(b.group ?? "")),
     Tactics: L.cards.map((t) => ({ name: t, body: L.tactic_docs?.[t] ?? "" })),
   };
   $("refTabs").innerHTML = Object.entries(sections).map(([k, v]) =>
     `<button data-tab="${k}" class="${k === refTab ? "on" : ""}">${k} <span>${v.length}</span></button>`).join("");
   const items = sections[refTab];
-  $("refBody").innerHTML = items.length ? items.map((it) => `<details ${items.length === 1 ? "open" : ""}>
+  let lastGroup;
+  $("refBody").innerHTML = items.length ? items.map((it) => `${it.group && it.group !== lastGroup
+      ? `<h4 class="ref-group">${esc((lastGroup = it.group))}</h4>` : ""}<details ${items.length === 1 ? "open" : ""}>
       <summary><code>${esc(it.name)}</code>${it.stmt ? ` <span class="ref-stmt">${mathHTML(it.stmt, [], { tips: false })}</span>` : ""}</summary>
       ${proseHTML(it.body || "_No description._")}</details>`).join("") : "<p>Nothing yet.</p>";
 }
@@ -1015,6 +1019,31 @@ function toggleRef(show = $("ref").classList.contains("hidden")) {
   $("ref").classList.toggle("hidden", !show);
 }
 $("refBtn").onclick = () => toggleRef();
+
+// The game's hints: the first on asking, then one more each time. (Ones the
+// game keeps back until you're stuck are marked as extra help.)
+let hintsShown = 0;
+function renderHints() {
+  const hs = S.level.hints ?? [];
+  $("hintList").innerHTML = hs.slice(0, hintsShown).map((h, i) => `<div class="hint-item ${h.hidden ? "extra" : ""}">
+      <div class="hint-head">Hint ${i + 1} of ${hs.length}${h.hidden ? " · more help" : ""}</div>
+      <div class="prose">${proseHTML(h.text)}</div></div>`).join("");
+  $("moreHint").classList.toggle("hidden", hintsShown >= hs.length);
+  $("hintList").lastElementChild?.scrollIntoView({ block: "nearest" });
+}
+$("hintsBtn").onclick = () => {
+  const box = $("hintBox");
+  if (box.classList.contains("hidden")) {
+    if (!hintsShown) hintsShown = 1;
+    PROSE_READY.then(renderHints);
+    box.classList.remove("hidden");
+  } else box.classList.add("hidden");
+};
+$("moreHint").onclick = () => { hintsShown++; renderHints(); };
+document.addEventListener("click", (e) => {
+  if ($("hintBox").classList.contains("hidden")) return;
+  if (!e.composedPath().some((el) => el.matches?.("#hintBox, #hintsBtn"))) $("hintBox").classList.add("hidden");
+});
 $("refTabs").addEventListener("click", (e) => {
   const b = e.target.closest("[data-tab]");
   if (b) { refTab = b.dataset.tab; renderRef(); }
@@ -1044,6 +1073,7 @@ document.addEventListener("click", (e) => {
     PROSE_READY.then(showStory);
     $("storyBtn").classList.remove("hidden");
     $("refBtn").classList.remove("hidden");
+    $("hintsBtn").classList.toggle("hidden", !S.level.hints?.length);
   }
   // Mathlib's Lean wakes now, in the background, while you read and look —
   // the known routes answer without it meanwhile. Without Lean installed,
