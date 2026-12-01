@@ -263,8 +263,8 @@ function render() {
   prefetch();
 }
 
-const IH_TIP = "ih (the induction hypothesis): the statement for n, the number just before. In the next-number case you may assume it — " +
-  "you're proving it for succ n, one step further. Like dominoes: if each one knocks over the next, and the first falls, they all fall.";
+const IH_TIP = "ih: the statement for n, which the next-number case may assume while proving it for succ n.\n" +
+  "Example: when the goal is about 3 (succ 2), ih says it's true for 2. Like dominoes: each one knocks over the next.";
 
 // What each case set out to prove, as it first appeared — so a finished
 // case shows that, not the last step before it closed.

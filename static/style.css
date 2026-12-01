@@ -303,3 +303,4 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 /* The goal list keeps each goal's place: items are ordered by CSS order. */
 .goals { display: flex; flex-direction: column; gap: 8px; }
 #done, #queue { display: contents !important; }
+#tip { white-space: pre-line; } /* meaning, then the example on its own line */

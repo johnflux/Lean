@@ -329,22 +329,22 @@ function balanced(s) {
 // ---------- hover help and variable colours ----------
 // Plain-English help for the symbols, shown when you hover over them.
 const TIPS = {
-  lim: "lim (limit). lim aₙ = t, with n→∞ underneath, says: as n gets bigger and bigger, aₙ gets as close to t as you like — and stays that close.",
-  "∀": "∀ means \"for every\". ∀ ε > 0, … reads \"for every ε bigger than 0, …\".",
-  "∃": "∃ means \"there is\" (at least one). ∃ N, … reads \"there is some N such that …\".",
-  "ε": "ε (epsilon): a small positive number. Read it as \"how close\": the challenge is to get within ε.",
-  "→": "→ means \"implies\": A → B reads \"if A, then B\".",
-  "ℕ → ℝ": "ℕ → ℝ: a sequence — a rule that gives a real number for each whole number n (a₀, a₁, a₂, …).",
-  "≥": "≥ means \"greater than or equal to\". ∀ n ≥ N reads \"for every n from N onwards\".",
-  "≤": "≤ means \"less than or equal to\".",
-  "<": "< means \"less than\".",
-  ">": "> means \"greater than\".",
-  "|": "|x| is the size of x, ignoring its sign: |−3| = 3. So |aₙ − t| is how far aₙ is from t.",
-  "∞": "∞ (infinity). n → ∞ means \"as n grows without end\".",
-  "ℕ": "ℕ: the whole numbers 0, 1, 2, 3, …",
-  "ℝ": "ℝ: the real numbers — any point on the number line, like 1/2, −3 or π.",
-  succ: "succ n: the number after n (one more than n).",
-  "×": "× means times.",
+  lim: "lim: where a sequence ends up as n grows.\nExample: lim 1/n = 0 — the terms 1, 0.5, 0.33, 0.25, 0.2, … get as close to 0 as you like.",
+  "∀": "∀ means \"for every\".\nExample: ∀ n, n + 0 = n — every number plus 0 is itself.",
+  "∃": "∃ means \"there is (at least one)\".\nExample: ∃ n, n + 2 = 5 — true: n = 3 works.",
+  "ε": "ε (epsilon): a small positive number — \"how close\".\nExample: ε = 0.01 means \"get within 0.01\".",
+  "→": "→ means \"if … then …\".\nExample: x = 2 → x + 1 = 3 — if x is 2, then x + 1 is 3.",
+  "ℕ → ℝ": "A sequence: a real number for each whole number n.\nExample: aₙ = 1/n gives a₁ = 1, a₂ = 0.5, a₃ = 0.33, …",
+  "≥": "≥ means \"greater than or equal to\".\nExample: 5 ≥ 3 and 3 ≥ 3. ∀ n ≥ N reads \"for every n from N on\".",
+  "≤": "≤ means \"less than or equal to\".\nExample: 2 ≤ 7 and 7 ≤ 7.",
+  "<": "< means \"less than\".\nExample: 2 < 3.",
+  ">": "> means \"greater than\".\nExample: 3 > 2.",
+  "|": "|x| is the size of x, ignoring its sign.\nExample: |−3| = 3 and |3| = 3. |5 − 7| = 2: 5 and 7 are 2 apart.",
+  "∞": "∞ (infinity): n → ∞ means \"as n grows without end\".\nExample: n = 1, 10, 100, 1000, … and on forever.",
+  "ℕ": "ℕ: the whole numbers.\nExample: 0, 1, 2, 3, …",
+  "ℝ": "ℝ: the real numbers — any point on the number line.\nExample: 1/2, −3, π, √2.",
+  succ: "succ n: the number after n.\nExample: succ 2 = 3, and succ 0 = 1.",
+  "×": "× means times.\nExample: 2 × 3 = 6.",
 };
 
 // Each variable keeps one colour everywhere — in the goal, the facts, and
