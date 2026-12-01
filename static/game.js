@@ -184,10 +184,12 @@ function render() {
   // then the ones to come — which you can click to work on instead.
   const goals = S.result?.solved ? [] : S.result?.goals ?? [];
   const total = S.done.length + goals.length;
-  setHTML($("done"), total > 1 ? S.done.map((d, i) => `
-      <div class="done-goal">
-        <div class="goal-case">${caseLabel(d, i + 1, total, { finished: true })}</div>
-        <div class="goal-box finished">${mathHTML(d.target, seqs)} <span class="tick">✓</span></div>
+  // Finished goals: one compact line each — tick, which case, statement.
+  const shortCase = (c) => ({ zero: "0 case", succ: "next-number case" }[c] ?? (c ? `case ${c}` : `goal`));
+  setHTML($("done"), total > 1 ? S.done.map((d) => `
+      <div class="done-goal" title="Finished">
+        <span class="tick">✓</span><span class="done-label">${esc(shortCase(d.case))}</span>
+        <span class="done-stmt">${mathHTML(d.target, seqs, { tips: false })}</span>
       </div>`).join("") : "");
   const first = S.done.length + 1;
   setHTML($("goalCase"), goals[0] && (total > 1 || goals[0].case) ? caseLabel(goals[0], first, total) : "");

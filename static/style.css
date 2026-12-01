@@ -248,10 +248,13 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .proved-tag { font: 11px Georgia, serif; color: var(--good); letter-spacing: 1px; text-transform: uppercase; margin-left: 2px; }
 
 /* Finished goals stay, ticked; waiting goals can be clicked to work on. */
-.done-goals { display: grid; gap: 8px; margin-bottom: 10px; }
+/* Finished goals: one short line each, to save vertical space. */
+.done-goals { display: grid; gap: 2px; margin-bottom: 8px; }
 .done-goals:empty { display: none; }
-.goal-box.finished { font-size: 20px; padding: 8px; border: 1px solid #7fbf8f55; border-radius: 10px;
-  background: #7fbf8f0f; opacity: .8; white-space: normal; }
-.goal-box.finished .tick { color: var(--good); margin-left: 8px; }
+.done-goal { display: flex; align-items: baseline; gap: 8px; font-size: 15px; color: var(--dim);
+  white-space: nowrap; overflow: hidden; }
+.done-goal .tick { color: var(--good); }
+.done-label { font-size: 12px; letter-spacing: 1px; text-transform: uppercase; flex: none; }
+.done-stmt { font-family: var(--math); overflow: hidden; text-overflow: ellipsis; opacity: .85; }
 .next-goal { cursor: pointer; }
 .next-goal:hover .goal-box.next { opacity: 1; border-color: var(--enemy); box-shadow: 0 0 12px #7cc4f544; }
