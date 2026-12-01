@@ -626,6 +626,10 @@ for _gid, _g in GAMES.items():
     _g["prereq"] = _TEXT.get(_gid, {}).get("prereq", "")
     _g["emblem"] = _TEXT.get(_gid, {}).get("emblem")
     _g["world_meta"] = _TEXT.get(_gid, {}).get("worlds", {})
+# Each imported level knows its world's one-liner (a header falls back on it).
+for _lid, _l in LEVELS.items():
+    if _l.get("imported"):
+        _l["world_line"] = _TEXT.get(_l["game"], {}).get("worlds", {}).get(_l["world_id"], {}).get("subtitle", "")
 # …and, per level, the header above the board (title, lines, note).
 for _lid, _h in _TEXT.get("levels", {}).items():
     if _lid in LEVELS:

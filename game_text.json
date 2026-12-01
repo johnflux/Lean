@@ -973,7 +973,7 @@
     "lim-3": {
       "title": "A promise",
       "lines": [
-        "A limit you already know is a promise: give it an ε > 0 and it gives you back an N.",
+        "A limit you know is a promise: for any ε > 0, there's an N after which every term stays within ε.",
         "Show that adding c to every term moves the limit by c."
       ]
     },
@@ -989,6 +989,104 @@
       "lines": [
         "To get a sum within ε, get each part within ε/2.",
         "Wait until both sequences have settled, then add the limits."
+      ]
+    },
+    "robo.Logo.1": {
+      "title": "Queen Logwynn's question",
+      "lines": [
+        "A, B and C are statements, and → means \"implies\".",
+        "Some things are true whatever A, B and C are, and tauto can tell."
+      ]
+    },
+    "robo.Logo.2": {
+      "title": "Why is 42 = 42?",
+      "lines": [
+        "Everything equals itself: that's what rfl proves.",
+        "Answer the subject."
+      ]
+    },
+    "robo.Logo.3": {
+      "title": "Already known",
+      "lines": [
+        "When the goal is one of your facts, assumption finishes it.",
+        "1 < n is among the facts."
+      ]
+    },
+    "robo.Logo.4": {
+      "title": "Assumed true",
+      "lines": [
+        "hA : A is a fact saying the statement A is true.",
+        "The goal is A, and you already have it."
+      ]
+    },
+    "robo.Logo.5": {
+      "title": "True",
+      "lines": [
+        "True is the statement that's always true.",
+        "There's nothing to show: just say so."
+      ]
+    },
+    "robo.Logo.6": {
+      "title": "Not false",
+      "lines": [
+        "¬A means \"A is not true\", and False is never true.",
+        "So ¬False holds: show it."
+      ]
+    },
+    "robo.Logo.7": {
+      "title": "Anything follows",
+      "lines": [
+        "From a false fact, anything follows.",
+        "You have h : False, so A follows."
+      ]
+    },
+    "robo.Logo.8": {
+      "title": "A fact that can't be",
+      "lines": [
+        "n ≠ n contradicts itself.",
+        "With a contradiction in hand, any goal follows."
+      ]
+    },
+    "robo.Logo.9": {
+      "title": "Facts that clash",
+      "lines": [
+        "n = 10 and n ≠ 10 can't both be true.",
+        "A contradiction proves anything, even n = 42."
+      ]
+    },
+    "robo.Logo.10": {
+      "title": "Both",
+      "lines": [
+        "To prove A ∧ B (\"A and B\"), prove each part on its own.",
+        "Split the goal in two, then use hA and hB."
+      ]
+    },
+    "robo.Logo.11": {
+      "title": "Unpack",
+      "lines": [
+        "A fact A ∧ (B ∧ C) holds three facts inside: unpack it.",
+        "Get B out."
+      ]
+    },
+    "robo.Logo.12": {
+      "title": "Either one",
+      "lines": [
+        "To prove A ∨ B (\"A or B\"), pick a side and prove just that.",
+        "You know A, so choose the left."
+      ]
+    },
+    "robo.Logo.13": {
+      "title": "Either way",
+      "lines": [
+        "From a fact A ∨ B, prove the goal twice: once for each side.",
+        "Show that A follows from A ∧ B, and from A."
+      ]
+    },
+    "robo.Logo.14": {
+      "title": "Everything at once",
+      "lines": [
+        "Unpack the facts, split the goal, pick sides: all you've learned so far.",
+        "Prove (A ∨ B) ∧ (A ∨ C) from A ∨ (B ∧ C)."
       ]
     }
   }

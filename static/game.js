@@ -1042,8 +1042,12 @@ $("replayBtn").onclick = async () => {
 function renderHead() {
   const L = S.level, h = L.header ?? {};
   const inline = (md) => md ? proseHTML(md).replace(/^\s*<p>|<\/p>\s*$/g, "") : "";
-  $("lhTitle").textContent = h.title ?? "";
-  $("lhLine1").innerHTML = inline(h.lines?.[0] ?? (L.imported ? L.task : L.learn));
+  // (Failing that: the level's own title — unless it's just "Level n" — and
+  // its sentence, or else what its world is about.)
+  const own = /^Level \d+$/.test(L.title) ? "" : L.title;
+  const said = L.imported ? L.task : L.learn;
+  $("lhTitle").textContent = h.title ?? (said ? "" : own);
+  $("lhLine1").innerHTML = inline(h.lines?.[0] ?? (said || L.world_line || ""));
   $("lhLine2").innerHTML = inline(h.lines?.[1] ?? "");
   $("varsNote").textContent = h.note ?? "";
 }
