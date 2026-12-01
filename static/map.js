@@ -16,8 +16,6 @@ const ACCENTS = ["#e8c76a", "#7cc4f5", "#b69cff", "#6fd68a", "#f39c7a", "#5fd6c8
 const accent = (id) => id === "leancards" ? ACCENTS[0] : ACCENTS[1 + [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % (ACCENTS.length - 1)];
 
 let GAMES = null;
-// "Lean" written the way Lean writes itself: L∃∀N.
-const brand = (title) => esc(title).replace(/^Lean\b/, '<span class="lean-mark" aria-label="Lean">L∃∀N</span>');
 
 // ---------- the starfield behind everything ----------
 (function stars() {
@@ -64,7 +62,7 @@ function showHome() {
         style="--i:${i}; --accent:${accent(g.id)}">
         <div class="game-art">${art}</div>
         <div class="game-body">
-          <div class="game-name">${brand(g.title)}</div>
+          <div class="game-name">${esc(g.title)}</div>
           <div class="game-cap">${esc(g.caption)}</div>
           <div class="game-foot">
             <span>${g.worlds} worlds · ${g.levels.length} levels</span>
@@ -140,8 +138,8 @@ async function showGame(gameId) {
   $("home").classList.add("hidden");
   $("gameView").classList.remove("hidden");
   scrollTo(0, 0);
-  $("gameName").innerHTML = brand(GAME.title);
-  $("gameTitle").innerHTML = brand(GAME.title);
+  $("gameName").textContent = GAME.title;
+  $("gameTitle").textContent = GAME.title;
   $("gameCaption").textContent = GAME.caption ?? "";
   if (meta.cover) $("gameCover").src = asset(meta, meta.cover); else $("gameCover").removeAttribute("src");
   // The game's picture beside its title (ours has none: the ∀ card instead).
