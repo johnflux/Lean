@@ -375,3 +375,18 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .enemy-task p { margin: 4px 0; }
 
 .prose img { max-width: 100%; height: auto; display: block; margin: 10px auto; border-radius: 8px; background: #fff; }
+
+/* Scroll bars: thin, rounded, gold on a clear track, kept clear of the
+   rounded corners of the boxes they scroll. (WebKit/Blink; Firefox gets
+   the same colours through scrollbar-color.) */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; margin: 14px 0; }
+::-webkit-scrollbar-thumb {
+  background: #e8c76a55; border-radius: 999px;
+  border: 3px solid transparent; background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover { background-color: #e8c76a99; }
+::-webkit-scrollbar-corner { background: transparent; }
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: #e8c76a66 transparent; }
+}
