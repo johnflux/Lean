@@ -57,7 +57,7 @@ body {
 .colon { margin-left: -2px; }
 /* ← h: a slim gap rather than a full monospace space. */
 .name .rev { margin-right: .15em; }
-.chip.glow { border-color: var(--gold); box-shadow: 0 0 14px #eac66eaa; }
+.chip.glow { border-color: var(--cue, var(--gold)); box-shadow: 0 0 14px color-mix(in srgb, var(--cue, var(--gold)) 65%, transparent); }
 
 /* The card being played, explained: a caption, not a box — a rule down its
    left in the card's own colour ties it to the card. */
@@ -297,11 +297,14 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .next-goal { cursor: pointer; }
 .next-goal:hover .goal-box.next { opacity: 1; border-color: var(--enemy); box-shadow: 0 0 12px #7cc4f544; }
 /* An equation fact you can click to swap with (a shortcut for rw). */
+/* Facts the card in play can use pulse softly, in that card's colour, until
+   you reach for one; then the one under the mouse lifts and lights. */
+.you { --cue: #7cc4f5; }
 .chip.usable { cursor: pointer; animation: beckon 1.8s ease-in-out infinite; }
-/* (facts the card in play can use pulse gently: that's the invitation) */
-@keyframes beckon { 50% { box-shadow: 0 0 16px #eac66ecc; } }
-.chip.usable:hover { transform: translateY(-2px); animation: none; }
-.chip.usable:hover { border-color: var(--gold); box-shadow: 0 0 10px #eac66e66; }
+@keyframes beckon { 50% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--cue) 70%, transparent), 0 0 14px color-mix(in srgb, var(--cue) 55%, transparent); } }
+.you.reached .chip.usable { animation: none; }
+.chip.usable:hover { transform: translateY(-2px); animation: none;
+  border-color: var(--cue); box-shadow: 0 0 12px color-mix(in srgb, var(--cue) 60%, transparent); }
 /* The direction a picked fact swaps: y → x + 1. Click the fact to flip it. */
 .chip .dir { color: var(--gold); font-weight: bold; text-shadow: 0 0 8px #eac66eaa; padding: 0 2px; }
 

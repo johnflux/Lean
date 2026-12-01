@@ -207,7 +207,9 @@ function render() {
   const card = P ? CARDS[S.level.cards[P.slot]] : S.busy ? null : CARDS[hand()[S.sel]?.id];
   // The goal previews the option under the mouse; otherwise the chosen one.
   const choice = P && P.choices?.[P.hover ?? P.idx];
-  const factGlow = (n) => (choice?.fact ? (choice.fact === n ? "glow" : "") : card?.usesFacts ? "glow" : "");
+  // Only a fact actually chosen (or being previewed) is lit; the ones a card
+  // could use just pulse (see .usable), so nothing looks picked in advance.
+  const factGlow = (n) => (choice?.fact === n ? "glow" : "");
   $("factsTitle").classList.toggle("hidden", !hyps.some((h) => !isThing(h)));
   // (Glow is toggled on the existing chips below, not baked into the HTML:
   // rebuilding chips as the mouse moves would swallow clicks on them.)
@@ -363,7 +365,11 @@ function renderPick() {
   const k = CARDS[S.level.cards[P.slot]];
   // (its rule takes the colour of the card being played)
   const cardEl = $("hand").querySelector(`[data-slot="${P.slot}"] .card`);
-  if (cardEl) $("pick").style.setProperty("--edge", getComputedStyle(cardEl).getPropertyValue("--edge"));
+  if (cardEl) {
+    const edge = getComputedStyle(cardEl).getPropertyValue("--edge");
+    $("pick").style.setProperty("--edge", edge);
+    $("you").style.setProperty("--cue", edge);
+  }
   $("pickName").textContent = k.name;
   $("pickKind").textContent = k.title;
   // (An imported game's tactic docs are Markdown with LaTeX.)
@@ -471,7 +477,13 @@ function renderHand() {
 
 // Playing takes two steps: pick the card up (it moves to the middle and the
 // details panel explains it, with any options), then play it.
+// The facts a card can use pulse until you reach for one.
+$("facts").addEventListener("mouseover", (e) => {
+  if (S.picking && e.target.closest(".chip.usable")) $("you").classList.add("reached");
+});
+
 function stage(i = S.sel) {
+  $("you").classList.remove("reached");
   if (S.busy || S.result?.solved) return;
   const c = hand()[i];
   if (!c) return;
