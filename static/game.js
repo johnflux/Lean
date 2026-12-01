@@ -223,7 +223,8 @@ function render() {
   // Numbers glow for a card that picks one (induction): the hovered/chosen
   // one, or all of them while nothing is chosen. Clicking one chooses it.
   for (const c of $("vars").querySelectorAll(".chip[data-name]")) {
-    const on = !solved && (choice?.var ? choice.var === c.dataset.name : !!card?.usesVars && !choice);
+    // (like facts: only the number chosen or previewed is lit; the rest pulse)
+    const on = !solved && choice?.var === c.dataset.name;
     c.classList.toggle("glow", on);
     c.classList.toggle("usable", !!S.picking && !!S.picking.choices?.some((x) => x.var === c.dataset.name));
   }
@@ -355,6 +356,8 @@ function fitGoal() {
 function factMode(P) {
   return !!P?.choices?.length && P.choices.some((c) => c.fact);
 }
+// …and likewise a card that picks a number (induction): click the number.
+const onBoard = (c) => c.fact || c.var;
 
 // The card you've picked up: its name, what it does in plain words, its
 // options (if it has any), and Play.
@@ -379,11 +382,11 @@ function renderPick() {
   const opts = P.choices ?? [];
   const option = (c, i) => `<button class="pick-opt ${i === P.idx ? "selected" : ""}" data-i="${i}">
         ${c.tag ? `<span class="name">${tag(c.tag)}</span>` : ""}<span>${mathHTML(c.label, [], { tips: false })}</span></button>`;
-  if (factMode(P)) {
+  if (factMode(P) || opts.some((c) => c.var)) {
     // The facts in You are the choice: no second list of them here — just
     // whatever else there is to pick (theorems, say).
     // (No instructions: the facts it can use pulse, and that says it.)
-    const rest = opts.map((c, i) => [c, i]).filter(([c]) => !c.fact);
+    const rest = opts.map((c, i) => [c, i]).filter(([c]) => !onBoard(c));
     $("pickTitle").textContent = "";
     setHTML($("pickOptions"), rest.map(([c, i]) => option(c, i)).join(""));
     return;
@@ -478,9 +481,11 @@ function renderHand() {
 // Playing takes two steps: pick the card up (it moves to the middle and the
 // details panel explains it, with any options), then play it.
 // The facts a card can use pulse until you reach for one.
-$("facts").addEventListener("mouseover", (e) => {
-  if (S.picking && e.target.closest(".chip.usable")) $("you").classList.add("reached");
-});
+for (const id of ["facts", "vars"]) {
+  $(id).addEventListener("mouseover", (e) => {
+    if (S.picking && e.target.closest(".chip.usable")) $("you").classList.add("reached");
+  });
+}
 
 function stage(i = S.sel) {
   $("you").classList.remove("reached");

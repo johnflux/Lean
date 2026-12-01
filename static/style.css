@@ -444,3 +444,12 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 
 .entry-open { margin-top: 8px; font: inherit; font-size: 14px; color: #8fd0ff; background: none; border: 0; padding: 0; cursor: pointer; }
 .entry-open:hover { color: #c3e6ff; text-decoration: underline; }
+
+/* A tactic's own help, compact: small headings, little space around them. */
+.pick-help h1, .pick-help h2, .pick-help h3, .pick-help h4 {
+  font-size: 13px; font-weight: normal; letter-spacing: 1px; text-transform: uppercase; color: var(--dim);
+  margin: 10px 0 2px; }
+.pick-help > :first-child { margin-top: 0; }
+.pick-help p, .pick-help ul, .pick-help ol { margin: 2px 0 6px; }
+.pick-help ul, .pick-help ol { padding-left: 20px; }
+.pick-help pre { margin: 4px 0; }
