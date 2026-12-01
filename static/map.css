@@ -187,6 +187,5 @@
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* L∃∀N: one font for all four letters, so ∃ and ∀ match L and N. */
-.lean-mark { font-family: "STIX Two Text", "Cambria Math", "STIX Two Math", Georgia, serif; letter-spacing: .06em; }
-.title .lean-mark { margin-right: .08em; }
+/* The LEAN logo: as tall as the capitals of "Cards" beside it. */
+.lean-logo { height: .7em; width: auto; vertical-align: baseline; margin-right: .12em; overflow: visible; }

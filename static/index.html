@@ -19,7 +19,17 @@
 <section id="home" class="home hidden">
   <header class="home-head">
     <div class="logo" aria-hidden="true"><span>∀</span></div>
-    <h1 class="title" aria-label="Lean Cards"><span class="lean-mark">L∃∀N</span> Cards</h1>
+    <!-- LEAN as Lean's own logo draws it: straight strokes, letters sharing
+         lines (L's foot runs into ∃, ∃'s middle bar on through ∀, ∀ meets N). -->
+    <h1 class="title" aria-label="Lean Cards"><svg class="lean-logo" viewBox="8 21 283 98" aria-hidden="true">
+      <defs><linearGradient id="leanGold" x1="0" x2="1" y1="0" y2="0" gradientUnits="objectBoundingBox">
+        <stop offset="0" stop-color="#e8c76a"/><stop offset=".45" stop-color="#e8c76a"/>
+        <stop offset=".5" stop-color="#fff6d6"/><stop offset=".55" stop-color="#e8c76a"/><stop offset="1" stop-color="#e8c76a"/>
+        <animateTransform attributeName="gradientTransform" type="translate" values="-1 0; 1 0" dur="6s" repeatCount="indefinite"/>
+      </linearGradient></defs>
+      <path d="M12 25 V115 H127 V25 H70 M70 70 H192 M127 25 L170 113 L213 25 M213 115 V25 L287 115 V25"
+        fill="none" stroke="url(#leanGold)" stroke-width="5.5" stroke-linejoin="miter"/>
+    </svg> <span>Cards</span></h1>
     <p class="tagline">Prove theorems by playing cards. Every move is checked by Lean.</p>
     <a id="resume" class="resume hidden" href="#"></a>
   </header>
