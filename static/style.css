@@ -307,10 +307,12 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 /* Facts the card in play can use pulse softly, in that card's colour, until
    you reach for one; then the one under the mouse lifts and lights. */
 .you { --cue: #7cc4f5; }
-.chip.usable { cursor: pointer; animation: beckon 1.8s ease-in-out infinite; }
+.chip.usable { cursor: pointer; animation: beckon 1.1s ease-in-out infinite; }
 /* (no glow: the fact's own border and background breathe in the card's colour) */
-@keyframes beckon { 50% { border-color: color-mix(in srgb, var(--cue) 85%, transparent);
-  background-color: color-mix(in srgb, var(--cue) 14%, #1d3352); } }
+/* (a firm throb: the border takes the card's colour, the inside warms, and
+   it swells a little — no glow) */
+@keyframes beckon { 50% { border-color: var(--cue); transform: scale(1.06);
+  background-color: color-mix(in srgb, var(--cue) 28%, #1d3352); } }
 .you.reached .chip.usable { animation: none; }
 .chip.usable:hover { transform: translateY(-2px); animation: none;
   border-color: var(--cue); background-color: color-mix(in srgb, var(--cue) 18%, #1d3352); }

@@ -600,8 +600,10 @@ function commit() {
   // plays bare.
   if (k.input?.optional && !P.choices[P.idx]) return resolve(P.slot, { card: id });
   if (!P.choices.length && !k.input) return fizzle(P.slot);
-  // Nothing chosen yet: nudge the panel to say "choose first".
+  // Nothing chosen yet: the assumptions (or numbers) it needs throb again —
+  // that's what to click — and the panel gives a nudge.
   if (!P.choices[P.idx]) {
+    $("you").classList.remove("reached");
     $("pick").animate([{ transform: "translateX(0)" }, { transform: "translateX(8px)" }, { transform: "translateX(-6px)" }, { transform: "none" }], { duration: 260 });
     return;
   }
