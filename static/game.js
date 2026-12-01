@@ -188,7 +188,7 @@ function renderPick() {
   const tag = (t) => t.startsWith("← ") ? `<span class="rev">←</span>${esc(t.slice(2))}` : esc(t);
   $("pickOptions").innerHTML = P.choices
     .map((c, i) => `<button class="pick-opt ${i === P.idx ? "selected" : ""}" data-i="${i}">
-        ${c.tag ? `<span class="name">${tag(c.tag)}</span>` : ""}<span>${esc(c.label)}</span></button>`)
+        ${c.tag ? `<span class="name">${tag(c.tag)}</span>` : ""}<span>${mathHTML(c.label)}</span></button>`)
     .join("");
 }
 
@@ -212,7 +212,18 @@ function renderHand() {
   if (S.sel >= cards.length) S.sel = cards.length - 1;
   const el = $("hand");
   // Keep existing card elements so CSS transitions animate between layouts.
-  const keep = new Map([...el.children].map((c) => [c.dataset.slot, c]));
+  const keep = new Map([...el.querySelectorAll(".card-slot")].map((c) => [c.dataset.slot, c]));
+  // Hover and clicks use fixed hit areas at each card's resting place, on a
+  // layer above the cards: a card lifting, growing or leaning on hover never
+  // moves what's under the mouse, so sweeping along the hand is smooth.
+  let hits = $("hits");
+  if (!hits) {
+    hits = document.createElement("div");
+    hits.id = "hits";
+    el.appendChild(hits);
+  }
+  while (hits.children.length > cards.length) hits.lastChild.remove();
+  while (hits.children.length < cards.length) hits.appendChild(Object.assign(document.createElement("div"), { className: "hit" }));
   const fanned = cards.filter((c) => c.slot !== S.active);
   const mid = (fanned.length - 1) / 2;
   // Bigger hands fan tighter so they stay on screen.
@@ -230,12 +241,17 @@ function renderHand() {
       w.innerHTML = `<div class="card card-${esc(c.id)} kind-${k.kind}">
           <div class="card-name ${k.name.length > 5 ? "long" : ""}">${esc(k.name)}</div>
           <div class="card-title">${esc(k.title)}</div>
-          <div class="card-art ${k.small ? "small" : ""}">${esc(k.art)}</div>
+          <div class="card-art ${k.small ? "small" : ""}">${mathHTML(k.art)}</div>
           <div class="card-text">${esc(k.text)}</div>
         </div>`;
-      el.appendChild(w);
+      el.insertBefore(w, hits);
     }
     const off = fi < 0 ? 0 : fi - mid;
+    const hit = hits.children[i];
+    hit.dataset.i = i;
+    hit.style.transform = `translate(${off * step}px, ${off * off * 5 * (step / 170) ** 2}px) rotate(${off * 5 * (step / 170)}deg)`;
+    hit.style.zIndex = 10 + i;
+    hit.hidden = S.active === c.slot;
     // The focused card leans a little towards the middle.
     const lean = i === S.sel ? -Math.sign(off) * 30 : 0;
     w.style.setProperty("--x", `${off * step + lean}px`);
@@ -433,13 +449,14 @@ document.addEventListener("keydown", (e) => {
 // Hovering a card focuses it; anywhere else, nothing is focused.
 document.addEventListener("mouseover", (e) => {
   S.mouse = true;
-  const w = e.target.closest(".card-slot");
+  const w = e.target.closest(".hit");
   select(w ? +w.dataset.i : -1);
 });
 $("hand").addEventListener("click", (e) => {
-  const w = e.target.closest(".card-slot");
+  // While choosing, clicking the card in the middle (or the hand) puts it back.
+  if (S.picking && e.target.closest(".hit, .card-slot.centred")) { S.picking = S.active = null; render(); return; }
+  const w = e.target.closest(".hit");
   if (!w) return;
-  if (S.picking) { S.picking = S.active = null; render(); return; }
   select(+w.dataset.i);
   startPlay();
 });

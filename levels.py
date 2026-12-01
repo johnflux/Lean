@@ -272,8 +272,8 @@ _MULTIPLICATION_WORLD = [
 # player picks which option to play. Shared ones live in SCRIPTS.
 
 SCRIPTS = {
-    "unfold": {"name": "unfold", "title": "Look inside", "art": "TendsTo → ∀ε ∃N", "kind": "mirror",
-               "text": "Replace TendsTo with what it means.",
+    "unfold": {"name": "unfold", "title": "Look inside", "art": "lim → ∀ε ∃N", "kind": "mirror",
+               "text": "Replace lim with what it means: for every ε > 0, an N.",
                "options": [{"label": "unfold TendsTo",
                             # beta_reduce: show a n + b n, not (fun n => a n + b n) n
                             "tactic": "(unfold TendsTo at *; beta_reduce at *)"}]},

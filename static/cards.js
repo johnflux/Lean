@@ -268,7 +268,8 @@ function mathHTML(text, seqs = []) {
     for (const a of seqs) h = h.replace(new RegExp(`(?<![\\p{L}\\p{N}_'])${a} ([\\p{L}\\p{N}_]+)(?![\\p{L}\\p{N}_'])`, "gu"), `${a}<sub>$1</sub>`);
     // a / b with simple top and bottom → stacked fraction
     // (letters of any alphabet: 1 / ε stacks too)
-    return h.replace(/([\p{L}\p{N}_]+|\([^()]*\)) \/ ([\p{L}\p{N}_]+(?:<sub>[\p{L}\p{N}_]+<\/sub>)?|\([^()]*\))/gu,
+    // (spaces around / optional, so card labels like 1/ε stack too)
+    return h.replace(/([\p{L}\p{N}_]+|\([^()]*\)) ?\/ ?([\p{L}\p{N}_]+(?:<sub>[\p{L}\p{N}_]+<\/sub>)?|\([^()]*\))/gu,
       (_, a, b) => `<span class="frac"><span>${unparen(a)}</span><span>${unparen(b)}</span></span>`);
   }
   let m = text.match(/^TendsTo \(fun (\w+) => (.+)\) (\S+|\(.+\))$/);
