@@ -115,11 +115,11 @@ body {
    reaching down over the card's edge, not by the face alone (whose glow the
    dark edge would cut through). */
 .card { position: relative; }
-/* While a card glows, its thickness is lit too: a lighter tint of its colour
-   (lighter than its border, so the edge still shows) instead of the dark
-   edge of a card at rest. */
+/* While a card glows, its thickness is lit too: its colour only a little
+   darkened (between the border and the dark edge of a card at rest), so it
+   still shows as an edge but sits in the glow. */
 .card-slot.selected .card, .card-slot.aiming .card, .card-slot.centred .card {
-  --edge-lit: color-mix(in srgb, var(--edge) 55%, #ffffff);
+  --edge-lit: color-mix(in srgb, var(--edge) 70%, #05080f);
   --thick: 0 1px 0 var(--edge-lit), 0 2px 0 var(--edge-lit), 0 3px 0 color-mix(in srgb, var(--edge-lit) 55%, transparent);
 }
 .card::after { content: ""; position: absolute; inset: -3px -3px -6px; border-radius: 16px; pointer-events: none;
