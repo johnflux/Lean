@@ -273,7 +273,19 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
    since the focus glows above add to it rather than replace it. */
 .card {
   --edge-dark: color-mix(in srgb, var(--edge) 45%, #05080f);
-  --thick: 0 1px 0 var(--edge-dark), 0 2px 0 var(--edge-dark), 0 3px 0 var(--edge-dark),
-           0 4px 0 var(--edge-dark), 0 5px 0 #0009;
+  --thick: 0 1px 0 var(--edge-dark), 0 2px 0 var(--edge-dark), 0 3px 0 #0009;
   box-shadow: var(--thick), 0 10px 18px #0009;
 }
+
+/* Card backs: shown when a level is dealt, then each card flips face up. */
+.card-slot { perspective: 900px; }
+.card-back { position: absolute; inset: 0; z-index: 2; border-radius: 14px; border: 3px solid #b99a52;
+  backface-visibility: hidden; display: grid; place-items: center;
+  background:
+    radial-gradient(circle at 50% 50%, #e8c76a22 0 22%, transparent 23%),
+    repeating-linear-gradient(45deg, #e8c76a14 0 2px, transparent 2px 12px),
+    repeating-linear-gradient(-45deg, #e8c76a14 0 2px, transparent 2px 12px),
+    radial-gradient(ellipse at 50% 40%, #2a4170, #0d1626 75%);
+  box-shadow: 0 1px 0 #5c4a24, 0 2px 0 #5c4a24, 0 3px 0 #0009, 0 10px 18px #0009; }
+.card-back::before { content: ""; position: absolute; inset: 8px; border: 1px solid #e8c76a88; border-radius: 9px; }
+.card-back::after { content: "⊢"; font: 64px var(--math); color: var(--gold); text-shadow: 0 0 18px #e8c76aaa; }

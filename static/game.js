@@ -596,6 +596,20 @@ function choiceLabel(slot, move) {
   return label?.includes(" = ") ? label.split(" = ").slice(1).join(" = ") : label;
 }
 
+// A level's cards are dealt face down, then flip face up one after another.
+function flipIn() {
+  [...$("hand").querySelectorAll(".card-slot")].forEach((w, i) => {
+    const card = w.querySelector(".card");
+    const back = Object.assign(document.createElement("div"), { className: "card-back" });
+    w.appendChild(back);
+    const at = 350 + i * 140;
+    back.animate([{ transform: "rotateY(0)" }, { transform: "rotateY(90deg)" }],
+      { duration: 200, delay: at, easing: "ease-in", fill: "forwards" }).finished.then(() => back.remove());
+    card.animate([{ transform: "rotateY(-90deg)" }, { transform: "rotateY(0)" }],
+      { duration: 240, delay: at + 200, easing: "ease-out", fill: "backwards" });
+  });
+}
+
 function hit() {
   $("enemy").animate(
     [{ transform: "translateX(0)" }, { transform: "translateX(14px)" }, { transform: "translateX(-10px)" }, { transform: "translateX(0)" }],
@@ -781,4 +795,5 @@ $("replayBtn").onclick = async () => {
   S.start = S.result.goals?.[0]?.target;
   S.startHyps = S.result.goals?.[0]?.hyps ?? [];
   render();
+  flipIn();
 })();
