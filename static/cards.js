@@ -353,10 +353,16 @@ const TIPS = {
   "∑": "∑ means \"add them all up\".\nExample: ∑ of i for i from 1 to 4 is 1 + 2 + 3 + 4 = 10.",
   "∫": "∫ is an integral: the area under a curve.\nExample: ∫ of 1 from 0 to 3 is 3.",
   "∘": "f ∘ g means \"do g, then f\".\nExample: if g x = x + 1 and f x = 2x, then (f ∘ g) 3 = 8.",
+  "⇒": "⇒ means \"implies\": if the left is true, so is the right.\nExample: x = 2 ⇒ x + 1 = 3.",
+  "⇔": "⇔ means \"if and only if\": each side gives the other.\nExample: x + 1 = 3 ⇔ x = 2.",
+  "⊢": "⊢ separates what you have from what you must prove: facts ⊢ goal.\nExample: h : x = 2 ⊢ x + 1 = 3 — knowing x = 2, show x + 1 = 3.",
+  "↑": "↑ turns a number into another kind of number: a cast.\nExample: ↑3 is the whole number 3 seen as the real number 3.0.",
+  "⌊": "⌊x⌋ is the floor of x: round down to a whole number.\nExample: ⌊2.7⌋ = 2 and ⌊−2.7⌋ = −3.",
+  "⌈": "⌈x⌉ is the ceiling of x: round up to a whole number.\nExample: ⌈2.1⌉ = 3 and ⌈−2.1⌉ = −2.",
   max: "max a b is the larger of a and b.\nExample: max 3 7 = 7.",
   min: "min a b is the smaller of a and b.\nExample: min 3 7 = 3.",
   "∣": "a ∣ b means \"a divides b\": b is a times some whole number k (b = a × k), which may be negative.\nExample: 3 ∣ 12, since 12 = 3 × 4; 5 ∣ −15, since −15 = 5 × (−3). But 5 ∤ 12.",
-  "≡": "a ≡ b (mod m): a and b leave the same remainder when divided by m — m divides a − b.\nExample: 17 ≡ 2 (mod 5): both leave remainder 2, and 5 ∣ 17 − 2 = 15.",
+  "≡": "≡ means \"is exactly the same as\".\nExample: on a card, ■ ≡ h means the goal is exactly the fact h. In number theory, 17 ≡ 2 (mod 5): 17 and 2 leave the same remainder on dividing by 5.",
   "ℤ": "ℤ: the integers — whole numbers, negative ones too.\nExample: …, −2, −1, 0, 1, 2, …",
   "∧": "∧ means \"and\": both are true.\nExample: 2 < 3 ∧ 3 < 4.",
   "∨": "∨ means \"or\": at least one is true.\nExample: x = 2 ∨ x = 3.",
@@ -388,7 +394,7 @@ const attr = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</
 function decorate(html, tips, prose = false) {
   const tip = (sym, key = sym) => tips ? `<span class="sym" data-tip="${attr(TIPS[key])}">${sym}</span>` : sym;
   // One pass over each text part, so nothing already decorated is touched again.
-  const re = /ℕ → ℝ|succ(?=\s)|\b(?:max|min)(?=\s)| → | = |&lt;|&gt;|[∀∃∞≥≤×|∣≡∧∨¬↔≠∈⊆√π∑∫∘]|(?<![\p{L}\p{N}_'])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/gu;
+  const re = /ℕ → ℝ|succ(?=\s)|\b(?:max|min)(?=\s)| → | = |&lt;|&gt;|[∀∃∞≥≤×|∣≡∧∨¬↔≠∈⊆√π∑∫∘⇒⇔⊢↑⌊⌋⌈⌉]|(?<![\p{L}\p{N}_'])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/gu;
   return html.split(/(<[^>]*>)/).map((part, i) => {
     if (i % 2) return part; // a tag
     return part.replace(re, (m) => {
@@ -398,7 +404,9 @@ function decorate(html, tips, prose = false) {
       if (m === " = ") return ' <span class="eq">=</span> '; // so rfl & co. can light it up
       if (m === "&lt;") return tip(m, "<");
       if (m === "&gt;") return tip(m, ">");
-      if ("∀∃∞≥≤×|∣≡∧∨¬↔≠∈⊆√π∑∫∘".includes(m)) return tip(m);
+      if ("∀∃∞≥≤×|∣≡∧∨¬↔≠∈⊆√π∑∫∘⇒⇔⊢↑".includes(m)) return tip(m);
+      if (m === "⌊" || m === "⌋") return tip(m, "⌊");
+      if (m === "⌈" || m === "⌉") return tip(m, "⌈");
       if (m === "max" || m === "min") return tip(m);
       if (m === "ℕ" || m === "ℝ" || m === "ℤ") return tip(m);
       if (prose && (m === "a" || m === "A" || m === "I")) return m;
