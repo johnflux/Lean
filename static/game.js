@@ -596,30 +596,18 @@ function choiceLabel(slot, move) {
   return label?.includes(" = ") ? label.split(" = ").slice(1).join(" = ") : label;
 }
 
-// A level's cards are dealt face down, then flip face up one after another
-// like real cards: each lies face down one card-width to the right of its
-// place, lifts its right edge, and pivots over on its left edge — the line it
-// shares with its place — landing face up exactly where it belongs. Back and
-// face turn about that same hinge, as one rigid card.
-const FLIP_MS = 300, FLIP_GAP_MS = 70, FLIP_START_MS = 150;
+// A level's cards are dealt face down, then flip face up one after another.
 function flipIn() {
   [...$("hand").querySelectorAll(".card-slot")].forEach((w, i) => {
     const card = w.querySelector(".card");
-    const width = w.offsetWidth;
     const back = Object.assign(document.createElement("div"), { className: "card-back" });
-    back.style.transformOrigin = "left center"; // its left edge is the hinge
     w.appendChild(back);
-    const timing = { duration: FLIP_MS, delay: FLIP_START_MS + i * FLIP_GAP_MS, easing: "cubic-bezier(.45,.05,.35,1)" };
-    // θ runs 0 → -180°: the back swings up and over from the right…
-    back.animate([
-      { transform: `translateX(${width}px) rotateY(0deg)` },
-      { transform: `translateX(${width}px) rotateY(-180deg)` },
-    ], { ...timing, fill: "both" }).finished.then(() => back.remove());
-    // …and the face, hinged on its right edge (the same line), turns with it.
-    card.style.backfaceVisibility = "hidden";
-    card.style.transformOrigin = "right center";
-    card.animate([{ transform: "rotateY(180deg)" }, { transform: "rotateY(0deg)" }], { ...timing, fill: "backwards" })
-      .finished.then(() => { card.style.backfaceVisibility = card.style.transformOrigin = ""; });
+    // Each card flips in 300ms (back away 150, face in 150), 70ms after the last.
+    const at = 150 + i * 70;
+    back.animate([{ transform: "rotateY(0)" }, { transform: "rotateY(90deg)" }],
+      { duration: 150, delay: at, easing: "ease-in", fill: "forwards" }).finished.then(() => back.remove());
+    card.animate([{ transform: "rotateY(-90deg)" }, { transform: "rotateY(0)" }],
+      { duration: 150, delay: at + 150, easing: "ease-out", fill: "backwards" });
   });
 }
 
