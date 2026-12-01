@@ -5,11 +5,13 @@ Serves the static game and checks proofs by running the real Lean 4 compiler.
 The client never sends Lean source: it sends card plays ("moves"), which the
 server turns into tactics from a whitelist, so nothing arbitrary reaches Lean.
 """
+import hashlib
 import json
 import os
 import re
 import subprocess
 import tempfile
+import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from levels import LEVELS, lemma_info, script_info, world_map
@@ -166,9 +168,39 @@ def parse_goals(text):
     return goals
 
 
+# Starting positions (no moves yet) never change for a given level, so they
+# are remembered on disk: opening a level doesn't need Lean — in particular
+# it doesn't wake the Mathlib process. Keyed by the exact Lean source, so
+# editing a level invalidates its entry.
+START_CACHE_PATH = os.path.join(ROOT, ".cache", "starts.json")
+_start_lock = threading.Lock()
+try:
+    with open(START_CACHE_PATH, encoding="utf-8") as f:
+        START_CACHE = json.load(f)
+except (OSError, ValueError):
+    START_CACHE = {}
+
+
 def check(level_id, moves):
     level = LEVELS[level_id]
     tactics = [move_to_tactic(level, m) for m in moves]
+    key = hashlib.sha256(lean_source(level, []).encode()).hexdigest() if not moves else None
+    if key and key in START_CACHE:
+        result = START_CACHE[key]
+    else:
+        result = _check(level, tactics)
+        if key and result["ok"]:
+            with _start_lock:
+                START_CACHE[key] = result
+                os.makedirs(os.path.dirname(START_CACHE_PATH), exist_ok=True)
+                with open(START_CACHE_PATH, "w", encoding="utf-8") as f:
+                    json.dump(START_CACHE, f, ensure_ascii=False)
+    # Whether Lean is ready to answer quickly: the client only checks moves
+    # ahead of time when it is, so merely opening a level never wakes Mathlib.
+    return {**result, "warm": REPL.running if level.get("mathlib") else True}
+
+
+def _check(level, tactics):
     errors = [m for m in run_lean(level, tactics) if m.get("severity") == "error"]
     unsolved = [m for m in errors if m["data"].startswith("unsolved goals")]
     other = [m for m in errors if m not in unsolved]
@@ -220,6 +252,10 @@ class Handler(SimpleHTTPRequestHandler):
             req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
             if req.get("level") not in LEVELS:
                 return self._json({"error": "no such level"}, 404)
+            level = LEVELS[req["level"]]
+            # A look-ahead check never wakes a sleeping Mathlib process.
+            if req.get("prefetch") and level.get("mathlib") and not REPL.running:
+                return self._json({"skipped": True, "warm": False})
             return self._json(check(req["level"], req.get("moves", [])))
         except BadMove as e:
             return self._json({"ok": False, "error": str(e)}, 400)

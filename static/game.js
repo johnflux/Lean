@@ -25,9 +25,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // move you could make next is checked in the background (see prefetch) so a
 // play usually has its answer ready before the card finishes moving.
 const checks = new Map();
-function check(moves) {
+function check(moves, { prefetch = false } = {}) {
   const key = JSON.stringify(moves);
-  if (!checks.has(key)) checks.set(key, fetchCheck(moves));
+  if (!checks.has(key)) {
+    const p = fetchCheck(moves, prefetch);
+    checks.set(key, p);
+    // A skipped look-ahead (Lean asleep) isn't an answer: forget it.
+    p.then((r) => { if (r.skipped) checks.delete(key); });
+  }
   return checks.get(key);
 }
 
@@ -36,27 +41,34 @@ function check(moves) {
 function prefetch() {
   const g = goal();
   if (!g || S.result?.solved) return;
+  // Mathlib's Lean sleeps when idle. Don't wake it just to look ahead: wait
+  // until a real play has woken it.
+  if (!S.warm) return;
   const focused = S.picking ? S.picking.slot : hand()[S.sel]?.slot;
   for (const c of hand()) {
     const k = CARDS[c.id];
-    if (!k.choices) check([...moves(), { card: c.id }]);
-    else if (c.slot === focused) for (const opt of k.choices(g).slice(0, 12)) check([...moves(), opt.move]);
+    if (!k.choices) check([...moves(), { card: c.id }], { prefetch: true });
+    else if (c.slot === focused) for (const opt of k.choices(g).slice(0, 12)) check([...moves(), opt.move], { prefetch: true });
   }
 }
 
 // Mathlib worlds share a Lean process that sleeps when idle; waking it takes
 // a few seconds, so say so if a check is slow.
 let slowChecks = 0;
-async function fetchCheck(moves) {
-  const slow = setTimeout(() => { slowChecks++; $("status").classList.remove("hidden"); }, 900);
+async function fetchCheck(moves, prefetch) {
+  // Only a real play shows the waking-up note; look-aheads are silent. Each
+  // request only takes down a note it put up itself.
+  let shown = false;
+  const slow = prefetch ? null : setTimeout(() => { shown = true; slowChecks++; $("status").classList.remove("hidden"); }, 900);
   const r = await fetch("/api/check", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ level: LEVEL_ID, moves }),
+    body: JSON.stringify({ level: LEVEL_ID, moves, prefetch }),
   }).then((res) => res.json()).finally(() => {
     clearTimeout(slow);
-    if (slowChecks && --slowChecks === 0) $("status").classList.add("hidden");
+    if (shown && --slowChecks === 0) $("status").classList.add("hidden");
   });
+  if ("warm" in r) S.warm = r.warm;
   // Prettify once here so everything shown (and matched for highlights) agrees.
   for (const g of r.goals || []) {
     g.target = display(g.target);
