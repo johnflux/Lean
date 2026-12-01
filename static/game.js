@@ -182,14 +182,9 @@ function render() {
   const L = S.level;
   $("world").textContent = `‹ ${L.world}`;
   $("world").href = `/?game=${encodeURIComponent(L.game ?? "leancards")}`;
-  $("levelTitle").textContent = `${L.number}/${L.total}: ${L.title}`;
+  $("levelTitle").textContent = `${L.number} / ${L.total} · ${L.title}`;
   $("prevLevel").disabled = !L.prev;
   $("nextLevel").disabled = !L.next;
-  // The hint stays hidden behind a button until you ask for it.
-  // (An imported level's text is its story, behind 📖; the title says the rest.)
-  setHTML($("quest"), S.result?.solved || L.imported ? "" : !L.hint ? esc(L.learn) : `${esc(L.learn)} <span class="hint">${S.hintShown
-    ? `💡 <i>${esc(L.hint)}</i>`
-    : `<button class="hint-btn" id="hintBtn" title="Show a hint">💡 Hint</button>`}</span>`);
 
   const g = goal();
   // Once solved there are no goals left. Show what you started with plus
@@ -222,7 +217,7 @@ function render() {
   // the goal shown just below it.)
   const say = L.imported && (L.task || (S.start ?? "").length > 40);
   $("enemyTitle").innerHTML = say || !S.start ? "Prove this" : `Prove ${mathHTML(S.start, seqs, { tips: false })}`;
-  setHTML($("enemyTask"), L.imported && L.task && !S.result?.solved ? proseHTML(L.task) : "");
+  setHTML($("enemyTask"), "");
   $("enemyTitle").title = L.theorem ? `Proving this unlocks the card ${L.theorem}` : "";
   $("varsTitle").classList.toggle("hidden", !hyps.some(isThing));
   setHTML($("vars"), hyps.filter(isThing).flatMap((h) => h.names.map((n) => num(n, h.type))).join(""));
@@ -869,6 +864,7 @@ document.addEventListener("keydown", (e) => {
   else if (k === "arrowright" || k === "r") select(S.sel < 0 ? 0 : (S.sel + 1) % n);
   else if (k === "enter" || k === "a" || k === " ") stage();
   else if (k === "b" || k === "backspace") undo();
+  else if (k === "x") inspect();
   else return;
   e.preventDefault();
 });
@@ -1041,6 +1037,32 @@ $("replayBtn").onclick = async () => {
   render();
 };
 
+// What the level is about, above the board: our own title and lines where
+// we've written them (game_text.json), else the level's own sentence.
+function renderHead() {
+  const L = S.level, h = L.header ?? {};
+  const inline = (md) => md ? proseHTML(md).replace(/^\s*<p>|<\/p>\s*$/g, "") : "";
+  $("lhTitle").textContent = h.title ?? "";
+  $("lhLine1").innerHTML = inline(h.lines?.[0] ?? (L.imported ? L.task : L.learn));
+  $("lhLine2").innerHTML = inline(h.lines?.[1] ?? "");
+  $("varsNote").textContent = h.note ?? "";
+}
+
+// Inspect (X): what the focused card does — the game's own docs for it in
+// the reference, or, for our cards, picked up to show its explanation.
+function inspect() {
+  const c = hand()[S.sel < 0 ? 0 : S.sel];
+  if (!c) return;
+  if (S.level.imported) {
+    refTab = "Tactics";
+    toggleRef(true);
+    PROSE_READY.then(() => {
+      for (const d of $("refBody").querySelectorAll("details")) d.open = d.querySelector("summary code")?.textContent === c.id;
+      $("refBody").querySelector("details[open]")?.scrollIntoView({ block: "nearest" });
+    });
+  } else stage(hand().indexOf(c));
+}
+
 // An imported level's story: the world's introduction at its first level,
 // then the level's own.
 function showStory() {
@@ -1129,11 +1151,15 @@ document.addEventListener("click", (e) => {
   if (S.level.imported) {
     PROSE_BASE = `/game-assets/${encodeURIComponent(S.level.game)}`;
     for (const t of S.level.cards) CARDS[t] = importedCard(t, S.level);
-    PROSE_READY.then(showStory);
-    $("storyBtn").classList.remove("hidden");
+    // (The full introduction no longer pops up: the header says what's
+    // needed, and Story has the rest.)
+    $("storyBtn").classList.toggle("hidden", !(S.level.introduction || S.level.world_intro));
     $("refBtn").classList.remove("hidden");
-    $("hintsBtn").classList.toggle("hidden", !S.level.hints?.length);
   }
+  // Our own levels' one hint joins the same Hint link.
+  if (!S.level.hints?.length && S.level.hint) S.level.hints = [{ text: S.level.hint, hidden: false }];
+  $("hintsBtn").classList.toggle("hidden", !S.level.hints?.length);
+  PROSE_READY.then(renderHead);
   // Mathlib's Lean wakes now, in the background, while you read and look —
   // the known routes answer without it meanwhile. Without Lean installed,
   // they're all there is: say so.

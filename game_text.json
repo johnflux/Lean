@@ -1,5 +1,5 @@
 {
-  "_about": "Our own short text for each game's page, shown in place of the game's long introduction (which stays available, collapsed). intro: what the game is, in a few sentences. before: what to know first. Markdown, $…$ for maths. emblem: the game's mark on its page (a glyph, with characters orbiting it). prereq: a few words for the pill. worlds: per world id, a symbol and a one-line subtitle.",
+  "_about": "Our own short text for each game's page, shown in place of the game's long introduction (which stays available, collapsed). intro: what the game is, in a few sentences. before: what to know first. Markdown, $…$ for maths. emblem: the game's mark on its page (a glyph, with characters orbiting it). prereq: a few words for the pill. worlds: per world id, a symbol and a one-line subtitle. levels: per level id, the header shown above the board — title, up to two lines (the second quieter), and an optional note under the numbers.",
   "leancards": {
     "intro": "Build arithmetic from nothing — numbers are just `0` and `succ` — then prove things about limits. Every theorem you prove becomes a card for the levels after it.",
     "emblem": {
@@ -741,6 +741,65 @@
         "symbol": "⋃⋂",
         "subtitle": "Families combined: some of the hardest proofs here."
       }
+    }
+  },
+  "levels": {
+    "nng4.Tutorial.1": {
+      "title": "Your first proof",
+      "lines": [
+        "You don't need to know the value of a number to prove something about it.",
+        "Can you prove that these two expressions are equal?"
+      ],
+      "note": "ℕ means a whole number, 0 or greater."
+    },
+    "nng4.Tutorial.2": {
+      "title": "Substitute",
+      "lines": [
+        "The fact h says that y is x + 7.",
+        "Swap y for x + 7, and the two sides match."
+      ]
+    },
+    "nng4.Tutorial.3": {
+      "title": "Counting",
+      "lines": [
+        "Every number is built from 0: 1 is succ 0, 2 is succ 1, and so on.",
+        "Show that 2 is the number after the number after 0."
+      ]
+    },
+    "nng4.Tutorial.4": {
+      "title": "The other way round",
+      "lines": [
+        "A rule that turns X into Y can also turn Y into X.",
+        "This time, turn succ (succ 0) back into 2."
+      ]
+    },
+    "nng4.Tutorial.5": {
+      "title": "Adding zero",
+      "lines": [
+        "Adding 0 changes nothing: a + 0 = a.",
+        "Clear away every + 0."
+      ]
+    },
+    "nng4.Tutorial.6": {
+      "title": "One at a time",
+      "lines": [
+        "add_zero changes the first + 0 it finds.",
+        "Can you make it change the other one first?"
+      ]
+    },
+    "nng4.Tutorial.7": {
+      "title": "One more",
+      "lines": [
+        "Adding the next number: a + succ b = succ (a + b).",
+        "Show that succ n is the same as n + 1."
+      ]
+    },
+    "nng4.Tutorial.8": {
+      "title": "2 + 2 = 4",
+      "lines": [
+        "The goal you've been building towards.",
+        "Break the numbers down, add them, and build them back up."
+      ]
     }
   }
 }

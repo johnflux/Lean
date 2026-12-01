@@ -463,3 +463,24 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 }
 .card-slot.idle:not(.selected):not(.centred) .card { filter: saturate(.45) brightness(.72); }
 .card-slot .card { transition: transform .2s ease, box-shadow .2s, border-color .2s, filter .3s; }
+
+/* The top bar: where you are, which level, and quiet text links. */
+.topbar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+.topbar .world { flex: none; justify-self: start; color: var(--text); text-decoration: none; font-size: 18px; }
+.topbar .world:hover { color: var(--gold); }
+.bar-mid { display: flex; align-items: center; gap: 4px; }
+.topbar .level-title { font-size: 18px; }
+.bar-links { justify-self: end; display: flex; align-items: center; }
+.bar-link { font: inherit; font-size: 17px; color: var(--dim); background: none; border: 0; padding: 0 2px; cursor: pointer; }
+.bar-link:hover { color: var(--text); }
+.bar-links .bar-link:not(.hidden) ~ .bar-link:not(.hidden)::before { content: "·"; margin: 0 8px 0 6px; color: var(--dim); opacity: .7; }
+
+/* What the level is about: a gold title, a line, a quieter line. */
+.level-head { text-align: center; padding: 14px 16px 4px; }
+.lh-title { margin: 0 0 6px; font-weight: normal; font-size: clamp(24px, 3vw, 34px); color: var(--gold); }
+.lh-title:empty { display: none; }
+.lh-line { margin: 2px auto; max-width: 820px; font-size: 17px; color: var(--text); }
+.lh-line.quiet { color: var(--dim); }
+.lh-line:empty { display: none; }
+.vars-note { margin: 8px 0 0; font-size: 13px; color: var(--dim); }
+.vars-note:empty { display: none; }

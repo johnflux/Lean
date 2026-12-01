@@ -626,6 +626,10 @@ for _gid, _g in GAMES.items():
     _g["prereq"] = _TEXT.get(_gid, {}).get("prereq", "")
     _g["emblem"] = _TEXT.get(_gid, {}).get("emblem")
     _g["world_meta"] = _TEXT.get(_gid, {}).get("worlds", {})
+# …and, per level, the header above the board (title, lines, note).
+for _lid, _h in _TEXT.get("levels", {}).items():
+    if _lid in LEVELS:
+        LEVELS[_lid]["header"] = _h
 
 
 def game_map(game_id):

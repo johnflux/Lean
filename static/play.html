@@ -9,16 +9,25 @@
 <body>
 <header class="topbar">
   <a class="world" id="world" href="/" title="Back to the map"></a>
-  <button class="level-nav" id="prevLevel" title="Previous level">‹</button>
-  <div class="level-title" id="levelTitle"></div>
-  <button class="level-nav" id="nextLevel" title="Next level">›</button>
-  <div class="spacer"></div>
-  <button class="story-btn hidden" id="hintsBtn" title="The game's hints for this level, one at a time">💡 Hint</button>
-  <button class="story-btn hidden" id="refBtn" title="Definitions, theorems and tactics (Tab)">📚 Reference <kbd>Tab</kbd></button>
-  <button class="story-btn hidden" id="storyBtn" title="Read this level's introduction again">📖 Story</button>
+  <div class="bar-mid">
+    <button class="level-nav" id="prevLevel" title="Previous level">‹</button>
+    <div class="level-title" id="levelTitle"></div>
+    <button class="level-nav" id="nextLevel" title="Next level">›</button>
+  </div>
+  <!-- quiet text links, not buttons -->
+  <nav class="bar-links">
+    <button class="bar-link hidden" id="hintsBtn" title="Hints for this level, one at a time">Hint</button>
+    <button class="bar-link hidden" id="refBtn" title="Definitions, theorems and tactics (Tab)">Reference</button>
+    <button class="bar-link hidden" id="storyBtn" title="This level's full introduction">Story</button>
+  </nav>
 </header>
 
-<div class="quest" id="quest"></div>
+<!-- What this level is about: a title, a line, a quieter line. -->
+<div class="level-head" id="quest">
+  <h1 id="lhTitle" class="lh-title"></h1>
+  <p id="lhLine1" class="lh-line"></p>
+  <p id="lhLine2" class="lh-line quiet"></p>
+</div>
 <div class="status hidden" id="status">Waking up Lean (loading Mathlib)…</div>
 
 <main class="arena">
@@ -27,6 +36,7 @@
     <h2>You</h2>
     <h3 id="varsTitle">Numbers</h3>
     <div id="vars" class="chips"></div>
+    <p id="varsNote" class="vars-note"></p>
     <h3 id="factsTitle">Facts</h3>
     <div id="facts" class="chips"></div>
   </section>
@@ -69,9 +79,10 @@
 <section class="hand" id="hand"></section>
 
 <footer class="controls">
-  <span><kbd>←</kbd><kbd>→</kbd> choose card</span>
-  <span><kbd>Enter</kbd> play</span>
-  <span><button id="undoBtn"><kbd>B</kbd> undo</button></span>
+  <span><kbd>←</kbd><kbd>→</kbd> Choose card</span>
+  <span><kbd>A</kbd> Play</span>
+  <span><kbd>X</kbd> Inspect</span>
+  <span><button id="undoBtn"><kbd>B</kbd> Undo</button></span>
 </footer>
 
 <!-- The game's own hints for this level, revealed one at a time. -->

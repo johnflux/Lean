@@ -360,7 +360,7 @@ const TIPS = {
 // stands out just for its hue.)
 const VAR_COLOURS = { "ε": "#ffcc51", "δ": "#ffcc51", N: "#92e6a0", n: "#9fdaff", m: "#9fdaff",
   a: "#ffc1e1", b: "#e0c9ff", c: "#f9c7c7", s: "#ffc7a9", t: "#81e4d5",
-  x: "#a6d9ff", y: "#ffca84", z: "#91e86a", d: "#e9c6ff", w: "#f3cbb1" };
+  x: "#a6d9ff", y: "#ffd59e", z: "#91e86a", d: "#e9c6ff", w: "#f3cbb1" };
 const PALETTE = ["#ffc1e1", "#e0c9ff", "#ffc7a9", "#81e4d5", "#aad8ff", "#ffca84", "#91e86a"];
 function varColour(name) {
   const base = name[0];
