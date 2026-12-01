@@ -348,6 +348,12 @@ def _check(level, tactics):
     return {"ok": True, "solved": not goals, "goals": goals, "tactics": tactics}
 
 
+# The order games are shown in: ours, then as adam.math.hhu.de lists them.
+GAME_ORDER = ["leancards", "robo", "nng4", "realanalysisgame", "stg4", "lean4game-logic", "reintroductiontoproofs",
+              "knightsandknaves-lean4game", "linearalgebragame", "numbertheorygame", "ProgramVerificationGame",
+              "geometry"]
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=os.path.join(ROOT, "static"), **kw)
@@ -367,10 +373,14 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/api/games":
             # (with each game's level ids, so the page can show your progress)
+            # (in the order the lean4game website lists them, ours first;
+            # any others after)
+            order = {gid: k for k, gid in enumerate(GAME_ORDER)}
+            games = sorted(GAMES.values(), key=lambda g: (order.get(g["id"], len(order)), g["title"]))
             return self._json([{**{k: v for k, v in g.items() if not k.startswith("_")},
                                 "levels": [lid for lid, l in LEVELS.items() if l.get("game", "leancards") == g["id"]],
                                 "worlds": len(g["_game"]["worlds"]) if "_game" in g else len(world_map())}
-                               for g in GAMES.values()])
+                               for g in games])
         if self.path.startswith("/api/levels"):
             gid = self.path.split("game=", 1)[1] if "game=" in self.path else "leancards"
             if gid not in GAMES:
