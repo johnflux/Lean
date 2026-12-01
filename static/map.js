@@ -57,7 +57,11 @@ function showHome() {
   deck.classList.remove("leaving");
   deck.innerHTML = GAMES.map((g, i) => {
     const done = g.levels.filter((id) => solved.has(id)).length;
-    const art = g.cover ? `<img src="${asset(g, g.cover)}" alt="" loading="lazy">` : `<div class="glyph">∀</div>`;
+    // The cover whole, never cropped; a blurred copy of it fills any space
+    // its shape leaves.
+    const art = g.cover
+      ? `<img class="fill" src="${asset(g, g.cover)}" alt="" loading="lazy"><img class="main" src="${asset(g, g.cover)}" alt="" loading="lazy">`
+      : `<div class="glyph">∀</div>`;
     return `<a class="game-card ${g.id === "leancards" ? "ours" : ""}" href="?game=${encodeURIComponent(g.id)}" data-game="${esc(g.id)}"
         style="--i:${i}; --accent:${accent(g.id)}">
         <div class="game-art">${art}</div>

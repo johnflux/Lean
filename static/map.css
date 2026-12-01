@@ -35,12 +35,12 @@
 .resume:hover { background: #e8c76a33; transform: translateY(-2px); }
 
 .deck {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 26px;
-  max-width: 1180px; margin: 0 auto; padding: 10px 24px 80px; perspective: 1200px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 28px;
+  max-width: 1260px; margin: 0 auto; padding: 10px 24px 80px; perspective: 1200px;
 }
 .game-card {
   --rx: 0deg; --ry: 0deg; --mx: 50%; --my: 50%;
-  position: relative; display: flex; flex-direction: column; aspect-ratio: 5 / 7; border-radius: 16px; overflow: hidden;
+  position: relative; display: flex; flex-direction: column; border-radius: 16px; overflow: hidden;
   color: var(--text); text-decoration: none; background: linear-gradient(170deg, #1b2e4b, #101d31);
   border: 1px solid #ffffff1a; box-shadow: 0 10px 30px #0008;
   transform: rotateX(var(--rx)) rotateY(var(--ry)); transform-style: preserve-3d;
@@ -56,15 +56,17 @@
   background: radial-gradient(circle at var(--mx) var(--my), #ffffff2e, transparent 45%);
 }
 .game-card:hover::after { opacity: 1; }
-.game-art { position: relative; flex: 0 0 52%; overflow: hidden; background: #0b1424; }
-.game-art img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
-.game-card:hover .game-art img { transform: scale(1.06); }
-.game-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 55%, #13223a); }
+.game-art { position: relative; flex: none; aspect-ratio: 2 / 1; overflow: hidden; background: #0b1424; }
+.game-art img { position: absolute; inset: 0; width: 100%; height: 100%; transition: transform .5s; }
+.game-art img.main { object-fit: contain; }
+.game-art img.fill { object-fit: cover; filter: blur(16px) brightness(.55) saturate(1.2); transform: scale(1.2); }
+.game-card:hover .game-art img.main { transform: scale(1.04); }
+.game-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 78%, #13223acc); pointer-events: none; }
 .game-art .glyph {
   width: 100%; height: 100%; display: grid; place-items: center; font: 84px var(--math); color: var(--gold);
   background: radial-gradient(circle at 50% 60%, #e8c76a30, transparent 60%), repeating-linear-gradient(45deg, #ffffff06 0 10px, transparent 10px 20px);
 }
-.game-body { flex: 1; display: flex; flex-direction: column; padding: 12px 16px 14px; gap: 6px; min-height: 0; }
+.game-body { flex: 1; display: flex; flex-direction: column; padding: 14px 18px 16px; gap: 6px; min-height: 150px; }
 .game-name { font-size: 19px; line-height: 1.2; }
 .game-cap { font-size: 13px; color: var(--dim); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .game-foot { margin-top: auto; font-size: 12px; color: var(--dim); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -179,7 +181,7 @@
   .game-caption { margin-left: auto; margin-right: auto; }
   .hero-art { max-width: 100%; height: auto !important; max-height: 200px; }
   .world-panel { top: auto; height: 82vh; width: 100vw; border-left: 0; border-top: 1px solid #e8c76a55; border-radius: 18px 18px 0 0; transform: translateY(105%); }
-  .deck { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; padding: 10px 16px 60px; }
+  .deck { grid-template-columns: 1fr; gap: 18px; padding: 10px 16px 60px; }
   .game-name { font-size: 16px; }
   .game-cap { -webkit-line-clamp: 2; }
   .game-bar { padding: 10px 16px; }
