@@ -453,3 +453,13 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .pick-help p, .pick-help ul, .pick-help ol { margin: 2px 0 6px; }
 .pick-help ul, .pick-help ol { padding-left: 20px; }
 .pick-help pre { margin: 4px 0; }
+
+/* A finishing card that would close the goal now breathes a soft glow; one
+   that wouldn't steps back a little. */
+.card-slot.ready:not(.centred) .card::after { opacity: 1; animation: ready-glow 2.4s ease-in-out infinite; }
+@keyframes ready-glow {
+  0%, 100% { box-shadow: 0 0 10px color-mix(in srgb, var(--edge) 45%, transparent); }
+  50% { box-shadow: 0 0 22px color-mix(in srgb, var(--edge) 75%, transparent); }
+}
+.card-slot.idle:not(.selected):not(.centred) .card { filter: saturate(.45) brightness(.72); }
+.card-slot .card { transition: transform .2s ease, box-shadow .2s, border-color .2s, filter .3s; }

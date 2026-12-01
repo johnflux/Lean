@@ -72,6 +72,32 @@ function prefetch() {
   }
 }
 
+// Finishing cards (rfl, exact, ring, …) say whether they'd close the goal
+// right now: lit if one of their moves would, dimmed if none would, left
+// alone while that's not known yet (Lean still waking up). Uses the same
+// look-ahead checks as above, so it's usually instant.
+function finishHints() {
+  const g = goal();
+  const key = JSON.stringify(moves());
+  const open = S.result?.goals?.length ?? 0;
+  for (const c of hand()) {
+    const k = CARDS[c.id];
+    const el = $("hand").querySelector(`[data-slot="${c.slot}"]`);
+    if (!el || k.kind !== "finish") continue;
+    if (!g || S.result?.solved) { el.classList.remove("ready", "idle"); continue; }
+    const tries = k.choices ? k.choices(g, moves()).slice(0, 12).map((o) => o.move)
+      : k.input && !k.input.optional ? [] : [{ card: c.id }];
+    if (!tries.length) { el.classList.remove("ready"); el.classList.add("idle"); continue; }
+    Promise.all(tries.map((m) => check([...moves(), m], { prefetch: true }))).then((rs) => {
+      if (JSON.stringify(moves()) !== key) return; // (the board has moved on)
+      const closes = rs.some((r) => r.ok && (r.solved || (r.goals?.length ?? open) < open));
+      const known = rs.every((r) => !r.skipped);
+      el.classList.toggle("ready", closes);
+      el.classList.toggle("idle", !closes && known);
+    });
+  }
+}
+
 // Mathlib worlds share a Lean process that sleeps when idle; waking it takes
 // a few seconds, so say so if a check is slow.
 let slowChecks = 0;
@@ -285,6 +311,7 @@ function render() {
   renderPick();
   renderHand();
   prefetch();
+  finishHints();
 }
 
 const IH_TIP = "ih: the statement for n, which the next-number case may assume while proving it for succ n.\n" +
