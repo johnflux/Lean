@@ -92,8 +92,11 @@ def module_path(game_dir, module):
 
 def doc_before(src, pos):
     """The /-- doc -/ comment right before position pos, if any."""
-    m = re.search(r"/--(.*?)-/\s*$", src[:pos], re.S)
-    return m.group(1).strip() if m else None
+    before = src[:pos].rstrip()
+    if not before.endswith("-/"):
+        return None
+    start = before.rfind("/--")
+    return before[start + 3:-2].strip() if start >= 0 else None
 
 
 # ---------- docs: tactics, theorems, definitions ----------

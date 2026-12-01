@@ -167,6 +167,21 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .map-head { text-align: center; padding: 40px 20px 10px; }
 .map-head h1 { margin: 0; font-size: 44px; color: var(--gold); font-weight: normal; letter-spacing: 1px; }
 .map-head p { color: var(--dim); max-width: 640px; margin: 10px auto 22px; }
+.game-intro { max-width: 680px; margin: 0 auto; text-align: left; color: var(--dim); }
+.game-intro h1, .game-intro h2, .game-intro h3, .game-intro h4 { color: var(--text, #e8e6f0); font-weight: normal; margin: 18px 0 6px; }
+.game-intro h1 { display: none; } /* the game's own title is the page heading */
+.game-intro p { max-width: none; margin: 8px 0; }
+.game-intro p:last-child { margin-bottom: 22px; }
+.games { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; padding: 18px 16px 0; }
+.game-tile { display: grid; grid-template-columns: 56px 1fr; grid-template-rows: auto auto; column-gap: 12px; align-items: center;
+  width: 300px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
+  color: inherit; text-decoration: none; }
+.game-tile:hover { background: rgba(255,255,255,.08); }
+.game-tile.current { border-color: var(--gold); }
+.game-tile img, .game-glyph { grid-row: span 2; width: 56px; height: 56px; border-radius: 8px; object-fit: cover; }
+.game-glyph { display: grid; place-items: center; font-size: 30px; color: var(--gold); background: rgba(255,255,255,.06); }
+.game-name { font-size: 16px; }
+.game-caption { font-size: 12px; color: var(--dim); line-height: 1.3; }
 .continue { display: inline-block; padding: 12px 26px; border-radius: 12px; background: var(--gold); color: #1a1408;
   text-decoration: none; font-size: 20px; box-shadow: 0 0 22px #e8c76a66; }
 .continue span { display: block; font-size: 14px; opacity: .75; }
@@ -179,6 +194,7 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .world-progress { color: var(--dim); font-size: 15px; }
 .world-card.complete .world-progress { color: var(--good); }
 .world-blurb { color: var(--dim); margin: 4px 0 14px; }
+.world-blurb p { margin: 0; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .tile { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 10px; text-decoration: none;
   color: var(--text); background: #12233a; border: 1px solid var(--line); transition: border-color .15s, transform .15s; }
@@ -304,3 +320,31 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .goals { display: flex; flex-direction: column; gap: 8px; }
 #done, #queue { display: contents !important; }
 #tip { white-space: pre-line; } /* meaning, then the example on its own line */
+
+/* ---------- imported games ---------- */
+.prose { text-align: left; line-height: 1.5; max-width: 640px; }
+.prose code { font: 15px var(--math); background: #ffffff12; padding: 1px 5px; border-radius: 4px; }
+.prose h1, .prose h2, .prose h3, .prose h4 { color: var(--gold); font-weight: normal; margin: 14px 0 6px; }
+.prose p { margin: 8px 0; }
+.story-box { max-height: 80vh; overflow: auto; }
+.story-box .prose { margin-bottom: 16px; }
+#winText:empty { display: none; }
+#winText { margin: 6px auto 14px; color: var(--dim); }
+.story-btn { background: none; border: 1px solid var(--line); color: var(--dim); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+.story-btn:hover { color: var(--text); border-color: var(--gold); }
+.pick-help code { font: 14px var(--math); background: #ffffff12; padding: 0 4px; border-radius: 4px; }
+.pick-help p { margin: 4px 0; }
+.pick-help.long { max-height: 9em; overflow: auto; }
+.pick-entry { margin-top: 8px; }
+.entry-row { display: flex; gap: 6px; align-items: center; }
+.entry-tactic { font: 18px var(--math); color: var(--gold); }
+.entry-row input { flex: 1; min-width: 0; font: 18px var(--math); color: var(--text); background: #0b1626;
+  border: 2px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+.entry-row input:focus { outline: none; border-color: var(--gold); }
+.entry-row button { font: inherit; background: var(--gold); color: #1a1408; border: 0; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+.entry-error { margin-top: 6px; color: #ff9b8a; font: 13px var(--math); white-space: pre-wrap; max-height: 6em; overflow: auto; }
+.entry-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.entry-chips button { font: 14px var(--math); color: var(--text); background: #12233a; border: 1px solid var(--line);
+  border-radius: 6px; padding: 2px 7px; cursor: pointer; }
+.entry-chips button:hover { border-color: var(--gold); }
+.entry-chips .thm { color: #c9a8ff; }

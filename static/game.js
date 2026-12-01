@@ -57,7 +57,7 @@ function prefetch() {
   const focused = S.picking ? S.picking.slot : hand()[S.sel]?.slot;
   for (const c of hand()) {
     const k = CARDS[c.id];
-    if (!k.choices) check([...moves(), { card: c.id }], { prefetch: true });
+    if (!k.choices) { if (!k.input) check([...moves(), { card: c.id }], { prefetch: true }); }
     else if (c.slot === focused) for (const opt of k.choices(g, moves()).slice(0, 12)) check([...moves(), opt.move], { prefetch: true });
   }
 }
@@ -80,9 +80,11 @@ async function fetchCheck(moves, prefetch) {
   });
   if ("warm" in r) S.warm = r.warm;
   // Prettify once here so everything shown (and matched for highlights) agrees.
+  // (Imported games' statements are left as Lean prints them, but for ×.)
+  const disp = S.level?.imported ? (t) => t.replace(/ \* /g, " × ") : display;
   for (const g of r.goals || []) {
-    g.target = display(g.target);
-    for (const h of g.hyps) h.type = display(h.type);
+    g.target = disp(g.target);
+    for (const h of g.hyps) h.type = disp(h.type);
   }
   return r;
 }
@@ -143,11 +145,13 @@ const goal = () => S.result?.goals?.[0];
 function render() {
   const L = S.level;
   $("world").textContent = `‹ ${L.world}`;
+  if (L.game && L.game !== "leancards") $("world").href = `/?game=${encodeURIComponent(L.game)}`;
   $("levelTitle").textContent = `${L.number}/${L.total}: ${L.title}`;
   $("prevLevel").disabled = !L.prev;
   $("nextLevel").disabled = !L.next;
   // The hint stays hidden behind a button until you ask for it.
-  setHTML($("quest"), S.result?.solved ? "" : `${esc(L.learn)} <span class="hint">${S.hintShown
+  // (An imported level's text is its story, behind 📖; the title says the rest.)
+  setHTML($("quest"), S.result?.solved || L.imported ? "" : !L.hint ? esc(L.learn) : `${esc(L.learn)} <span class="hint">${S.hintShown
     ? `💡 <i>${esc(L.hint)}</i>`
     : `<button class="hint-btn" id="hintBtn" title="Show a hint">💡 Hint</button>`}</span>`);
 
@@ -247,7 +251,7 @@ function render() {
         <span class="done-stmt">${mathHTML(d.target, seqs, { tips: false })}</span>
       </div>`).join("") : "");
   $("active").style.order = goals[0] ? rank(goals[0].case) : 0;
-  setHTML($("goalCase"), goals[0] && (total > 1 || goals[0].case) ? caseLabel(goals[0], placeOf(goals[0].case), total) : "");
+  setHTML($("goalCase"), goals[0] && (total > 1 || ["zero", "succ"].includes(goals[0].case)) ? caseLabel(goals[0], placeOf(goals[0].case), total) : "");
   // With several goals, the one your cards act on is framed.
   $("goal").classList.toggle("focused", total > 1);
   setHTML($("queue"), goals.slice(1).map((q, i) => `
@@ -341,18 +345,21 @@ function renderPick() {
   const k = CARDS[S.level.cards[P.slot]];
   $("pickName").textContent = k.name;
   $("pickKind").textContent = k.title;
-  $("pickHelp").innerHTML = mathHTML(k.help || k.text, [], { tips: false, prose: true });
+  // (An imported game's tactic docs are Markdown with LaTeX.)
+  setHTML($("pickHelp"), k.markdown ? proseHTML(k.help || k.text) : mathHTML(k.help || k.text, [], { tips: false, prose: true }));
+  $("pickHelp").classList.toggle("long", !!k.markdown);
   const tag = (t) => t.startsWith("← ") ? `<span class="rev">←</span>${esc(t.slice(2))}` : esc(t);
   const opts = P.choices ?? [];
   if (factMode(P)) {
     // The facts in You are the choice: no second list of them here.
-    $("pickTitle").textContent = P.choices.some((c) => c.move.reverse)
+    $("pickTitle").textContent = k.factTitle ?? (P.choices.some((c) => c.move.reverse)
       ? "Click a fact above to use it, click it again to flip which way it swaps, then click the card."
-      : "Click the fact above that says exactly what the goal says — that plays it.";
+      : "Click the fact above that says exactly what the goal says — that plays it.");
     setHTML($("pickOptions"), "");
     return;
   }
-  $("pickTitle").textContent = P.choices === null ? "" : opts.length ? (k.pickTitle || "Choose") : "Nothing for this card to do here.";
+  $("pickTitle").textContent = P.choices === null ? "" : opts.length ? (k.pickTitle || "Choose")
+    : k.input ? "" : "Nothing for this card to do here.";
   setHTML($("pickOptions"), opts
     .map((c, i) => `<button class="pick-opt ${i === P.idx ? "selected" : ""}" data-i="${i}">
         ${c.tag ? `<span class="name">${tag(c.tag)}</span>` : ""}<span>${mathHTML(c.label, [], { tips: false })}</span></button>`)
@@ -450,10 +457,51 @@ function stage(i = S.sel) {
   const k = CARDS[c.id];
   S.sel = i;
   // Nothing chosen to start with (idx -1): you pick.
-  S.picking = { slot: c.slot, choices: k.choices ? k.choices(goal(), moves()) : null, idx: -1 };
+  // (A card you type for starts with nothing to choose — just the box.)
+  S.picking = { slot: c.slot, choices: k.choices ? k.choices(goal(), moves()) : k.input ? [] : null, idx: -1 };
   S.active = c.slot;
   render();
+  setupEntry(k);
 }
+
+// The box for a card that takes something typed: what's typed follows the
+// tactic's name (`use` _4_), and the chips below drop names from the board —
+// numbers, facts, theorems — into it.
+function setupEntry(k, value = "", error = "") {
+  $("pickEntry").classList.toggle("hidden", !k?.input);
+  if (!k?.input) return;
+  const g = goal();
+  $("entryTactic").textContent = k.name;
+  const inp = $("entryInput");
+  inp.value = value;
+  inp.placeholder = k.input.placeholder ?? "";
+  $("entryError").textContent = error;
+  $("entryError").classList.toggle("hidden", !error);
+  const thms = new Set((S.level.theorems ?? []).map((t) => t.name));
+  // (the card's own suggestions, else everything on the board)
+  const names = [...new Set(k.input.suggest?.(g) ?? (g?.hyps ?? []).flatMap((h) => h.names))];
+  const doc = (n) => (S.level.theorems ?? []).find((t) => t.name === n);
+  $("entryChips").innerHTML = names.map((n) => `<button type="button" data-insert="${esc(n)}" class="${thms.has(n) ? "thm" : ""}"
+      title="${esc(doc(n) ? `${doc(n).statement ?? ""}\n${doc(n).doc ?? ""}` : "")}">${esc(n)}</button>`).join("");
+  // Nothing to pick: straight to typing.
+  if (!S.picking?.choices?.length) setTimeout(() => inp.focus(), 0);
+}
+
+$("entryChips").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-insert]");
+  if (!b) return;
+  const inp = $("entryInput");
+  const at = inp.selectionStart ?? inp.value.length;
+  const before = inp.value.slice(0, at), after = inp.value.slice(inp.selectionEnd ?? at);
+  const add = (before && !/[\s(⟨\[]$/.test(before) ? " " : "") + b.dataset.insert + (/^\s/.test(after) ? "" : " ");
+  inp.value = before + add + after;
+  inp.focus();
+  inp.selectionStart = inp.selectionEnd = before.length + add.length;
+});
+$("pickEntry").addEventListener("submit", (e) => {
+  e.preventDefault();
+  commit();
+});
 
 function unstage() {
   S.picking = S.active = null;
@@ -464,8 +512,15 @@ function commit() {
   const P = S.picking;
   if (!P || S.busy) return;
   const id = S.level.cards[P.slot];
+  const k = CARDS[id];
   if (P.choices === null) return resolve(P.slot, { card: id });
-  if (!P.choices.length) return fizzle(P.slot);
+  // Something typed (and no option chosen instead): play that.
+  const typed = k.input && !P.choices[P.idx] ? $("entryInput").value.trim() : "";
+  if (typed) {
+    S.typed = { slot: P.slot, value: typed };
+    return resolve(P.slot, { card: id, args: k.input.toArgs ? k.input.toArgs(typed) : typed });
+  }
+  if (!P.choices.length && !k.input) return fizzle(P.slot);
   // Nothing chosen yet: nudge the panel to say "choose first".
   if (!P.choices[P.idx]) {
     $("pick").animate([{ transform: "translateX(0)" }, { transform: "translateX(8px)" }, { transform: "translateX(-6px)" }, { transform: "none" }], { duration: 260 });
@@ -494,8 +549,19 @@ async function resolve(slot, move) {
     S.busy = false;
     S.active = null;
     render();
+    // Except for something you typed: that comes back up, with what Lean said.
+    const t = S.typed;
+    S.typed = null;
+    if (t?.slot === slot) {
+      const i = hand().findIndex((c) => c.slot === slot);
+      if (i >= 0) {
+        stage(i);
+        setupEntry(CARDS[S.level.cards[slot]], t.value, r.error ?? "That doesn't work here.");
+      }
+    }
     return;
   }
+  S.typed = null;
   await finishFlight(w, path);
   w.remove();
   S.active = null;
@@ -525,7 +591,8 @@ async function resolve(slot, move) {
     $("nextBtn").classList.toggle("hidden", !S.level.next);
     $("nextBtn").textContent = S.level.world_end ? "Next world →" : "Next level →";
     $("winTitle").textContent = S.level.world_end ? "World complete!" : "Proved it!";
-    $("winUnlock").textContent = S.level.theorem ? `New card: ${S.level.theorem}` : "";
+    $("winUnlock").textContent = S.level.theorem ? `${S.level.imported ? "New theorem" : "New card"}: ${S.level.theorem}` : "";
+    $("winText").innerHTML = S.level.conclusion ? proseHTML(S.level.conclusion) : "";
     $("win").classList.remove("hidden");
   }
 }
@@ -686,6 +753,15 @@ function select(i) {
 }
 
 document.addEventListener("keydown", (e) => {
+  // Typing in a card's box: keys are letters, not shortcuts (Enter plays it).
+  if (e.target.closest?.("#pickEntry")) {
+    if (e.key === "Escape") unstage();
+    return;
+  }
+  if (!$("story").classList.contains("hidden")) {
+    if (e.key === "Enter" || e.key === "Escape") { e.preventDefault(); $("story").classList.add("hidden"); }
+    return;
+  }
   if (!$("win").classList.contains("hidden")) {
     if (e.key === "Enter" && S.level.next) goToLevel(S.level.next);
     return;
@@ -868,7 +944,7 @@ $("undoBtn").onclick = undo;
 $("prevLevel").onclick = () => goToLevel(S.level.prev);
 $("nextLevel").onclick = () => goToLevel(S.level.next);
 $("nextBtn").onclick = () => goToLevel(S.level.next);
-$("mapBtn").onclick = () => { location.href = "/"; };
+$("mapBtn").onclick = () => { location.href = $("world").href; };
 $("replayBtn").onclick = async () => {
   $("win").classList.add("hidden");
   S.played = [];
@@ -881,11 +957,29 @@ $("replayBtn").onclick = async () => {
   render();
 };
 
+// An imported level's story: the world's introduction at its first level,
+// then the level's own.
+function showStory() {
+  const L = S.level;
+  const text = [L.world_intro, L.introduction].filter((t) => t?.trim()).join("\n\n---\n\n");
+  if (!text) return;
+  $("storyText").innerHTML = proseHTML(text);
+  $("story").classList.remove("hidden");
+}
+$("storyBtn").onclick = showStory;
+$("storyGo").onclick = () => $("story").classList.add("hidden");
+
 (async function init() {
   S.level = await fetch(`/api/level/${LEVEL_ID}`).then((r) => r.json());
   // Rule and theorem cards are built from what they state.
   for (const [id, info] of Object.entries(S.level.lemmas)) CARDS[id] = lemmaCard(info);
   for (const [id, info] of Object.entries(S.level.scripts)) CARDS[id] = scriptCard(id, info);
+  // An imported game deals its tactics: cards made from them here.
+  if (S.level.imported) {
+    for (const t of S.level.cards) CARDS[t] = importedCard(t, S.level);
+    PROSE_READY.then(showStory);
+    $("storyBtn").classList.remove("hidden");
+  }
   S.result = await check([]);
   S.start = S.result.goals?.[0]?.target;
   S.startHyps = S.result.goals?.[0]?.hyps ?? [];

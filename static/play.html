@@ -13,6 +13,7 @@
   <div class="level-title" id="levelTitle"></div>
   <button class="level-nav" id="nextLevel" title="Next level">›</button>
   <div class="spacer"></div>
+  <button class="story-btn hidden" id="storyBtn" title="Read this level's introduction again">📖 Story</button>
 </header>
 
 <div class="quest" id="quest"></div>
@@ -34,6 +35,13 @@
     <div id="pickHelp" class="pick-help"></div>
     <div class="pick-title" id="pickTitle"></div>
     <div id="pickOptions" class="pick-options"></div>
+    <!-- Cards that take something typed (use 4, have h : …, exact a term):
+         a box, and things on the board to drop into it. -->
+    <form id="pickEntry" class="pick-entry hidden" autocomplete="off">
+      <div class="entry-row"><span id="entryTactic" class="entry-tactic"></span><input id="entryInput" spellcheck="false"><button>Play</button></div>
+      <div id="entryError" class="entry-error hidden"></div>
+      <div id="entryChips" class="entry-chips"></div>
+    </form>
   </div>
   </div>
 
@@ -62,10 +70,20 @@
   <span><button id="undoBtn"><kbd>B</kbd> undo</button></span>
 </footer>
 
+<!-- An imported level's introduction (and, at a world's first level, the
+     world's), before you start; the 📖 button brings it back. -->
+<div id="story" class="win hidden">
+  <div class="win-box story-box">
+    <div id="storyText" class="prose"></div>
+    <button id="storyGo" class="primary">Let's go</button>
+  </div>
+</div>
+
 <div id="win" class="win hidden">
   <div class="win-box">
     <h2 id="winTitle">Proved it!</h2>
     <div id="winUnlock" class="win-unlock"></div>
+    <div id="winText" class="prose"></div>
     <pre id="winScript" class="script"></pre>
     <button id="replayBtn">Play again</button>
     <button id="mapBtn">Map</button>
@@ -74,6 +92,7 @@
 </div>
 
 <script src="progress.js"></script>
+<script src="prose.js"></script>
 <script src="cards.js"></script>
 <script src="game.js"></script>
 </body>

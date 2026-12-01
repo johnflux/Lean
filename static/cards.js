@@ -388,3 +388,168 @@ function decorate(html, tips, prose = false) {
     });
   }).join("");
 }
+
+// ---------- cards for imported games (lean4game) ----------
+// An imported level deals the tactics its game has unlocked. Each becomes a
+// card here: friendly title and art, the game's own explanation, and its
+// options worked out from the board. A move is { card: tactic, args }: the
+// server runs `tactic args` (after checking args is a plain expression).
+const IMPORTED = {
+  use: { title: "Witness", art: "∃ k → k = 4", kind: "power" },
+  rw: { title: "Swap", art: "▲ ⇄ ●", kind: "swap" },
+  exact: { title: "Match", art: "■ ≡ h", kind: "finish" },
+  obtain: { title: "Unpack", art: "⟨k, hk⟩ := h", kind: "power" },
+  unfold: { title: "Look inside", art: "≡ → ∣", kind: "mirror" },
+  have: { title: "Claim", art: "have h : …", kind: "theorem" },
+  constructor: { title: "Split", art: "A ∧ B → A, B", kind: "theorem" },
+  ring: { title: "Algebra", art: "(a+b)² = …", kind: "finish" },
+  intro: { title: "Take one", art: "∀ x → x", kind: "power" },
+  "induction'": { title: "Induction", art: "0 … n → n+1", kind: "power" },
+  apply: { title: "Apply", art: "A → B ⊢ B", kind: "theorem" },
+  linarith: { title: "Add up", art: "a < b, b < c", kind: "finish" },
+  norm_num: { title: "Calculate", art: "2 + 2 = 4", kind: "finish" },
+  omega: { title: "Integers", art: "x + 1 > x", kind: "finish" },
+};
+
+// Fresh names that don't clash with anything on the board: k, k1, k2, ...
+function freshNames(goal, bases) {
+  const taken = new Set(goal.hyps.flatMap((h) => h.names));
+  return bases.map((b) => {
+    let n = b, i = 1;
+    while (taken.has(n)) n = b + i++;
+    taken.add(n);
+    return n;
+  });
+}
+
+// k and hk, or k1 and hk1, …: the first pair with both names free.
+function freshPair(goal) {
+  const taken = new Set(goal.hyps.flatMap((h) => h.names));
+  for (let i = 0; ; i++) {
+    const k = i ? `k${i}` : "k";
+    if (!taken.has(k) && !taken.has(`h${k}`)) return [k, `h${k}`];
+  }
+}
+
+// What a theorem concludes: "(a b : ℤ) (h : …) : a ∣ a * b" → "a ∣ a * b".
+function conclusion(statement) {
+  const i = statement.lastIndexOf(") : ");
+  return i >= 0 ? statement.slice(i + 4) : statement.replace(/^\s*:\s*/, "");
+}
+
+function importedCard(t, level) {
+  const meta = IMPORTED[t] ?? { title: t, art: t, kind: "theorem" };
+  const doc = level.tactic_docs?.[t] ?? "";
+  const facts = (goal) => goal.hyps.filter((h) => !isThing(h));
+  const card = {
+    name: t, title: meta.title, art: meta.art, kind: meta.kind, small: true, markdown: true,
+    text: firstSentence(doc) || `The ${t} tactic.`, help: doc,
+    glowGoal: ["exact", "ring", "constructor", "use", "linarith", "norm_num", "omega"].includes(t),
+    usesFacts: ["rw", "exact", "obtain"].includes(t),
+    choices: null,
+  };
+  const mv = (args) => ({ card: t, args });
+  const theorems = level.theorems ?? [];
+  if (t === "rw") {
+    card.pickTitle = "Swap with which fact or theorem?";
+    card.choices = (goal) => [
+      // (only the ways that find something in the goal)
+      ...facts(goal).filter((h) => / = | ↔ /.test(h.type)).flatMap((h) => h.names.flatMap((n) => {
+        const [l, r] = h.type.split(/ = | ↔ /);
+        return [
+          { tag: n, fact: n, from: l, label: `${l} → ${r}`, move: mv(`[${n}]`) },
+          { tag: `← ${n}`, fact: n, from: r, label: `${r} → ${l}`, move: { ...mv(`[← ${n}]`), reverse: true } },
+        ].filter((c) => mentions(goal.target, c.from));
+      })),
+      // theorems that state an equation (or ↔) can swap too, either way
+      ...theorems.map((th) => ({ ...th, says: conclusion(th.statement ?? "") }))
+        .filter((th) => / = | ↔ /.test(th.says)).flatMap((th) => {
+          const [l, r] = th.says.split(/ = | ↔ /);
+          return [
+            { tag: th.name, label: `${l} → ${r}`, move: mv(`[${th.name}]`) },
+            { tag: `← ${th.name}`, label: `${r} → ${l}`, move: { ...mv(`[← ${th.name}]`), reverse: true } },
+          ];
+        }),
+    ];
+    card.input = { placeholder: "or type: h1, ← h2", toArgs: (v) => (v.startsWith("[") ? v : `[${v}]`),
+      suggest: (goal) => [...facts(goal).flatMap((h) => h.names), ...theorems.map((th) => th.name)] };
+  } else if (t === "exact") {
+    card.pickTitle = "Which fact?";
+    card.factTitle = "Click the fact that says exactly what the goal says — or type a term below.";
+    card.choices = (goal) => facts(goal).flatMap((h) =>
+      h.names.map((n) => ({ tag: n, fact: n, label: h.type, move: mv(n) })));
+    card.input = { placeholder: "or type a term, e.g. dvd_trans_int x y z h1 h2",
+      suggest: (goal) => [...theorems.map((th) => th.name), ...goal.hyps.flatMap((h) => h.names)] };
+  } else if (t === "obtain") {
+    card.pickTitle = "Unpack which fact?";
+    card.factTitle = "Click a fact above to unpack it.";
+    // ∃ / ∣ (which means ∃ k, b = a * k): a witness and its equation; ∧: both halves.
+    card.choices = (goal) => facts(goal).flatMap((h) => h.names.flatMap((n) => {
+      if (/^∃|∣/.test(h.type)) {
+        const [k, hk] = freshPair(goal);
+        return [{ tag: n, fact: n, label: `${h.type}  ⟶  ${k}, ${hk}`, move: mv(`⟨${k}, ${hk}⟩ := ${n}`) }];
+      }
+      if (/ ∧ /.test(h.type)) {
+        const [a, b] = freshNames(goal, [`${n}a`, `${n}b`]);
+        return [{ tag: n, fact: n, label: `${h.type}  ⟶  ${a}, ${b}`, move: mv(`⟨${a}, ${b}⟩ := ${n}`) }];
+      }
+      return [];
+    }));
+  } else if (t === "unfold") {
+    card.pickTitle = "Look inside which definition, where?";
+    // a definition appears where its name — or a piece of its notation — does
+    const defs = (level.definitions ?? []).map((d) => ({
+      name: d.name, marks: [d.name.split(".").pop(), ...(level.notations?.[d.name] ?? []).filter((p) => p.length > 1 || /[^\w(),]/.test(p))],
+    }));
+    const shows = (text, d) => d.marks.some((m) => text.includes(m));
+    card.choices = (goal) => defs.flatMap((d) => {
+      const here = [
+        ...(shows(goal.target, d) ? [{ label: `${d.name} in the goal`, move: mv(d.name) }] : []),
+        ...facts(goal).filter((h) => shows(h.type, d)).flatMap((h) =>
+          h.names.map((n) => ({ tag: n, fact: n, label: `${d.name} in ${n}`, move: mv(`${d.name} at ${n}`) }))),
+      ];
+      // in more than one place: all of them at once, too
+      return here.length > 1 ? [...here, { label: `${d.name} everywhere`, move: mv(`${d.name} at *`) }] : here;
+    });
+  } else if (t === "use") {
+    card.pickTitle = "";
+    card.input = { placeholder: "the witness, e.g. 4 (or -1, 1 for two)",
+      suggest: (goal) => goal.hyps.filter(isThing).flatMap((h) => h.names) };
+  } else if (t === "have") {
+    card.pickTitle = "";
+    card.input = { placeholder: "name : statement, e.g. h1 : 17 ≡ 2 (mod 5)" };
+  } else if (t === "intro") {
+    card.choices = (goal) => {
+      const names = introNames(goal);
+      return names ? [{ label: `intro ${names.join(" ")}`, move: mv(names.join(" ")) }] : [];
+    };
+  } else if (t === "induction'") {
+    card.pickTitle = "Induction on which number?";
+    card.usesVars = true;
+    card.choices = (goal) => goal.hyps.filter((h) => h.type === "ℕ").flatMap((h) => h.names.map((n) => {
+      const [ih] = freshNames(goal, ["ih"]);
+      return { label: `induction on ${n}`, var: n, from: n, move: mv(`${n} with ${n} ${ih}`) };
+    }));
+  }
+  return card;
+}
+
+// A card's text: the first sentence of the tactic's doc, as plain text.
+const TEX = { "\\exists": "∃", "\\forall": "∀", "\\mid": "∣", "\\equiv": "≡", "\\land": "∧", "\\wedge": "∧",
+  "\\lor": "∨", "\\neg": "¬", "\\to": "→", "\\cdot": "·", "\\le": "≤", "\\ge": "≥", "\\ne": "≠" };
+function firstSentence(md) {
+  const plain = md.replace(/\\[a-zA-Z]+/g, (c) => TEX[c] ?? "").replace(/\*\*|`|\$|#+ /g, "").replace(/\s+/g, " ").trim();
+  const m = plain.match(/^.{10,120}?[.!?](\s|$)/);
+  return m ? m[0].trim() : plain.slice(0, 100).replace(/\s\S*$/, "") + "…";
+}
+
+// Does `text` mention `part` as a whole (so y isn't found inside y')?
+function mentions(text, part) {
+  const i = text.indexOf(part);
+  if (i < 0 || !part) return false;
+  const edge = (ch) => !ch || !/[\w'₀-₉]/.test(ch);
+  for (let j = i; j >= 0; j = text.indexOf(part, j + 1)) {
+    if (edge(text[j - 1]) && edge(text[j + part.length])) return true;
+  }
+  return false;
+}
