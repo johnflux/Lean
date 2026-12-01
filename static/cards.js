@@ -134,10 +134,12 @@ function lemmaChoices(info, goal) {
       const out_ = subst(to, info.vars, env);
       if (show(n) === show(out_)) continue;
       const move = { card: info.id, lemma: info.id, args: info.vars.map((v) => leanArg(env[v])), reverse };
-      const key = JSON.stringify(move);
-      if (seen.has(key)) continue;
-      seen.add(key);
-      out.push({ label: `${show(n)} → ${show(out_)}`, span: [n.s, n.e], move });
+      // One option per distinct change: a + b = b + a used either way round
+      // makes the same change, so it's listed once.
+      const label = `${show(n)} → ${show(out_)}`;
+      if (seen.has(label)) continue;
+      seen.add(label);
+      out.push({ label, span: [n.s, n.e], move });
     }
   }
   return out;

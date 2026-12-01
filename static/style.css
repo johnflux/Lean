@@ -34,13 +34,16 @@ body {
 .side h2 { margin: 0 0 8px; font-weight: normal; font-size: 22px; }
 .side h3 { margin: 10px 0 6px; font-weight: normal; font-size: 15px; color: var(--dim); }
 /* Capped so the middle of the board stays clear for the played card. */
-.you { flex: 0 1 auto; min-width: 260px; max-width: min(440px, 36vw); }
+/* Left column: You, and below it the card you've picked up. Capped so the
+   middle of the board stays clear for the card being played. */
+.left { flex: 0 1 auto; display: flex; flex-direction: column; gap: 12px; min-width: 260px; max-width: min(440px, 36vw); }
 .you h2 { color: var(--good); }
 .enemy { flex: 0 1 520px; min-width: 0; border-color: var(--enemy); }
 .enemy h2 { color: var(--enemy); }
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; min-height: 36px; }
-.chip, .pick-opt { white-space: nowrap; }
+.chip { white-space: nowrap; }
+.pick-opt { white-space: normal; }
 .chip { display: inline-flex; align-items: center; gap: 8px;
   font-family: var(--math); font-size: 22px; padding: 4px 12px; border-radius: 8px;
   border: 1px solid var(--line); background: #1d3352; transition: box-shadow .2s, border-color .2s; }
@@ -54,10 +57,11 @@ body {
 .name .rev { margin-right: .15em; }
 .chip.glow { border-color: var(--gold); box-shadow: 0 0 14px #e8c76aaa; }
 
-.pick { margin-top: 14px; padding: 12px; border-radius: 10px; border: 1px solid var(--gold); background: #101e33; box-shadow: 0 0 14px #e8c76a33; }
+.pick { padding: 12px; border-radius: 10px; border: 1px solid var(--gold); background: #101e33; box-shadow: 0 0 14px #e8c76a33; }
 .pick-title { color: var(--gold); margin-bottom: 8px; }
 /* Two per row: each fact forwards, then backwards. */
-.pick-options { display: grid; grid-template-columns: auto auto; gap: 6px 8px; }
+/* One option per row; long ones wrap rather than spill out of the box. */
+.pick-options { display: grid; grid-template-columns: 1fr; gap: 6px; }
 .pick-opt { font: 20px var(--math); color: var(--text); background: #12233a; border: 2px solid var(--line);
   border-radius: 10px; padding: 4px 10px; cursor: pointer; text-align: left;
   display: flex; align-items: center; gap: 10px; }
@@ -234,3 +238,7 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
    through to the card being played. */
 .arena { pointer-events: none; }
 .arena > * { pointer-events: auto; }
+
+/* ih: the induction hypothesis — assumed, not proved. */
+.chip.assumed { border-style: dashed; }
+.assumed-tag { font: 11px Georgia, serif; color: var(--dim); letter-spacing: 1px; text-transform: uppercase; margin-left: 2px; }

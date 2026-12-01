@@ -133,7 +133,10 @@ function render() {
   // Facts: purple name tag, then the statement.
   // Sequences (ℕ → ℝ) print with subscripts: a n → aₙ.
   const seqs = hyps.filter((h) => h.type === "ℕ → ℝ").flatMap((h) => h.names);
-  const chip = (n, t, cls = "") => `<span class="chip ${cls}" data-name="${esc(n)}"><span class="name">${esc(n)}</span><span class="colon">:</span><span>${mathHTML(t, seqs)}</span></span>`;
+  // ih is the induction hypothesis: assumed, not proved — say so.
+  const chip = (n, t, cls = "") => n === "ih"
+    ? `<span class="chip assumed ${cls}" data-name="ih"><span class="name sym" data-tip="${esc(IH_TIP)}">ih</span><span class="colon">:</span><span>${mathHTML(t, seqs)}</span><span class="assumed-tag">assumed</span></span>`
+    : `<span class="chip ${cls}" data-name="${esc(n)}"><span class="name">${esc(n)}</span><span class="colon">:</span><span>${mathHTML(t, seqs)}</span></span>`;
   // Numbers: the name (in its colour), with a fainter blue ": ℕ".
   const num = (n, t) => `<span class="chip num" data-name="${esc(n)}"><b>${mathHTML(n)}</b><span class="type"> : ${mathHTML(t)}</span></span>`;
   // The header names the whole statement, as maths: "Prove lim 1/n = 0".
@@ -157,14 +160,15 @@ function render() {
   $("goal").classList.toggle("glow", !!g && !!card?.glowGoal);
   let html = "…";
   if (S.result?.solved) html = `<span class="defeated">✓</span>`;
-  else if (g && choice?.span) html = highlightRanges(g.target, [choice.span]);
-  else if (g && choice?.from) html = highlight(g.target, choice.from);
-  else if (g && card?.pickTitle === "Where?" && !P) html = highlightRanges(g.target, card.choices(g, moves()).map((c) => c.span));
+  // (highlighted goals keep their variable colours and hover help too)
+  else if (g && choice?.span) html = decorate(highlightRanges(g.target, [choice.span]), true);
+  else if (g && choice?.from) html = decorate(highlight(g.target, choice.from), true);
+  else if (g && card?.pickTitle === "Where?" && !P) html = decorate(highlightRanges(g.target, card.choices(g, moves()).map((c) => c.span)), true);
   else if (g) html = mathHTML(g.target, seqs);
   $("goal").dataset.html = html;
   // Every goal gets its own box: the one you're on, then the ones to come.
   const goals = S.result?.solved ? [] : S.result?.goals ?? [];
-  $("goalCase").innerHTML = goals.length > 1 ? caseLabel(goals[0], 1, goals.length) : "";
+  $("goalCase").innerHTML = goals.length > 1 || goals[0]?.case ? caseLabel(goals[0], 1, goals.length) : "";
   // With several goals, the one your cards act on is framed.
   $("goal").classList.toggle("focused", goals.length > 1);
   $("queue").innerHTML = goals.slice(1).map((q, i) => `
@@ -180,10 +184,15 @@ function render() {
   prefetch();
 }
 
+const IH_TIP = "ih (the induction hypothesis): the statement for n, the number just before. In the next-number case you may assume it — " +
+  "you're proving it for succ n, one step further. Like dominoes: if each one knocks over the next, and the first falls, they all fall.";
+
 // What each box is: "Goal 1 of 2 · the 0 case". Induction names its cases
 // zero and succ.
 function caseLabel(g, k, total) {
-  const name = { zero: "the 0 case", succ: "the next-number case" }[g.case] ?? (g.case ? `case ${esc(g.case)}` : "");
+  const name = { zero: "the 0 case", succ: "the next-number case — you may assume it for n (ih)" }[g.case]
+    ?? (g.case ? `case ${esc(g.case)}` : "");
+  if (total === 1) return name ? name.charAt(0).toUpperCase() + name.slice(1) : "";
   return `<span class="goal-num">Goal ${k} of ${total}</span>${name ? ` · ${name}` : ""}`;
 }
 
@@ -547,12 +556,10 @@ document.addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
   const P = S.picking;
   if (P) {
-    // Options sit in a 2-wide grid: ←/→ step along, ↑/↓ move a row.
+    // Options are one per row: ↑/↓ (or ←/→) move between them.
     const n = P.choices?.length ?? 0;
-    if (n && k === "arrowleft") P.idx = (P.idx + n - 1) % n;
-    else if (n && k === "arrowright") P.idx = (P.idx + 1) % n;
-    else if (n && k === "arrowup") P.idx = (P.idx + n - 2) % n;
-    else if (n && k === "arrowdown") P.idx = (P.idx + 2) % n;
+    if (n && (k === "arrowup" || k === "arrowleft")) P.idx = (P.idx + n - 1) % n;
+    else if (n && (k === "arrowdown" || k === "arrowright")) P.idx = (P.idx + 1) % n;
     else if (k === "enter" || k === "a" || k === " ") { e.preventDefault(); return commit(); }
     else if (k === "escape" || k === "b" || k === "backspace") S.picking = S.active = null;
     else return;
@@ -609,7 +616,14 @@ document.addEventListener("mouseover", (e) => {
   if (r.bottom + 10 + h > innerHeight - 10) tipEl.style.top = `${r.top - h - 10}px`;
 });
 
-$("cancelBtn").onclick = () => unstage();
+// Clicking anywhere other than the card in the middle, its panel, or another
+// card puts the picked-up card back.
+// (The path is taken as it was at the click: choosing an option redraws the
+// list, so by now the clicked button may no longer be in the page.)
+document.addEventListener("click", (e) => {
+  const inside = e.composedPath().some((el) => el.matches?.(".card-slot.centred, #pick, .hit"));
+  if (S.picking && !S.busy && !inside) unstage();
+});
 $("undoBtn").onclick = undo;
 $("prevLevel").onclick = () => goToLevel(S.level.prev);
 $("nextLevel").onclick = () => goToLevel(S.level.next);

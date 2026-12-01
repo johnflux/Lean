@@ -19,24 +19,23 @@
 <div class="status hidden" id="status">Waking up Lean (loading Mathlib)…</div>
 
 <main class="arena">
+  <div class="left">
   <section class="side you" id="you">
     <h2>You</h2>
     <h3 id="varsTitle">Numbers</h3>
     <div id="vars" class="chips"></div>
     <h3 id="factsTitle">Facts</h3>
     <div id="facts" class="chips"></div>
-    <!-- The card you've picked up: what it does, its options, and Play. -->
-    <div id="pick" class="pick hidden">
-      <div class="pick-head"><span id="pickName" class="pick-name"></span><span id="pickKind" class="pick-kind"></span></div>
-      <div id="pickHelp" class="pick-help"></div>
-      <div class="pick-title" id="pickTitle"></div>
-      <div id="pickOptions" class="pick-options"></div>
-      <div class="pick-actions">
-        <span class="pick-play">Click the card again to play it.</span>
-        <button id="cancelBtn" class="cancel-btn">Put back</button>
-      </div>
-    </div>
   </section>
+
+  <!-- The card you've picked up: below You, not inside it. -->
+  <div id="pick" class="pick hidden">
+    <div class="pick-head"><span id="pickName" class="pick-name"></span><span id="pickKind" class="pick-kind"></span></div>
+    <div id="pickHelp" class="pick-help"></div>
+    <div class="pick-title" id="pickTitle"></div>
+    <div id="pickOptions" class="pick-options"></div>
+  </div>
+  </div>
 
   <section class="side enemy" id="enemy">
     <h2 id="enemyTitle">Prove this</h2>
