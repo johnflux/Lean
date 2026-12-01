@@ -356,7 +356,7 @@ _LIMITS_WORLD = [
                       "text": "Name the N that wins.",
                       "options": [{"label": "N = Archimedes' N", "tactic": "use N"}]},
             "drop_abs": {"name": "abs_of_nonneg", "title": "Drop |…|", "art": "|x| = x if x ≥ 0", "kind": "theorem",
-                         "text": "1/n − 0 isn't negative, so its absolute value is itself.",
+                         "text": "|1/n − 0| is just 1/n: taking away 0 changes nothing, and 1/n is never negative.",
                          "options": [{"label": "|1/n − 0| → 1/n",
                                       "tactic": "rw [sub_zero, abs_of_nonneg (by positivity)]"}]},
             "to_real": {"name": "exact_mod_cast", "title": "Make it real", "art": "n ≥ N in ℕ ⇒ in ℝ", "kind": "theorem",
