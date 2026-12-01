@@ -4,12 +4,12 @@
 For each level: its solution proves it, and it isn't already solved by rfl
 alone (except the level that teaches rfl). Since each level's solution is
 also the library proof of its theorem, this checks the whole library too.
-Run: python3 test_levels.py
+Run: python3 test_levels.py [level-id ...]
 """
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
-from levels import LEVELS, lemma_info, TACTICS
+from levels import LEVELS, lemma_info, script_info, TACTICS
 from server import BadMove, check
 
 
@@ -17,7 +17,7 @@ def run(level_id):
     level = LEVELS[level_id]
     problems = []
     for c in level["cards"]:
-        if c not in TACTICS and not lemma_info(c, level):
+        if c not in TACTICS and not lemma_info(c, level) and not script_info(c, level):
             problems.append(f"card {c} isn't available here (not a rule, or not proved yet)")
     for m in level["solution"]:
         if m["card"] not in level["cards"]:
@@ -38,7 +38,7 @@ def run(level_id):
 if __name__ == "__main__":
     failed = False
     with ThreadPoolExecutor() as pool:
-        for level_id, problems in pool.map(run, LEVELS):
+        for level_id, problems in pool.map(run, sys.argv[1:] or LEVELS):
             print(("FAIL " if problems else "ok   ") + level_id, *problems, sep="\n     " if problems else "")
             failed |= bool(problems)
     sys.exit(1 if failed else 0)

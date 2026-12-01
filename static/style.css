@@ -142,3 +142,6 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 /* Cards are reusable: a played card is dealt back into the hand. */
 .card-slot .card { animation: dealIn .3s ease-out; }
 @keyframes dealIn { from { opacity: 0; translate: 0 40px; } }
+
+.status { position: fixed; top: 54px; right: 20px; z-index: 900; padding: 6px 14px; border-radius: 8px;
+  background: var(--panel); border: 1px solid var(--line); color: var(--dim); font-size: 14px; }

@@ -11,6 +11,8 @@
 // Rule and theorem cards are built from their statements (see lemmaCard).
 
 const isEquality = (h) => h.type.includes(" = ");
+// A hypothesis that is just a thing (a number, a sequence), not a fact about one.
+const isThing = (h) => /^(ℕ|ℝ|ℤ|ℚ|ℕ → ℝ|Prop)$/.test(h.type.trim());
 
 // ---------- reading the goal ----------
 // A small parser for the terms here: names, numbers, succ x, + and × (or *),
@@ -180,8 +182,16 @@ const CARDS = {
     text: "Finish if the goal is one of your facts.",
     pickTitle: "Which fact?",
     choices: (goal) =>
-      goal.hyps.filter(isEquality).flatMap((h) =>
+      goal.hyps.filter((h) => !isThing(h)).flatMap((h) =>
         h.names.map((n) => ({ tag: n, fact: n, label: h.type, move: { card: "exact", hyp: n } }))),
+  },
+  intro: {
+    name: "intro", title: "Take one", art: "∀ x → x", kind: "power", small: true, glowGoal: true,
+    text: "For a goal that says \"for every x…\" or \"if… then…\": take one and go on.",
+    choices: (goal) => {
+      const names = introNames(goal);
+      return names ? [{ label: `intro ${names.join(" ")}`, move: { card: "intro", names } }] : [];
+    },
   },
   symm: {
     name: "symm", title: "Mirror", art: "▲=● ⇄ ●=▲", kind: "mirror", small: true, glowGoal: true,
@@ -197,3 +207,44 @@ const CARDS = {
         h.names.map((n) => ({ label: `induction on ${n}`, move: { card: "induction", var: n } }))),
   },
 };
+
+// What `intro` should call the things it introduces, read off the goal:
+//   ∀ ε > 0, …      → ε hε      (the number, and the fact about it)
+//   ∀ x, …          → x
+//   A → B           → h (or h2, h3… if h is taken)
+function introNames(goal) {
+  const t = goal.target;
+  const taken = new Set(goal.hyps.flatMap((h) => h.names));
+  const fresh = (n) => { let k = n, i = 2; while (taken.has(k)) k = n + i++; return k; };
+  let m = t.match(/^∀ ([^\s,:]+) [>≥<≤] [^,]+,/);
+  if (m) return [fresh(m[1]), fresh("h" + m[1])];
+  m = t.match(/^∀ \(?([^\s,:()]+)( : [^,]+)?\)?,/);
+  if (m) return [fresh(m[1])];
+  if (topLevelArrow(t)) return [fresh("h")];
+  return null;
+}
+
+// Is there a → outside all brackets (so the goal is an implication)?
+function topLevelArrow(t) {
+  let depth = 0;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if ("([{".includes(c)) depth++;
+    else if (")]}".includes(c)) depth--;
+    else if (c === "→" && depth === 0) return true;
+    else if ((c === "∀" || c === "∃") && depth === 0) return false;
+  }
+  return false;
+}
+
+// Cards whose moves the level wrote (the server holds the Lean; we only see
+// labels). One option plays at once; several ask which.
+function scriptCard(id, info) {
+  const many = info.options.length > 1;
+  return {
+    name: info.name ?? id, title: info.title, art: info.art ?? "", text: info.text,
+    kind: info.kind ?? "power", small: true, glowGoal: true, usesFacts: !!info.usesFacts,
+    pickTitle: info.pickTitle ?? "Which?",
+    choices: many ? () => info.options.map((label, option) => ({ label, move: { card: id, option } })) : null,
+  };
+}

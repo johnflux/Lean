@@ -57,17 +57,27 @@ Rules: `mul_zero : a * 0 = 0`, `mul_succ : a * succ b = a * b + a`.
 | 7 | **add_mul**: `(a + b) * c = a * c + b * c` | deriving instead of re-proving | add_mul |
 | 8 | **mul_assoc**: `(a * b) * c = a * (b * c)` | the last law of arithmetic | mul_assoc |
 
+## World 4 — Limits (real numbers, on Mathlib)
+
+`TendsTo a t` means: for every ε > 0 there is an N such that every term from
+the N-th on is within ε of t. Most cards here are written by the level (pick
+which N, which ε to ask a known limit for), plus `intro`, `linarith`, `simp`.
+
+| # | Prove | You learn | Unlocks |
+|---|---|---|---|
+| 1 | `x + y < 5` from `x < 3`, `y < 2` | linarith adds facts up | — |
+| 2 | **tendsTo_const**: a constant sequence tends to itself | a limit is a game: they pick ε, you pick N | tendsTo_const |
+| 3 | **tendsTo_add_const**: shifting a sequence shifts its limit | a known limit is a promise: give ε, get N | tendsTo_add_const |
+| 4 | **tendsTo_one_div**: 1/(n+1) → 0 | Archimedes: choose N past 1/ε | tendsTo_one_div |
+| 5 | **tendsTo_add**: limits add | the ε/2 trick, and N = max N₁ N₂ | tendsTo_add |
+
 ## Planned next (not built yet)
 
-**World 4 — Logic.** New tactic cards `intro`, `apply`. Implications and
+**Logic World.** New tactic cards `intro`, `apply`. Implications and
 cancellation: `succ a = succ b → a = b`, `a + c = b + c → a = b`.
 
-**World 5 — Order.** `a ≤ b` means "there is a `c` with `b = a + c`". New
-cards `use`, `obtain`. Prove `a ≤ a`, `0 ≤ a`, `a ≤ b → b ≤ c → a ≤ c`, …
+**Order World.** `a ≤ b` means "there is a `c` with `b = a + c`". New cards
+`use`, `obtain`. Prove `a ≤ a`, `0 ≤ a`, `a ≤ b → b ≤ c → a ≤ c`, …
 
-**World 6+ — Limits** (real numbers; needs Mathlib). A sequence tends to `t`
-if for every ε > 0 there is an N after which it stays within ε of `t`.
-New cards for ∀/∃ (`intro`, `use`), inequalities (`linarith`), and the
-Archimedean property. Levels: constant sequences, `1/n → 0`, the sum of two
-convergent sequences converges (the ε/2 trick), limits are unique, the
-squeeze theorem.
+**More limits.** Limits are unique (two limits can't both be right — pick
+ε = half the gap); scaling (c·aₙ → c·t); the squeeze theorem; products.

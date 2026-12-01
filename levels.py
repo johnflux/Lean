@@ -39,7 +39,16 @@ def L(name, *args, rev=False):
 RFL = {"card": "rfl"}
 SYMM = {"card": "symm"}
 
-TACTICS = {"rfl", "rw", "exact", "symm", "induction"}
+TACTICS = {"rfl", "rw", "exact", "symm", "induction", "intro"}
+
+
+def INTRO(*names):
+    return {"card": "intro", "names": list(names)}
+
+
+def S(card, option=0):
+    """Play a scripted card (one whose Lean the level wrote), picking an option."""
+    return {"card": card, "option": option}
 
 # ---------- rules: the definitions, true by construction ----------
 
@@ -258,10 +267,147 @@ _MULTIPLICATION_WORLD = [
     },
 ]
 
+# ---------- Mathlib worlds: real numbers ----------
+# Cards here are mostly *scripted*: the level writes their Lean, and the
+# player picks which option to play. Shared ones live in SCRIPTS.
+
+SCRIPTS = {
+    "unfold": {"name": "unfold", "title": "Look inside", "art": "TendsTo → ∀ε ∃N", "kind": "mirror",
+               "text": "Replace TendsTo with what it means.",
+               "options": [{"label": "unfold TendsTo",
+                            # beta_reduce: show a n + b n, not (fun n => a n + b n) n
+                            "tactic": "(unfold TendsTo at *; beta_reduce at *)"}]},
+    "linarith": {"name": "linarith", "title": "Add up", "art": "a < b, b < c ⊢ a < c", "kind": "finish",
+                 "text": "Finish an inequality that follows from your facts by adding them up.",
+                 "options": [{"label": "linarith", "tactic": "linarith"}]},
+    "simp": {"name": "simp", "title": "Tidy", "art": "|c − c| → 0", "kind": "theorem",
+             "text": "Simplify the goal: cancel, tidy, evaluate.",
+             "options": [{"label": "simp", "tactic": "simp"}]},
+}
+
+_LIMITS_WORLD = [
+    {
+        "id": "lim-1", "title": "Adding up", "theorem": None, "mathlib": True,
+        "binders": "(x y : ℝ) (h1 : x < 3) (h2 : y < 2)", "statement": "x + y < 5",
+        "learn": "Welcome to the real numbers. linarith finishes any inequality that follows from your facts by adding them up.",
+        "hint": "x < 3 and y < 2, so…",
+        "cards": ["linarith"],
+        "solution": [S("linarith")],
+    },
+    {
+        "id": "lim-2", "title": "The ε–N game", "theorem": "tendsTo_const", "mathlib": True,
+        "binders": "(c : ℝ)", "statement": "TendsTo (fun _ => c) c",
+        "learn": "A limit is a game: your opponent names any ε > 0, and you must name an N after which every term is within ε. For a constant sequence, any N wins.",
+        "hint": "Look inside, take the ε you're given, pick an N, take any n ≥ N.",
+        "cards": ["unfold", "intro", "use_N", "simp", "exact"],
+        "scripts": {
+            "use_N": {"name": "use", "title": "Pick N", "art": "∃ N", "kind": "swap", "pickTitle": "Which N?",
+                      "text": "Name the N that wins.",
+                      "options": [{"label": "N = 0", "tactic": "use 0"},
+                                  {"label": "N = 1000", "tactic": "use 1000"}]},
+        },
+        "solution": [S("unfold"), INTRO("ε", "hε"), S("use_N", 0), INTRO("n", "hn"), S("simp"), EXACT("hε")],
+    },
+    {
+        "id": "lim-3", "title": "A promise", "theorem": "tendsTo_add_const", "mathlib": True,
+        "binders": "(a : ℕ → ℝ) (t c : ℝ) (h : TendsTo a t)", "statement": "TendsTo (fun n => a n + c) (t + c)",
+        "learn": "A limit you already know is a promise: hand it an ε > 0, and it hands back an N.",
+        "hint": "Use the same ε for h that you were given. Then + c and − c cancel.",
+        "cards": ["unfold", "intro", "ask_h", "use_N", "cancel", "apply_hN"],
+        "scripts": {
+            "ask_h": {"name": "obtain", "title": "Ask h", "art": "ε ↦ N", "kind": "swap", "pickTitle": "Ask h with which ε?",
+                      "text": "Give h an ε > 0; get back an N that works for a.",
+                      "options": [{"label": "h with ε", "tactic": "obtain ⟨N, hN⟩ := h ε hε"}]},
+            "use_N": {"name": "use", "title": "Pick N", "art": "∃ N", "kind": "swap", "pickTitle": "Which N?",
+                      "text": "Name the N that wins.",
+                      "options": [{"label": "N = 0", "tactic": "use 0"}, {"label": "N = h's N", "tactic": "use N"}]},
+            "cancel": {"name": "rw", "title": "Cancel", "art": "(x + c) − (y + c) = x − y", "kind": "theorem",
+                       "text": "Adding c to both, then subtracting, changes nothing.",
+                       "options": [{"label": "(x + c) − (y + c) → x − y", "tactic": "rw [add_sub_add_right_eq_sub]"}]},
+            "apply_hN": {"name": "exact", "title": "Use hN", "art": "hN n hn", "kind": "finish",
+                         "text": "hN says every n ≥ N is close. Apply it to your n.",
+                         "options": [{"label": "hN at n", "tactic": "exact hN n hn"}]},
+        },
+        "solution": [S("unfold"), INTRO("ε", "hε"), S("ask_h"), S("use_N", 1), INTRO("n", "hn"),
+                     S("cancel"), S("apply_hN")],
+    },
+    {
+        "id": "lim-4", "title": "1/(n+1) → 0", "theorem": "tendsTo_one_div", "mathlib": True,
+        "binders": "", "statement": "TendsTo (fun n => 1 / ((n : ℝ) + 1)) 0",
+        "learn": "Archimedes: whatever real number you name, some whole number is bigger. Make N bigger than 1/ε.",
+        "hint": "Get an N past 1/ε, use it, drop the absolute value, then clear the fractions.",
+        "cards": ["unfold", "intro", "archimedes", "use_N", "drop_abs", "to_real", "clear_fractions", "nlinarith"],
+        "scripts": {
+            "archimedes": {"name": "exists_nat_gt", "title": "Archimedes", "art": "∀ x ∃ N > x", "kind": "theorem",
+                           "pickTitle": "A whole number bigger than…",
+                           "text": "Some whole number is bigger than any real number.",
+                           "options": [{"label": "N > ε", "tactic": "obtain ⟨N, hN⟩ := exists_nat_gt ε"},
+                                       {"label": "N > 1/ε", "tactic": "obtain ⟨N, hN⟩ := exists_nat_gt (1 / ε)"}]},
+            "use_N": {"name": "use", "title": "Pick N", "art": "∃ N", "kind": "swap", "pickTitle": "Which N?",
+                      "text": "Name the N that wins.",
+                      "options": [{"label": "N = Archimedes' N", "tactic": "use N"}]},
+            "drop_abs": {"name": "abs_of_pos", "title": "Drop |…|", "art": "|x| = x if x > 0", "kind": "theorem",
+                         "text": "1/(n+1) − 0 is positive, so its absolute value is itself.",
+                         "options": [{"label": "|1/(n+1) − 0| → 1/(n+1)",
+                                      "tactic": "rw [sub_zero, abs_of_pos (by positivity)]"}]},
+            "to_real": {"name": "exact_mod_cast", "title": "Make it real", "art": "n ≥ N in ℕ ⇒ in ℝ", "kind": "theorem",
+                        "text": "n ≥ N for whole numbers, so also as real numbers.",
+                        "options": [{"label": "N ≤ n as reals", "tactic": "have hn' : (N : ℝ) ≤ n := by exact_mod_cast hn"}]},
+            "clear_fractions": {"name": "div_lt_iff₀", "title": "Clear fractions", "art": "a / b < c ⇔ a < c × b", "kind": "theorem",
+                                "pickTitle": "Clear which fraction?",
+                                "text": "Multiply out a fraction with a positive bottom.",
+                                "options": [{"label": "in the goal", "tactic": "rw [div_lt_iff₀ (by positivity)]"},
+                                            {"label": "in hN", "tactic": "rw [div_lt_iff₀ hε] at hN"}]},
+            "nlinarith": {"name": "nlinarith", "title": "Multiply up", "art": "a < b, c ≥ 0 ⊢ ac ≤ bc", "kind": "finish",
+                          "text": "Like linarith, but may also multiply facts together.",
+                          "options": [{"label": "nlinarith", "tactic": "nlinarith"}]},
+        },
+        "solution": [S("unfold"), INTRO("ε", "hε"), S("archimedes", 1), S("use_N"), INTRO("n", "hn"),
+                     S("drop_abs"), S("to_real"), S("clear_fractions", 0), S("clear_fractions", 1), S("nlinarith")],
+    },
+    {
+        "id": "lim-5", "title": "Half each", "theorem": "tendsTo_add", "mathlib": True,
+        "binders": "(a b : ℕ → ℝ) (s t : ℝ) (ha : TendsTo a s) (hb : TendsTo b t)",
+        "statement": "TendsTo (fun n => a n + b n) (s + t)",
+        "learn": "To get the sum within ε, get each part within ε/2 — and wait until both have settled down.",
+        "hint": "Ask each limit for ε/2. Which N is late enough for both?",
+        "cards": ["unfold", "intro", "ask_ha", "ask_hb", "use_N", "at_n", "split", "triangle", "linarith"],
+        "scripts": {
+            "ask_ha": {"name": "obtain", "title": "Ask ha", "art": "ε ↦ N₁", "kind": "swap", "pickTitle": "Ask ha with which ε?",
+                       "text": "Give ha an ε > 0; get back an N₁.",
+                       "options": [{"label": "ha with ε", "tactic": "obtain ⟨N₁, h₁⟩ := ha ε hε"},
+                                   {"label": "ha with ε/2", "tactic": "obtain ⟨N₁, h₁⟩ := ha (ε / 2) (by positivity)"}]},
+            "ask_hb": {"name": "obtain", "title": "Ask hb", "art": "ε ↦ N₂", "kind": "swap", "pickTitle": "Ask hb with which ε?",
+                       "text": "Give hb an ε > 0; get back an N₂.",
+                       "options": [{"label": "hb with ε", "tactic": "obtain ⟨N₂, h₂⟩ := hb ε hε"},
+                                   {"label": "hb with ε/2", "tactic": "obtain ⟨N₂, h₂⟩ := hb (ε / 2) (by positivity)"}]},
+            "use_N": {"name": "use", "title": "Pick N", "art": "∃ N", "kind": "swap", "pickTitle": "Which N?",
+                      "text": "Name the N that wins.",
+                      "options": [{"label": "N = N₁", "tactic": "use N₁"}, {"label": "N = N₂", "tactic": "use N₂"},
+                                  {"label": "N = max N₁ N₂", "tactic": "use max N₁ N₂"}]},
+            "at_n": {"name": "have", "title": "At n", "art": "h₁ n, h₂ n", "kind": "swap", "pickTitle": "Apply which promise to n?",
+                     "text": "A promise about every n ≥ N, applied to your n — if your n is late enough.",
+                     "options": [{"label": "h₁ at n", "tactic": "have k₁ := h₁ n (by omega)"},
+                                 {"label": "h₂ at n", "tactic": "have k₂ := h₂ n (by omega)"}]},
+            "split": {"name": "ring", "title": "Split", "art": "(a+b) − (s+t) = (a−s) + (b−t)", "kind": "theorem",
+                      "text": "Regroup the difference into a's part and b's part.",
+                      "options": [{"label": "(a n + b n) − (s + t) → (a n − s) + (b n − t)",
+                                   "tactic": "rw [show a n + b n - (s + t) = (a n - s) + (b n - t) by ring]"}]},
+            "triangle": {"name": "abs_add_le", "title": "Triangle", "art": "|x + y| ≤ |x| + |y|", "kind": "theorem",
+                         "text": "The size of a sum is at most the sum of the sizes.",
+                         "options": [{"label": "|(a n − s) + (b n − t)| ≤ |a n − s| + |b n − t|",
+                                      "tactic": "have tri := abs_add_le (a n - s) (b n - t)"}]},
+        },
+        "solution": [S("unfold"), INTRO("ε", "hε"), S("ask_ha", 1), S("ask_hb", 1), S("use_N", 2), INTRO("n", "hn"),
+                     S("at_n", 0), S("at_n", 1), S("split"), S("triangle"), S("linarith")],
+    },
+]
+
 _WORLDS = [
     ("Rules World", _RULES_WORLD),
     ("Addition World", _ADDITION_WORLD),
     ("Multiplication World", _MULTIPLICATION_WORLD),
+    ("Limits World", _LIMITS_WORLD),
 ]
 
 # ---------- flatten, number, and build the library ----------
@@ -291,6 +437,11 @@ FIRST = _ALL[0][2]["id"]
 def binder_names(binders):
     """Names of the number variables in a binder string: "(a b : N)" -> [a, b]."""
     return [n for group in re.findall(r"\(([^:()]+):\s*N\s*\)", binders) for n in group.split()]
+
+
+def script_info(name, level):
+    """A scripted card: the level's own, or a shared one from SCRIPTS."""
+    return level.get("scripts", {}).get(name) or SCRIPTS.get(name)
 
 
 def lemma_info(name, level):

@@ -12,11 +12,13 @@ import subprocess
 import tempfile
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-from levels import LEVELS, lemma_info
+from levels import LEVELS, lemma_info, script_info
+from mathrepl import REPL
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PORT = int(os.environ.get("PORT", 8765))
-IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_']*$")
+# A plain Lean name: letters of any alphabet (ε, N₁), digits, _ and '.
+IDENT = re.compile(r"^[^\W\d][\w']*$")
 
 
 class BadMove(Exception):
@@ -26,6 +28,8 @@ class BadMove(Exception):
 # Lemma arguments are subterms of the goal: names, numbers, + * and brackets.
 TERM = re.compile(r"^[A-Za-z0-9_' +*()]{1,200}$")
 PRELUDE = open(os.path.join(ROOT, "lean", "Prelude.lean"), encoding="utf-8").read()
+# For Mathlib worlds: their definitions (imports come from the REPL).
+ANALYSIS = open(os.path.join(ROOT, "lean", "Analysis.lean"), encoding="utf-8").read()
 
 
 def hyp_name(move, key="hyp"):
@@ -66,6 +70,19 @@ def move_to_tactic(level, move):
         # `rewrite` rather than `rw`: core `rw` tries rfl afterwards and would
         # close goals by itself, making the rfl card pointless.
         return f"rewrite [{arrow}{hyp_name(move)}]"
+    if card == "intro":
+        # Names come from the goal (∀ ε > 0 → ε hε); each must be a plain name.
+        names = move.get("names")
+        if not isinstance(names, list) or not 1 <= len(names) <= 3:
+            raise BadMove(f"bad intro: {names!r}")
+        return "intro " + " ".join(hyp_name({"n": n}, "n") for n in names)
+    script = script_info(card, level)
+    if script:
+        # A card whose moves the level itself wrote: the client only picks one.
+        i = move.get("option", 0)
+        if not isinstance(i, int) or not 0 <= i < len(script["options"]):
+            raise BadMove(f"bad option for {card}: {i!r}")
+        return script["options"][i]["tactic"]
     if card == "induction":
         # Two goals, 0 and succ, with the hypothesis named ih. (Lines after the
         # first are indented to sit in the proof's tactic block.)
@@ -81,20 +98,46 @@ def move_to_tactic(level, move):
 
 
 def library(level):
-    """Lean source of every theorem proved before `level`, using each
-    level's reference solution as the proof."""
+    """Lean source of every theorem proved before `level` (in worlds built on
+    the same foundations), using each level's reference solution as the proof."""
     out = []
     for lvl in LEVELS.values():
-        if lvl["theorem"] and lvl["position"] < level["position"]:
+        if (lvl["theorem"] and lvl["position"] < level["position"]
+                and lvl.get("mathlib") == level.get("mathlib")):
             body = "\n".join(f"  {move_to_tactic(lvl, m)}" for m in lvl["solution"])
             out.append(f"theorem {lvl['theorem']} {lvl['binders']} : {lvl['statement']} := by\n{body}\n")
     return "\n".join(out)
 
 
-def lean_source(level, tactics):
+def level_header(level):
+    return f"{ANALYSIS if level.get('mathlib') else PRELUDE}\n{library(level)}"
+
+
+def level_body(level, tactics):
     body = "\n".join(f"  {t}" for t in tactics) or "  skip"
-    return (f"{PRELUDE}\n{library(level)}\n"
-            f"theorem level {level['binders']} : {level['statement']} := by\n{body}\n")
+    return f"theorem level {level['binders']} : {level['statement']} := by\n{body}\n"
+
+
+def lean_source(level, tactics):
+    return f"{level_header(level)}\n{level_body(level, tactics)}"
+
+
+def run_lean(level, tactics):
+    """Lean's messages for this level after these tactics: [{severity, data}].
+    Mathlib worlds go to the long-running REPL; the rest run a fresh `lean`."""
+    if level.get("mathlib"):
+        return REPL.run(level_header(level), level_body(level, tactics))
+    with tempfile.NamedTemporaryFile("w", suffix=".lean", delete=False, encoding="utf-8") as f:
+        f.write(lean_source(level, tactics))
+        path = f.name
+    try:
+        proc = subprocess.run(["lean", "--json", path], capture_output=True, text=True, timeout=60)
+    finally:
+        os.unlink(path)
+    messages = [json.loads(l) for l in proc.stdout.splitlines() if l.startswith("{")]
+    if proc.returncode != 0 and not any(m.get("severity") == "error" for m in messages):
+        messages.append({"severity": "error", "data": proc.stderr or proc.stdout or "Lean failed"})
+    return messages
 
 
 def parse_goals(text):
@@ -126,23 +169,12 @@ def parse_goals(text):
 def check(level_id, moves):
     level = LEVELS[level_id]
     tactics = [move_to_tactic(level, m) for m in moves]
-    with tempfile.NamedTemporaryFile("w", suffix=".lean", delete=False, encoding="utf-8") as f:
-        f.write(lean_source(level, tactics))
-        path = f.name
-    try:
-        proc = subprocess.run(["lean", "--json", path], capture_output=True, text=True, timeout=60)
-    finally:
-        os.unlink(path)
-
-    messages = [json.loads(l) for l in proc.stdout.splitlines() if l.startswith("{")]
-    errors = [m for m in messages if m.get("severity") == "error"]
-    unsolved = [m for m in errors if m.get("kind") == "Tactic.unsolvedGoals"]
+    errors = [m for m in run_lean(level, tactics) if m.get("severity") == "error"]
+    unsolved = [m for m in errors if m["data"].startswith("unsolved goals")]
     other = [m for m in errors if m not in unsolved]
     if other:
         # The last move failed; report Lean's own message.
         return {"ok": False, "error": other[0]["data"], "tactics": tactics}
-    if proc.returncode != 0 and not unsolved:
-        return {"ok": False, "error": proc.stderr or proc.stdout or "Lean failed", "tactics": tactics}
     goals = parse_goals(unsolved[0]["data"].split("\n", 1)[1]) if unsolved else []
     return {"ok": True, "solved": not goals, "goals": goals, "tactics": tactics}
 
@@ -173,7 +205,10 @@ class Handler(SimpleHTTPRequestHandler):
             # rule/theorem card says.
             public = {k: v for k, v in level.items() if k != "solution"}
             lemmas = {c: lemma_info(c, level) for c in level["cards"] if lemma_info(c, level)}
-            return self._json({"id": lid, **public, "lemmas": lemmas})
+            scripts = {c: script_info(c, level) for c in level["cards"] if script_info(c, level)}
+            # Scripted cards show their options' labels, not their Lean.
+            scripts = {c: {**i, "options": [o["label"] for o in i["options"]]} for c, i in scripts.items()}
+            return self._json({"id": lid, **public, "lemmas": lemmas, "scripts": scripts})
         return super().do_GET()
 
     def do_POST(self):
@@ -189,6 +224,10 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    import signal
+    import sys
+    # Exit normally on Ctrl-C / kill, so the Mathlib process is shut down too.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     print(f"Lean Cards on http://localhost:{PORT}")
     # Threaded: the client prefetches several checks at once.
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

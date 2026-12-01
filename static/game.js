@@ -43,12 +43,19 @@ function prefetch() {
   }
 }
 
+// Mathlib worlds share a Lean process that sleeps when idle; waking it takes
+// a few seconds, so say so if a check is slow.
+let slowChecks = 0;
 async function fetchCheck(moves) {
+  const slow = setTimeout(() => { slowChecks++; $("status").classList.remove("hidden"); }, 900);
   const r = await fetch("/api/check", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ level: LEVEL_ID, moves }),
-  }).then((res) => res.json());
+  }).then((res) => res.json()).finally(() => {
+    clearTimeout(slow);
+    if (slowChecks && --slowChecks === 0) $("status").classList.add("hidden");
+  });
   // Prettify once here so everything shown (and matched for highlights) agrees.
   for (const g of r.goals || []) {
     g.target = display(g.target);
@@ -110,7 +117,7 @@ function render() {
   const chip = (n, t, cls = "") => `<span class="chip ${cls}"><span class="name">${esc(n)}</span><span class="colon">:</span><span>${esc(t)}</span></span>`;
   // Numbers: the name, with a fainter blue ": ℕ".
   const num = (n, t) => `<span class="chip num"><b>${esc(n)}</b><span class="type"> : ${esc(t)}</span></span>`;
-  $("vars").innerHTML = hyps.filter((h) => h.type === "ℕ").flatMap((h) => h.names.map((n) => num(n, h.type))).join("");
+  $("vars").innerHTML = hyps.filter(isThing).flatMap((h) => h.names.map((n) => num(n, h.type))).join("");
   // What lights up depends on the focused card: rw → your facts (the one being
   // used, once picking), rfl → the goal; while picking a swap, the parts of the
   // goal it would replace.
@@ -118,8 +125,8 @@ function render() {
   const card = P ? CARDS[S.level.cards[P.slot]] : S.busy ? null : CARDS[hand()[S.sel]?.id];
   const choice = P && P.choices[P.idx];
   const factGlow = (n) => (choice?.fact ? (choice.fact === n ? "glow" : "") : card?.usesFacts ? "glow" : "");
-  $("factsTitle").classList.toggle("hidden", !hyps.some(isEquality));
-  $("facts").innerHTML = hyps.filter(isEquality).flatMap((h) => h.names.map((n) => chip(n, h.type, factGlow(n)))).join("");
+  $("factsTitle").classList.toggle("hidden", !hyps.some((h) => !isThing(h)));
+  $("facts").innerHTML = hyps.filter((h) => !isThing(h)).flatMap((h) => h.names.map((n) => chip(n, h.type, factGlow(n)))).join("");
 
   // The goal: whole thing glows for cards that act on all of it (rfl, symm,
   // exact); otherwise the parts the card would change light up — the chosen
@@ -456,6 +463,7 @@ $("replayBtn").onclick = async () => {
   S.level = await fetch(`/api/level/${LEVEL_ID}`).then((r) => r.json());
   // Rule and theorem cards are built from what they state.
   for (const [id, info] of Object.entries(S.level.lemmas)) CARDS[id] = lemmaCard(info);
+  for (const [id, info] of Object.entries(S.level.scripts)) CARDS[id] = scriptCard(id, info);
   S.result = await check([]);
   render();
 })();

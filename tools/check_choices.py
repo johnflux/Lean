@@ -14,7 +14,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from levels import LEVELS, lemma_info  # noqa: E402
+from levels import LEVELS, lemma_info, script_info  # noqa: E402
 from server import check  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -22,7 +22,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 def offered(goal, level):
     lemmas = {c: lemma_info(c, level) for c in level["cards"] if lemma_info(c, level)}
-    req = [{"target": goal["target"], "hyps": goal["hyps"], "cards": level["cards"], "lemmas": lemmas}]
+    scripts = {c: {**script_info(c, level), "options": [o["label"] for o in script_info(c, level)["options"]]}
+               for c in level["cards"] if script_info(c, level)}
+    req = [{"target": goal["target"], "hyps": goal["hyps"], "cards": level["cards"], "lemmas": lemmas,
+            "scripts": scripts}]
     out = subprocess.run(["node", os.path.join(HERE, "choices.js")], input=json.dumps(req),
                          capture_output=True, text=True, check=True).stdout
     return json.loads(out)[0]
@@ -40,7 +43,7 @@ def run(level_id):
         goal = r["goals"][0]
         choices = offered(goal, level)[move["card"]]
         if choices is None:
-            ok = set(move) <= {"card"}
+            ok = set(move) <= {"card"} or move.get("option") == 0
         else:
             ok = norm(move) in {norm(c) for c in choices}
         if not ok:
