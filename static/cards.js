@@ -60,13 +60,24 @@ function parseGoal(text) {
   }
 }
 
-// Print a node with only the brackets it needs (+ and × group to the left).
+// Print a node with every grouping shown: a sum inside a sum (or a product
+// inside a product) always gets its brackets, so (a + b) + c and a + (b + c)
+// look different — Lean itself hides the first pair as a + b + c. Usual
+// precedence still applies between + and ×: a × b + c needs none.
 function show(n, need = 0) {
   if (n.t === "num" || n.t === "var") return n.v;
   const [p, s] = n.t === "add"
-    ? [1, `${show(n.a, 1)} + ${show(n.b, 2)}`]
-    : [2, `${show(n.a, 2)} × ${show(n.b, 3)}`];
+    ? [1, `${show(n.a, 2)} + ${show(n.b, 2)}`]
+    : [2, `${show(n.a, 3)} × ${show(n.b, 3)}`];
   return p < need ? `(${s})` : s;
+}
+
+// How the game shows a Lean statement: × for *, and all brackets visible.
+// Equations are re-printed through the parser; anything else (ℕ) as is.
+function display(text) {
+  const t = text.replace(/ \* /g, " × ");
+  const tree = t.includes(" = ") ? parseGoal(t) : null;
+  return tree ? `${show(tree.l)} = ${show(tree.r)}` : t;
 }
 const leanArg = (n) => show(n).replace(/×/g, "*");
 const add = (a, b) => ({ t: "add", a, b });
@@ -172,7 +183,7 @@ const CARDS = {
   },
   add_comm: algebra("add_comm", "Flip +", "▲+● → ●+▲", "Swap the two sides of a +."),
   mul_comm: algebra("mul_comm", "Flip ×", "▲×● → ●×▲", "Swap the two sides of a ×."),
-  add_assoc: algebra("add_assoc", "Regroup", "(▲+●)+■\n⇄ ▲+(●+■)", "Move the brackets in a sum."),
+  add_assoc: algebra("add_assoc", "Regroup", "(▲+●)+■\n⇄ ▲+(●+■)", "Slide the brackets over to the other pair."),
   mul_add: algebra("mul_add", "Spread", "▲×(●+■)\n→ ▲×●+▲×■", "Multiply out a bracket."),
   factor: { ...algebra("factor", "Gather", "▲×●+▲×■\n→ ▲×(●+■)", "Pull out a shared factor."), name: "← mul_add" },
   add_zero: algebra("add_zero", "Drop 0", "▲+0 → ▲", "Throw away a + 0."),

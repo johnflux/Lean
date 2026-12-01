@@ -19,8 +19,6 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Lean prints multiplication as `*`; show the proper times sign.
-const pretty = (s) => s.replace(/ \* /g, " × ");
 
 // Lean takes ~0.5s per check, so results are cached by move list, and every
 // move you could make next is checked in the background (see prefetch) so a
@@ -53,8 +51,8 @@ async function fetchCheck(moves) {
   }).then((res) => res.json());
   // Prettify once here so everything shown (and matched for highlights) agrees.
   for (const g of r.goals || []) {
-    g.target = pretty(g.target);
-    for (const h of g.hyps) h.type = pretty(h.type);
+    g.target = display(g.target);
+    for (const h of g.hyps) h.type = display(h.type);
   }
   return r;
 }

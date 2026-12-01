@@ -109,7 +109,7 @@ _ALGEBRA = [
         "statement": "a * (b + c) = c * a + a * b",
         "quest": "New card: mul_add multiplies out a bracket.",
         "hint": "Plan the flips before you spend them.",
-        "hand": ["mul_add", "add_comm", "mul_comm", "symm", "rfl"],
+        "hand": ["mul_add", "add_comm", "mul_comm", "rfl"],
     },
     {
         "id": "algebra-4",
@@ -118,7 +118,7 @@ _ALGEBRA = [
         "statement": "a * b + c * a = (c + b) * a",
         "quest": "New card: ← mul_add pulls out a shared factor — if the pieces line up.",
         "hint": "Gather only works when the shared number is in the same place in both.",
-        "hand": ["factor", "add_comm", "mul_comm", "symm", "rfl"],
+        "hand": ["factor", "add_comm", "mul_comm", "rfl"],
     },
     {
         "id": "algebra-5",
@@ -133,10 +133,10 @@ _ALGEBRA = [
         "id": "algebra-6",
         "title": "Regroup",
         "binders": "(a b c : ℕ)",
-        "statement": "a + b + c = b + (c + a)",
-        "quest": "New card: add_assoc moves the brackets in a sum.",
-        "hint": "You can't flip b and c while they're in different brackets.",
-        "hand": ["add_assoc", "add_assoc", "add_comm", "rfl"],
+        "statement": "a + (b + c) = (a + c) + b",
+        "quest": "New card: add_assoc slides the brackets over. Flips can't move c out of its brackets — only this can.",
+        "hint": "Slide brackets — on either side — until both sides group the same pair. Then flip.",
+        "hand": ["add_assoc", "add_comm", "add_comm", "rfl"],
     },
     {
         "id": "algebra-7",

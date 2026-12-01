@@ -52,9 +52,10 @@ CASES = {
                    lem("Nat.right_distrib", "c", "b", "a", rev=True), RFL], []),
     # Trap: tidying 0 + a away means the goal can never look like h.
     "algebra-5": ([lem("Nat.add_comm", "0", "a"), exact("h")], [[lem("Nat.zero_add", "a"), exact("h")]]),
-    "algebra-6": ([lem("Nat.add_assoc", "a", "b", "c"), lem("Nat.add_assoc", "b", "c", "a", rev=True),
-                   lem("Nat.add_comm", "a", "b + c"), RFL],
-                  [[lem("Nat.add_comm", "b", "c"), lem("Nat.add_assoc", "a", "c", "b"), RFL]]),
+    # Trap: sliding the left brackets the wrong way leaves c stuck on the outside.
+    "algebra-6": ([lem("Nat.add_assoc", "a", "c", "b"), lem("Nat.add_comm", "b", "c"), RFL],
+                  [[lem("Nat.add_assoc", "a", "b", "c", rev=True), lem("Nat.add_comm", "a", "b"),
+                    lem("Nat.add_comm", "b + a", "c"), RFL]]),
     # Trap: flipping (a + b) × 2 first puts both 2s in front.
     "algebra-7": ([rw("h1"), rw("h2", True), lem("Nat.right_distrib", "a", "b", "2"), lem("Nat.mul_comm", "a", "2"),
                    lem("Nat.add_comm", "2 * a", "b * 2"), RFL],
