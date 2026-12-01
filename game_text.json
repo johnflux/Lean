@@ -981,7 +981,7 @@
       "title": "1/n → 0",
       "lines": [
         "Archimedes: however big a number you name, some whole number is bigger.",
-        "So however small ε is, 1/n eventually drops below it — and stays there."
+        "However small ε is, 1/n gets smaller — and stays smaller."
       ]
     },
     "lim-5": {
