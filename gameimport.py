@@ -266,6 +266,14 @@ def load_game(game_id):
             for mod in imports(open(l["file"], encoding="utf-8").read()):
                 visit(mod)
 
+    # Notations the game defines, by the name they stand for: the pieces of
+    # text that give each away in a goal (ModEq → "≡", "(mod").
+    prelude = "\n".join(support)
+    notations = {}
+    for m in re.finditer(r"^notation[^\n]*?=>\s*([A-Za-z_][\w.']*)", prelude, re.M):
+        pieces = [p.strip() for p in re.findall(r'"([^"]*)"', m.group(0)) if p.strip()]
+        notations.setdefault(m.group(1), []).extend(pieces)
+
     cover = re.search(r'^CoverImage\s+"([^"]+)"', main, re.M)
     return {
         "id": game_id,
@@ -277,7 +285,8 @@ def load_game(game_id):
         "cover": cover.group(1) if cover else None,
         "worlds": [worlds[w] for w in order],
         "dependencies": edges,
-        "prelude": "\n".join(support),
+        "prelude": prelude,
+        "notations": notations,
         "docs": read_docs(game_dir),
     }
 

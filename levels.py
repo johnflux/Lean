@@ -534,3 +534,86 @@ def lemma_info(name, level):
         return {"id": name, "kind": "theorem", "vars": binder_names(t["binders"]),
                 "statement": t["statement"], "text": proved_where(t["level"])}
     return None
+
+
+# ---------- imported games (lean4game format; see gameimport.py) ----------
+# Each imported game's levels join LEVELS, with ids "<game>.<world>.<n>".
+# Its cards are the tactics unlocked so far (NewTactic, cumulative); its
+# theorems (NewTheorem + earlier named statements) are shown for use with
+# exact / rw / apply rather than as cards of their own.
+
+import gameimport  # noqa: E402
+
+BUILTIN_GAME = {"id": "leancards", "title": "Lean Cards",
+                "caption": "Arithmetic from nothing, then limits — every theorem you prove becomes a card.",
+                "cover": None}
+GAMES = {"leancards": BUILTIN_GAME}
+
+
+def _register_game(game):
+    flat = [(w, l) for w in game["worlds"] for l in w["levels"]]
+    tactics, theorems, definitions = [], [], []
+    ids = [f"{game['id']}.{l['world']}.{l['number']}" for _, l in flat]
+    docs = game["docs"]
+    for k, (w, l) in enumerate(flat):
+        for t in l["NewTactic"]:
+            t = t.strip("«»")
+            if t not in tactics:
+                tactics.append(t)
+        for t in l["NewTheorem"]:
+            if t not in [x["name"] for x in theorems]:
+                theorems.append({"name": t, "doc": docs["theorem"].get(t, {}).get("text", "")})
+        for d in l["NewDefinition"]:
+            if d not in [x["name"] for x in definitions]:
+                definitions.append({"name": d, "doc": docs["definition"].get(d, {}).get("text", "")})
+        disabled = {t.strip("«»") for t in l["DisabledTactic"]}
+        nxt = flat[k + 1] if k + 1 < len(flat) else None
+        LEVELS[ids[k]] = {
+            "id": ids[k], "game": game["id"], "imported": True, "mathlib": True,
+            "title": l["title"], "theorem": l["theorem"],
+            "binders": l["binders"], "statement": l["statement"],
+            "world": w["title"], "world_id": w["id"],
+            "number": l["number"], "total": len(w["levels"]),
+            "prev": ids[k - 1] if k else None, "next": ids[k + 1] if nxt else None,
+            "world_end": nxt is None or nxt[0] is not w,
+            "learn": l["title"], "hint": "",
+            "introduction": l["introduction"], "conclusion": l["conclusion"],
+            "world_intro": w["introduction"] if l["number"] == 1 else "",
+            "cards": [t for t in tactics if t not in disabled],
+            "tactic_docs": {t: docs["tactic"].get(t, docs["tactic"].get(f"«{t}»", {})).get("text", "") for t in tactics},
+            "theorems": list(theorems), "definitions": list(definitions),
+            "notations": game["notations"],
+            "solution_text": l["proof"],
+            "_level": l,
+        }
+        if l["theorem"]:
+            theorems.append({"name": l["theorem"], "doc": l["doc"] or "",
+                             "statement": f"{l['binders']} : {l['statement']}".strip()})
+    GAMES[game["id"]] = {"id": game["id"], "title": game["title"], "caption": game["caption"],
+                         "cover": game["cover"], "introduction": game["introduction"], "info": game["info"],
+                         "first": ids[0] if ids else None, "_game": game}
+
+
+for _gid in gameimport.available_games():
+    try:
+        _register_game(gameimport.load_game(_gid))
+    except Exception as _e:  # a broken game shouldn't take the built-in one down
+        print(f"could not import game {_gid}: {_e}")
+
+
+def game_map(game_id):
+    """A game's worlds and levels, for the map page."""
+    if game_id == "leancards":
+        return {**BUILTIN_GAME, "worlds": world_map()}
+    g = GAMES[game_id]
+    worlds = []
+    for w in g["_game"]["worlds"]:
+        lv = [LEVELS[f"{game_id}.{w['id']}.{l['number']}"] for l in w["levels"]]
+        worlds.append({"world": w["title"], "blurb": _first_paragraph(w["introduction"]),
+                       "levels": [{k: x[k] for k in ("id", "number", "title", "theorem", "learn")} for x in lv]})
+    return {k: v for k, v in g.items() if not k.startswith("_")} | {"worlds": worlds}
+
+
+def _first_paragraph(md):
+    paras = [p.strip() for p in md.strip().split("\n\n") if p.strip() and not p.strip().startswith("#")]
+    return paras[0] if paras else ""

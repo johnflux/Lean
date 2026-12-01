@@ -53,7 +53,7 @@ def run(level_id):
 
 
 if __name__ == "__main__":
-    ids = sys.argv[1:] or list(LEVELS)
+    ids = sys.argv[1:] or [k for k, v in LEVELS.items() if not v.get("imported")]
     failed = False
     with ThreadPoolExecutor() as pool:
         for lid, problems in pool.map(run, ids):

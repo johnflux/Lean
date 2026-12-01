@@ -14,7 +14,8 @@ import tempfile
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-from levels import LEVELS, lemma_info, script_info, world_map
+from levels import GAMES, LEVELS, game_map, lemma_info, script_info, world_map
+import gameimport
 from mathrepl import REPL
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -63,6 +64,8 @@ def move_to_tactic(level, move):
         if not isinstance(k, int) or not 2 <= k <= 20:
             raise BadMove(f"bad goal to focus: {k!r}")
         return f"rotate_left {k - 1}"
+    if level.get("imported"):
+        return imported_tactic(level, move)
     if card not in level["cards"]:
         raise BadMove(f"card not in this level: {card!r}")
     arrow = "← " if move.get("reverse") else ""
@@ -106,12 +109,37 @@ def move_to_tactic(level, move):
     raise BadMove(f"unknown card: {card!r}")
 
 
+# Imported games: a move is a tactic the level has unlocked plus its
+# arguments, as the player built or typed them. The arguments must be a plain
+# expression: one line, no `by` (which would run arbitrary tactics), no Lean
+# commands, no comments or strings.
+SAFE_ARGS = re.compile(r"^[^\n\r;#`$\\\"{}]{0,300}$")
+FORBIDDEN = re.compile(r"(?<![\w.])(by|do|macro|elab|syntax|set_option|run_tac|native_decide|sorry|admit|unsafe|"
+                       r"import|open|IO|termination_by|decreasing_by|where|calc)(?![\w'])")
+
+
+def imported_tactic(level, move):
+    card, args = move.get("card"), move.get("args", "")
+    if card not in level["cards"]:
+        raise BadMove(f"tactic not unlocked here: {card!r}")
+    if not isinstance(args, str) or not SAFE_ARGS.match(args) or FORBIDDEN.search(args):
+        raise BadMove(f"not allowed as arguments: {args!r}")
+    depth = 0
+    for ch in args:
+        depth += (ch in "([⟨") - (ch in ")]⟩")
+        if depth < 0:
+            raise BadMove("unbalanced brackets")
+    if depth:
+        raise BadMove("unbalanced brackets")
+    return f"{card} {args}".strip()
+
+
 def library(level):
     """Lean source of every theorem proved before `level` (in worlds built on
     the same foundations), using each level's reference solution as the proof."""
     out = []
     for lvl in LEVELS.values():
-        if (lvl["theorem"] and lvl["position"] < level["position"]
+        if (not lvl.get("imported") and lvl["theorem"] and lvl["position"] < level["position"]
                 and lvl.get("mathlib") == level.get("mathlib")):
             body = "\n".join(f"  {move_to_tactic(lvl, m)}" for m in lvl["solution"])
             out.append(f"theorem {lvl['theorem']} {lvl['binders']} : {lvl['statement']} := by\n{body}\n")
@@ -119,6 +147,8 @@ def library(level):
 
 
 def level_header(level):
+    if level.get("imported"):
+        return gameimport.level_header(GAMES[level["game"]]["_game"], level["_level"])
     return f"{ANALYSIS if level.get('mathlib') else PRELUDE}\n{library(level)}"
 
 
@@ -235,8 +265,15 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
-        if self.path == "/api/levels":
-            return self._json(world_map())
+        if self.path == "/api/games":
+            return self._json([{k: v for k, v in g.items() if not k.startswith("_")} for g in GAMES.values()])
+        if self.path.startswith("/api/levels"):
+            gid = self.path.split("game=", 1)[1] if "game=" in self.path else "leancards"
+            if gid not in GAMES:
+                return self._json({"error": "no such game"}, 404)
+            return self._json(game_map(gid))
+        if self.path.startswith("/game-assets/"):
+            return self._game_asset()
         if self.path.startswith("/api/level/"):
             lid = self.path.rsplit("/", 1)[1]
             if lid not in LEVELS:
@@ -244,13 +281,32 @@ class Handler(SimpleHTTPRequestHandler):
             level = LEVELS[lid]
             # The client gets everything but the solution, plus what each
             # rule/theorem card says.
-            public = {k: v for k, v in level.items() if k != "solution"}
+            public = {k: v for k, v in level.items()
+                      if k not in ("solution", "solution_text") and not k.startswith("_")}
             lemmas = {c: lemma_info(c, level) for c in level["cards"] if lemma_info(c, level)}
             scripts = {c: script_info(c, level) for c in level["cards"] if script_info(c, level)}
             # Scripted cards show their options' labels, not their Lean.
             scripts = {c: {**i, "options": [o["label"] for o in i["options"]]} for c, i in scripts.items()}
             return self._json({"id": lid, **public, "lemmas": lemmas, "scripts": scripts})
         return super().do_GET()
+
+    def _game_asset(self):
+        """A file from an imported game's images/ folder, and nothing else."""
+        from urllib.parse import unquote
+        parts = unquote(self.path.split("?")[0]).split("/")[2:]  # game id, then path in the game
+        gid, rel = parts[0], "/".join(parts[1:])
+        if gid not in GAMES or gid == "leancards" or not rel.startswith("images/"):
+            return self._json({"error": "not found"}, 404)
+        base = os.path.realpath(os.path.join(gameimport.GAMES_DIR, gid, "images"))
+        path = os.path.realpath(os.path.join(gameimport.GAMES_DIR, gid, rel))
+        if not path.startswith(base + os.sep) or not os.path.isfile(path):
+            return self._json({"error": "not found"}, 404)
+        data = open(path, "rb").read()
+        self.send_response(200)
+        self.send_header("Content-Type", self.guess_type(path))
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
 
     def do_POST(self):
         if self.path != "/api/check":

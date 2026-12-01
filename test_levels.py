@@ -38,7 +38,7 @@ def run(level_id):
 if __name__ == "__main__":
     failed = False
     with ThreadPoolExecutor() as pool:
-        for level_id, problems in pool.map(run, sys.argv[1:] or LEVELS):
+        for level_id, problems in pool.map(run, sys.argv[1:] or [k for k, v in LEVELS.items() if not v.get("imported")]):
             print(("FAIL " if problems else "ok   ") + level_id, *problems, sep="\n     " if problems else "")
             failed |= bool(problems)
     sys.exit(1 if failed else 0)
