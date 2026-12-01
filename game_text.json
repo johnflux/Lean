@@ -33,7 +33,73 @@
       "glyph": "∇",
       "orbit": "∂∫∮×·∬→∑"
     },
-    "prereq": "Natural Number Game · single-variable calculus"
+    "prereq": "Natural Number Game · single-variable calculus",
+    "worlds": {
+      "Vectors": {
+        "symbol": "v⃗",
+        "subtitle": "Coordinates, dot products, lengths and cross products."
+      },
+      "SpaceExplorer": {
+        "symbol": "ℝ³",
+        "subtitle": "Lines, planes and surfaces in space."
+      },
+      "CurveNavigator": {
+        "symbol": "r(t)",
+        "subtitle": "Curves: velocity, arc length and turning."
+      },
+      "MultivariableLandscapes": {
+        "symbol": "f(x,y)",
+        "subtitle": "Functions of several variables: domains, level sets and limits."
+      },
+      "PartialDerivativeLab": {
+        "symbol": "∂",
+        "subtitle": "Differentiate one variable at a time."
+      },
+      "GradientMountain": {
+        "symbol": "∇",
+        "subtitle": "Gradients, directions of ascent and the chain rule."
+      },
+      "OptimizationArena": {
+        "symbol": "max",
+        "subtitle": "Find maxima, minima and saddle points — with constraints too."
+      },
+      "DoubleIntegralValley": {
+        "symbol": "∬",
+        "subtitle": "Integrate over regions in the plane."
+      },
+      "TripleIntegralCaverns": {
+        "symbol": "∭",
+        "subtitle": "Integrate over solids: volume, mass and centres."
+      },
+      "CoordinatePortal": {
+        "symbol": "r θ",
+        "subtitle": "Change coordinates: polar, cylindrical and spherical."
+      },
+      "VectorFieldObservatory": {
+        "symbol": "F⃗",
+        "subtitle": "Vector fields: divergence, curl and potentials."
+      },
+      "PathIntegralTrails": {
+        "symbol": "∫꜀",
+        "subtitle": "Integrate along curves: work and path independence."
+      },
+      "GreensGarden": {
+        "symbol": "∮",
+        "subtitle": "Green's theorem: a boundary integral equals an area integral."
+      },
+      "SurfaceExpedition": {
+        "symbol": "S",
+        "subtitle": "Parametrize surfaces; their area and the flux through them."
+      },
+      "StokesSummit": {
+        "symbol": "∇×",
+        "subtitle": "Stokes' theorem: curl through a surface, circulation round its edge."
+      },
+      "GaussCitadel": {
+        "symbol": "∇·",
+        "subtitle": "Gauss's theorem: divergence inside, flux through the boundary."
+      }
+    }
   },
   "ProgramVerificationGame": {
     "intro": "Most programmers test. This game is about the other thing you can do: **prove**. Describe what a program *does* — states, transitions, runs — then what it *should* do, then prove that it does, using CSlib, Lean's library of computer-science abstractions.\n\nWorlds 1–4 are the core path; World 5, on refinement and simulation, is optional.",
@@ -42,7 +108,29 @@
       "glyph": "⊢",
       "orbit": "∀λ→{}✓∃⊤⊥"
     },
-    "prereq": "Some basic Lean"
+    "prereq": "Some basic Lean",
+    "worlds": {
+      "Behavior": {
+        "symbol": "⟳",
+        "subtitle": "Say what a program does: states, transitions and runs."
+      },
+      "Specification": {
+        "symbol": "{P}",
+        "subtitle": "Say what a program should do: pre- and postconditions."
+      },
+      "Properties": {
+        "symbol": "∀",
+        "subtitle": "Invariants: one proof that covers every run."
+      },
+      "Verification": {
+        "symbol": "✓",
+        "subtitle": "Verify insertion sort, from contract to proof."
+      },
+      "Refinement": {
+        "symbol": "⊑",
+        "subtitle": "Optional: when may one implementation replace another?"
+      }
+    }
   },
   "geometry": {
     "intro": "Visit the axioms Hilbert proposed to describe the plane, and finish by proving the *Plane Separation Theorem*.",
@@ -51,13 +139,57 @@
       "glyph": "△",
       "orbit": "ABCℓ∠∥⟂·"
     },
-    "prereq": "No prerequisites"
+    "prereq": "No prerequisites",
+    "worlds": {
+      "TutorialWorld": {
+        "symbol": "=",
+        "subtitle": "Your first geometric statements and Lean tricks."
+      },
+      "IncidenceWorld": {
+        "symbol": "ℓ",
+        "subtitle": "Axioms of incidence: points on lines."
+      },
+      "BetweeenessWorld": {
+        "symbol": "A*B*C",
+        "subtitle": "Axioms of order: which point lies between."
+      },
+      "PlaneSeparationWorld": {
+        "symbol": "∥",
+        "subtitle": "A line cuts the plane in two."
+      }
+    }
   },
   "knightsandknaves-lean4game": {
     "intro": "Learn the basics of Lean and logic, then solve knights-and-knaves puzzles: from what the islanders say, work out who is a knight (always truthful) and who is a knave (always lying).",
     "emblem": {
       "glyph": "♞",
       "orbit": "TF¬∧∨→?↔"
+    },
+    "worlds": {
+      "EquationalReasoning": {
+        "symbol": "=",
+        "subtitle": "Solve equations: rfl, exact and rw."
+      },
+      "Logic": {
+        "symbol": "∧",
+        "subtitle": "Propositions: and, or, implies and not."
+      },
+      "Simp_World": {
+        "symbol": "simp",
+        "subtitle": "Simplify logical expressions."
+      },
+      "DSL_Knights_Knaves": {
+        "symbol": "♞",
+        "subtitle": "The island's rules, and your first puzzles."
+      },
+      "KnightsAndKnaves2": {
+        "symbol": "P",
+        "subtitle": "Each islander as a proposition: true for a knight."
+      },
+      "SetTheory_Knights_Knaves": {
+        "symbol": "∈",
+        "subtitle": "The same puzzles, with sets of knights and knaves."
+      }
     }
   },
   "lean4game-logic": {
@@ -65,6 +197,48 @@
     "emblem": {
       "glyph": "∧",
       "orbit": "∨→¬↔⊤⊥∀∃"
+    },
+    "worlds": {
+      "AndIntro": {
+        "symbol": "∧",
+        "subtitle": "And: put evidence together and take it apart."
+      },
+      "AndTactic": {
+        "symbol": "∧",
+        "subtitle": "Redux: the ∧ levels again, with tactics."
+      },
+      "ImpIntro": {
+        "symbol": "→",
+        "subtitle": "If … then …: evidence as a function."
+      },
+      "ImpTactic": {
+        "symbol": "→",
+        "subtitle": "Redux: the → levels again, with tactics."
+      },
+      "NotIntro": {
+        "symbol": "¬",
+        "subtitle": "Not: P → False."
+      },
+      "NotTactic": {
+        "symbol": "¬",
+        "subtitle": "Redux: the ¬ levels again, with tactics."
+      },
+      "OrIntro": {
+        "symbol": "∨",
+        "subtitle": "Or: evidence for one side, and using it by cases."
+      },
+      "OrTactic": {
+        "symbol": "∨",
+        "subtitle": "Redux: the ∨ levels again, with tactics."
+      },
+      "IffIntro": {
+        "symbol": "↔",
+        "subtitle": "If and only if: evidence both ways."
+      },
+      "IffTactic": {
+        "symbol": "↔",
+        "subtitle": "Redux: the ↔ levels again, with tactics."
+      }
     }
   },
   "linearalgebragame": {
@@ -72,6 +246,28 @@
     "emblem": {
       "glyph": "⊕",
       "orbit": "αβvw⟨⟩·λ"
+    },
+    "worlds": {
+      "TutorialWorld": {
+        "symbol": "=",
+        "subtitle": "Your first Lean proofs."
+      },
+      "VectorSpaceWorld": {
+        "symbol": "V",
+        "subtitle": "Vector spaces and subspaces from their axioms."
+      },
+      "LinearIndependenceSpanWorld": {
+        "symbol": "span",
+        "subtitle": "Linear combinations, span and independence."
+      },
+      "LinearMapsWorld": {
+        "symbol": "T",
+        "subtitle": "Linear maps: null spaces and ranges."
+      },
+      "InnerProductWorld": {
+        "symbol": "⟨,⟩",
+        "subtitle": "Inner products, norms and orthogonality."
+      }
     }
   },
   "nng4": {
@@ -125,6 +321,40 @@
     "emblem": {
       "glyph": "≡",
       "orbit": "0123456789"
+    },
+    "worlds": {
+      "Divisibility": {
+        "symbol": "∣",
+        "subtitle": "What it means for a to divide b."
+      },
+      "Divisors": {
+        "symbol": "a∣b",
+        "subtitle": "How divisibility behaves: products, sums and chains."
+      },
+      "Congruence": {
+        "symbol": "≡",
+        "subtitle": "Same remainder: congruence modulo m."
+      },
+      "ModArith": {
+        "symbol": "mod",
+        "subtitle": "Add, multiply and raise congruences to powers."
+      },
+      "DivRules": {
+        "symbol": "÷9",
+        "subtitle": "Prove the divisibility rules from school."
+      },
+      "GCD": {
+        "symbol": "gcd",
+        "subtitle": "Greatest common divisors, coprimality and Bézout."
+      },
+      "LinCong": {
+        "symbol": "CRT",
+        "subtitle": "Solve linear congruences; the Chinese Remainder Theorem."
+      },
+      "Problems": {
+        "symbol": "★",
+        "subtitle": "The grand finale: problems using everything."
+      }
     }
   },
   "realanalysisgame": {
@@ -132,6 +362,184 @@
     "emblem": {
       "glyph": "ε",
       "orbit": "δ∞∑∫√ℝ<|"
+    },
+    "worlds": {
+      "RealAnalysisStory": {
+        "symbol": "ℝ",
+        "subtitle": "Why calculus had to be rebuilt — and your first Lean proofs."
+      },
+      "NewtonsCalculationOfPi": {
+        "symbol": "π",
+        "subtitle": "Newton's series for π, and what convergence means."
+      },
+      "Lecture3": {
+        "symbol": "aₙ",
+        "subtitle": "Sequences: the Archimedean property and a first real limit."
+      },
+      "Lecture4": {
+        "symbol": "↯",
+        "subtitle": "A sequence that doesn't converge."
+      },
+      "Lecture5": {
+        "symbol": "lim",
+        "subtitle": "Algebraic limit theorem I: scaling a convergent sequence."
+      },
+      "Lecture6": {
+        "symbol": "+",
+        "subtitle": "Algebraic limit theorem II: the sum of convergent sequences."
+      },
+      "Lecture7": {
+        "symbol": "!",
+        "subtitle": "Algebraic limit theorem III: limits are unique."
+      },
+      "Lecture8": {
+        "symbol": "n+1",
+        "subtitle": "Mathematical induction."
+      },
+      "Lecture9": {
+        "symbol": "∑",
+        "subtitle": "Algebraic limit theorem IV: finite sums, and boundedness."
+      },
+      "Lecture10": {
+        "symbol": "×",
+        "subtitle": "Algebraic limit theorem V: products, order and subsequences."
+      },
+      "Lecture11": {
+        "symbol": "ε",
+        "subtitle": "The real numbers I: Cauchy sequences."
+      },
+      "Lecture12": {
+        "symbol": "ε'",
+        "subtitle": "Cauchy sequences II: monotone and bounded."
+      },
+      "Lecture13": {
+        "symbol": "↗",
+        "subtitle": "Every sequence has a monotone subsequence."
+      },
+      "Lecture14": {
+        "symbol": "BW",
+        "subtitle": "Bolzano–Weierstrass."
+      },
+      "Lecture15": {
+        "symbol": "ℝ",
+        "subtitle": "What the real numbers are: completeness."
+      },
+      "Lecture16": {
+        "symbol": "∑∞",
+        "subtitle": "Series: adding infinitely many numbers."
+      },
+      "Lecture17": {
+        "symbol": "π²/6",
+        "subtitle": "Series II: Leibniz's series and the Basel problem."
+      },
+      "Lecture18": {
+        "symbol": "|∑|",
+        "subtitle": "Absolute convergence, and alternating series."
+      },
+      "Lecture19": {
+        "symbol": "σ",
+        "subtitle": "Rearranging a series can change its sum."
+      },
+      "Lecture20": {
+        "symbol": "f(x)",
+        "subtitle": "Limits of functions, and continuity."
+      },
+      "Lecture21": {
+        "symbol": "f′",
+        "subtitle": "Function limits II: derivatives."
+      },
+      "Lecture22": {
+        "symbol": "⇉",
+        "subtitle": "Uniform convergence, and integration."
+      },
+      "Lecture23": {
+        "symbol": "∫",
+        "subtitle": "Uniformity II: Riemann sums and compactness."
+      },
+      "Lecture24": {
+        "symbol": "[a,b]",
+        "subtitle": "Topology: Heine–Borel and least upper bounds."
+      },
+      "Lecture25": {
+        "symbol": "lim∫",
+        "subtitle": "Swapping limits and integrals; the intermediate value theorem."
+      },
+      "L1Pset": {
+        "symbol": "P1",
+        "subtitle": "Problem set 1: practise what lecture 1 introduced."
+      },
+      "L2Pset": {
+        "symbol": "P2",
+        "subtitle": "Problem set 2: practise what lecture 2 introduced."
+      },
+      "L3Pset": {
+        "symbol": "P3",
+        "subtitle": "Problem set 3: practise what lecture 3 introduced."
+      },
+      "L4Pset": {
+        "symbol": "P4",
+        "subtitle": "Problem set 4: practise what lecture 4 introduced."
+      },
+      "L6Pset": {
+        "symbol": "P6",
+        "subtitle": "Problem set 6: practise what lecture 6 introduced."
+      },
+      "L7Pset": {
+        "symbol": "P7",
+        "subtitle": "Problem set 7: practise what lecture 7 introduced."
+      },
+      "L8Pset": {
+        "symbol": "P8",
+        "subtitle": "Problem set 8: practise what lecture 8 introduced."
+      },
+      "L9Pset": {
+        "symbol": "P9",
+        "subtitle": "Problem set 9: practise what lecture 9 introduced."
+      },
+      "L10Pset": {
+        "symbol": "P10",
+        "subtitle": "Problem set 10: practise what lecture 10 introduced."
+      },
+      "L11Pset": {
+        "symbol": "P11",
+        "subtitle": "Problem set 11: practise what lecture 11 introduced."
+      },
+      "L12Pset": {
+        "symbol": "P12",
+        "subtitle": "Problem set 12: practise what lecture 12 introduced."
+      },
+      "L13Pset": {
+        "symbol": "P13",
+        "subtitle": "Problem set 13: practise what lecture 13 introduced."
+      },
+      "L15Pset": {
+        "symbol": "P15",
+        "subtitle": "Problem set 15: practise what lecture 15 introduced."
+      },
+      "L16Pset": {
+        "symbol": "P16",
+        "subtitle": "Problem set 16: practise what lecture 16 introduced."
+      },
+      "L17Pset": {
+        "symbol": "P17",
+        "subtitle": "Problem set 17: practise what lecture 17 introduced."
+      },
+      "L18Pset": {
+        "symbol": "P18",
+        "subtitle": "Problem set 18: practise what lecture 18 introduced."
+      },
+      "L20Pset": {
+        "symbol": "P20",
+        "subtitle": "Problem set 20: practise what lecture 20 introduced."
+      },
+      "L22Pset": {
+        "symbol": "P22",
+        "subtitle": "Problem set 22: practise what lecture 22 introduced."
+      },
+      "L24Pset": {
+        "symbol": "P24",
+        "subtitle": "Problem set 24: practise what lecture 24 introduced."
+      }
     }
   },
   "reintroductiontoproofs": {
@@ -139,6 +547,76 @@
     "emblem": {
       "glyph": "Π",
       "orbit": "Σλ→=∀∃×+"
+    },
+    "worlds": {
+      "TypeWorld": {
+        "symbol": ":",
+        "subtitle": "Types and their elements."
+      },
+      "FunctionWorld": {
+        "symbol": "→",
+        "subtitle": "Functions between types."
+      },
+      "ImplicationWorld": {
+        "symbol": "⇒",
+        "subtitle": "Implication: proofs as functions."
+      },
+      "ProductWorld": {
+        "symbol": "×",
+        "subtitle": "Pairs: the product of two types."
+      },
+      "ConjunctionWorld": {
+        "symbol": "∧",
+        "subtitle": "And: proofs as pairs."
+      },
+      "CoproductWorld": {
+        "symbol": "+",
+        "subtitle": "Either-or: the coproduct of two types."
+      },
+      "DisjunctionWorld": {
+        "symbol": "∨",
+        "subtitle": "Or: proofs by cases."
+      },
+      "EmptyWorld": {
+        "symbol": "∅",
+        "subtitle": "The empty type, with nothing in it."
+      },
+      "NegationWorld": {
+        "symbol": "¬",
+        "subtitle": "False, and negation."
+      },
+      "ClassicalWorld": {
+        "symbol": "¬¬",
+        "subtitle": "Contradiction and the excluded middle."
+      },
+      "EqualityWorld": {
+        "symbol": "=",
+        "subtitle": "Equality: reflexive, symmetric and transitive."
+      },
+      "BooleanWorld": {
+        "symbol": "𝔹",
+        "subtitle": "true and false as data."
+      },
+      "QuantifierWorld": {
+        "symbol": "∀∃",
+        "subtitle": "For all, and there exists."
+      },
+      "AdvancedFunctionWorld": {
+        "symbol": "f",
+        "subtitle": "Injective and surjective functions."
+      },
+      "EquivalenceWorld": {
+        "symbol": "≃",
+        "subtitle": "When two types are the same."
+      },
+      "NaturalNumbersWorld": {
+        "symbol": "ℕ",
+        "subtitle": "Numerals, induction and recursion."
+      },
+      "DependentWorld": {
+        "symbol": "Π",
+        "subtitle": "Types that depend on values."
+      }
     }
   },
   "robo": {
@@ -148,13 +626,121 @@
       "glyph": "∑",
       "orbit": "ℕℝ∀∃∫∈⊆f"
     },
-    "prereq": "First-year mathematics"
+    "prereq": "First-year mathematics",
+    "worlds": {
+      "Logo": {
+        "symbol": "⊤",
+        "subtitle": "Your first proofs: tautologies and equalities."
+      },
+      "Implis": {
+        "symbol": "→",
+        "subtitle": "Implication and its friends."
+      },
+      "Quantus": {
+        "symbol": "∃",
+        "subtitle": "Quantifiers: for all, and there exists."
+      },
+      "Saturn": {
+        "symbol": "ring",
+        "subtitle": "Algebra by computation."
+      },
+      "Spinoza": {
+        "symbol": "¬",
+        "subtitle": "Negation and proof by contradiction."
+      },
+      "Luna": {
+        "symbol": "≤",
+        "subtitle": "Inequalities and order."
+      },
+      "Babylon": {
+        "symbol": "∑",
+        "subtitle": "Sums, and formulas for them by induction."
+      },
+      "Cantor": {
+        "symbol": "ℵ",
+        "subtitle": "Cantor's diagonal argument, and fixed points."
+      },
+      "Robotswana": {
+        "symbol": "Eᵢⱼ",
+        "subtitle": "Matrices built from matrix units."
+      },
+      "Prado": {
+        "symbol": "p",
+        "subtitle": "Primes and divisibility."
+      },
+      "Euklid": {
+        "symbol": "∏",
+        "subtitle": "Products, and Euclid's infinitely many primes."
+      },
+      "Vieta": {
+        "symbol": "f",
+        "subtitle": "Functions, and composing them."
+      },
+      "Epo": {
+        "symbol": "↠",
+        "subtitle": "Surjective maps and right inverses."
+      },
+      "Mono": {
+        "symbol": "↣",
+        "subtitle": "Injective maps."
+      },
+      "Samarkand": {
+        "symbol": "f ''",
+        "subtitle": "Images and preimages of sets."
+      },
+      "Iso": {
+        "symbol": "≅",
+        "subtitle": "Bijections: inverses on both sides."
+      },
+      "Ciao": {
+        "symbol": "∞",
+        "subtitle": "The last planet: there's always a bigger number."
+      },
+      "Piazza": {
+        "symbol": "∈",
+        "subtitle": "Sets: elements, unions and intersections."
+      }
+    }
   },
   "stg4": {
     "intro": "Learn theorem proving in Lean by proving facts about sets: unions, intersections and complements.",
     "emblem": {
       "glyph": "∈",
       "orbit": "∪∩⊆∅∖ᶜ⊂U"
+    },
+    "worlds": {
+      "Subset": {
+        "symbol": "⊆",
+        "subtitle": "Sets and subsets — and your first Lean proofs."
+      },
+      "Complement": {
+        "symbol": "Aᶜ",
+        "subtitle": "Everything not in A."
+      },
+      "Intersection": {
+        "symbol": "∩",
+        "subtitle": "What two sets have in common."
+      },
+      "Union": {
+        "symbol": "∪",
+        "subtitle": "Everything in either set."
+      },
+      "Combination": {
+        "symbol": "∪∩",
+        "subtitle": "Complements, intersections and unions together."
+      },
+      "FamInter": {
+        "symbol": "⋂",
+        "subtitle": "Intersections of whole families of sets."
+      },
+      "FamUnion": {
+        "symbol": "⋃",
+        "subtitle": "Unions of whole families of sets."
+      },
+      "FamCombo": {
+        "symbol": "⋃⋂",
+        "subtitle": "Families combined: some of the hardest proofs here."
+      }
     }
   }
 }
