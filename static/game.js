@@ -8,7 +8,7 @@ const CARDS = {
   rw: {
     name: "rw",
     title: "Swap",
-    art: "▲ ⇄ ●",
+    art: `<span class="slot-box"></span><span class="arrow">↔</span><span class="slot-box"></span>`,
     text: "Swap something for what it equals.",
     // Every equality fact, both ways round.
     choices: (goal) =>
@@ -26,6 +26,7 @@ const CARDS = {
     art: "■ = ■",
     text: "Use when both sides are exactly the same.",
     choices: null,
+    plain: true, // no fancy curved face: Finish keeps its own simple green look
   },
 };
 
@@ -36,6 +37,7 @@ const S = {
   sel: -1,        // focused card: index into the current hand, -1 for none
   mouse: false,   // last input was the mouse (vs keyboard)
   picking: null,  // {slot, choices, idx} while choosing a fact for a card
+  active: null,   // slot of the card being played: it sits in the centre
   busy: false,
 };
 
@@ -125,14 +127,27 @@ function renderPick() {
     .join("");
 }
 
+// Where a played card goes, relative to a card's home spot at the bottom
+// centre of the hand: the middle of the screen, level with you and the goal.
+function centreOffset() {
+  const hand = $("hand").getBoundingClientRect();
+  const arena = $("you").parentElement.getBoundingClientRect();
+  const homeY = hand.bottom - 20 - 130; // .card-slot: bottom 20px, height 260px
+  return { x: 0, y: arena.top + 175 - homeY };
+}
+addEventListener("resize", () => S.level && renderHand());
+
 function renderHand() {
   const cards = hand();
   if (S.sel >= cards.length) S.sel = cards.length - 1;
   const el = $("hand");
   // Keep existing card elements so CSS transitions animate between layouts.
   const keep = new Map([...el.children].map((c) => [c.dataset.slot, c]));
-  const mid = (cards.length - 1) / 2;
+  const fanned = cards.filter((c) => c.slot !== S.active);
+  const mid = (fanned.length - 1) / 2;
+  const centre = centreOffset();
   cards.forEach((c, i) => {
+    const fi = fanned.indexOf(c);
     let w = keep.get(String(c.slot));
     keep.delete(String(c.slot));
     if (!w) {
@@ -140,15 +155,15 @@ function renderHand() {
       w = document.createElement("div");
       w.className = "card-slot";
       w.dataset.slot = c.slot;
-      w.innerHTML = `<div class="card card-${esc(c.id)}">
+      w.innerHTML = `<div class="card card-${esc(c.id)} ${k.plain ? "" : "fancy"}">
           <div class="card-name">${esc(k.name)}</div>
           <div class="card-title">${esc(k.title)}</div>
-          <div class="card-art">${esc(k.art)}</div>
+          <div class="card-art">${k.art}</div>
           <div class="card-text">${esc(k.text)}</div>
         </div>`;
       el.appendChild(w);
     }
-    const off = i - mid;
+    const off = fi < 0 ? 0 : fi - mid;
     // The focused card leans a little towards the middle.
     const lean = i === S.sel ? -Math.sign(off) * 30 : 0;
     w.style.setProperty("--x", `${off * 170 + lean}px`);
@@ -157,6 +172,11 @@ function renderHand() {
     w.style.zIndex = i === S.sel ? 100 : 10 + i;
     w.classList.toggle("selected", i === S.sel);
     w.classList.toggle("aiming", !!S.picking && S.picking.slot === c.slot);
+    // The card being played leaves the hand for the middle of the board.
+    w.classList.toggle("centred", S.active === c.slot);
+    w.style.setProperty("--cx", `${centre.x}px`);
+    w.style.setProperty("--cy", `${centre.y}px`);
+    if (S.active === c.slot) w.style.zIndex = 150;
     w.dataset.i = i;
   });
   for (const w of keep.values()) w.remove();
@@ -173,15 +193,15 @@ function startPlay() {
   const choices = card.choices(goal());
   if (!choices.length) return fizzle(c.slot);
   S.picking = { slot: c.slot, choices, idx: 0 };
+  S.active = c.slot;
   render();
 }
 
 async function resolve(slot, move) {
   S.busy = true;
   S.picking = null;
-  render();
   const w = $("hand").querySelector(`[data-slot="${slot}"]`);
-  const id = S.level.hand[slot];
+  await toCentre(slot);
 
   // Lunge at the enemy while Lean checks the move.
   const [r, path] = await Promise.all([check([...moves(), move]), lunge(w)]);
@@ -190,11 +210,13 @@ async function resolve(slot, move) {
     // It doesn't work: shake and go back. No explanation — that's the puzzle.
     await shakeBack(w, path);
     S.busy = false;
+    S.active = null;
     render();
     return;
   }
   await finishFlight(w, path);
   w.remove();
+  S.active = null;
   hit();
   S.played.push({ slot, move });
   S.result = r;
@@ -246,12 +268,22 @@ async function shakeBack(w, { card, at }) {
   w.classList.remove("flying");
 }
 
+// Move the card to the middle (if it isn't there already) and wait for it.
+async function toCentre(slot) {
+  const already = S.active === slot;
+  S.active = slot;
+  render();
+  if (!already) await sleep(330);
+}
+
 // A card that can't even be aimed: lunge, shake, back.
 async function fizzle(slot) {
   S.busy = true;
   const w = $("hand").querySelector(`[data-slot="${slot}"]`);
+  await toCentre(slot);
   await shakeBack(w, await lunge(w));
   S.busy = false;
+  S.active = null;
   render();
 }
 
@@ -288,7 +320,7 @@ document.addEventListener("keydown", (e) => {
     if (k === "arrowup" || k === "arrowleft") P.idx = (P.idx + P.choices.length - 1) % P.choices.length;
     else if (k === "arrowdown" || k === "arrowright") P.idx = (P.idx + 1) % P.choices.length;
     else if (k === "enter" || k === "a" || k === " ") return resolve(P.slot, P.choices[P.idx].move);
-    else if (k === "escape" || k === "b" || k === "backspace") S.picking = null;
+    else if (k === "escape" || k === "b" || k === "backspace") S.picking = S.active = null;
     else return;
     e.preventDefault();
     return render();
@@ -312,7 +344,7 @@ document.addEventListener("mouseover", (e) => {
 $("hand").addEventListener("click", (e) => {
   const w = e.target.closest(".card-slot");
   if (!w) return;
-  if (S.picking) { S.picking = null; render(); return; }
+  if (S.picking) { S.picking = S.active = null; render(); return; }
   select(+w.dataset.i);
   startPlay();
 });
@@ -329,6 +361,7 @@ $("replayBtn").onclick = async () => {
   $("win").classList.add("hidden");
   S.played = [];
   S.sel = -1;
+  S.active = null;
   S.result = await check([]);
   render();
 };
