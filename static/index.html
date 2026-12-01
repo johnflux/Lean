@@ -50,8 +50,8 @@
          lines (L's foot runs into ∃, ∀ starts at ∃'s corner and meets N). -->
     <h1 class="title" aria-label="Lean Cards"><svg class="lean-logo" viewBox="8 22.25 283 95.5" aria-hidden="true">
       <defs><linearGradient id="leanGold" x1="0" x2="1" y1="0" y2="0" gradientUnits="objectBoundingBox">
-        <stop offset="0" stop-color="#e8c76a"/><stop offset=".45" stop-color="#e8c76a"/>
-        <stop offset=".5" stop-color="#fff6d6"/><stop offset=".55" stop-color="#e8c76a"/><stop offset="1" stop-color="#e8c76a"/>
+        <stop offset="0" stop-color="#eac66e"/><stop offset=".45" stop-color="#eac66e"/>
+        <stop offset=".5" stop-color="#fff6d6"/><stop offset=".55" stop-color="#eac66e"/><stop offset="1" stop-color="#eac66e"/>
         <animateTransform attributeName="gradientTransform" type="translate" values="-1 0; 1 0" dur="6s" repeatCount="indefinite"/>
       </linearGradient>
       <!-- (sharp joins — the ∀'s point, N's corners — would overshoot the
@@ -67,25 +67,36 @@
   <div id="deck" class="deck"></div>
 </section>
 
-<!-- One game: its worlds as a map, joined by what builds on what. -->
+<!-- One game: a static header (its emblem, what it is), then its worlds as
+     a constellation you can pan, and the selected world along the bottom. -->
 <section id="gameView" class="game-view hidden">
   <header class="game-bar">
     <a id="backHome" class="back" href="/">‹ All games</a>
-    <div class="game-bar-title"><img id="gameCover" alt=""><span id="gameName"></span></div>
     <div id="gameProgress" class="game-progress"></div>
   </header>
   <div class="game-hero">
-    <img id="heroArt" class="hero-art" alt="">
+    <svg id="emblem" class="emblem" viewBox="-60 -60 120 120" aria-hidden="true"></svg>
     <div class="hero-text">
       <h1 id="gameTitle"></h1>
-      <p class="game-caption"><span id="gameCaption"></span> <button id="aboutBtn" class="about-link">About this game ›</button></p>
-      <a id="continue" class="continue hidden" href="#"></a>
+      <div id="gameIntro" class="hero-intro prose"></div>
+      <div class="hero-pills">
+        <span id="prereqPill" class="pill hidden"></span>
+        <button id="aboutBtn" class="about-link">About this game ›</button>
+      </div>
     </div>
   </div>
-
+  <div class="hero-rule"></div>
   <div id="worldMap" class="world-map">
-    <svg id="paths" class="paths"></svg>
-    <div id="nodes"></div>
+    <div id="mapCanvas" class="map-canvas">
+      <svg id="paths" class="paths"></svg>
+      <div id="nodes"></div>
+    </div>
+  </div>
+  <div id="worldBar" class="world-bar">
+    <div class="wb-text"><div id="wbTitle" class="wb-title"></div><div id="wbSub" class="wb-sub"></div></div>
+    <div id="wbProgress" class="wb-progress"></div>
+    <button id="wbLevels" class="wb-levels">Levels</button>
+    <a id="wbBegin" class="wb-begin" href="#">Begin world ›</a>
   </div>
 </section>
 

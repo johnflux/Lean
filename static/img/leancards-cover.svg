@@ -7,7 +7,7 @@
       <stop offset="0" stop-color="#26406a"/><stop offset=".55" stop-color="#122038"/><stop offset="1" stop-color="#080f1c"/>
     </radialGradient>
     <radialGradient id="halo" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#e8c76a" stop-opacity=".38"/><stop offset="1" stop-color="#e8c76a" stop-opacity="0"/>
+      <stop offset="0" stop-color="#eac66e" stop-opacity=".38"/><stop offset="1" stop-color="#eac66e" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#f6e3a1"/><stop offset=".55" stop-color="#e2bb5c"/><stop offset="1" stop-color="#b8862b"/>
@@ -53,14 +53,14 @@
   <!-- ∃, behind on the left -->
   <g transform="translate(268 218) rotate(-17)" filter="url(#shadow)">
     <rect x="-70" y="-100" width="140" height="200" rx="12" fill="url(#blue)" stroke="#9cc6f0" stroke-opacity=".6" stroke-width="2"/>
-    <rect x="-62" y="-92" width="124" height="184" rx="8" fill="none" stroke="#e8c76a" stroke-opacity=".35" stroke-width="1.2"/>
-    <path d="M-26 -40 H26 V40 H-26 M-26 0 H26" fill="none" stroke="#e8c76a" stroke-width="7"/>
+    <rect x="-62" y="-92" width="124" height="184" rx="8" fill="none" stroke="#eac66e" stroke-opacity=".35" stroke-width="1.2"/>
+    <path d="M-26 -40 H26 V40 H-26 M-26 0 H26" fill="none" stroke="#eac66e" stroke-width="7"/>
   </g>
   <!-- =, behind on the right -->
   <g transform="translate(532 218) rotate(17)" filter="url(#shadow)">
     <rect x="-70" y="-100" width="140" height="200" rx="12" fill="url(#green)" stroke="#9fe0b4" stroke-opacity=".6" stroke-width="2"/>
-    <rect x="-62" y="-92" width="124" height="184" rx="8" fill="none" stroke="#e8c76a" stroke-opacity=".35" stroke-width="1.2"/>
-    <path d="M-30 -14 H30 M-30 14 H30" fill="none" stroke="#e8c76a" stroke-width="7"/>
+    <rect x="-62" y="-92" width="124" height="184" rx="8" fill="none" stroke="#eac66e" stroke-opacity=".35" stroke-width="1.2"/>
+    <path d="M-30 -14 H30 M-30 14 H30" fill="none" stroke="#eac66e" stroke-width="7"/>
   </g>
   <!-- ∀, the gold card in front -->
   <g transform="translate(400 195)" filter="url(#shadow)">

@@ -1,47 +1,160 @@
 {
-  "_about": "Our own short text for each game's page, shown in place of the game's long introduction (which stays available, collapsed). intro: what the game is, in a few sentences. before: what to know first. Markdown, $…$ for maths.",
+  "_about": "Our own short text for each game's page, shown in place of the game's long introduction (which stays available, collapsed). intro: what the game is, in a few sentences. before: what to know first. Markdown, $…$ for maths. emblem: the game's mark on its page (a glyph, with characters orbiting it). prereq: a few words for the pill. worlds: per world id, a symbol and a one-line subtitle.",
   "leancards": {
-    "intro": "Build arithmetic from nothing — numbers are just `0` and `succ` — then prove things about limits. Every theorem you prove becomes a card for the levels after it."
+    "intro": "Build arithmetic from nothing — numbers are just `0` and `succ` — then prove things about limits. Every theorem you prove becomes a card for the levels after it.",
+    "emblem": {
+      "glyph": "∀",
+      "orbit": "∃=+×→≤ε∞"
+    },
+    "prereq": "No prerequisites",
+    "worlds": {
+      "Rules World": {
+        "symbol": "=",
+        "subtitle": "How a proof moves: rfl, rw, exact and symm."
+      },
+      "Addition World": {
+        "symbol": "+",
+        "subtitle": "Induction: prove that order and brackets don't matter for +."
+      },
+      "Multiplication World": {
+        "symbol": "×",
+        "subtitle": "Build × from + and prove its laws."
+      },
+      "Limits World": {
+        "symbol": "lim",
+        "subtitle": "Prove that 1/n gets as close to 0 as you like."
+      }
+    }
   },
   "LEAN-Server-Vector-Calculus-Game": {
     "intro": "Explore vectors, curves, multivariable derivatives, multiple integrals, and vector integral theorems across **16 worlds and 96 challenges**.",
-    "before": "You should have completed the Natural Number Game and studied single-variable calculus. New calculus notation and a small set of additional tactics are explained where you need them."
+    "before": "You should have completed the Natural Number Game and studied single-variable calculus. New calculus notation and a small set of additional tactics are explained where you need them.",
+    "emblem": {
+      "glyph": "∇",
+      "orbit": "∂∫∮×·∬→∑"
+    },
+    "prereq": "Natural Number Game · single-variable calculus"
   },
   "ProgramVerificationGame": {
     "intro": "Most programmers test. This game is about the other thing you can do: **prove**. Describe what a program *does* — states, transitions, runs — then what it *should* do, then prove that it does, using CSlib, Lean's library of computer-science abstractions.\n\nWorlds 1–4 are the core path; World 5, on refinement and simulation, is optional.",
-    "before": "No formal-methods, automata or CSlib knowledge is assumed. Some basic Lean helps: `intro`, `exact`, `rw`, `simp` and simple induction."
+    "before": "No formal-methods, automata or CSlib knowledge is assumed. Some basic Lean helps: `intro`, `exact`, `rw`, `simp` and simple induction.",
+    "emblem": {
+      "glyph": "⊢",
+      "orbit": "∀λ→{}✓∃⊤⊥"
+    },
+    "prereq": "Some basic Lean"
   },
   "geometry": {
     "intro": "Visit the axioms Hilbert proposed to describe the plane, and finish by proving the *Plane Separation Theorem*.",
-    "before": "No Lean experience needed: it starts from zero."
+    "before": "No Lean experience needed: it starts from zero.",
+    "emblem": {
+      "glyph": "△",
+      "orbit": "ABCℓ∠∥⟂·"
+    },
+    "prereq": "No prerequisites"
   },
   "knightsandknaves-lean4game": {
-    "intro": "Learn the basics of Lean and logic, then solve knights-and-knaves puzzles: from what the islanders say, work out who is a knight (always truthful) and who is a knave (always lying)."
+    "intro": "Learn the basics of Lean and logic, then solve knights-and-knaves puzzles: from what the islanders say, work out who is a knight (always truthful) and who is a knave (always lying).",
+    "emblem": {
+      "glyph": "♞",
+      "orbit": "TF¬∧∨→?↔"
+    }
   },
   "lean4game-logic": {
-    "intro": "A mostly self-contained introduction to constructive logic. For each connective — and, or, implies, not, iff — learn how to build evidence for it and how to use it, with both proof terms and tactics.\n\nEach tutorial world has an optional **Redux** world: the same levels, solved a different way."
+    "intro": "A mostly self-contained introduction to constructive logic. For each connective — and, or, implies, not, iff — learn how to build evidence for it and how to use it, with both proof terms and tactics.\n\nEach tutorial world has an optional **Redux** world: the same levels, solved a different way.",
+    "emblem": {
+      "glyph": "∧",
+      "orbit": "∨→¬↔⊤⊥∀∃"
+    }
   },
   "linearalgebragame": {
-    "intro": "Linear algebra through theorem proving, following Axler's *Linear Algebra Done Right*: vector spaces, linear independence, span and inner products, up to the Cauchy–Schwarz inequality."
+    "intro": "Linear algebra through theorem proving, following Axler's *Linear Algebra Done Right*: vector spaces, linear independence, span and inner products, up to the Cauchy–Schwarz inequality.",
+    "emblem": {
+      "glyph": "⊕",
+      "orbit": "αβvw⟨⟩·λ"
+    }
   },
   "nng4": {
-    "intro": "Build the natural numbers from scratch, from the Peano axioms. First prove $2 + 2 = 4$, then $x + y = y + x$, and on from there.",
-    "before": "Nothing: this is the classic first game for Lean."
+    "intro": "**What if you had to prove that 2 + 2 = 4?**\n\nStarting with just a handful of fundamental rules, discover addition, multiplication, powers and more. Build mathematics from the ground up.",
+    "emblem": {
+      "glyph": "ℕ",
+      "orbit": "0123456789"
+    },
+    "prereq": "No prerequisites",
+    "worlds": {
+      "Tutorial": {
+        "symbol": "=",
+        "subtitle": "Learn your first mathematical proof."
+      },
+      "Addition": {
+        "symbol": "+",
+        "subtitle": "Prove that addition is commutative and associative."
+      },
+      "Multiplication": {
+        "symbol": "×",
+        "subtitle": "Build multiplication out of addition."
+      },
+      "Power": {
+        "symbol": "xⁿ",
+        "subtitle": "Powers — on the road to Fermat."
+      },
+      "Implication": {
+        "symbol": "⇒",
+        "subtitle": "Reason with if … then …"
+      },
+      "AdvAddition": {
+        "symbol": "a+b",
+        "subtitle": "Cancel and solve with addition."
+      },
+      "LessOrEqual": {
+        "symbol": "≤",
+        "subtitle": "Define ≤ and prove its rules."
+      },
+      "AdvMultiplication": {
+        "symbol": "a·b",
+        "subtitle": "Cancel and divide with multiplication."
+      },
+      "Algorithm": {
+        "symbol": "λ",
+        "subtitle": "Let the computer do the work."
+      }
+    }
   },
   "numbertheorygame": {
-    "intro": "Start from the definition of divisibility and build a toolkit for modular arithmetic: work with congruences, prove the classic divisibility rules, and reach the Chinese Remainder Theorem."
+    "intro": "Start from the definition of divisibility and build a toolkit for modular arithmetic: work with congruences, prove the classic divisibility rules, and reach the Chinese Remainder Theorem.",
+    "emblem": {
+      "glyph": "≡",
+      "orbit": "0123456789"
+    }
   },
   "realanalysisgame": {
-    "intro": "Real analysis through the crises that forced mathematicians to rebuild calculus in the 19th century: the real numbers, rigorous $\\varepsilon$–$\\delta$ calculus and basic point-set topology.\n\nWritten for Rutgers Math 311H by [Alex Kontorovich](https://math.rutgers.edu/~alexk), with [lecture notes and videos](https://alexkontorovich.github.io/2025F311H) to follow along."
+    "intro": "Real analysis through the crises that forced mathematicians to rebuild calculus in the 19th century: the real numbers, rigorous $\\varepsilon$–$\\delta$ calculus and basic point-set topology.\n\nWritten for Rutgers Math 311H by [Alex Kontorovich](https://math.rutgers.edu/~alexk), with [lecture notes and videos](https://alexkontorovich.github.io/2025F311H) to follow along.",
+    "emblem": {
+      "glyph": "ε",
+      "orbit": "δ∞∑∫√ℝ<|"
+    }
   },
   "reintroductiontoproofs": {
-    "intro": "Learn to write proofs in the precise language of dependent type theory — the same language states theorems and defines mathematical objects — with skills that carry over to proofs on paper, in conversation, or in your head."
+    "intro": "Learn to write proofs in the precise language of dependent type theory — the same language states theorems and defines mathematical objects — with skills that carry over to proofs on paper, in conversation, or in your head.",
+    "emblem": {
+      "glyph": "Π",
+      "orbit": "Σλ→=∀∃×+"
+    }
   },
   "robo": {
     "intro": "Theorem proving with Lean and mathlib, on topics from a first year of mathematics: sum formulas by induction, surjective maps and right inverses, the uncountably many sequences of natural numbers, and the trace among maps on square matrices.",
-    "before": "Some first-year mathematics: linear algebra, analysis, set theory and logic."
+    "before": "Some first-year mathematics: linear algebra, analysis, set theory and logic.",
+    "emblem": {
+      "glyph": "∑",
+      "orbit": "ℕℝ∀∃∫∈⊆f"
+    },
+    "prereq": "First-year mathematics"
   },
   "stg4": {
-    "intro": "Learn theorem proving in Lean by proving facts about sets: unions, intersections and complements."
+    "intro": "Learn theorem proving in Lean by proving facts about sets: unions, intersections and complements.",
+    "emblem": {
+      "glyph": "∈",
+      "orbit": "∪∩⊆∅∖ᶜ⊂U"
+    }
   }
 }

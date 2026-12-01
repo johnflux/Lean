@@ -1,11 +1,13 @@
 /* Placeholder styling — graphics are to be iterated on. */
+/* The palette. Navy and gold throughout; the saturated blues are kept for
+   meaning in play (numbers, variables, the goal). */
 :root {
-  --bg: #0e1a2b;
-  --panel: #15253c;
-  --line: #2f4a6e;
-  --text: #e8eef7;
-  --dim: #9fb3cc;
-  --gold: #e8c76a;
+  --bg: #0d1524;      /* background */
+  --panel: #172438;   /* panels */
+  --line: #30445e;    /* borders */
+  --gold: #eac66e;    /* active, gold */
+  --text: #e8edf5;    /* text */
+  --dim: #93a7c0;     /* secondary text */
   --glow: #4fe3f0;
   --good: #6fd68a;
   --bad: #f07a7a;
@@ -17,7 +19,7 @@
 html, body { height: 100%; }
 body {
   margin: 0; display: flex; flex-direction: column; overflow: hidden;
-  background: radial-gradient(ellipse at top, #1b2d48, var(--bg));
+  background: radial-gradient(ellipse at top, #20304a, var(--bg));
   color: var(--text); font: 16px/1.4 Georgia, serif; user-select: none;
 }
 .topbar { display: flex; align-items: center; padding: 10px 20px; border-bottom: 1px solid var(--line); }
@@ -55,9 +57,9 @@ body {
 .colon { margin-left: -2px; }
 /* ← h: a slim gap rather than a full monospace space. */
 .name .rev { margin-right: .15em; }
-.chip.glow { border-color: var(--gold); box-shadow: 0 0 14px #e8c76aaa; }
+.chip.glow { border-color: var(--gold); box-shadow: 0 0 14px #eac66eaa; }
 
-.pick { padding: 12px; border-radius: 10px; border: 1px solid var(--gold); background: #101e33; box-shadow: 0 0 14px #e8c76a33; }
+.pick { padding: 12px; border-radius: 10px; border: 1px solid var(--gold); background: #101e33; box-shadow: 0 0 14px #eac66e33; }
 .pick-title { color: var(--gold); margin-bottom: 8px; }
 /* Two per row: each fact forwards, then backwards. */
 /* One option per row; long ones wrap rather than spill out of the box. */
@@ -65,10 +67,10 @@ body {
 .pick-opt { font: 20px var(--math); color: var(--text); background: #12233a; border: 2px solid var(--line);
   border-radius: 10px; padding: 4px 10px; cursor: pointer; text-align: left;
   display: flex; align-items: center; gap: 10px; }
-.pick-opt.selected { border-color: var(--gold); box-shadow: 0 0 10px #e8c76a88; }
+.pick-opt.selected { border-color: var(--gold); box-shadow: 0 0 10px #eac66e88; }
 /* Hover: lift and brighten (the goal previews what this option would change). */
 .pick-opt { transition: border-color .12s, background .12s, transform .12s; }
-.pick-opt:hover { border-color: var(--gold); box-shadow: 0 0 10px #e8c76a88; transform: translateX(3px); }
+.pick-opt:hover { border-color: var(--gold); box-shadow: 0 0 10px #eac66e88; transform: translateX(3px); }
 .pick-cancel { margin-top: 8px; font-size: 13px; color: var(--dim); }
 
 .enemy { border-width: 2px; box-shadow: 0 0 18px #7cc4f544, inset 0 0 40px #7cc4f514; }
@@ -183,7 +185,7 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .game-name { font-size: 16px; }
 .game-caption { font-size: 12px; color: var(--dim); line-height: 1.3; }
 .continue { display: inline-block; padding: 12px 26px; border-radius: 12px; background: var(--gold); color: #1a1408;
-  text-decoration: none; font-size: 20px; box-shadow: 0 0 22px #e8c76a66; }
+  text-decoration: none; font-size: 20px; box-shadow: 0 0 22px #eac66e66; }
 .continue span { display: block; font-size: 14px; opacity: .75; }
 .continue:hover { filter: brightness(1.08); }
 .worlds { max-width: 1100px; margin: 0 auto; padding: 20px 20px 60px; display: grid; gap: 22px; }
@@ -205,7 +207,7 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .tile-thm { font: 12px ui-monospace, Menlo, monospace; color: #a8cdf0; }
 .tile.solved { border-color: #3f6b4c; }
 .tile.solved .tile-num { background: #2b5a3a; color: var(--good); }
-.tile.next { border-color: var(--gold); box-shadow: 0 0 14px #e8c76a55; }
+.tile.next { border-color: var(--gold); box-shadow: 0 0 14px #eac66e55; }
 .tile.next .tile-num { background: var(--gold); color: #1a1408; }
 .win-box button + button { margin-left: 8px; }
 
@@ -232,7 +234,7 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .pick-title:empty { display: none; }
 .pick-actions { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
 .play-btn { font: 18px Georgia, serif; padding: 7px 20px; border-radius: 9px; border: none; cursor: pointer;
-  background: var(--gold); color: #1a1408; box-shadow: 0 0 14px #e8c76a66; }
+  background: var(--gold); color: #1a1408; box-shadow: 0 0 14px #eac66e66; }
 .play-btn:hover { filter: brightness(1.1); }
 .cancel-btn { font: 15px Georgia, serif; padding: 6px 14px; border-radius: 9px; cursor: pointer;
   background: none; color: var(--dim); border: 1px solid var(--line); }
@@ -286,9 +288,9 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .next-goal:hover .goal-box.next { opacity: 1; border-color: var(--enemy); box-shadow: 0 0 12px #7cc4f544; }
 /* An equation fact you can click to swap with (a shortcut for rw). */
 .chip.usable { cursor: pointer; }
-.chip.usable:hover { border-color: var(--gold); box-shadow: 0 0 10px #e8c76a66; }
+.chip.usable:hover { border-color: var(--gold); box-shadow: 0 0 10px #eac66e66; }
 /* The direction a picked fact swaps: y → x + 1. Click the fact to flip it. */
-.chip .dir { color: var(--gold); font-weight: bold; text-shadow: 0 0 8px #e8c76aaa; padding: 0 2px; }
+.chip .dir { color: var(--gold); font-weight: bold; text-shadow: 0 0 8px #eac66eaa; padding: 0 2px; }
 
 /* Cards look like card stock: a few pixels of edge below (a darker shade of
    the card's own border colour) and a soft drop shadow. Kept in every state,
@@ -304,13 +306,13 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .card-back { position: absolute; inset: 0; z-index: 2; border-radius: 14px; border: 3px solid #b99a52;
   backface-visibility: hidden; display: grid; place-items: center;
   background:
-    radial-gradient(circle at 50% 50%, #e8c76a22 0 22%, transparent 23%),
-    repeating-linear-gradient(45deg, #e8c76a14 0 2px, transparent 2px 12px),
-    repeating-linear-gradient(-45deg, #e8c76a14 0 2px, transparent 2px 12px),
+    radial-gradient(circle at 50% 50%, #eac66e22 0 22%, transparent 23%),
+    repeating-linear-gradient(45deg, #eac66e14 0 2px, transparent 2px 12px),
+    repeating-linear-gradient(-45deg, #eac66e14 0 2px, transparent 2px 12px),
     radial-gradient(ellipse at 50% 40%, #2a4170, #0d1626 75%);
   box-shadow: 0 1px 0 #5c4a24, 0 2px 0 #5c4a24, 0 3px 0 #0009, 0 10px 18px #0009; }
-.card-back::before { content: ""; position: absolute; inset: 8px; border: 1px solid #e8c76a88; border-radius: 9px; }
-.card-back::after { content: "⊢"; font: 64px var(--math); color: var(--gold); text-shadow: 0 0 18px #e8c76aaa; }
+.card-back::before { content: ""; position: absolute; inset: 8px; border: 1px solid #eac66e88; border-radius: 9px; }
+.card-back::after { content: "⊢"; font: 64px var(--math); color: var(--gold); text-shadow: 0 0 18px #eac66eaa; }
 /* The hint, folded away until clicked. */
 .hint-btn { font: italic 14px Georgia, serif; color: var(--dim); background: none; border: 1px dashed var(--line);
   border-radius: 999px; padding: 1px 12px; cursor: pointer; margin-top: 2px; }
@@ -382,35 +384,35 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 ::-webkit-scrollbar { width: 14px; height: 14px; }
 ::-webkit-scrollbar-track { background: transparent; margin: 14px 0; }
 ::-webkit-scrollbar-thumb {
-  background: #e8c76a55; border-radius: 999px;
+  background: #eac66e55; border-radius: 999px;
   border: 4px solid transparent; background-clip: padding-box;
 }
-::-webkit-scrollbar-thumb:hover { background-color: #e8c76a99; }
+::-webkit-scrollbar-thumb:hover { background-color: #eac66e99; }
 ::-webkit-scrollbar-corner { background: transparent; }
 @supports not selector(::-webkit-scrollbar) {
-  * { scrollbar-width: thin; scrollbar-color: #e8c76a66 transparent; }
+  * { scrollbar-width: thin; scrollbar-color: #eac66e66 transparent; }
 }
 
 /* Every button answers the mouse. */
 .win-box button, .entry-row button, .ref-tabs button, .controls button, .continue {
   transition: background-color .15s, color .15s, border-color .15s, box-shadow .15s, transform .15s, filter .15s;
 }
-.win-box button:not(.primary):hover { background: #e8c76a22; box-shadow: 0 0 12px #e8c76a55; transform: translateY(-1px); }
-.win-box button.primary:hover, .entry-row button:hover { filter: brightness(1.12); box-shadow: 0 0 14px #e8c76a88; transform: translateY(-1px); }
+.win-box button:not(.primary):hover { background: #eac66e22; box-shadow: 0 0 12px #eac66e55; transform: translateY(-1px); }
+.win-box button.primary:hover, .entry-row button:hover { filter: brightness(1.12); box-shadow: 0 0 14px #eac66e88; transform: translateY(-1px); }
 .win-box button:active, .entry-row button:active, .continue:active { transform: translateY(1px); }
 .ref-tabs button:hover:not(.on) { color: var(--text); border-bottom-color: #ffffff33; }
 .controls button:hover { color: var(--gold); }
-.continue:hover { box-shadow: 0 0 18px #e8c76a88; }
+.continue:hover { box-shadow: 0 0 18px #eac66e88; }
 
 /* The game's hints, under the 💡 button. */
 .hint-box { position: fixed; top: 44px; right: 12px; z-index: 950; width: min(420px, calc(100vw - 24px)); max-height: 70vh;
-  overflow: auto; padding: 14px 16px; border-radius: 14px; background: #13233bf2; border: 1px solid #e8c76a88;
+  overflow: auto; padding: 14px 16px; border-radius: 14px; background: #13233bf2; border: 1px solid #eac66e88;
   box-shadow: 0 16px 40px #000a; animation: hint-in .25s ease-out; }
 @keyframes hint-in { from { transform: translateY(-8px); opacity: 0; } }
 .hint-item { padding: 10px 12px; border-radius: 10px; background: #ffffff0a; margin-bottom: 10px; animation: hint-in .3s ease-out; }
-.hint-item.extra { border-left: 3px solid #e8c76a88; }
+.hint-item.extra { border-left: 3px solid #eac66e88; }
 .hint-head { font-size: 12px; color: var(--gold); letter-spacing: .5px; text-transform: uppercase; margin-bottom: 4px; }
 .hint-item .prose p { margin: 4px 0; }
 .more-hint { font: inherit; font-size: 14px; color: #1a1408; background: var(--gold); border: 0; border-radius: 8px; padding: 7px 14px; cursor: pointer; }
-.more-hint:hover { filter: brightness(1.1); box-shadow: 0 0 12px #e8c76a88; }
+.more-hint:hover { filter: brightness(1.1); box-shadow: 0 0 12px #eac66e88; }
 .ref-group { margin: 14px 0 4px; font-weight: normal; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--dim); }

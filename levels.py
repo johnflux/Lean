@@ -623,6 +623,9 @@ except (OSError, ValueError):
 for _gid, _g in GAMES.items():
     _g["summary"] = _TEXT.get(_gid, {}).get("intro", "")
     _g["before"] = _TEXT.get(_gid, {}).get("before", "")
+    _g["prereq"] = _TEXT.get(_gid, {}).get("prereq", "")
+    _g["emblem"] = _TEXT.get(_gid, {}).get("emblem")
+    _g["world_meta"] = _TEXT.get(_gid, {}).get("worlds", {})
 
 
 def game_map(game_id):
