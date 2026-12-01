@@ -122,7 +122,7 @@ function renderPick() {
   $("pickTitle").textContent = "Swap which way?";
   $("pickOptions").innerHTML = P.choices
     .map((c, i) => `<button class="pick-opt ${i === P.idx ? "selected" : ""}" data-i="${i}">
-        <span class="name">${esc(c.fact)}</span> ${esc(c.label)}</button>`)
+        <span class="name">${c.move.reverse ? "← " : ""}${esc(c.fact)}</span> ${esc(c.label)}</button>`)
     .join("");
 }
 
