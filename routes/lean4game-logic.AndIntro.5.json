@@ -1,0 +1,1 @@
+{"facts":[["Prop","P","Q"],["P ∧ Q","h"]],"goals":[[null,"Q",[0,1]]],"positions":3,"tree":{"n":{"exact and_right h":{"r":[]},"exact h":{"r":0}},"r":[0]},"version":"09f2a0d068ae098d"}

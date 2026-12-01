@@ -1,0 +1,1 @@
+{"facts":[["ℕ","a","b","c"],["a ∣ b","h"],["a ∣ c","g"]],"goals":[[null,"a ∣ b + c",[0,1,2]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"2a4d46104752487d"}

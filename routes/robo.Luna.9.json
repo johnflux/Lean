@@ -1,0 +1,1 @@
+{"facts":[["ℝ","a","c"],["a ≠ c","h"]],"goals":[[null,"∃ b, a < b ∧ b < c ∨ c < b ∧ b < a",[0,1]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"67c9fbb267a22096"}

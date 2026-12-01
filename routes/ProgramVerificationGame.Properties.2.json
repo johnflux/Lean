@@ -1,0 +1,1 @@
+{"facts":[["List ℕ","xs"]],"goals":[[null,"total xs.reverse = total xs",[0]]],"partial":"the correct route fails at step 1: None","positions":2,"tree":{"n":{"induction xs with":{"r":0}},"r":[0]},"version":"34a5e5717d46bc9b"}

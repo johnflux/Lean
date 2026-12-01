@@ -1,0 +1,1 @@
+{"facts":[["Prop","C","L"],["(L ∧ ((L ∧ C) ∧ L) ∧ L ∧ L ∧ L) ∧ (L ∧ L) ∧ L","h"]],"goals":[[null,"C",[0,1]]],"positions":3,"tree":{"n":{"exact h":{"r":0},"exact h.left.right.left.left.right":{"r":[]}},"r":[0]},"version":"b1ed20b77561ee07"}

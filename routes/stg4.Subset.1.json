@@ -1,0 +1,1 @@
+{"facts":[["Type","U"],["U","x"],["Set U","A"],["x ∈ A","h"]],"goals":[[null,"x ∈ A",[0,1,2,3]]],"positions":5,"tree":{"n":{"exact A":{"r":0},"exact U":{"r":0},"exact h":{"r":[]},"exact x":{"r":0}},"r":[0]},"version":"3cab8a06c8ddc3c3"}

@@ -1,0 +1,1 @@
+{"facts":[["Prop","C","D","S"],["(S → C) ∧ (S → D)","h"]],"goals":[[null,"S → C ∧ D",[0,1]]],"positions":6,"tree":{"n":{"assumption":{"r":0},"cases h with ha hb":{"r":0},"constructor":{"r":0},"exact h":{"r":0},"exact λ(s : S) ↦ and_intro (h.left s) (h.right s)":{"r":[]}},"r":[0]},"version":"a2169c4d35d87b1c"}

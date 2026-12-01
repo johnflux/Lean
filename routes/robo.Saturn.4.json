@@ -1,0 +1,1 @@
+{"facts":[["MvPolynomial (Fin 4) ℕ","a","b","c"]],"goals":[[null,"a * b * c = a * (b * c)",[0]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"db63b8640e06de11"}

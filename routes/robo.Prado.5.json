@@ -1,0 +1,1 @@
+{"facts":[["ℕ","m","n","k"],["n * k < m","h1"],["m < n * (k + 1)","h2"]],"goals":[[null,"¬n ∣ m",[0,1,2]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"9032decb6f787588"}

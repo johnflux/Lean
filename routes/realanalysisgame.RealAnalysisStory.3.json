@@ -1,0 +1,1 @@
+{"facts":[["ℝ","x","y"],["x = 2","Bob"]],"goals":[[null,"x + y = 2 + y",[0,1]],[null,"2 + y = 2 + y",[0,1]],[null,"x + y = x + y",[0,1]]],"positions":6,"tree":{"n":{"rewrite [Bob]":{"n":{"rewrite [← Bob]":{"r":[2]},"rfl":{"r":[]}},"r":[1]},"rewrite [← Bob]":{"r":[2]},"rfl":{"r":0}},"r":[0]},"version":"3c273c78151ed26c"}

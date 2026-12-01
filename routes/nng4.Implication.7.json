@@ -1,0 +1,1 @@
+{"facts":[["ℕ","x","y"],["x + 1 = y + 1","h"]],"goals":[[null,"x + 1 = y + 1 → x = y",[0]],[null,"x = y",[0,1]]],"partial":"the correct route fails at step 2: None","positions":2,"tree":{"n":{"intro h":{"r":[1]}},"r":[0]},"version":"f98b69f98368ac3a"}

@@ -1,0 +1,1 @@
+{"facts":[["List Bool","xs"]],"goals":[[null,"parityDA.mtr parityDA.start xs = true ↔ countOnes xs % 2 = 1",[0]],[null,"oddOnes xs = true ↔ countOnes xs % 2 = 1",[0]]],"partial":"the correct route fails at step 2: None","positions":3,"tree":{"n":{"rw [parity_correct]":{"n":{"induction xs with":{"r":0}},"r":[1]}},"r":[0]},"version":"0323ba21dbe7803f"}

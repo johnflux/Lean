@@ -1,0 +1,1 @@
+{"facts":[["N","x","y"]],"goals":[[null,"x + y = x + y",[0]]],"positions":2,"tree":{"n":{"with_reducible rfl":{"r":[]}},"r":[0]},"version":"b45d994e41e006e8"}

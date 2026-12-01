@@ -1,0 +1,1 @@
+{"facts":[["ℝ","x","y"],["x < 3","h1"],["y < 2","h2"]],"goals":[[null,"x + y < 5",[0,1,2]]],"positions":2,"tree":{"n":{"linarith":{"r":[]}},"r":[0]},"version":"d2401ea6d52c59e4"}

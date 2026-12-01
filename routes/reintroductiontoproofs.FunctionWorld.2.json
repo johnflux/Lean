@@ -1,0 +1,1 @@
+{"facts":[["Type","A","B"],["A","a"],["A → B","f"]],"goals":[[null,"B",[0,1,2]]],"positions":8,"tree":{"n":{"assumption":{"r":0},"exact A":{"r":0},"exact B":{"r":0},"exact a":{"r":0},"exact f":{"r":0},"exact f a":{"r":[]},"intro":{"r":0}},"r":[0]},"version":"c6ecb22f14f6694a"}

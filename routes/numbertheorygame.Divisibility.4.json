@@ -1,0 +1,1 @@
+{"facts":[["ℤ","a"]],"goals":[[null,"1 ∣ a",[0]],["h","a = 1 * a",[0]]],"positions":4,"tree":{"n":{"ring":{"r":0},"use a":{"n":{"ring":{"r":[]}},"r":[1]}},"r":[0]},"version":"d63c7a2413a37927"}

@@ -1,0 +1,1 @@
+{"facts":[["ℕ","a"]],"goals":[[null,"Even a ↔ 2 ∣ a",[0]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"88d540e668bafef2"}

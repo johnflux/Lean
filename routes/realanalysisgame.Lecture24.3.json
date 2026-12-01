@@ -1,0 +1,1 @@
+{"facts":[["Set ℝ","S"],["S.Nonempty","hS"],["ℝ","M"],["IsUB S M","hM"],["ℝ","s₀"],["s₀ ∈ S","hs₀"]],"goals":[[null,"∃ L, IsLUB S L",[0,1,2,3]],[null,"∃ L, IsLUB S L",[0,2,3,4,5]]],"partial":"the correct route fails at step 2: None","positions":2,"tree":{"n":{"choose s₀ hs₀ using hS":{"r":[1]}},"r":[0]},"version":"c7edb4221b6adfb6"}

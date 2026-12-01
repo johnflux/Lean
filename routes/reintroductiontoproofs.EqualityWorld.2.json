@@ -1,0 +1,1 @@
+{"facts":[["Type","A","B"],["A × B","p"]],"goals":[[null,"p = (p.fst, p.snd)",[0,1]],[null,"False",[0,1]]],"positions":11,"tree":{"n":{"assumption":{"r":0},"constructor":{"r":[]},"exact A":{"r":0},"exact B":{"r":0},"exact p":{"r":0},"exfalso":{"r":[1]},"intro":{"r":0},"left":{"r":0},"rfl":{"r":[]},"right":{"r":0}},"r":[0]},"version":"ec6db8a8e6f4acab"}

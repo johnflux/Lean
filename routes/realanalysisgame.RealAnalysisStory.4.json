@@ -1,0 +1,1 @@
+{"facts":[["ℝ","x","y"]],"goals":[[null,"(x + y) ^ 3 = x ^ 3 + 3 * x ^ 2 * y + 3 * x * y ^ 2 + y ^ 3",[0]]],"positions":3,"tree":{"n":{"rfl":{"r":0},"ring_nf":{"r":[]}},"r":[0]},"version":"e675f6204a879961"}

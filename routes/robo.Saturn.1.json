@@ -1,0 +1,1 @@
+{"facts":[["ℝ","a","b","c","d"],["c = d","h₁"],["a = b","h₂"],["a = d","h₃"]],"goals":[[null,"b = c",[0,1,2,3]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"c6acde49702f9970"}

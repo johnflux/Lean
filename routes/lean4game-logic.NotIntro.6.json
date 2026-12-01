@@ -1,0 +1,1 @@
+{"facts":[["Prop","A"],["A → ¬A","h"],["A","a✝"]],"goals":[[null,"¬A",[0,1]],[null,"A",[0,1]],[null,"False",[0,1,2]]],"positions":8,"tree":{"n":{"apply h":{"r":[1]},"assumption":{"r":0},"constructor":{"r":0},"exact h":{"r":0},"exact λ(a : A) ↦ h a a":{"r":[]},"intro":{"r":[2]},"repeat":{"r":0}},"r":[0]},"version":"765608f9f39a30cc"}

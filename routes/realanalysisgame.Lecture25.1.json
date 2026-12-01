@@ -1,0 +1,1 @@
+{"facts":[["ℕ → ℝ → ℝ","f"],["ℝ → ℝ","F"],["ℝ","a","b"],["a < b","hab"],["ℕ → ℝ","ℓ"],["∀ (n : ℕ), HasIntegral (f n) a b (ℓ n)","hfint"],["UnifConv f F","hfF"]],"goals":[[null,"∃ L, SeqLim ℓ L ∧ HasIntegral F a b L",[0,1,2,3,4,5,6]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"70cc9d623a12a119"}

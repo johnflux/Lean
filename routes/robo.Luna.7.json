@@ -1,0 +1,1 @@
+{"facts":[["ℚ","x","y"],["35 / 11 * y ≤ 35 / 2 - 22 / 21 * x","h₁"],["8 / 9 * y ≤ x + 17 / 8","h₂"]],"goals":[[null,"y ≤ 34 / 7",[0,1,2]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"aae622f548e809ee"}

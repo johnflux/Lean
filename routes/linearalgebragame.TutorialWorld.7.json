@@ -1,0 +1,1 @@
+{"facts":[["ℝ","x","y","a","b"],["x < y","h1"],["a < b","h2"]],"goals":[[null,"x + a < y + b",[0,1,2]],[null,"False",[0,1,2]]],"positions":9,"tree":{"n":{"Not":{"r":0},"constructor":{"r":0},"exact h1":{"r":0},"exact h2":{"r":0},"exfalso":{"r":[1]},"intro":{"r":0},"linarith":{"r":[]},"rfl":{"r":0}},"r":[0]},"version":"cf69f6d03ddbade4"}

@@ -1,0 +1,1 @@
+{"facts":[["Type","K","V"],["Field K","inst✝³"],["AddCommGroup V","inst✝²"],["VectorSpace K V","inst✝¹"],["DecidableEq V","inst✝"],["Set V","S"],["V","w"],["w ∈ span K V (S \\ {w})","hcomb"]],"goals":[[null,"span K V S = span K V (S \\ {w})",[0,1,2,3,4,5,6,7]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"9d68a9a787f0a56b"}

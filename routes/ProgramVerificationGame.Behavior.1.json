@@ -1,0 +1,1 @@
+{"facts":[],"goals":[[null,"parityDA.mtr parityDA.start [true, false, true] = false",[]]],"positions":3,"tree":{"n":{"decide":{"r":[]},"rfl":{"r":[]}},"r":[0]},"version":"45c131c8d4c9ca48"}

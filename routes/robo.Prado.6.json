@@ -1,0 +1,1 @@
+{"facts":[["ℕ","a","p"],["Prime p","hp"],["2 ≤ a","h"],["a ∣ p","ha"]],"goals":[[null,"a = p",[0,1,2,3]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"75cf8019b8ff5ed8"}

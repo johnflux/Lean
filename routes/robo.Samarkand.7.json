@@ -1,0 +1,1 @@
+{"facts":[["Type","A","B"],["A → B","f"],["B → A","g"],["LeftInverse g f","hL"],["Set A","S"]],"goals":[[null,"f '' S ⊆ g ⁻¹' S",[0,1,2,3,4]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"caa3e4e7b1083cf0"}

@@ -1,0 +1,1 @@
+{"facts":[["Prop","A","B"],["A","hA"]],"goals":[[null,"A ∨ ¬B",[0,1]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"bf4621d14487f1aa"}

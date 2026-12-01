@@ -1,0 +1,1 @@
+{"facts":[["Prop","C","S"],["S","s"],["¬S ∧ C","a✝"]],"goals":[[null,"¬(¬S ∧ C)",[0,1]],[null,"False",[0,1,2]]],"positions":7,"tree":{"n":{"assumption":{"r":0},"constructor":{"r":0},"exact s":{"r":0},"exact λ(nsc : ¬S ∧ C) ↦ nsc.left s":{"r":[]},"intro":{"r":[1]},"repeat":{"r":0}},"r":[0]},"version":"f61025effab30e7a"}

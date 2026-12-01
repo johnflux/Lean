@@ -1,0 +1,1 @@
+{"facts":[["ℕ","a","b","c"]],"goals":[[null,"(a + b) * c = a * c + b * c",[0]],[null,"c * a + c * b = a * c + b * c",[0]]],"partial":"the correct route fails at step 2: None","positions":2,"tree":{"n":{"rw [mul_comm, mul_add]":{"r":[1]}},"r":[0]},"version":"e73bc70564b9896f"}

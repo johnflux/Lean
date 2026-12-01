@@ -1,0 +1,1 @@
+{"facts":[["ℤ → ℤ","f"],["Injective f","hf"]],"goals":[[null,"f 1 ≠ f (-1)",[0,1]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"22da2b5cc89e17f8"}

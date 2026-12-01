@@ -1,0 +1,1 @@
+{"facts":[["Type","A","B"],["A → B","f"]],"goals":[[null,"Surjective f ↔ range f = univ",[0,1]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"9f570763623f0afa"}

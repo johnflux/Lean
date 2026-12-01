@@ -1,0 +1,1 @@
+{"facts":[["ℕ → ℝ","a"],["Antitone a","ha"],["∀ (n : ℕ), 0 ≤ a n","apos"],["ℕ","n"]],"goals":[[null,"∑ k ∈ range (2 * n), (-1) ^ k * a k ≤ a 0",[0,1,2,3]]],"partial":"the correct route fails at step 1: None","positions":2,"tree":{"n":{"have shift : ∀ m, ∑ x ∈ range (2 * (m + 1)), (-1) ^ x * a x =":{"r":0}},"r":[0]},"version":"9ba06b018c7f3df8"}

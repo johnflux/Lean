@@ -1,0 +1,1 @@
+{"facts":[["ℤ","a","b","k"],["a * k = b","h"]],"goals":[[null,"a ∣ b",[0,1]],[null,"a ∣ a * k",[0,1]]],"positions":8,"tree":{"n":{"ring":{"r":0},"rw [← h]":{"n":{"ring":{"r":0},"rw [h]":{"n":{"ring":{"r":0},"rw [← h]":{"r":[1]}},"r":[0]},"use k":{"r":[]}},"r":[1]}},"r":[0]},"version":"87dd3d54c709811c"}

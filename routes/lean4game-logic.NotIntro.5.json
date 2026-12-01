@@ -1,0 +1,1 @@
+{"facts":[["Prop","B","S"],["B → S","h1"],["¬S","h2"],["B","a✝"]],"goals":[[null,"¬B",[0,1,2]],[null,"False",[0,1,2,3]]],"positions":10,"tree":{"n":{"apply h1":{"r":0},"apply h2":{"r":0},"assumption":{"r":0},"constructor":{"r":0},"exact h1":{"r":0},"exact h2":{"r":0},"exact imp_trans h1 h2":{"r":[]},"intro":{"r":[1]},"repeat":{"r":0}},"r":[0]},"version":"1321e1a4abe47be0"}

@@ -1,0 +1,1 @@
+{"facts":[["Type","V"],["AddCommGroup V","inst✝²"],["VectorSpace ℂ V","inst✝¹"],["InnerProductSpace_v V","inst✝"],["V","u","v"]],"goals":[[null,"‖u + v‖ ≤ ‖u‖ + ‖v‖",[0,1,2,3,4]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"eee162220745cba2"}

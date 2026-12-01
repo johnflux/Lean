@@ -1,0 +1,1 @@
+{"facts":[["Type","K"],["K","A"],["DecidableEq K","inst✝¹"],["Type","Inhabitant"],["DecidableEq Inhabitant","inst✝"],["Prop","P","Q","R"],["P","hP"],["Q","hQ"],["R","hR"]],"goals":[[null,"P",[0,1,2,3,4,5,6,7,8]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"0d85c464bf02b36f"}

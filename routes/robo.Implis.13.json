@@ -1,0 +1,1 @@
+{"facts":[["Prop","A","B","C"]],"goals":[[null,"A ∧ ¬¬C ∨ ¬¬B ∧ C ↔ A ∧ C ∨ B ∧ ¬¬C",[0]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"2b126d41b4afb08c"}

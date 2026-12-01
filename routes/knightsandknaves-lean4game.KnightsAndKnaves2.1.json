@@ -1,0 +1,1 @@
+{"facts":[["Type","K"],["K","A"],["DecidableEq K","inst✝¹"],["Type","Inhabitant"],["DecidableEq Inhabitant","inst✝"],["Prop","Zoey","Mel"],["Zoey ↔ ¬Mel","stZ"],["¬Zoey ↔ Mel","stZn"],["Mel ↔ Mel and Zoey","stM"]],"goals":[[null,"Zoey and ¬Mel",[0,1,2,3,4,5,6,7,8]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"22f389b14889beaf"}

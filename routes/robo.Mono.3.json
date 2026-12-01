@@ -1,0 +1,1 @@
+{"facts":[],"goals":[[null,"let f := fun n => if Even n then n ^ 2 else n + 1; ¬Injective (f + f)",[]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"1a263cb61336d1e3"}

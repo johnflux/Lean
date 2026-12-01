@@ -1,0 +1,1 @@
+{"facts":[["Type","K","V"],["Field K","inst✝²"],["AddCommGroup V","inst✝¹"],["VectorSpace K V","inst✝"],["V","v"]],"goals":[[null,"-1 • v = -v",[0,1,2,3,4]],[null,"-1 • v + v = -v + v",[0,1,2,3,4]]],"partial":"the correct route fails at step 2: None","positions":2,"tree":{"n":{"apply add_right_cancel (b := v)":{"r":[1]}},"r":[0]},"version":"1b3a165dd556fb62"}

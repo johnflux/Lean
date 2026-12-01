@@ -1,0 +1,1 @@
+{"facts":[["Type","A","B"],["A","x"],["B","y","z"]],"goals":[[null,"B",[0,1,2]]],"positions":7,"tree":{"n":{"assumption":{"r":[]},"exact A":{"r":0},"exact B":{"r":0},"exact x":{"r":0},"exact y":{"r":[]},"exact z":{"r":[]}},"r":[0]},"version":"b50f3adaf0afc1ad"}

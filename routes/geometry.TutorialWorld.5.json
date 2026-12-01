@@ -1,0 +1,1 @@
+{"facts":[["Type u_1","Point"],["Type","Ω"],["IncidencePlane Ω","inst✝"],["Ω","A","B"]],"goals":[[null,"B ∈ line_through A B",[0,1,2,3]]],"positions":3,"tree":{"n":{"apply line_through_right A B":{"r":[]},"assumption":{"r":0}},"r":[0]},"version":"6c522c5a5e0b5e47"}

@@ -1,0 +1,1 @@
+{"facts":[["Prop","P"],["P","a✝"],["P","h"]],"goals":[[null,"P → P",[0]],[null,"P",[0,1]],[null,"P",[0,2]]],"positions":7,"tree":{"n":{"intro":{"r":[1]},"intro h":{"n":{"exact h":{"r":[]},"intro":{"r":0},"rfl":{"r":0}},"r":[2]},"rfl":{"r":0}},"r":[0]},"version":"d354c7645553242d"}

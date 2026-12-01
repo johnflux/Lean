@@ -1,0 +1,1 @@
+{"facts":[["ℕ","a"],["List ℕ","xs"],["ℕ","y"]],"goals":[[null,"y ∈ ins a xs ↔ y = a ∨ y ∈ xs",[0,1,2]]],"partial":"the correct route fails at step 1: None","positions":2,"tree":{"n":{"induction xs with":{"r":0}},"r":[0]},"version":"469d19ec73cbdaf7"}

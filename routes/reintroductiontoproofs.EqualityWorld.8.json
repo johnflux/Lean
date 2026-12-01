@@ -1,0 +1,1 @@
+{"facts":[["Unit","x","y"]],"goals":[[null,"x = y",[0]],[null,"False",[0]]],"positions":10,"tree":{"n":{"assumption":{"r":0},"constructor":{"r":[]},"exact x":{"r":0},"exact y":{"r":0},"exfalso":{"r":[1]},"intro":{"r":0},"left":{"r":0},"rfl":{"r":[]},"right":{"r":0}},"r":[0]},"version":"dae737b3de0caa87"}

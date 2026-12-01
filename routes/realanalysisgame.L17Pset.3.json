@@ -1,0 +1,1 @@
+{"facts":[["ℕ → ℝ","a","b"],["∀ (n : ℕ), 0 ≤ a n","ha"],["∀ (n : ℕ), a n ≤ b n","hab"],["SeriesConv b","hb"]],"goals":[[null,"SeriesConv a",[0,1,2,3]]],"partial":"the correct route fails at step 1: None","positions":2,"tree":{"n":{"have bNonneg : ∀ n, 0 ≤ b n := by intro n;; linarith [hab n, ha n]":{"r":0}},"r":[0]},"version":"26df1a3e795c3a9c"}

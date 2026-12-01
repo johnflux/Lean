@@ -1,0 +1,1 @@
+{"facts":[["ℝ","x"],["x = 5","h"]],"goals":[[null,"x = 5",[0,1]]],"positions":2,"tree":{"n":{"apply h":{"r":[]}},"r":[0]},"version":"16b1ae7603619a3b"}

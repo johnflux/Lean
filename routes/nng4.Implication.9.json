@@ -1,0 +1,1 @@
+{"facts":[["0 = 1","h"],["0 = succ 0","h"]],"goals":[[null,"0 ≠ 1",[]],[null,"False",[0]],[null,"False",[1]]],"partial":"the correct route fails at step 3: None","positions":3,"tree":{"n":{"intro h":{"n":{"rw [one_eq_succ_zero] at h -- **TODO** this line is not needed :-/":{"r":[2]}},"r":[1]}},"r":[0]},"version":"be9572d91cbfd7bb"}

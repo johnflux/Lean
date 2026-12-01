@@ -1,0 +1,1 @@
+{"facts":[["Prop","P","S"],["P","p"],["S","s"]],"goals":[[null,"P ∧ S",[0,1,2]]],"positions":4,"tree":{"n":{"exact and_intro (left := p) (right := s)":{"r":[]},"exact p":{"r":0},"exact s":{"r":0}},"r":[0]},"version":"88fabe272110d2e7"}

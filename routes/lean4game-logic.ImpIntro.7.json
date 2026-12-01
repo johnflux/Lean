@@ -1,0 +1,1 @@
+{"facts":[["Prop","C","D","S"],["C → D → S","h"]],"goals":[[null,"C ∧ D → S",[0,1]]],"positions":5,"tree":{"n":{"assumption":{"r":0},"constructor":{"r":0},"exact h":{"r":0},"exact λ(cd: C ∧ D) ↦ h cd.left cd.right":{"r":[]}},"r":[0]},"version":"15f3f7307852e03a"}

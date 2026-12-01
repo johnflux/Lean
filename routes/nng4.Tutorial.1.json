@@ -1,0 +1,1 @@
+{"facts":[["ℕ","x","q"]],"goals":[[null,"37 * x + q = 37 * x + q",[0]]],"positions":2,"tree":{"n":{"rfl":{"r":[]}},"r":[0]},"version":"de3877209e495bfd"}

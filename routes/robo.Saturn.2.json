@@ -1,0 +1,1 @@
+{"facts":[["ℚ","x","y"]],"goals":[[null,"(x + y) ^ 2 = x ^ 2 + 2 * x * y + y ^ 2",[0]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"6beae16d23990959"}

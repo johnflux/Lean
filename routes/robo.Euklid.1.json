@@ -1,0 +1,1 @@
+{"facts":[["Finset ℕ","A"],["∀ a ∈ A, Prime a","h"]],"goals":[[null,"0 < ∏ a ∈ A, a",[0,1]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"7d51f71f4d26848b"}

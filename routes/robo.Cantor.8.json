@@ -1,0 +1,1 @@
+{"facts":[["Type","A","Y"],["A → A → Y","f"],["Y → Y","s"],["A","a"],["f a = fun a' => s (f a' a')","ha"]],"goals":[[null,"IsFixedPt s (f a a)",[0,1,2,3,4]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"d4f844c8b0c4548a"}

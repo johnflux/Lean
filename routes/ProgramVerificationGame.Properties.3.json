@@ -1,0 +1,1 @@
+{"facts":[["ℤ","s₀","s"],["List Op","ops"],["0 ≤ s₀","h₀"],["account.MTr s₀ ops s","h"]],"goals":[[null,"0 ≤ s",[0,1,2,3]]],"partial":"the correct route fails at step 1: None","positions":2,"tree":{"n":{"induction h with":{"r":0}},"r":[0]},"version":"39095ae0e3107e3e"}

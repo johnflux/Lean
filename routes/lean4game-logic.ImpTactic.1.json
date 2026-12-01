@@ -1,0 +1,1 @@
+{"facts":[["Prop","P","Q"],["P","h'₁"],["P → Q","h"]],"goals":[[null,"Q",[0,1,2]],[null,"P",[0,1,2]]],"positions":11,"tree":{"n":{"apply h":{"n":{"apply h":{"r":0},"assumption":{"r":[]},"constructor":{"r":0},"exact h":{"r":0},"exact h'₁":{"r":[]}},"r":[1]},"assumption":{"r":0},"constructor":{"r":0},"exact h":{"r":0},"exact h'₁":{"r":0}},"r":[0]},"version":"15dc91598c623416"}

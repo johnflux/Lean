@@ -1,0 +1,1 @@
+{"facts":[["Prop","P"],["P","p"]],"goals":[[null,"P",[0,1]]],"positions":4,"tree":{"n":{"assumption":{"r":[]},"exact p":{"r":[]},"intro":{"r":0}},"r":[0]},"version":"fba454e523baf319"}

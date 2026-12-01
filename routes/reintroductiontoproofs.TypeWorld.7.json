@@ -1,0 +1,1 @@
+{"facts":[["Prop","P","Q","R"],["Q","q"],["R","r"]],"goals":[[null,"Type",[0,1,2]]],"positions":5,"tree":{"n":{"assumption":{"r":0},"exact Prop":{"r":[]},"exact q":{"r":0},"exact r":{"r":0}},"r":[0]},"version":"43447569bc8fd25b"}

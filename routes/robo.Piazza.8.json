@@ -1,0 +1,1 @@
+{"facts":[["Type","A"],["Set A","s₁","s₂"]],"goals":[[null,"s₁ ⊆ s₂ ↔ ∀ {x : A}, x ∈ s₁ → x ∈ s₂",[0,1]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"950c1dacd2175512"}

@@ -1,0 +1,1 @@
+{"facts":[],"goals":[[null,"∀ (x : ℕ), Even x → Odd (1 + x)",[]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"4d2669f1ad973de4"}

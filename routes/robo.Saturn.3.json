@@ -1,0 +1,1 @@
+{"facts":[["MvPolynomial (Fin 2) ℚ","P"]],"goals":[[null,"X 0 * P = P * X 0",[0]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"500d8fe5606146fa"}

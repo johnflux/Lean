@@ -1,0 +1,1 @@
+{"facts":[["Prop","P","Q","R"]],"goals":[[null,"(P ∧ Q ↔ R ∧ Q) ↔ Q → (P ↔ R)",[0]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"552d21aeaeeacaba"}

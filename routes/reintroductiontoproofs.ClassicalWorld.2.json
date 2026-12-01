@@ -1,0 +1,1 @@
+{"facts":[["Prop","P","Q"],["¬Q → ¬P","i"],["P","p"]],"goals":[[null,"(¬Q → ¬P) → P → Q",[0]],[null,"P → Q",[0,1]],[null,"Q",[0,1,2]]],"partial":"the correct route fails at step 3: None","positions":3,"tree":{"n":{"intro i":{"n":{"intro p":{"r":[2]}},"r":[1]}},"r":[0]},"version":"ce16d8e6009b462c"}

@@ -1,0 +1,1 @@
+{"facts":[["ℕ","a","b","n"]],"goals":[[null,"n + a = n + b → a = b",[0]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"2304ec3494c91c1e"}

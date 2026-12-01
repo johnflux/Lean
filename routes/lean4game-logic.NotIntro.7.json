@@ -1,0 +1,1 @@
+{"facts":[["Prop","B","C"],["¬(B → C)","h"],["C","a✝"]],"goals":[[null,"¬C",[0,1]],[null,"False",[0,1,2]]],"positions":8,"tree":{"n":{"apply h":{"r":0},"assumption":{"r":0},"constructor":{"r":0},"exact h":{"r":0},"exact λ(c : C) ↦ h (λ(_ : B) ↦ c)":{"r":[]},"intro":{"r":[1]},"repeat":{"r":0}},"r":[0]},"version":"15a4de7172a6e315"}

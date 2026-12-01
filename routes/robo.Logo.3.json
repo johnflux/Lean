@@ -1,0 +1,1 @@
+{"facts":[["ℕ","n"],["10 > n","h₁"],["1 < n","h₂"],["n ≠ 5","h₃"]],"goals":[[null,"1 < n",[0,1,2,3]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"38301f628d9e5a05"}

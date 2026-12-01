@@ -1,0 +1,1 @@
+{"facts":[["ℕ","i"],["Odd i","h"]],"goals":[[null,"(-1) ^ i + 1 = 0",[0,1]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"199641b8b0728123"}

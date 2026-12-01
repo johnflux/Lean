@@ -1,0 +1,1 @@
+{"facts":[["Type","A"],["A → Prop","P"],["¬∀ (x : A), P x","na"]],"goals":[[null,"(¬∀ (x : A), P x) → ∃ x, ¬P x",[0,1]],[null,"∃ x, ¬P x",[0,1,2]]],"partial":"the correct route fails at step 2: None","positions":2,"tree":{"n":{"intro na":{"r":[1]}},"r":[0]},"version":"25bbc2ce553978ff"}
