@@ -402,20 +402,70 @@ function decorate(html, tips, prose = false) {
 // options worked out from the board. A move is { card: tactic, args }: the
 // server runs `tactic args` (after checking args is a plain expression).
 const IMPORTED = {
-  use: { title: "Witness", art: "∃ k → k = 4", kind: "power" },
-  rw: { title: "Swap", art: "▲ ⇄ ●", kind: "swap" },
-  exact: { title: "Match", art: "■ ≡ h", kind: "finish" },
-  obtain: { title: "Unpack", art: "⟨k, hk⟩ := h", kind: "power" },
-  unfold: { title: "Look inside", art: "≡ → ∣", kind: "mirror" },
-  have: { title: "Claim", art: "have h : …", kind: "theorem" },
-  constructor: { title: "Split", art: "A ∧ B → A, B", kind: "theorem" },
-  ring: { title: "Algebra", art: "(a+b)² = …", kind: "finish" },
+  // args: "none" (never takes any), "optional", or "required" (default optional)
+  use: { title: "Witness", art: "∃ k → k = 4", kind: "power", args: "required" },
+  refine: { title: "Fill in", art: "⟨?_, ?_⟩", kind: "power", args: "required" },
+  rw: { title: "Swap", art: "▲ ⇄ ●", kind: "swap", args: "required" },
+  rewrite: { title: "Swap", art: "▲ ⇄ ●", kind: "swap", args: "required" },
+  rwa: { title: "Swap & match", art: "▲ ⇄ ● ✓", kind: "swap", args: "required" },
+  nth_rewrite: { title: "Swap one", art: "2 [h]", kind: "swap", args: "required" },
+  exact: { title: "Match", art: "■ ≡ h", kind: "finish", args: "required" },
+  exact_mod_cast: { title: "Match (casts)", art: "↑a ≡ a", kind: "finish", args: "required" },
+  apply: { title: "Work back", art: "A → B ⊢ B", kind: "theorem", args: "required" },
+  obtain: { title: "Unpack", art: "⟨k, hk⟩ := h", kind: "power", args: "required" },
+  rcases: { title: "Unpack", art: "⟨a, b⟩ | c", kind: "power", args: "required" },
+  cases: { title: "Cases", art: "A ∨ B → A | B", kind: "power", args: "required" },
+  "cases'": { title: "Cases", art: "A ∨ B → A | B", kind: "power", args: "required" },
+  unfold: { title: "Look inside", art: "≡ → ∣", kind: "mirror", args: "required" },
+  have: { title: "Claim", art: "have h : …", kind: "theorem", args: "required" },
+  suffices: { title: "Enough to show", art: "B → A ⊢ B", kind: "theorem", args: "required" },
+  show: { title: "Restate", art: "⊢ A ≡ A'", kind: "mirror", args: "required" },
+  change: { title: "Restate", art: "⊢ A ≡ A'", kind: "mirror", args: "required" },
+  let: { title: "Name it", art: "x := …", kind: "theorem", args: "required" },
+  set: { title: "Name it", art: "x := …", kind: "theorem", args: "required" },
+  specialize: { title: "Plug in", art: "∀ x → x = 3", kind: "power", args: "required" },
+  by_cases: { title: "Either way", art: "P ∨ ¬P", kind: "power", args: "required" },
+  by_contra: { title: "Suppose not", art: "¬P ⊢ False", kind: "power" },
+  contrapose: { title: "Contrapose", art: "¬B → ¬A", kind: "mirror" },
+  push_neg: { title: "Push ¬ in", art: "¬∀ → ∃¬", kind: "mirror" },
+  choose: { title: "Choose", art: "∀ ∃ → f", kind: "power", args: "required" },
+  subst: { title: "Substitute", art: "x = 3 ⟹ 3", kind: "swap", args: "required" },
+  revert: { title: "Put back", art: "h ⊢ → (h → ⊢)", kind: "mirror", args: "required" },
+  trans: { title: "Via", art: "a = b = c", kind: "theorem", args: "required" },
+  apply_fun: { title: "Apply to both", art: "f a = f b", kind: "mirror", args: "required" },
+  constructor: { title: "Split", art: "A ∧ B → A, B", kind: "theorem", args: "none" },
+  split_ands: { title: "Split all", art: "A ∧ B ∧ C", kind: "theorem", args: "none" },
+  left: { title: "Left", art: "A ∨ B → A", kind: "theorem", args: "none" },
+  right: { title: "Right", art: "A ∨ B → B", kind: "theorem", args: "none" },
+  exfalso: { title: "Aim for False", art: "⊢ False", kind: "mirror", args: "none" },
   intro: { title: "Take one", art: "∀ x → x", kind: "power" },
-  "induction'": { title: "Induction", art: "0 … n → n+1", kind: "power" },
-  apply: { title: "Apply", art: "A → B ⊢ B", kind: "theorem" },
+  rintro: { title: "Take apart", art: "⟨x, hx⟩", kind: "power" },
+  ext: { title: "Point by point", art: "∀ x, x ∈ A ↔ x ∈ B", kind: "mirror" },
+  funext: { title: "Point by point", art: "∀ x, f x = g x", kind: "mirror" },
+  induction: { title: "Induction", art: "0 … n → n+1", kind: "power", args: "required" },
+  "induction'": { title: "Induction", art: "0 … n → n+1", kind: "power", args: "required" },
+  symm: { title: "Turn around", art: "a = b → b = a", kind: "mirror" },
+  ring: { title: "Algebra", art: "(a+b)² = …", kind: "finish", args: "none" },
+  ring_nf: { title: "Tidy algebra", art: "(a+b)² → …", kind: "mirror" },
+  field_simp: { title: "Clear fractions", art: "a/b = c → a = bc", kind: "mirror" },
+  rfl: { title: "Same", art: "■ = ■", kind: "finish", args: "none" },
+  assumption: { title: "Already know", art: "h ⊢ h", kind: "finish", args: "none" },
+  contradiction: { title: "Contradiction", art: "P, ¬P ⊢ …", kind: "finish", args: "none" },
+  trivial: { title: "Trivial", art: "⊢ True", kind: "finish", args: "none" },
+  decide: { title: "Check it", art: "2 + 2 = 4 ✓", kind: "finish", args: "none" },
+  tauto: { title: "Logic", art: "P ∧ Q → Q ∧ P", kind: "finish", args: "none" },
+  simp: { title: "Simplify", art: "x + 0 → x", kind: "mirror" },
+  simp_all: { title: "Simplify all", art: "x + 0 → x", kind: "mirror" },
+  simpa: { title: "Simplify & match", art: "x + 0 ≡ h", kind: "finish" },
   linarith: { title: "Add up", art: "a < b, b < c", kind: "finish" },
   norm_num: { title: "Calculate", art: "2 + 2 = 4", kind: "finish" },
-  omega: { title: "Integers", art: "x + 1 > x", kind: "finish" },
+  omega: { title: "Integers", art: "x + 1 > x", kind: "finish", args: "none" },
+  positivity: { title: "Positive", art: "0 < x²+1", kind: "finish", args: "none" },
+  bound: { title: "Bound", art: "a ≤ b", kind: "finish", args: "none" },
+  grind: { title: "Grind", art: "⚙", kind: "finish" },
+  norm_cast: { title: "Tidy casts", art: "↑a + ↑b", kind: "mirror" },
+  push_cast: { title: "Push casts", art: "↑(a + b)", kind: "mirror" },
+  split_ifs: { title: "Split ifs", art: "if c then …", kind: "power" },
 };
 
 // Fresh names that don't clash with anything on the board: k, k1, k2, ...
@@ -446,18 +496,23 @@ function conclusion(statement) {
 
 function importedCard(t, level) {
   const meta = IMPORTED[t] ?? { title: t, art: t, kind: "theorem" };
+  const argMode = meta.args ?? "optional";
   const doc = level.tactic_docs?.[t] ?? "";
   const facts = (goal) => goal.hyps.filter((h) => !isThing(h));
   const card = {
     name: t, title: meta.title, art: meta.art, kind: meta.kind, small: true, markdown: true,
     text: firstSentence(doc) || `The ${t} tactic.`, help: doc,
-    glowGoal: ["exact", "ring", "constructor", "use", "linarith", "norm_num", "omega"].includes(t),
-    usesFacts: ["rw", "exact", "obtain"].includes(t),
+    glowGoal: meta.kind === "finish" || ["constructor", "use", "left", "right"].includes(t),
+    usesFacts: ["rw", "rewrite", "rwa", "exact", "obtain", "apply", "cases", "rcases", "cases'", "subst", "specialize"].includes(t),
     choices: null,
   };
+  // Whatever else it is, a card that takes arguments has a box to type them
+  // in (more specific ones below say what goes there); "optional" ones
+  // also play with nothing typed.
+  if (argMode !== "none") card.input = { placeholder: argMode === "optional" ? "arguments (optional)" : "arguments", optional: argMode === "optional" };
   const mv = (args) => ({ card: t, args });
   const theorems = level.theorems ?? [];
-  if (t === "rw") {
+  if (t === "rw" || t === "rewrite" || t === "rwa") {
     card.pickTitle = "Swap with which fact or theorem?";
     card.choices = (goal) => [
       // (only the ways that find something in the goal)
@@ -525,11 +580,38 @@ function importedCard(t, level) {
   } else if (t === "have") {
     card.pickTitle = "";
     card.input = { placeholder: "name : statement, e.g. h1 : 17 ≡ 2 (mod 5)" };
-  } else if (t === "intro") {
+  } else if (t === "intro" || t === "rintro") {
     card.choices = (goal) => {
       const names = introNames(goal);
-      return names ? [{ label: `intro ${names.join(" ")}`, move: mv(names.join(" ")) }] : [];
+      return names ? [{ label: `${t} ${names.join(" ")}`, move: mv(names.join(" ")) }] : [];
     };
+    card.input = { placeholder: "names, e.g. x hx", optional: true };
+  } else if (t === "apply" || t === "specialize") {
+    card.pickTitle = t === "apply" ? "Work back from which fact?" : "Which fact?";
+    // facts that say "if … then" or "for all": what apply and specialize use
+    card.choices = (goal) => t === "specialize" ? [] : facts(goal).filter((h) => /→|∀|¬/.test(h.type))
+      .flatMap((h) => h.names.map((n) => ({ tag: n, fact: n, label: h.type, move: mv(n) })));
+    card.factTitle = t === "apply" ? "Click a fact to work back from it — or type, e.g. h at h2, or a theorem." : undefined;
+    card.input = { placeholder: t === "apply" ? "or type, e.g. h1 at h2, or a theorem" : "e.g. h 3", suggest: (goal) => [...facts(goal).flatMap((h) => h.names), ...theorems.map((th) => th.name), ...goal.hyps.filter(isThing).flatMap((h) => h.names)] };
+  } else if (t === "cases" || t === "rcases" || t === "cases'") {
+    card.pickTitle = "Split which fact?";
+    card.factTitle = "Click a fact to split it into its cases — or type below.";
+    card.choices = (goal) => facts(goal).filter((h) => /∧|∨|∃|↔|∣/.test(h.type)).flatMap((h) => h.names.map((n) => {
+      const [a, b] = freshNames(goal, [`${n}a`, `${n}b`]);
+      const pat = / ∨ /.test(h.type) && !/ ∧ /.test(h.type) ? `${a} | ${b}` : `⟨${a}, ${b}⟩`;
+      const args = t === "rcases" ? `${n} with ${pat}` : t === "cases'" ? `${n} with ${a} ${b}` : `${n} with ${a} ${b}`;
+      return { tag: n, fact: n, label: `${h.type}  ⟶  ${a}, ${b}`, move: mv(args) };
+    }));
+  } else if (t === "subst") {
+    card.choices = (goal) => facts(goal).filter((h) => / = /.test(h.type)).flatMap((h) => h.names.map((n) => ({ tag: n, fact: n, label: h.type, move: mv(n) })));
+  } else if (t === "induction") {
+    card.pickTitle = "Induction on which number?";
+    card.usesVars = true;
+    card.choices = (goal) => goal.hyps.filter((h) => h.type === "ℕ").flatMap((h) => h.names.map((n) => {
+      const [d, hd] = freshNames(goal, ["d", "hd"]);
+      return { label: `induction on ${n}`, var: n, from: n, move: mv(`${n} with ${d} ${hd}`) };
+    }));
+    card.input = { placeholder: "or type, e.g. n with d hd" };
   } else if (t === "induction'") {
     card.pickTitle = "Induction on which number?";
     card.usesVars = true;
@@ -545,7 +627,7 @@ function importedCard(t, level) {
 const TEX = { "\\exists": "∃", "\\forall": "∀", "\\mid": "∣", "\\equiv": "≡", "\\land": "∧", "\\wedge": "∧",
   "\\lor": "∨", "\\neg": "¬", "\\to": "→", "\\cdot": "·", "\\le": "≤", "\\ge": "≥", "\\ne": "≠" };
 function firstSentence(md) {
-  const plain = md.replace(/\\[a-zA-Z]+/g, (c) => TEX[c] ?? "").replace(/\*\*|`|\$|#+ /g, "").replace(/\s+/g, " ").trim();
+  const plain = md.replace(/^\s*#+ .*$/gm, "").replace(/\\[a-zA-Z]+/g, (c) => TEX[c] ?? "").replace(/\*\*|`|\$|#+ /g, "").replace(/\s+/g, " ").trim();
   const m = plain.match(/^.{10,120}?[.!?](\s|$)/);
   return m ? m[0].trim() : plain.slice(0, 100).replace(/\s\S*$/, "") + "…";
 }

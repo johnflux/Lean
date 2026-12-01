@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 import threading
@@ -113,9 +114,13 @@ def move_to_tactic(level, move):
 # arguments, as the player built or typed them. The arguments must be a plain
 # expression: one line, no `by` (which would run arbitrary tactics), no Lean
 # commands, no comments or strings.
-SAFE_ARGS = re.compile(r"^[^\n\r;#`$\\\"{}]{0,300}$")
-FORBIDDEN = re.compile(r"(?<![\w.])(by|do|macro|elab|syntax|set_option|run_tac|native_decide|sorry|admit|unsafe|"
-                       r"import|open|IO|termination_by|decreasing_by|where|calc)(?![\w'])")
+# What a typed move may contain: one line of terms — no strings, commands,
+# antiquotations or escapes. `by` and `;` are allowed (have h : x = 2 := by
+# linarith), but each tactic they start must be one the level has unlocked.
+SAFE_ARGS = re.compile(r"^[^\n\r#`$\\\"]{0,400}$")
+FORBIDDEN = re.compile(r"(?<![\w.])(do|macro|elab|syntax|set_option|run_tac|native_decide|sorry|admit|unsafe|"
+                       r"import|open|IO|termination_by|decreasing_by|where|calc|decide\s*:=\s*true)(?![\w'])")
+_TACTIC_AFTER = re.compile(r"(?:(?<![\w.'])by|;|<;>|·)\s*([^\s()\[\]⟨⟩{},;]+)")
 
 
 def imported_tactic(level, move):
@@ -124,9 +129,12 @@ def imported_tactic(level, move):
         raise BadMove(f"tactic not unlocked here: {card!r}")
     if not isinstance(args, str) or not SAFE_ARGS.match(args) or FORBIDDEN.search(args):
         raise BadMove(f"not allowed as arguments: {args!r}")
+    for t in _TACTIC_AFTER.findall(args):
+        if t not in level["cards"]:
+            raise BadMove(f"{t} isn't unlocked here")
     depth = 0
     for ch in args:
-        depth += (ch in "([⟨") - (ch in ")]⟩")
+        depth += (ch in "([⟨{") - (ch in ")]⟩}")
         if depth < 0:
             raise BadMove("unbalanced brackets")
     if depth:
@@ -153,6 +161,8 @@ def level_header(level):
 
 
 def level_body(level, tactics):
+    if level.get("imported"):
+        return gameimport.level_body(level["_level"], tactics)
     body = "\n".join(f"  {t}" for t in tactics) or "  skip"
     return f"theorem level {level['binders']} : {level['statement']} := by\n{body}\n"
 
@@ -164,6 +174,9 @@ def lean_source(level, tactics):
 def run_lean(level, tactics):
     """Lean's messages for this level after these tactics: [{severity, data}].
     Mathlib worlds go to the long-running REPL; the rest run a fresh `lean`."""
+    if level.get("imported"):
+        g = GAMES[level["game"]]["_game"]
+        return REPL.run_setup(gameimport.level_setup(g, level["_level"]), level_body(level, tactics))
     if level.get("mathlib"):
         return REPL.run(level_header(level), level_body(level, tactics))
     with tempfile.NamedTemporaryFile("w", suffix=".lean", delete=False, encoding="utf-8") as f:
@@ -218,12 +231,90 @@ except (OSError, ValueError):
     START_CACHE = {}
 
 
+# ---------- known routes (routes/<level>.json, in git) ----------
+# Every level's correct route, and the moves one step off it, checked ahead of
+# time by tools/build_routes.py. They answer instantly, with Lean asleep — or
+# not installed at all. Each file names the exact Lean it was made from (the
+# level's source, and the Lean/Mathlib versions); if that has changed, the
+# file is ignored until rebuilt.
+ROUTES_DIR = os.path.join(ROOT, "routes")
+_TOOLCHAIN = "".join(open(os.path.join(ROOT, "mathlib", f), encoding="utf-8").read()
+                     for f in ("lean-toolchain", "lake-manifest.json"))
+_routes = {}
+
+
+def routes_version(level):
+    return hashlib.sha256((_TOOLCHAIN + lean_source(level, [])).encode()).hexdigest()[:16]
+
+
+def known_routes(level):
+    """The level's known positions. Stored compactly: a table of facts
+    ([type, *names]), one of goals ([case, target, [fact, …]]), and a tree
+    with a node per move, {"r": result, "n": {tactic: node}}, where a result
+    is 0 (the move fails) or the list of goals left ([] = solved)."""
+    lid = level["id"]
+    if lid not in _routes:
+        try:
+            with open(os.path.join(ROUTES_DIR, f"{lid}.json"), encoding="utf-8") as f:
+                data = json.load(f)
+            _routes[lid] = data if data.get("version") == routes_version(level) else {}
+        except (OSError, ValueError, KeyError):
+            _routes[lid] = {}
+    return _routes[lid]
+
+
+def broken(level):
+    """Why an imported level can't be played here, if it can't: its own
+    solution didn't check on our Lean (see tools/build_routes.py)."""
+    return known_routes(level).get("broken")
+
+
+def known_result(level, tactics):
+    data = known_routes(level)
+    node = data.get("tree", {})
+    for t in tactics:
+        node = node.get("n", {}).get(t)
+        if node is None:
+            return None
+    r = node.get("r")
+    if r is None:
+        return None
+    if r == 0:
+        return {"ok": False, "error": "That doesn't work here."}
+    facts, goals = data["facts"], data["goals"]
+    out = [{"case": goals[g][0], "target": goals[g][1],
+            "hyps": [{"type": facts[h][0], "names": facts[h][1:]} for h in goals[g][2]]} for g in r]
+    return {"ok": True, "solved": not out, "goals": out}
+
+
+# ---------- is Lean here? ----------
+# Without Lean (or without Mathlib, for the worlds that need it) the game
+# still plays: the known routes answer, and anything else says it can't be
+# checked. LEANCARDS_OFFLINE=1 pretends nothing is installed.
+_OFFLINE = os.environ.get("LEANCARDS_OFFLINE") == "1"
+_MATHLIB_BUILT = all(os.path.isfile(os.path.join(ROOT, "mathlib", ".lake", "packages", *p)) for p in (
+    ("mathlib", ".lake", "build", "lib", "lean", "Mathlib.olean"), ("repl", ".lake", "build", "bin", "repl")))
+OFFLINE_ERROR = ("Lean isn't installed here, so only moves the game already knows can be checked. "
+                 "This one isn't one of them.")
+
+
+def lean_available(level):
+    if _OFFLINE or not shutil.which("lean" if not level.get("mathlib") else "lake"):
+        return False
+    return _MATHLIB_BUILT or not level.get("mathlib")
+
+
 def check(level_id, moves):
     level = LEVELS[level_id]
     tactics = [move_to_tactic(level, m) for m in moves]
     key = hashlib.sha256(lean_source(level, []).encode()).hexdigest() if not moves else None
-    if key and key in START_CACHE:
+    known = known_result(level, tactics)
+    if known:
+        result = {**known, "tactics": tactics}
+    elif key and key in START_CACHE:
         result = START_CACHE[key]
+    elif not lean_available(level):
+        result = {"ok": False, "offline": True, "error": OFFLINE_ERROR, "tactics": tactics}
     else:
         result = _check(level, tactics)
         if key and result["ok"]:
@@ -235,6 +326,15 @@ def check(level_id, moves):
     # Whether Lean is ready to answer quickly: the client only checks moves
     # ahead of time when it is, so merely opening a level never wakes Mathlib.
     return {**result, "warm": REPL.running if level.get("mathlib") else True}
+
+
+def warm(level_id):
+    """Start Lean on this level in the background, so it's awake by the
+    first play off the known routes."""
+    level = LEVELS[level_id]
+    if level.get("mathlib") and lean_available(level) and not REPL.running:
+        threading.Thread(target=lambda: run_lean(level, []),
+                         daemon=True).start()
 
 
 def _check(level, tactics):
@@ -266,12 +366,20 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/api/games":
-            return self._json([{k: v for k, v in g.items() if not k.startswith("_")} for g in GAMES.values()])
+            # (with each game's level ids, so the page can show your progress)
+            return self._json([{**{k: v for k, v in g.items() if not k.startswith("_")},
+                                "levels": [lid for lid, l in LEVELS.items() if l.get("game", "leancards") == g["id"]],
+                                "worlds": len(g["_game"]["worlds"]) if "_game" in g else len(world_map())}
+                               for g in GAMES.values()])
         if self.path.startswith("/api/levels"):
             gid = self.path.split("game=", 1)[1] if "game=" in self.path else "leancards"
             if gid not in GAMES:
                 return self._json({"error": "no such game"}, 404)
-            return self._json(game_map(gid))
+            gm = game_map(gid)
+            for w in gm["worlds"]:
+                for l in w["levels"]:
+                    l["broken"] = broken(LEVELS[l["id"]])
+            return self._json(gm)
         if self.path.startswith("/game-assets/"):
             return self._game_asset()
         if self.path.startswith("/api/level/"):
@@ -287,7 +395,8 @@ class Handler(SimpleHTTPRequestHandler):
             scripts = {c: script_info(c, level) for c in level["cards"] if script_info(c, level)}
             # Scripted cards show their options' labels, not their Lean.
             scripts = {c: {**i, "options": [o["label"] for o in i["options"]]} for c, i in scripts.items()}
-            return self._json({"id": lid, **public, "lemmas": lemmas, "scripts": scripts})
+            return self._json({"id": lid, **public, "lemmas": lemmas, "scripts": scripts,
+                               "lean": lean_available(level), "broken": broken(level)})
         return super().do_GET()
 
     def _game_asset(self):
@@ -309,16 +418,24 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_POST(self):
-        if self.path != "/api/check":
+        if self.path not in ("/api/check", "/api/warm"):
             return self._json({"error": "not found"}, 404)
         try:
             req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
             if req.get("level") not in LEVELS:
                 return self._json({"error": "no such level"}, 404)
             level = LEVELS[req["level"]]
-            # A look-ahead check never wakes a sleeping Mathlib process.
-            if req.get("prefetch") and level.get("mathlib") and not REPL.running:
-                return self._json({"skipped": True, "warm": False})
+            if self.path == "/api/warm":
+                warm(req["level"])
+                return self._json({"ok": True})
+            # A look-ahead check is answered from the known routes, but never
+            # wakes a sleeping Mathlib process itself.
+            # (Nor does it queue behind Lean while it's busy: a real move
+            # must never wait for a guess.)
+            if req.get("prefetch") and level.get("mathlib") and (not REPL.running or REPL.lock.locked()):
+                tactics = [move_to_tactic(level, m) for m in req.get("moves", [])]
+                if known_result(level, tactics) is None:
+                    return self._json({"skipped": True, "warm": False})
             return self._json(check(req["level"], req.get("moves", [])))
         except BadMove as e:
             return self._json({"ok": False, "error": str(e)}, 400)

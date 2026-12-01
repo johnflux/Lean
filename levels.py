@@ -607,14 +607,20 @@ for _gid in gameimport.available_games():
 def game_map(game_id):
     """A game's worlds and levels, for the map page."""
     if game_id == "leancards":
-        return {**BUILTIN_GAME, "worlds": world_map()}
+        worlds = [{**w, "id": w["world"], "introduction": w["blurb"]} for w in world_map()]
+        # our worlds build on each other in order
+        deps = [(a["id"], b["id"]) for a, b in zip(worlds, worlds[1:])]
+        return {**BUILTIN_GAME, "worlds": worlds, "dependencies": deps}
     g = GAMES[game_id]
     worlds = []
     for w in g["_game"]["worlds"]:
         lv = [LEVELS[f"{game_id}.{w['id']}.{l['number']}"] for l in w["levels"]]
-        worlds.append({"world": w["title"], "blurb": _first_paragraph(w["introduction"]),
+        worlds.append({"id": w["id"], "world": w["title"], "blurb": _first_paragraph(w["introduction"]),
+                       "introduction": w["introduction"],
                        "levels": [{k: x[k] for k in ("id", "number", "title", "theorem", "learn")} for x in lv]})
-    return {k: v for k, v in g.items() if not k.startswith("_")} | {"worlds": worlds}
+    ids = {w["id"] for w in worlds}
+    deps = [(a, b) for a, b in g["_game"]["dependencies"] if a in ids and b in ids]
+    return {k: v for k, v in g.items() if not k.startswith("_")} | {"worlds": worlds, "dependencies": deps}
 
 
 def _first_paragraph(md):

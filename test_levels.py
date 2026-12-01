@@ -6,11 +6,17 @@ alone (except the level that teaches rfl). Since each level's solution is
 also the library proof of its theorem, this checks the whole library too.
 Run: python3 test_levels.py [level-id ...]
 """
+import json
+import os
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
 from levels import LEVELS, lemma_info, script_info, TACTICS
+import server
 from server import BadMove, check
+
+# Ask Lean itself, not the known routes (routes/): those are what's tested.
+server.known_routes = lambda level: {}
 
 
 def run(level_id):
@@ -41,4 +47,18 @@ if __name__ == "__main__":
         for level_id, problems in pool.map(run, sys.argv[1:] or [k for k, v in LEVELS.items() if not v.get("imported")]):
             print(("FAIL " if problems else "ok   ") + level_id, *problems, sep="\n     " if problems else "")
             failed |= bool(problems)
+    # The known routes must match the levels as they are now.
+    stale = []
+    for lid, level in LEVELS.items():
+        try:
+            with open(os.path.join(server.ROUTES_DIR, f"{lid}.json"), encoding="utf-8") as f:
+                ok = json.load(f).get("version") == server.routes_version(level)
+        except (OSError, ValueError):
+            ok = False
+        if not ok:
+            stale.append(lid)
+    if stale:
+        print(f"FAIL known routes out of date for {len(stale)} level(s), e.g. {stale[0]}: "
+              f"run python3 tools/build_routes.py {' '.join(stale[:5])}{' …' if len(stale) > 5 else ''}")
+        failed = True
     sys.exit(1 if failed else 0)

@@ -51,12 +51,21 @@ def lean_string(src, i):
     raise ValueError("unterminated string")
 
 
+# Some games (Robo) write their text as keys, translated by .i18n/<lang>/
+# Game.json; the English is used when there is one.
+_translations = {}
+
+
+def tr(text):
+    return _translations.get(text, text) if text else text
+
+
 def command_string(src, name):
     """The string argument of a top-level command like `Title "..."`."""
     m = re.search(rf'^{name}\s+"', src, re.M)
     if not m:
         return None
-    return lean_string(src, m.end() - 1)[0]
+    return tr(lean_string(src, m.end() - 1)[0])
 
 
 def strip_comments_and_strings(src):
@@ -68,8 +77,15 @@ def strip_comments_and_strings(src):
             j = src.find("\n", i)
             j = len(src) if j < 0 else j
         elif src.startswith("/-", i):
-            j = src.find("-/", i + 2)
-            j = len(src) if j < 0 else j + 2
+            # block comments nest
+            depth, j = 1, i + 2
+            while j < len(src) and depth:
+                if src.startswith("/-", j):
+                    depth, j = depth + 1, j + 2
+                elif src.startswith("-/", j):
+                    depth, j = depth - 1, j + 2
+                else:
+                    j += 1
         elif src[i] == '"':
             j = lean_string(src, i)[1]
         else:
@@ -83,7 +99,20 @@ def strip_comments_and_strings(src):
 
 
 def imports(src):
-    return re.findall(r"^import\s+(\S+)", src, re.M)
+    return re.findall(r"^(?:public\s+|meta\s+)*import\s+(?:all\s+)?(\S+)", strip_comments_and_strings(src), re.M)
+
+
+def read_lean(path):
+    """A game's Lean file, as a plain (non-module) file: newer games use
+    Lean's module system (`module`, `public import`, `public section`), which
+    only means something between compiled modules — not when we paste a
+    game's files together."""
+    src = open(path, encoding="utf-8").read()
+    src = re.sub(r"^module\s*$", "", src, flags=re.M)
+    src = re.sub(r"^(?:public\s+|meta\s+)*import\s+\S+.*$", "", src, flags=re.M)
+    src = re.sub(r"^(?:@\[expose\]\s*)?public\s+section\b", "section", src, flags=re.M)
+    src = re.sub(r"^(@\[[^\]]*\]\s*)?public\s+(?:meta\s+)?", r"\1", src, flags=re.M)
+    return src
 
 
 def module_path(game_dir, module):
@@ -110,32 +139,105 @@ def read_docs(game_dir):
             src = open(os.path.join(dirpath, f), encoding="utf-8").read()
             for kind, cmd in (("tactic", "TacticDoc"), ("theorem", "TheoremDoc"), ("definition", "DefinitionDoc")):
                 for m in re.finditer(rf"^{cmd}\s+(\S+)(?:\s+as\s+\"([^\"]*)\")?(?:\s+in\s+\"([^\"]*)\")?", src, re.M):
-                    docs[kind][m.group(1)] = {"text": doc_before(src, m.start()) or "",
+                    docs[kind][m.group(1)] = {"text": tr(doc_before(src, m.start()) or ""),
                                               "display": m.group(2) or m.group(1), "tab": m.group(3)}
     return docs
 
 
 # ---------- levels ----------
 
-def lean_commands(src, code):
-    """The real Lean in a stretch of a level file (e.g. `alias x := y`): every
-    top-level command that isn't one of the GameServer's. `code` is `src`
-    with strings and comments blanked, so command boundaries are reliable."""
-    lines, kept, cur, keep = code.split("\n"), [], [], False
-    src_lines = src.split("\n")
+# Scope commands are part of a level's context (see parse_level), not kept
+# as Lean of their own.
+SCOPE = {"namespace", "end", "open", "variable", "section", "noncomputable", "set_option"}
+# A line that starts a new command begins with a command word (others carry
+# on the one before: indented lines, `[DecidableEq K]` continuing a binder
+# list, and the column-0 tactic proofs some games write).
+COMMAND_WORDS = {
+    "theorem", "lemma", "def", "instance", "example", "abbrev", "structure", "class", "inductive", "axiom",
+    "opaque", "namespace", "end", "section", "open", "variable", "universe", "set_option", "attribute",
+    "notation", "infix", "infixl", "infixr", "prefix", "postfix", "macro", "macro_rules", "syntax", "elab",
+    "elab_rules", "declare_syntax_cat", "noncomputable", "private", "protected", "partial", "unsafe", "mutual",
+    "initialize", "builtin_initialize", "alias", "export", "local", "scoped", "omit", "include",
+    "add_decl_doc", "register_simp_attr", "register_label_attr", "irreducible_def", "lemma", "termination_by",
+    "decreasing_by", "public", "meta", "module", "import", "simproc", "dsimproc", "recall", "unseal", "seal",
+    "nonrec", "suppress_compilation", "compile_inductive", "assert_not_exists", "library_note"}
+_NEW_COMMAND = re.compile(r"[A-Za-z_@#«]")
+
+
+def _starts_command(line):
+    if not line or not _NEW_COMMAND.match(line[0]):
+        return False
+    if line[0] in "@#":
+        return True
+    word = re.match(r"[\w'.«»]+", line)
+    word = word.group(0) if word else ""
+    return word in COMMAND_WORDS or word in GAME_COMMANDS or word in DSL_ARGS
+
+
+def split_commands(src, code=None):
+    """A Lean file's top-level commands, as [(first word, text)]. `code` is
+    `src` with strings and comments blanked, so boundaries are reliable;
+    a command's trailing comments go with whatever comes next."""
+    code = strip_comments_and_strings(src) if code is None else code
+    lines, src_lines = code.split("\n"), src.split("\n")
+    out, cur = [], []
 
     def flush():
-        if keep and cur:
-            kept.append("\n".join(src_lines[k] for k in cur))
+        while cur and not lines[cur[-1]].strip():
+            cur.pop()
+        if cur:
+            first = lines[cur[0]].split()[0]
+            if first.startswith("@["):  # attributes: the command is what follows them
+                after = "\n".join(lines[k] for k in cur).split("]", 1)[1].split()
+                first = after[0] if after else first
+            # (A continuation line at column 0 — `[DecidableEq K]` after a
+            # `variable`, a proof written flush left — is indented: newer
+            # Lean wants what continues a command to sit to its right.)
+            text = [src_lines[cur[0]]] + [("  " + src_lines[k]) if lines[k][:1].strip() else src_lines[k] for k in cur[1:]]
+            out.append((first, "\n".join(text)))
 
+    # The last line was just `@[…]`, or ended `… in` (open X in, omit … in,
+    # set_option … in): the command goes on below.
+    goes_on = False
     for k, line in enumerate(lines):
-        if line and not line[0].isspace():  # a new top-level command
+        if _starts_command(line) and not goes_on:
             flush()
-            cur, keep = [k], line.split()[0] not in GAME_COMMANDS and line.split()[0] not in DSL_ARGS
+            cur = [k]
         elif cur:
             cur.append(k)
+        if line.strip():
+            goes_on = bool(re.fullmatch(r"\s*@\[[^\]]*\]\s*", line)
+                           or re.match(r"\s*(?:open|omit|set_option|include|variable|attribute)\b.*\bin\s*$", line))
     flush()
-    return "\n".join(kept)
+    return out
+
+
+PRIVATE_MARK = "-- (a private name, perhaps)"
+
+
+def close_scopes(cmds):
+    """`end` commands for the namespaces and sections these leave open."""
+    stack = []
+    for c in cmds:
+        m = re.match(r"(?:noncomputable\s+)?(namespace|section|end)\b\s*([^\s\n]*)", c)
+        if not m:
+            continue
+        kind, name = m.groups()
+        if kind == "end":
+            if stack:
+                stack.pop()
+        else:
+            stack.append(name)
+    return [f"end {n}".strip() for n in reversed(stack)]
+
+
+def lean_commands(src, code, keep_scope=False):
+    """The real Lean in a stretch of a game file: every top-level command
+    that isn't one of the GameServer's (and, unless keep_scope, not a scope
+    command either — see parse_level)."""
+    return "\n".join(text for word, text in split_commands(src, code)
+                     if word not in GAME_COMMANDS and word not in DSL_ARGS and (keep_scope or word not in SCOPE))
+
 
 def strip_game_tactics(proof):
     """Remove the GameServer's in-proof commands from a reference proof:
@@ -173,7 +275,7 @@ def strip_game_tactics(proof):
 
 
 def parse_level(path):
-    src = open(path, encoding="utf-8").read()
+    src = read_lean(path)
     code = strip_comments_and_strings(src)
     level = {
         "file": path,
@@ -185,8 +287,8 @@ def parse_level(path):
     }
     for cmd in DSL_ARGS:
         level[cmd] = [n for m in re.finditer(rf"^{cmd}\s+(.+)$", code, re.M) for n in m.group(1).split()]
-    # Statement [name] binders : goal := by proof
-    m = re.search(r"^Statement\b", code, re.M)
+    # [@[attr]] Statement [name] binders : goal := by proof
+    m = re.search(r"^(?:@\[[^\]]*\]\s*)?Statement\b", code, re.M)
     start = m.end()
     by = code.index(":= by", start)
     head = src[start:by].strip()
@@ -207,29 +309,95 @@ def parse_level(path):
     level["theorem"] = name
     level["binders"] = head[:split].strip()
     level["statement"] = re.sub(r"\s+", " ", head[split + 1:]).strip()
-    level["doc"] = doc_before(src, m.start())
+    level["doc"] = tr(doc_before(src, m.start()))
+    # The level's Lean scope: the namespaces it's in and what it opens, so
+    # its statement (and later levels' uses of it) mean the same here.
+    level["namespaces"] = [n for kind, n in re.findall(r"^(namespace|end)\s+(\S+)", code[:m.start()], re.M)
+                           if kind == "namespace"]
+    for n in re.findall(r"^end\s+(\S+)", code[:m.start()], re.M):
+        if n in level["namespaces"]:
+            level["namespaces"].remove(n)
+    level["opens"] = [text for word, text in split_commands(src[:m.start()], code[:m.start()])
+                      if word in ("open", "variable")]
     level["lean"] = lean_commands(src[:m.start()], code[:m.start()])
-    concl = re.search(r"^Conclusion\b", code[by:], re.M)
-    proof = src[by + len(":= by"): by + concl.start() if concl else len(src)]
-    level["proof"] = strip_game_tactics(proof)
+    # …and as commands with their scope (`open Finset`, namespaces): the
+    # REPL keeps scope from one command to the next, and a command that
+    # doesn't fit is skipped alone.
+    cmds = [text for word, text in split_commands(src[:m.start()], code[:m.start()])
+            if word not in GAME_COMMANDS and word not in DSL_ARGS]
+    level["lean_commands"] = ["section"] + cmds + close_scopes(cmds) + ["end"] if any(w not in SCOPE for w, _ in
+                                                              split_commands(src[:m.start()], code[:m.start()])
+                                                              if w not in GAME_COMMANDS and w not in DSL_ARGS) else []
+    # The proof: the indented lines after `:= by` (comments and strings
+    # blanked, so a hint's text can't end it early). What follows at the top
+    # level is real Lean for later levels (`attribute [simp] zero_add`) or
+    # GameServer commands.
+    start_proof = by + len(":= by")
+    # (it ends at the next command — not just any line at column 0: some
+    # games write their proofs there)
+    stop, pos = len(src), start_proof
+    for line in code[start_proof:].split("\n")[1:]:
+        pos = code.index("\n", pos) + 1
+        if _starts_command(line):
+            stop = pos
+            break
+    # (not the comments after it, e.g. the doc of a command that follows)
+    last = max((k for k in range(start_proof, stop) if not code[k].isspace()), default=start_proof - 1)
+    proof_end = code.find("\n", last)
+    proof_end = stop if proof_end < 0 or proof_end > stop else proof_end
+    level["proof"] = strip_game_tactics(src[start_proof:proof_end])
+    level["after"] = lean_commands(src[stop:], code[stop:])
     return level
 
 
 # ---------- the game ----------
 
+def is_level(path):
+    if not os.path.exists(path):
+        return False
+    src = open(path, encoding="utf-8").read()
+    return bool(re.search(r"^Level\s+\d", src, re.M) and re.search(r"^(?:@\[[^\]]*\]\s*)?Statement\b", src, re.M))
+
+
 def load_game(game_id):
     game_dir = os.path.join(GAMES_DIR, game_id)
+    _translations.clear()
+    try:
+        import json
+        with open(os.path.join(game_dir, ".i18n", "en", "Game.json"), encoding="utf-8") as f:
+            _translations.update(json.load(f))
+    except (OSError, ValueError):
+        pass
     main = open(os.path.join(game_dir, "Game.lean"), encoding="utf-8").read()
-    world_modules = [m for m in imports(main) if m.startswith("Game.Levels.")]
+    # World files: the modules Game.lean imports that say `World "…"`.
+    world_modules = [m for m in imports(main) if os.path.exists(module_path(game_dir, m))
+                     and re.search(r'^World\s+"', open(module_path(game_dir, m), encoding="utf-8").read(), re.M)]
     deps = re.findall(r"^Dependency\s+(.+)$", strip_comments_and_strings(main), re.M)
-    edges = [tuple(x.strip() for x in d.split("→")) for d in deps]
+    # A → B → C is A → B and B → C.
+    edges = [(a, b) for d in deps for chain in [[x.strip() for x in d.split("→")]] for a, b in zip(chain, chain[1:])]
 
     worlds = {}
     for mod in world_modules:
         wsrc = open(module_path(game_dir, mod), encoding="utf-8").read()
         wid = re.search(r'^World\s+"([^"]+)"', wsrc, re.M).group(1)
-        levels = [parse_level(module_path(game_dir, lm)) for lm in imports(wsrc) if lm.startswith(mod + ".")]
+        # Its levels: the level files it imports, directly or through each
+        # other (some games chain them), that say they're in this world.
+        found, todo, seen_mods = [], list(imports(wsrc)), set()
+        while todo:
+            lm = todo.pop()
+            path = module_path(game_dir, lm)
+            if lm in seen_mods or not lm.startswith("Game.") or not os.path.exists(path):
+                continue
+            seen_mods.add(lm)
+            if is_level(path):
+                lsrc = open(path, encoding="utf-8").read()
+                if re.search(rf'^World\s+"{re.escape(wid)}"', lsrc, re.M):
+                    found.append(path)
+                    todo += imports(lsrc)
+        levels = [parse_level(p) for p in found]
         levels.sort(key=lambda l: l["number"])
+        if not levels:
+            continue
         worlds[wid] = {"id": wid, "title": command_string(wsrc, "Title") or wid,
                        "introduction": command_string(wsrc, "Introduction") or "", "levels": levels}
 
@@ -250,24 +418,110 @@ def load_game(game_id):
     # The game's own Lean (definitions, notations, tactic macros): every
     # Game.* module the levels import that isn't a level, world or doc file.
     level_files = {l["file"] for w in worlds.values() for l in w["levels"]}
-    support, seen = [], set()
+    support, seen, outside = [], set(), set()
 
-    def visit(mod):
-        if mod in seen or not mod.startswith("Game."):
+    files = {}  # module -> (its Game.* imports, its commands)
+
+    def visit(mod, from_setup=False):
+        if not mod.startswith("Game."):
+            outside.add(mod)  # Mathlib, or another library the game needs
+            return
+        path = module_path(game_dir, mod)
+        if not os.path.exists(path):
+            return
+        if mod in world_modules:  # (a setup file may import a whole world)
+            if from_setup and mod not in seen:
+                seen.add(mod)
+                for dep in imports(open(path, encoding="utf-8").read()):
+                    visit(dep, from_setup=True)
+            return
+        if path in level_files or is_level(path):
+            # A level's own Lean normally comes in level by level (library).
+            # But when the game's setup imports a level (Linear Algebra
+            # defines VectorSpace in its first level), the setup needs it
+            # first: so it goes in here too (later repeats are skipped).
+            if from_setup and mod not in seen:
+                seen.add(mod)
+                for dep in imports(open(path, encoding="utf-8").read()):
+                    visit(dep, from_setup=True)
+                lvl = parse_level(path)
+                cmds = list(lvl["lean_commands"])
+                if lvl["theorem"]:
+                    cmds.append(scoped(lvl, f"theorem {lvl['theorem']} {lvl['binders']} : {lvl['statement']} := by\n  sorry\n"))
+                if lvl.get("after"):
+                    cmds.append(scoped(lvl, lvl["after"] + "\n"))
+                files[mod] = ([d for d in imports(open(path, encoding="utf-8").read()) if d.startswith("Game.")], cmds)
+            return
+        if mod in seen:
             return
         seen.add(mod)
-        path = module_path(game_dir, mod)
-        if not os.path.exists(path) or path in level_files or ".Doc." in mod or mod in world_modules:
-            return
-        src = open(path, encoding="utf-8").read()
-        for dep in imports(src):
-            visit(dep)
-        support.append(re.sub(r"^import\s+\S+\s*$", "", src, flags=re.M))
+        deps = imports(open(path, encoding="utf-8").read())
+        for dep in deps:
+            visit(dep, from_setup=True)
+        raw = open(path, encoding="utf-8").read()
+        src = read_lean(path)
+        # (Their GameServer commands — docs, NewTactic… — dropped.)
+        cmds = [text for word, text in split_commands(src) if word not in GAME_COMMANDS and word not in DSL_ARGS]
+        # `import all M` (module system) reaches M's private names; outside
+        # modules that's `open private … from M`. Which names isn't written
+        # down, so offer each name the file uses: Lean takes the private
+        # ones, and the rest are skipped like any command that doesn't fit.
+        for m_all in re.findall(r"^import\s+all\s+(\S+)", raw, re.M):
+            used = sorted(set(re.findall(r"(?<![\w.`])([a-z][A-Za-z0-9]+[A-Z][A-Za-z0-9]*)\b", strip_comments_and_strings(src))))
+            cmds = [f"{PRIVATE_MARK}\nopen private {n} from {m_all}" for n in used] + cmds
+        # Each file is its own scope: what it leaves open closes at its end.
+        files[mod] = ([d for d in deps if d.startswith("Game.")], cmds + close_scopes(cmds))
 
     for w in worlds.values():
         for l in w["levels"]:
             for mod in imports(open(l["file"], encoding="utf-8").read()):
                 visit(mod)
+    # (and what Game.lean itself brings in, e.g. a game's doc files that
+    # also define its theorems)
+    for mod in imports(main):
+        visit(mod)
+
+    # Pasted together, a file sees everything before it — not just what it
+    # imports. So files that change how tactics behave (the Natural Number
+    # Game's weaker rfl, say) go as late as their dependents allow, and
+    # files that don't need them come first.
+    def changes_tactics(mod):
+        return any(re.match(r"\s*(?:@\[[^\]]*\]\s*)?(?:syntax|macro|macro_rules|elab|elab_rules)\b|@\[tactic", c)
+                   for c in files[mod][1])
+    file_order, done = [], set()
+    pending = list(files)
+    while pending:
+        ready = [m for m in pending if all(d in done or d not in files for d in files[m][0])]
+        if not ready:  # an import cycle: shouldn't happen
+            ready = pending[:1]
+        nxt = min(ready, key=lambda m: (changes_tactics(m), pending.index(m)))
+        file_order.append(nxt)
+        done.add(nxt)
+        pending.remove(nxt)
+    support = [c for m in file_order for c in files[m][1]]
+
+    # Attributes the game registers itself (register_simp_attr …) only exist
+    # in files that *import* the one registering them; pasted together, they
+    # don't. Their uses are taken out (the definitions still work; only the
+    # game's custom automation that collects them is lost).
+    attrs = set()
+    for c in support:
+        attrs |= set(re.findall(r"register_(?:simp|label)_attr\s+(\S+)", c))
+        attrs |= set(re.findall(r"register\w*Attr\b[^\n]*?`(\S+)", c))
+    if attrs:
+        alt = "|".join(re.escape(a) for a in sorted(attrs, key=len, reverse=True))
+        cleaned = []
+        for c in support:
+            if re.match(rf"\s*attribute\s*\[\s*(?:{alt})\s*\]", c) or re.search(r"register_(?:simp|label)_attr|register\w*Attr", c):
+                continue
+            c = re.sub(rf"@\[\s*(?:{alt})\s*\]\s*", "", c)
+            c = re.sub(rf"(@\[[^\]]*?)(?:,\s*(?:{alt})\b|\b(?:{alt})\s*,\s*)", r"\1", c)
+            cleaned.append(c)
+        support = cleaned
+    outside.discard("all")
+    outside |= {m for w in worlds.values() for l in w["levels"]
+                for m in imports(open(l["file"], encoding="utf-8").read()) if not m.startswith("Game.")}
+    outside = sorted(m for m in outside if not m.startswith("GameServer") and m != "GameApi")
 
     # Notations the game defines, by the name they stand for: the pieces of
     # text that give each away in a goal (ModEq → "≡", "(mod").
@@ -289,6 +543,8 @@ def load_game(game_id):
         "worlds": [worlds[w] for w in order],
         "dependencies": edges,
         "prelude": prelude,
+        "prelude_commands": support,
+        "imports": outside or ["Mathlib"],
         "notations": notations,
         "docs": read_docs(game_dir),
     }
@@ -316,14 +572,58 @@ def library(game, level):
         if l is level:
             break
         if l["theorem"]:
-            out.append(f"theorem {l['theorem']} {l['binders']} : {l['statement']} := by\n  sorry\n")
+            out.append(scoped(l, f"theorem {l['theorem']} {l['binders']} : {l['statement']} := by\n  sorry\n"))
     return "\n".join(out)
 
 
+def scoped(level, cmd):
+    """A command as if written where the level's statement is: inside its
+    namespaces, with what it opens."""
+    ns = level.get("namespaces", [])
+    head = "".join(f"namespace {n}\n" for n in ns) + "".join(f"{o}\n" for o in level.get("opens", []))
+    if not head:
+        return cmd
+    return head + cmd + "".join(f"end {n}\n" for n in reversed(ns)) if ns else "section\n" + head + cmd + "end\n"
+
+
 def level_header(game, level):
-    return f"{game['prelude']}\n\n{library(game, level)}"
+    """The level's setup as one text (what the known routes are keyed on)."""
+    return ("\n".join(f"import {m}" for m in game["imports"]) + f"\n{game['prelude']}\n\n{library(game, level)}\n"
+            + "\n".join(context_commands(level)))
+
+
+def level_setup(game, level):
+    """The level's setup for the REPL: the game's imports, then its own Lean
+    and the earlier levels' theorems, command by command (see mathrepl)."""
+    return {"imports": game["imports"],
+            "stages": [game["prelude_commands"], library_commands(game, level), context_commands(level)]}
+
+
+def context_commands(level):
+    """Where the level's statement stands: inside its namespaces, with what
+    it opens. (The REPL keeps these from one command to the next; one that
+    doesn't fit here is skipped, not fatal.)"""
+    return [f"namespace {n}" for n in level.get("namespaces", [])] + list(level.get("opens", []))
+
+
+def library_commands(game, level):
+    out = []
+    for l in flat_levels(game):
+        out.extend(l.get("lean_commands", []))
+        if l is level:
+            break
+        if l["theorem"]:
+            out.append(scoped(l, f"theorem {l['theorem']} {l['binders']} : {l['statement']} := by\n  sorry\n"))
+            # (if what it states is data, not a proposition, `theorem` won't
+            # do — then this one goes in instead; otherwise it's skipped)
+            out.append(scoped(l, f"def {l['theorem']} {l['binders']} : {l['statement']} := by\n  sorry\n"))
+        if l.get("after"):
+            out.append(scoped(l, l["after"] + "\n"))
+    return out
 
 
 def level_body(level, tactics):
+    """The level's theorem, proved by these tactics (after level_setup)."""
     body = "\n".join(f"  {t}" for t in tactics) or "  skip"
-    return f"theorem level {level['binders']} : {level['statement']} := by\n{body}\n"
+    # (`example`, not `theorem`: some levels construct data, not a proof)
+    return f"example {level['binders']} : {level['statement']} := by\n{body}\n"

@@ -16,9 +16,9 @@ for w in game["worlds"]:
     if only and w["id"] not in only:
         continue
     for l in w["levels"]:
-        proof = l["proof"]
-        body = f"theorem level {l['binders']} : {l['statement']} := by\n{proof}\n"
-        msgs = REPL.run(gi.level_header(game, l), body)
+        proof = "\n".join("  " + x for x in l["proof"].split("\n"))
+        body = f"example {l['binders']} : {l['statement']} := by\n{proof}\n"
+        msgs = REPL.run_setup(gi.level_setup(game, l), body)
         errs = [m for m in msgs if m.get("severity") == "error"]
         tag = f"{w['id']} {l['number']}: {l['title']}"
         if errs:
@@ -26,5 +26,13 @@ for w in game["worlds"]:
             print("FAIL", tag, "\n     ", errs[0]["data"][:300].replace("\n", "\n      "))
         else:
             print("ok  ", tag)
+# What of the game's own Lean couldn't be used here.
+shown = set()
+for key, skipped in REPL.skipped.items():
+    for cmd, err in skipped:
+        if cmd in shown or cmd.startswith(gi.PRIVATE_MARK) or "has already been declared" in err:
+            continue
+        shown.add(cmd)
+        print("skipped:", cmd.split("\n")[0][:90], "—", err.split("\n")[0][:110])
 print(f"\n{bad} failing")
 sys.exit(1 if bad else 0)

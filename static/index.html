@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lean Cards</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="map.css">
 <script>
   // Old links were /?level=…; the game now lives at play.html.
   const old = new URLSearchParams(location.search).get("level");
@@ -12,13 +13,57 @@
 </script>
 </head>
 <body class="map-page">
-<nav id="games" class="games"></nav>
-<header class="map-head">
-  <h1 id="gameTitle">Lean Cards</h1>
-  <div id="gameIntro" class="game-intro"></div>
-  <a id="continue" class="continue hidden" href="#"></a>
-</header>
-<main id="worlds" class="worlds"></main>
+<canvas id="stars" aria-hidden="true"></canvas>
+
+<!-- Choose a game: every game as a card, dealt onto the table. -->
+<section id="home" class="home hidden">
+  <header class="home-head">
+    <div class="logo" aria-hidden="true"><span>∀</span></div>
+    <h1 class="title"><span>Lean</span> <span>Cards</span></h1>
+    <p class="tagline">Prove theorems by playing cards. Every move is checked by Lean.</p>
+    <a id="resume" class="resume hidden" href="#"></a>
+  </header>
+  <div id="deck" class="deck"></div>
+</section>
+
+<!-- One game: its worlds as a map, joined by what builds on what. -->
+<section id="gameView" class="game-view hidden">
+  <header class="game-bar">
+    <a id="backHome" class="back" href="/">‹ All games</a>
+    <div class="game-bar-title"><img id="gameCover" alt=""><span id="gameName"></span></div>
+    <div id="gameProgress" class="game-progress"></div>
+  </header>
+  <div class="game-hero">
+    <h1 id="gameTitle"></h1>
+    <p id="gameCaption" class="game-caption"></p>
+    <div class="hero-actions">
+      <a id="continue" class="continue hidden" href="#"></a>
+      <button id="aboutBtn" class="about-btn">About this game</button>
+    </div>
+    <div id="gameIntro" class="game-intro prose hidden"></div>
+  </div>
+  <div id="worldMap" class="world-map">
+    <svg id="paths" class="paths"></svg>
+    <div id="nodes"></div>
+  </div>
+</section>
+
+<!-- A world, opened from the map: its story and its levels. -->
+<aside id="worldPanel" class="world-panel" aria-hidden="true">
+  <button id="closePanel" class="close-panel" title="Close">×</button>
+  <div class="panel-head">
+    <div id="panelRing" class="ring big"><span id="panelNum"></span></div>
+    <div>
+      <h2 id="panelTitle"></h2>
+      <div id="panelProgress" class="panel-progress"></div>
+    </div>
+  </div>
+  <a id="panelPlay" class="continue small" href="#"></a>
+  <div id="panelLevels" class="level-path"></div>
+  <div id="panelIntro" class="prose panel-intro"></div>
+</aside>
+<div id="scrim" class="scrim"></div>
+
 <script src="progress.js"></script>
 <script src="prose.js"></script>
 <script src="map.js"></script>

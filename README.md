@@ -33,6 +33,21 @@ theorem. Its tactics become cards: options are worked out from the board where p
 (`obtain` on a fact, `unfold` a definition somewhere, `rw` with an equation), and cards like
 `use`, `have` and `exact` take typed input, checked and run by Lean like any other move.
 `python3 tools/check_game.py <game>` runs every level's reference proof.
+`tools/get_games.sh` fetches all the games listed in lean4game's README.
+
+The Lean project in `mathlib/` also includes [CSlib](https://github.com/leanprover/cslib), at the
+release matching Mathlib's, for the Program Verification game. Only the modules a game imports need
+building: `cd mathlib && lake build Cslib.Computability.Automata.DA.Basic …` (seconds, ~25 MB).
+
+## Known routes, and playing without Lean
+
+`routes/` holds every level's correct route and every move the game offers one step off
+it, already checked by Lean (`python3 tools/build_routes.py`; `--depth 2` goes two steps off).
+The server answers those instantly — even with Mathlib asleep, or with Lean not installed at
+all, in which case the game still plays its known routes and says other moves can't be checked.
+Each file records the exact Lean it came from, so after editing a level (or updating Mathlib)
+rebuild it; `test_levels.py` says which are out of date. `LEANCARDS_OFFLINE=1` pretends Lean
+isn't installed.
 
 ## Layout
 

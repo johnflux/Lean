@@ -11,3 +11,10 @@ rev = "v4.36.0"
 name = "REPL"
 git = "https://github.com/leanprover-community/repl"
 rev = "v4.36.0"
+
+# For imported games that need it (Introduction to Program Verification).
+# Same release as Mathlib, and it pins the same Mathlib commit.
+[[require]]
+name = "cslib"
+git = "https://github.com/leanprover/cslib"
+rev = "v4.36.0"

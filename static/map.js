@@ -1,61 +1,324 @@
-// The map: the games, then the chosen game's worlds and levels — which you've
-// solved, and where to go next. Progress lives in this browser only (see
-// progress.js). The game shown is ?game=… (Lean Cards by default).
+// The map: first every game, dealt out as cards; then a game's worlds,
+// laid out by what builds on what, each opening into its levels. Progress
+// lives in this browser only (see progress.js). ?game=… picks the game.
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const play = (id) => `play.html?level=${encodeURIComponent(id)}`;
-const GAME = new URLSearchParams(location.search).get("game") || "leancards";
 const asset = (g, path) => `/game-assets/${encodeURIComponent(g.id)}/${path.split("/").map(encodeURIComponent).join("/")}`;
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* not remembered */ } },
+};
+// Each game has a colour of its own, picked from its name.
+const ACCENTS = ["#e8c76a", "#7cc4f5", "#b69cff", "#6fd68a", "#f39c7a", "#5fd6c8", "#f0a5d0", "#9fd36b"];
+const accent = (id) => id === "leancards" ? ACCENTS[0] : ACCENTS[1 + [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % (ACCENTS.length - 1)];
 
-(async function () {
-  const [games, game] = await Promise.all([
-    fetch("/api/games").then((r) => r.json()),
-    fetch(`/api/levels?game=${encodeURIComponent(GAME)}`).then((r) => r.json()),
-    PROSE_READY,
-  ]);
-  const solved = solvedLevels();
+let GAMES = null;
 
-  // Every game, as a tile; the one shown is marked.
-  $("games").innerHTML = games.map((g) => `<a class="game-tile ${g.id === GAME ? "current" : ""}" href="/?game=${encodeURIComponent(g.id)}">
-        ${g.cover ? `<img src="${asset(g, g.cover)}" alt="">` : `<span class="game-glyph">∀</span>`}
-        <span class="game-name">${esc(g.title)}</span>
-        <span class="game-caption">${esc(g.caption)}</span>
-      </a>`).join("");
-
-  $("gameTitle").textContent = game.title;
-  document.title = game.title === "Lean Cards" ? "Lean Cards" : `${game.title} · Lean Cards`;
-  $("gameIntro").innerHTML = game.introduction ? proseHTML(game.introduction) : `<p>${esc(game.caption)}</p>`;
-
-  const worlds = game.worlds;
-  const all = worlds.flatMap((w) => w.levels.map((l) => ({ ...l, world: w.world })));
-  const next = all.find((l) => !solved.has(l.id));
-  if (next) {
-    const c = $("continue");
-    c.href = play(next.id);
-    c.innerHTML = all.some((l) => solved.has(l.id))
-      ? `Continue <span>${esc(next.world)} ${next.number}: ${esc(next.title)}</span>`
-      : `Start <span>${esc(next.world)} 1: ${esc(next.title)}</span>`;
-    c.classList.remove("hidden");
-  }
-
-  $("worlds").innerHTML = worlds.map((w) => {
-    const done = w.levels.filter((l) => solved.has(l.id)).length;
-    const tiles = w.levels.map((l) => {
-      const cls = solved.has(l.id) ? "solved" : l.id === next?.id ? "next" : "";
-      return `<a class="tile ${cls}" href="${play(l.id)}" title="${esc(l.learn)}">
-          <span class="tile-num">${solved.has(l.id) ? "✓" : l.number}</span>
-          <span class="tile-title">${esc(l.title)}</span>
-          ${l.theorem ? `<span class="tile-thm">${esc(l.theorem)}</span>` : ""}
-        </a>`;
-    }).join("");
-    return `<section class="world-card ${done === w.levels.length ? "complete" : ""}">
-        <div class="world-head">
-          <h2>${esc(w.world)}</h2>
-          <span class="world-progress">${done}/${w.levels.length}</span>
-        </div>
-        <div class="world-blurb">${proseHTML(w.blurb)}</div>
-        <div class="tiles">${tiles}</div>
-      </section>`;
-  }).join("");
+// ---------- the starfield behind everything ----------
+(function stars() {
+  const c = $("stars"), ctx = c.getContext("2d");
+  let pts = [];
+  const resize = () => {
+    c.width = innerWidth * devicePixelRatio;
+    c.height = innerHeight * devicePixelRatio;
+    pts = Array.from({ length: Math.round(innerWidth * innerHeight / 5000) }, () => ({
+      x: Math.random(), y: Math.random(), r: Math.random() * 1.3 + .2, t: Math.random() * 6.3, s: .3 + Math.random(),
+    }));
+  };
+  resize();
+  addEventListener("resize", resize);
+  const frame = (now) => {
+    ctx.clearRect(0, 0, c.width, c.height);
+    for (const p of pts) {
+      const a = calm ? .6 : .35 + .35 * Math.sin(p.t + now / 900 * p.s);
+      const y = calm ? p.y : (p.y + now / 4e6 * p.s) % 1; // a very slow drift
+      ctx.fillStyle = `rgba(220,230,255,${a})`;
+      ctx.beginPath();
+      ctx.arc(p.x * c.width, y * c.height, p.r * devicePixelRatio, 0, 6.3);
+      ctx.fill();
+    }
+    if (!calm) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
 })();
+
+// ---------- choosing a game ----------
+
+function showHome() {
+  document.title = "Lean Cards";
+  $("gameView").classList.add("hidden");
+  $("home").classList.remove("hidden");
+  closePanel();
+  const solved = solvedLevels();
+  const deck = $("deck");
+  deck.classList.remove("leaving");
+  deck.innerHTML = GAMES.map((g, i) => {
+    const done = g.levels.filter((id) => solved.has(id)).length;
+    const art = g.cover ? `<img src="${asset(g, g.cover)}" alt="" loading="lazy">` : `<div class="glyph">∀</div>`;
+    return `<a class="game-card ${g.id === "leancards" ? "ours" : ""}" href="?game=${encodeURIComponent(g.id)}" data-game="${esc(g.id)}"
+        style="--i:${i}; --accent:${accent(g.id)}">
+        <div class="game-art">${art}</div>
+        <div class="game-body">
+          <div class="game-name">${esc(g.title)}</div>
+          <div class="game-cap">${esc(g.caption)}</div>
+          <div class="game-foot">
+            <span>${g.worlds} worlds · ${g.levels.length} levels</span>
+            ${g.id === "leancards" ? `<span class="badge">our own</span>` : ""}
+          </div>
+          <div class="bar" title="${done} of ${g.levels.length} solved"><i data-w="${100 * done / g.levels.length}"></i></div>
+        </div>
+      </a>`;
+  }).join("");
+  requestAnimationFrame(() => deck.querySelectorAll(".bar i").forEach((b) => { b.style.width = `${b.dataset.w}%`; }));
+
+  // Pick up where you left off.
+  const last = store.get("leancards.lastLevel");
+  const r = $("resume");
+  const g = last && GAMES.find((x) => x.levels.includes(last));
+  r.classList.toggle("hidden", !g);
+  if (g) {
+    r.href = play(last);
+    r.innerHTML = `Continue playing<span>${esc(g.title)}</span>`;
+  }
+}
+
+// Cards lean towards the mouse, with a shine where it is.
+document.addEventListener("pointermove", (e) => {
+  const card = e.target.closest?.(".game-card");
+  document.querySelectorAll(".game-card.tilted").forEach((c) => {
+    if (c !== card) { c.classList.remove("tilted"); c.style.setProperty("--rx", "0deg"); c.style.setProperty("--ry", "0deg"); }
+  });
+  if (!card || calm || $("deck").classList.contains("leaving")) return;
+  const r = card.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  card.classList.add("tilted");
+  card.style.animation = "none"; // (dealt already: let the tilt take over)
+  card.style.setProperty("--ry", `${(x - .5) * 16}deg`);
+  card.style.setProperty("--rx", `${(.5 - y) * 12}deg`);
+  card.style.setProperty("--mx", `${x * 100}%`);
+  card.style.setProperty("--my", `${y * 100}%`);
+});
+
+// Choosing one: it comes forward, the others fall away, then its worlds.
+document.addEventListener("click", (e) => {
+  const card = e.target.closest(".game-card");
+  if (!card || e.metaKey || e.ctrlKey) return;
+  e.preventDefault();
+  const deck = $("deck");
+  const r = card.getBoundingClientRect();
+  card.style.setProperty("--tx", `${innerWidth / 2 - (r.left + r.width / 2)}px`);
+  card.style.setProperty("--ty", `${innerHeight / 2 - (r.top + r.height / 2)}px`);
+  card.classList.add("chosen");
+  deck.classList.add("leaving");
+  setTimeout(() => go(card.dataset.game), calm ? 0 : 520);
+});
+
+function go(gameId) {
+  history.pushState({}, "", gameId ? `?game=${encodeURIComponent(gameId)}` : "/");
+  route();
+}
+addEventListener("popstate", route);
+$("backHome").addEventListener("click", (e) => { e.preventDefault(); go(null); });
+
+// ---------- a game's worlds ----------
+
+let GAME = null;
+let NUMBER = {}; // world id -> its number on the map
+
+async function showGame(gameId) {
+  GAME = await fetch(`/api/levels?game=${encodeURIComponent(gameId)}`).then((r) => r.json());
+  if (GAME.error) return go(null);
+  store.set("leancards.lastGame", gameId);
+  const meta = GAMES.find((g) => g.id === gameId) ?? {};
+  document.title = `${GAME.title} · Lean Cards`;
+  document.documentElement.style.setProperty("--accent", accent(gameId));
+  $("home").classList.add("hidden");
+  $("gameView").classList.remove("hidden");
+  scrollTo(0, 0);
+  $("gameName").textContent = GAME.title;
+  $("gameTitle").textContent = GAME.title;
+  $("gameCaption").textContent = GAME.caption ?? "";
+  if (meta.cover) $("gameCover").src = asset(meta, meta.cover); else $("gameCover").removeAttribute("src");
+  $("gameIntro").innerHTML = proseHTML(GAME.introduction || GAME.caption || "");
+  $("gameIntro").classList.add("hidden");
+  $("aboutBtn").classList.toggle("hidden", !GAME.introduction);
+  $("aboutBtn").textContent = "About this game";
+
+  const solved = solvedLevels();
+  const all = GAME.worlds.flatMap((w) => w.levels.map((l) => ({ ...l, world: w.world })));
+  const done = all.filter((l) => solved.has(l.id)).length;
+  $("gameProgress").textContent = `${done} / ${all.length} solved`;
+  const next = all.find((l) => !solved.has(l.id) && !l.broken);
+  const c = $("continue");
+  c.classList.toggle("hidden", !next);
+  if (next) {
+    c.href = play(next.id);
+    c.innerHTML = done ? `Continue <span>${esc(next.world)} ${next.number}: ${esc(next.title)}</span>`
+      : `Start <span>${esc(next.world)} 1: ${esc(next.title)}</span>`;
+  }
+  drawMap();
+}
+
+$("aboutBtn").addEventListener("click", () => {
+  const hidden = $("gameIntro").classList.toggle("hidden");
+  $("aboutBtn").textContent = hidden ? "About this game" : "Hide";
+});
+
+// Worlds go in rows: each one below every world it builds on. Arrows join
+// them. (A game without arrows is a path, world after world.)
+function layout() {
+  const worlds = GAME.worlds;
+  let edges = GAME.dependencies ?? [];
+  if (!edges.length) edges = worlds.slice(1).map((w, i) => [worlds[i].id, w.id]);
+  const row = {};
+  const rowOf = (id, seen = new Set()) => {
+    if (row[id] !== undefined) return row[id];
+    if (seen.has(id)) return 0; // (a cycle: shouldn't happen)
+    seen.add(id);
+    const before = edges.filter(([, b]) => b === id).map(([a]) => rowOf(a, seen) + 1);
+    return (row[id] = Math.max(0, ...before));
+  };
+  worlds.forEach((w) => rowOf(w.id));
+  // Wide rows wrap onto more rows, so nothing runs off the screen.
+  const width = $("worldMap").clientWidth - 32;
+  const perRow = Math.max(2, Math.floor(width / 150));
+  // Within a row, each world sits under the worlds it builds on (the
+  // average of their places), so paths cross as little as they can.
+  const rows = [], place = {};
+  for (const r of [...new Set(Object.values(row))].sort((a, b) => a - b)) {
+    const here = worlds.filter((w) => row[w.id] === r);
+    const pull = (w) => {
+      const ps = edges.filter(([, b]) => b === w.id).map(([a]) => place[a]).filter((x) => x !== undefined);
+      return ps.length ? ps.reduce((x, y) => x + y, 0) / ps.length : worlds.indexOf(w) / worlds.length;
+    };
+    here.sort((a, b) => pull(a) - pull(b));
+    for (let k = 0; k < here.length; k += perRow) {
+      const chunk = here.slice(k, k + perRow);
+      chunk.forEach((w, i) => { place[w.id] = (i + 1) / (chunk.length + 1); });
+      rows.push(chunk);
+    }
+  }
+  const pos = {};
+  // (A world alone in its row sways left and right, so a chain of worlds
+  // winds down the page like a path.)
+  rows.forEach((ws, ri) => ws.forEach((w, i) => {
+    const sway = ws.length === 1 ? Math.sin(ri * 1.3) * Math.min(width * 0.28, 240) : 0;
+    pos[w.id] = { x: 16 + width * (i + 1) / (ws.length + 1) + sway, y: 50 + ri * 160, row: ri };
+  }));
+  // (numbered in the order they're shown)
+  const number = Object.fromEntries(rows.flat().map((w, i) => [w.id, i + 1]));
+  return { edges, pos, number, height: rows.length * 160 + 40 };
+}
+
+function worldState(w, solved) {
+  const n = w.levels.length, done = w.levels.filter((l) => solved.has(l.id)).length;
+  const broken = w.levels.filter((l) => l.broken).length;
+  return { n, done, broken, complete: n > 0 && done + broken >= n && done > 0 };
+}
+
+function drawMap() {
+  const solved = solvedLevels();
+  const { edges, pos, number, height } = layout();
+  NUMBER = number;
+  const states = Object.fromEntries(GAME.worlds.map((w) => [w.id, worldState(w, solved)]));
+  // The world to do next: the first unfinished one whose foundations are done.
+  const ready = (w) => edges.filter(([, b]) => b === w.id).every(([a]) => states[a]?.complete);
+  const nextWorld = GAME.worlds.find((w) => !states[w.id].complete && ready(w)) ?? GAME.worlds.find((w) => !states[w.id].complete);
+  $("nodes").style.height = `${height}px`;
+  $("nodes").innerHTML = GAME.worlds.map((w, i) => {
+    const s = states[w.id], p = pos[w.id];
+    const cls = [s.complete ? "complete" : "", w === nextWorld ? "next" : "", s.broken === s.n ? "unavailable" : ""].join(" ");
+    return `<button class="world-node ${cls}" data-world="${esc(w.id)}" style="left:${p.x}px; top:${p.y - 38}px; --d:${p.row * 110 + 150}ms">
+        <span class="ring" style="--p:${s.n ? 100 * s.done / s.n : 0}"><span>${s.complete ? "✓" : number[w.id]}</span></span>
+        <span class="wname">${esc(w.world)}</span>
+        <span class="wcount">${s.done}/${s.n}</span>
+      </button>`;
+  }).join("");
+  // Arrows: from a world's bottom to the top of the one building on it.
+  const svg = $("paths");
+  svg.setAttribute("height", height);
+  svg.innerHTML = edges.filter(([a, b]) => pos[a] && pos[b]).map(([a, b]) => {
+    const p = pos[a], q = pos[b];
+    const y1 = p.y + 64, y2 = q.y - 44, m = (y1 + y2) / 2;
+    const d = `M${p.x},${y1} C${p.x},${m} ${q.x},${m} ${q.x},${y2}`;
+    return `<path d="${d}" class="${states[a].complete ? "done" : ""}" data-row="${q.row}"></path>`;
+  }).join("");
+  // …which draw themselves in, row by row.
+  if (!calm) {
+    svg.querySelectorAll("path").forEach((path) => {
+      const len = path.getTotalLength();
+      const flowing = !path.classList.contains("done");
+      path.style.setProperty("--len", len);
+      path.style.setProperty("--d", `${path.dataset.row * 110 + 100}ms`);
+      path.classList.add("draw");
+      // once drawn, undone paths go back to flowing
+      if (flowing) path.addEventListener("animationend", () => path.classList.remove("draw"), { once: true });
+    });
+  }
+}
+
+let resizeTimer;
+addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (GAME && !$("gameView").classList.contains("hidden")) drawMap(); }, 150);
+});
+
+// ---------- a world's panel ----------
+
+$("nodes").addEventListener("click", (e) => {
+  const n = e.target.closest(".world-node");
+  if (n) openPanel(n.dataset.world);
+});
+
+function openPanel(worldId) {
+  const w = GAME.worlds.find((x) => x.id === worldId);
+  if (!w) return;
+  const solved = solvedLevels();
+  const s = worldState(w, solved);
+  const next = w.levels.find((l) => !solved.has(l.id) && !l.broken);
+  $("panelTitle").textContent = w.world;
+  $("panelNum").textContent = s.complete ? "✓" : NUMBER[w.id];
+  $("panelRing").style.setProperty("--p", s.n ? 100 * s.done / s.n : 0);
+  $("panelProgress").textContent = `${s.done} of ${s.n} levels solved` + (s.broken ? ` · ${s.broken} can't run here` : "");
+  const pb = $("panelPlay");
+  pb.classList.toggle("hidden", !next);
+  if (next) {
+    pb.href = play(next.id);
+    pb.innerHTML = s.done ? `Continue: ${esc(next.title)}` : `Start: ${esc(next.title)}`;
+  }
+  $("panelLevels").innerHTML = w.levels.map((l, i) => {
+    const cls = solved.has(l.id) ? "solved" : l === next ? "next" : l.broken ? "broken" : "";
+    const title = l.broken ? `Can't be checked on this version of Lean: ${l.broken}` : l.learn;
+    return `<a class="level-step ${cls}" href="${play(l.id)}" title="${esc(title)}" style="--i:${i}">
+        <span class="dot">${solved.has(l.id) ? "✓" : l.number}</span>
+        <span class="lt">${esc(l.title)}${l.theorem ? `<small>proves ${esc(l.theorem)}</small>` : ""}</span>
+      </a>`;
+  }).join("");
+  $("panelIntro").innerHTML = proseHTML(w.introduction || w.blurb || "");
+  $("worldPanel").classList.add("open");
+  $("worldPanel").setAttribute("aria-hidden", "false");
+  $("worldPanel").scrollTop = 0;
+  $("scrim").classList.add("on");
+}
+
+function closePanel() {
+  $("worldPanel").classList.remove("open");
+  $("worldPanel").setAttribute("aria-hidden", "true");
+  $("scrim").classList.remove("on");
+}
+$("closePanel").addEventListener("click", closePanel);
+$("scrim").addEventListener("click", closePanel);
+addEventListener("keydown", (e) => { if (e.key === "Escape") closePanel(); });
+
+// ---------- which screen ----------
+
+async function route() {
+  if (!GAMES) GAMES = await fetch("/api/games").then((r) => r.json());
+  await PROSE_READY;
+  const gameId = new URLSearchParams(location.search).get("game");
+  if (gameId) showGame(gameId); else showHome();
+}
+route();

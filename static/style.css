@@ -361,3 +361,5 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .ref-body summary code { color: #c9a8ff; }
 .ref-stmt { font-family: var(--math); font-size: 15px; margin-left: 4px; }
 #refBtn kbd { font-size: 10px; opacity: .7; }
+.tile.broken { opacity: .4; }
+.world-broken { font-size: 12px; color: var(--dim); }

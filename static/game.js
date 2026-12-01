@@ -40,8 +40,18 @@ function check(moves, { prefetch = false } = {}) {
   if (!checks.has(key)) {
     const p = fetchCheck(moves, prefetch);
     checks.set(key, p);
-    // A skipped look-ahead (Lean asleep) isn't an answer: forget it.
-    p.then((r) => { if (r.skipped) checks.delete(key); });
+    // A skipped look-ahead (Lean asleep or busy) isn't an answer: forget
+    // it — after a while, so it isn't asked again on every redraw.
+    p.then((r) => { if (r.skipped) setTimeout(() => checks.delete(key), 3000); });
+  }
+  // A real play never takes a skipped look-ahead for its answer.
+  if (!prefetch) {
+    return checks.get(key).then((r) => {
+      if (!r.skipped) return r;
+      const again = fetchCheck(moves, false);
+      checks.set(key, again);
+      return again;
+    });
   }
   return checks.get(key);
 }
@@ -69,7 +79,7 @@ async function fetchCheck(moves, prefetch) {
   // Only a real play shows the waking-up note; look-aheads are silent. Each
   // request only takes down a note it put up itself.
   let shown = false;
-  const slow = prefetch ? null : setTimeout(() => { shown = true; slowChecks++; $("status").classList.remove("hidden"); }, 900);
+  const slow = prefetch || S.level?.lean === false ? null : setTimeout(() => { shown = true; slowChecks++; $("status").classList.remove("hidden"); }, 900);
   const r = await fetch("/api/check", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -145,7 +155,7 @@ const goal = () => S.result?.goals?.[0];
 function render() {
   const L = S.level;
   $("world").textContent = `‹ ${L.world}`;
-  if (L.game && L.game !== "leancards") $("world").href = `/?game=${encodeURIComponent(L.game)}`;
+  $("world").href = `/?game=${encodeURIComponent(L.game ?? "leancards")}`;
   $("levelTitle").textContent = `${L.number}/${L.total}: ${L.title}`;
   $("prevLevel").disabled = !L.prev;
   $("nextLevel").disabled = !L.next;
@@ -522,6 +532,9 @@ function commit() {
     S.typed = { slot: P.slot, value: typed };
     return resolve(P.slot, { card: id, args: k.input.toArgs ? k.input.toArgs(typed) : typed });
   }
+  // Nothing typed, nothing chosen: a card whose arguments are optional
+  // plays bare.
+  if (k.input?.optional && !P.choices[P.idx]) return resolve(P.slot, { card: id });
   if (!P.choices.length && !k.input) return fizzle(P.slot);
   // Nothing chosen yet: nudge the panel to say "choose first".
   if (!P.choices[P.idx]) {
@@ -1005,6 +1018,8 @@ $("storyGo").onclick = () => $("story").classList.add("hidden");
 
 (async function init() {
   S.level = await fetch(`/api/level/${LEVEL_ID}`).then((r) => r.json());
+  // (so the front page can offer to carry on from here)
+  try { localStorage.setItem("leancards.lastLevel", LEVEL_ID); } catch { /* not remembered */ }
   // Rule and theorem cards are built from what they state.
   for (const [id, info] of Object.entries(S.level.lemmas)) CARDS[id] = lemmaCard(info);
   for (const [id, info] of Object.entries(S.level.scripts)) CARDS[id] = scriptCard(id, info);
@@ -1014,6 +1029,20 @@ $("storyGo").onclick = () => $("story").classList.add("hidden");
     PROSE_READY.then(showStory);
     $("storyBtn").classList.remove("hidden");
     $("refBtn").classList.remove("hidden");
+  }
+  // Mathlib's Lean wakes now, in the background, while you read and look —
+  // the known routes answer without it meanwhile. Without Lean installed,
+  // they're all there is: say so.
+  if (S.level.broken) {
+    $("status").textContent = "This level's own solution doesn't check on this version of Lean, so it may not be solvable here.";
+    $("status").title = S.level.broken;
+    $("status").classList.remove("hidden");
+  } else if (S.level.lean === false) {
+    $("status").textContent = "Lean isn't installed here: the moves the game knows work, others can't be checked.";
+    $("status").classList.remove("hidden");
+  } else if (S.level.mathlib) {
+    fetch("/api/warm", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ level: LEVEL_ID }) }).catch(() => {});
   }
   S.result = await check([]);
   S.start = S.result.goals?.[0]?.target;

@@ -1,0 +1,172 @@
+/* The map pages: choosing a game, and a game's worlds. */
+
+.map-page { background: radial-gradient(ellipse at 50% -10%, #23395c 0%, #101c30 45%, #070d18 100%) fixed; min-height: 100vh; }
+#stars { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.home, .game-view { position: relative; z-index: 1; }
+.hidden { display: none !important; }
+
+/* ---------- choosing a game ---------- */
+
+.home-head { text-align: center; padding: 56px 16px 26px; }
+.logo {
+  width: 74px; height: 104px; margin: 0 auto 18px; border-radius: 10px; display: grid; place-items: center;
+  background: linear-gradient(150deg, #f3dc8f, #c99a35); color: #2a1d05; font: 54px var(--math);
+  box-shadow: 0 0 0 3px #0e1a2b, 0 0 0 5px #e8c76a88, 0 12px 40px #e8c76a40;
+  animation: logo-in .9s cubic-bezier(.2,.8,.2,1) both, logo-float 5s ease-in-out 1s infinite;
+}
+@keyframes logo-in { from { transform: rotateY(180deg) translateY(-30px) scale(.6); opacity: 0; } }
+@keyframes logo-float { 50% { transform: translateY(-6px) rotate(-2deg); } }
+.title {
+  margin: 0; font-size: clamp(40px, 8vw, 72px); font-weight: normal; letter-spacing: 2px;
+  background: linear-gradient(100deg, #e8c76a 20%, #fff6d6 40%, #e8c76a 60%) 0 0 / 250% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: shimmer 6s linear infinite, rise .8s .15s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes shimmer { to { background-position: -250% 0; } }
+@keyframes rise { from { transform: translateY(16px); opacity: 0; } }
+.tagline { color: var(--dim); margin: 10px auto 0; max-width: 560px; animation: rise .8s .3s both; }
+.resume {
+  display: inline-flex; flex-direction: column; margin-top: 22px; padding: 10px 24px; border-radius: 999px;
+  background: #e8c76a1a; border: 1px solid #e8c76a88; color: var(--gold); text-decoration: none;
+  animation: rise .8s .45s both; transition: background .2s, transform .2s;
+}
+.resume span { font-size: 13px; color: var(--dim); }
+.resume:hover { background: #e8c76a33; transform: translateY(-2px); }
+
+.deck {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 26px;
+  max-width: 1180px; margin: 0 auto; padding: 10px 24px 80px; perspective: 1200px;
+}
+.game-card {
+  --rx: 0deg; --ry: 0deg; --mx: 50%; --my: 50%;
+  position: relative; display: flex; flex-direction: column; aspect-ratio: 5 / 7; border-radius: 16px; overflow: hidden;
+  color: var(--text); text-decoration: none; background: linear-gradient(170deg, #1b2e4b, #101d31);
+  border: 1px solid #ffffff1a; box-shadow: 0 10px 30px #0008;
+  transform: rotateX(var(--rx)) rotateY(var(--ry)); transform-style: preserve-3d;
+  transition: transform .25s ease-out, box-shadow .25s, border-color .25s;
+  animation: deal .7s cubic-bezier(.2,.9,.25,1.1) both; animation-delay: calc(var(--i) * 70ms + .2s);
+}
+@keyframes deal {
+  from { transform: translateY(70px) rotate(calc((var(--i) - 5) * 3deg)) scale(.85); opacity: 0; }
+}
+.game-card:hover { box-shadow: 0 22px 50px #000a, 0 0 30px var(--accent, #e8c76a)40; border-color: color-mix(in srgb, var(--accent, #e8c76a) 70%, transparent); }
+.game-card::after { /* the shine that follows the mouse */
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s;
+  background: radial-gradient(circle at var(--mx) var(--my), #ffffff2e, transparent 45%);
+}
+.game-card:hover::after { opacity: 1; }
+.game-art { position: relative; flex: 0 0 52%; overflow: hidden; background: #0b1424; }
+.game-art img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
+.game-card:hover .game-art img { transform: scale(1.06); }
+.game-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 55%, #13223a); }
+.game-art .glyph {
+  width: 100%; height: 100%; display: grid; place-items: center; font: 84px var(--math); color: var(--gold);
+  background: radial-gradient(circle at 50% 60%, #e8c76a30, transparent 60%), repeating-linear-gradient(45deg, #ffffff06 0 10px, transparent 10px 20px);
+}
+.game-body { flex: 1; display: flex; flex-direction: column; padding: 12px 16px 14px; gap: 6px; min-height: 0; }
+.game-name { font-size: 19px; line-height: 1.2; }
+.game-cap { font-size: 13px; color: var(--dim); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.game-foot { margin-top: auto; font-size: 12px; color: var(--dim); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.bar { height: 5px; border-radius: 3px; background: #ffffff14; overflow: hidden; margin-top: 4px; }
+.bar i { display: block; height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, var(--accent, #e8c76a), #fff3); transition: width 1s cubic-bezier(.2,.8,.2,1) .8s; }
+.game-card.ours { border-color: #e8c76a66; }
+.badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #e8c76a22; color: var(--gold); }
+/* chosen: the card comes forward, the rest fall away */
+.deck.leaving .game-card { animation: none; transition: transform .45s ease-in, opacity .35s; opacity: 0; transform: translateY(40px) scale(.9); }
+.deck.leaving .game-card.chosen { opacity: 1; z-index: 5; transform: translate(var(--tx), var(--ty)) scale(1.25); transition: transform .5s cubic-bezier(.6,0,.2,1); }
+
+/* ---------- a game's worlds ---------- */
+
+.game-bar {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 16px; padding: 10px 20px;
+  background: #0b1424cc; backdrop-filter: blur(10px); border-bottom: 1px solid #ffffff12;
+}
+.back { color: var(--dim); text-decoration: none; white-space: nowrap; }
+.back:hover { color: var(--gold); }
+.game-bar-title { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 17px; }
+.game-bar-title span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.game-bar-title img { width: 30px; height: 30px; border-radius: 6px; object-fit: cover; }
+.game-bar-title img:not([src]) { display: none; }
+.game-progress { font-size: 13px; color: var(--dim); white-space: nowrap; }
+.game-hero { text-align: center; padding: 34px 16px 10px; animation: rise .7s both; }
+.game-hero h1 { margin: 0; font-size: clamp(30px, 6vw, 50px); font-weight: normal; color: var(--gold); }
+.game-caption { color: var(--dim); margin: 8px auto 0; max-width: 620px; }
+.hero-actions { display: flex; gap: 12px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 20px; }
+.about-btn { font: inherit; font-size: 14px; color: var(--dim); background: none; border: 1px solid #ffffff22; border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+.about-btn:hover { color: var(--text); border-color: #ffffff55; }
+.game-intro { max-width: 680px; margin: 18px auto 0; text-align: left; color: var(--dim); background: #0b142499; border: 1px solid #ffffff12; border-radius: 12px; padding: 6px 22px; }
+.continue.small { font-size: 15px; padding: 9px 20px; }
+
+.world-map { position: relative; max-width: 1100px; margin: 10px auto 80px; padding: 0 16px; }
+.paths { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.paths path { fill: none; stroke: #7cc4f555; stroke-width: 2; stroke-dasharray: 6 8; animation: flow 1.6s linear infinite; }
+.paths path.done { stroke: #e8c76aaa; stroke-dasharray: none; animation: none; }
+.paths path.draw { stroke-dasharray: var(--len); stroke-dashoffset: var(--len); animation: draw .9s ease-out forwards; animation-delay: var(--d); }
+@keyframes flow { to { stroke-dashoffset: -28; } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+#nodes { position: relative; }
+.world-node {
+  position: absolute; width: 130px; margin-left: -65px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  background: none; border: 0; color: var(--text); font: inherit; cursor: pointer; padding: 0;
+  animation: pop .55s cubic-bezier(.2,1.4,.4,1) both; animation-delay: var(--d);
+}
+@keyframes pop { from { transform: scale(.3); opacity: 0; } }
+.ring {
+  --p: 0; position: relative; width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(var(--gold) calc(var(--p) * 1%), #ffffff18 0);
+  transition: transform .25s, box-shadow .25s;
+}
+.ring::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #2b4670, #12213a 70%); }
+.ring span { position: relative; font: 22px var(--math); color: var(--text); }
+.ring.big { width: 64px; height: 64px; flex: none; }
+.world-node:hover .ring { transform: scale(1.1); box-shadow: 0 0 24px #7cc4f566; }
+.world-node .wname { font-size: 14px; line-height: 1.25; text-align: center; max-width: 130px; text-shadow: 0 2px 6px #000; }
+.world-node .wcount { font-size: 12px; color: var(--dim); margin-top: -4px; }
+.world-node.complete .ring { box-shadow: 0 0 18px #e8c76a55; }
+.world-node.complete .ring span { color: var(--gold); }
+.world-node.next .ring { animation: beacon 2.2s ease-in-out infinite; }
+.world-node.next .wname::after { content: "next"; display: block; font-size: 11px; color: var(--gold); letter-spacing: 1px; text-transform: uppercase; }
+@keyframes beacon { 50% { box-shadow: 0 0 0 8px #e8c76a22, 0 0 30px #e8c76a88; } }
+.world-node.unavailable { opacity: .45; }
+
+/* the world panel */
+.scrim { position: fixed; inset: 0; z-index: 30; background: #0008; opacity: 0; pointer-events: none; transition: opacity .3s; }
+.scrim.on { opacity: 1; pointer-events: auto; }
+.world-panel {
+  position: fixed; z-index: 40; top: 0; right: 0; bottom: 0; width: min(440px, 100vw); overflow-y: auto;
+  background: linear-gradient(180deg, #172a45, #0f1c30); border-left: 1px solid #e8c76a55; box-shadow: -20px 0 50px #000a;
+  padding: 26px 24px 40px; transform: translateX(105%); transition: transform .4s cubic-bezier(.2,.8,.2,1);
+}
+.world-panel.open { transform: none; }
+.close-panel { position: absolute; top: 12px; right: 14px; font-size: 26px; line-height: 1; background: none; border: 0; color: var(--dim); cursor: pointer; }
+.close-panel:hover { color: var(--text); }
+.panel-head { display: flex; gap: 16px; align-items: center; margin-bottom: 18px; padding-right: 26px; }
+.panel-head h2 { margin: 0; font-weight: normal; font-size: 22px; color: var(--gold); }
+.panel-progress { font-size: 13px; color: var(--dim); margin-top: 4px; }
+.level-path { display: flex; flex-direction: column; gap: 6px; margin: 20px 0; }
+.level-step {
+  display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 10px; color: var(--text); text-decoration: none;
+  background: #ffffff08; border: 1px solid transparent; transition: background .2s, border-color .2s, transform .2s;
+  animation: slide-in .4s both; animation-delay: calc(var(--i) * 35ms + .15s);
+}
+@keyframes slide-in { from { transform: translateX(24px); opacity: 0; } }
+.level-step:hover { background: #ffffff12; border-color: #7cc4f566; transform: translateX(-3px); }
+.level-step .dot { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 14px; background: #ffffff14; }
+.level-step.solved .dot { background: #e8c76a; color: #2a1d05; }
+.level-step.next { border-color: #e8c76a88; background: #e8c76a14; }
+.level-step.next .dot { box-shadow: 0 0 0 2px #e8c76a; }
+.level-step.broken { opacity: .45; }
+.level-step .lt { flex: 1; min-width: 0; }
+.level-step .lt small { display: block; color: var(--dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.panel-intro { color: var(--dim); font-size: 15px; border-top: 1px solid #ffffff14; padding-top: 6px; }
+
+@media (max-width: 600px) {
+  .world-panel { top: auto; height: 82vh; width: 100vw; border-left: 0; border-top: 1px solid #e8c76a55; border-radius: 18px 18px 0 0; transform: translateY(105%); }
+  .deck { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; padding: 10px 16px 60px; }
+  .game-name { font-size: 16px; }
+  .game-cap { -webkit-line-clamp: 2; }
+  .game-bar { padding: 10px 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
