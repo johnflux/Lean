@@ -351,7 +351,7 @@ def _check(level, tactics):
 # The order games are shown in: ours, then as adam.math.hhu.de lists them.
 GAME_ORDER = ["leancards", "robo", "nng4", "realanalysisgame", "stg4", "lean4game-logic", "reintroductiontoproofs",
               "knightsandknaves-lean4game", "linearalgebragame", "numbertheorygame", "ProgramVerificationGame",
-              "geometry"]
+              "geometry", "LEAN-Server-Vector-Calculus-Game"]
 
 
 class Handler(SimpleHTTPRequestHandler):

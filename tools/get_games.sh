@@ -13,7 +13,8 @@ for repo in \
   alexkontorovich/realanalysisgame \
   emilyriehl/reintroductiontoproofs \
   hhu-adam/robo \
-  GitHubAvailable/ProgramVerificationGame
+  GitHubAvailable/ProgramVerificationGame \
+  andrewpringle/LEAN-Server-Vector-Calculus-Game
 do
   name=$(basename "$repo")
   if [ -d "$name" ]; then git -C "$name" pull -q --ff-only; else git clone -q --depth 1 "https://github.com/$repo.git" "$name"; fi

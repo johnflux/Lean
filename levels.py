@@ -573,7 +573,8 @@ def _register_game(game):
         nxt = flat[k + 1] if k + 1 < len(flat) else None
         LEVELS[ids[k]] = {
             "id": ids[k], "game": game["id"], "imported": True, "mathlib": True,
-            "title": l["title"], "theorem": l["theorem"],
+            # (some games leave level titles out)
+            "title": l["title"] or f"Level {l['number']}", "theorem": l["theorem"],
             "binders": l["binders"], "statement": l["statement"],
             "world": w["title"], "world_id": w["id"],
             "number": l["number"], "total": len(w["levels"]),

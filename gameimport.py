@@ -56,16 +56,41 @@ def lean_string(src, i):
 _translations = {}
 
 
+_SPANS = re.compile(r"```.*?```|\$\$.*?\$\$|\$[^$\n]*\$|`[^`\n]*`", re.S)
+
+
 def tr(text):
-    return _translations.get(text, text) if text else text
+    """The English for a game's text, if it has a translation. Keys have
+    their maths and code replaced by §0, §1, … (put back afterwards), and
+    may differ from the text by surrounding spaces."""
+    if not text or not _translations:
+        return text
+    for t in (text, text.strip()):
+        if t in _translations:
+            return _translations[t]
+    spans = _SPANS.findall(text)
+    if spans:
+        k = iter(range(len(spans)))
+        key = _SPANS.sub(lambda _: f"§{next(k)}", text)
+        for t in (key, key.strip()):
+            if t in _translations:
+                out = _translations[t]
+                for i in reversed(range(len(spans))):  # (§10 before §1)
+                    out = out.replace(f"§{i}", spans[i])
+                return out
+    return text
 
 
 def command_string(src, name):
     """The string argument of a top-level command like `Title "..."`."""
-    m = re.search(rf'^{name}\s+"', src, re.M)
-    if not m:
-        return None
-    return tr(lean_string(src, m.end() - 1)[0])
+    # (the command itself, not one in a comment: Robo keeps its German
+    # originals commented out above the keys into its translations)
+    code = strip_comments_and_strings(src)
+    for m in re.finditer(rf"^{name}\b", code, re.M):
+        q = re.match(r"\s*\"", src[m.end():])
+        if q:
+            return tr(lean_string(src, m.end() + q.end() - 1)[0])
+    return None
 
 
 def strip_comments_and_strings(src):
