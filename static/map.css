@@ -187,5 +187,9 @@
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* The LEAN logo: as tall as the capitals of "Cards" beside it. */
-.lean-logo { height: .7em; width: auto; vertical-align: baseline; margin-right: .12em; overflow: visible; }
+/* The card logo and LEAN side by side; LEAN a little shorter than the card. */
+.brand { display: flex; align-items: center; justify-content: center; gap: clamp(18px, 3vw, 30px); }
+.brand .logo { margin: 0; }
+.brand .title { line-height: 0; }
+.brand + .tagline { margin-top: 22px; }
+.lean-logo { height: clamp(52px, 10vw, 78px); width: auto; display: block; overflow: visible; }
