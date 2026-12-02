@@ -6,7 +6,10 @@
   const c = document.getElementById("stars");
   if (!c) return;
   const ctx = c.getContext("2d");
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Still — drawn once, no twinkle, drift or parallax — with reduced motion,
+  // and on the play page (data-still): a sky moving all the while you
+  // think is no good.
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches || "still" in c.dataset;
   let pts = [];
   const resize = () => {
     c.width = innerWidth * devicePixelRatio;
@@ -16,7 +19,7 @@
     }));
   };
   resize();
-  addEventListener("resize", resize);
+  addEventListener("resize", () => { resize(); if (calm) requestAnimationFrame(frame); });
   // how far things have scrolled: the page, and the world map when it shows
   const scrolled = () => {
     const map = document.getElementById("worldMap");
