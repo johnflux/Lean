@@ -204,7 +204,7 @@ const CARDS = {
         h.names.map((n) => ({ tag: n, fact: n, label: h.type, move: { card: "exact", hyp: n } }))),
   },
   intro: {
-    name: "intro", title: "Take any", art: "‹Take any› x ‹from› ∀ x", kind: "power", small: true, glowGoal: true,
+    name: "intro", title: "Take any", art: ["‹Take any› x ‹from› ∀ x", "‹Assume› A ‹in› A → B"], kind: "power", small: true, glowGoal: true,
     // (hovering lights what it takes: the ∀ x : T, or the A →)
     preview: forallPreview, countArgs: countNames,
     text: "For a goal that says \"for every x…\" or \"if… then…\": take one and go on.",
@@ -532,7 +532,7 @@ const IMPORTED = {
   left: { title: "Left", art: "A ∨ B → A", kind: "split", args: "none" },
   right: { title: "Right", art: "A ∨ B → B", kind: "split", args: "none" },
   exfalso: { title: "Aim for False", art: "⊢ False", kind: "mirror", args: "none" },
-  intro: { title: "Take any", art: "‹Take any› x ‹from› ∀ x", kind: "power" },
+  intro: { title: "Take any", art: ["‹Take any› x ‹from› ∀ x", "‹Assume› A ‹in› A → B"], kind: "power" },
   rintro: { title: "Take apart", art: "⟨x, hx⟩", kind: "power" },
   ext: { title: "Point by point", art: "∀ x, x ∈ A ↔ x ∈ B", kind: "mirror" },
   funext: { title: "Point by point", art: "∀ x, f x = g x", kind: "mirror" },
