@@ -194,6 +194,14 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .hidden { display: none !important; }
 
 /* Highlights: what the focused card will act on. */
+/* The brackets Lean leaves out (a + c + b is (a + c) + b): grey, shown
+   while you hover the goal. Zero-width, so the goal never moves: an open
+   bracket is drawn into the space before it (--k: the kth of several there,
+   outermost furthest left), a close bracket into the space after. */
+.imp { display: inline-block; width: 0; color: #8a9bb3; font-style: normal; opacity: 0;
+  transition: opacity .15s; pointer-events: none; }
+.imp { font-size: .85em; transform: translateX(calc(var(--k) * -0.27em + 0.04em)); }
+.goal-box:hover .imp { opacity: 1; }
 .goal-box { border-radius: 10px; transition: box-shadow .2s, background .2s; }
 /* rfl, symm, exact act on the whole equation: rather than a box, the
    equation glows softly and its = grows and shines. */

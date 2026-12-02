@@ -98,6 +98,48 @@ function display(text) {
 
 const leanArg = (n) => show(n).replace(/×/g, "*");
 
+// The brackets Lean leaves out: + and × group from the left, so a + c + b
+// is (a + c) + b. impliedBrackets puts them into a goal's HTML, hidden, to
+// show in grey on hover (see .imp in style.css). They take no room: each is
+// a zero-width box, its bracket drawn into the space beside it. `text` is
+// the goal as Lean printed it; the HTML must say exactly that, tags aside,
+// or it is left alone (as is anything the little parser can't read).
+function impliedBrackets(html, text) {
+  const tree = parseGoal(text) ?? parseTerm(text, { equation: false });
+  if (!tree) return html;
+  const opens = {}, closes = {};
+  const walk = (n) => {
+    if (!n || n.t === "num" || n.t === "var") return;
+    // (outer first, so the outer of two brackets at one place is leftmost)
+    if ((n.t === "add" || n.t === "mul") && n.a.t === n.t && text[n.a.s] !== "(") {
+      (opens[n.a.s] ??= []).push("(");
+      (closes[n.a.e] ??= []).push(")");
+    }
+    walk(n.a); walk(n.b);
+  };
+  if (tree.l) { walk(tree.l); walk(tree.r); } else walk(tree);
+  if (!Object.keys(opens).length) return html;
+  const bracket = (c, k) => `<span class="imp" style="--k:${k}">${c}</span>`;
+  let out = "", at = 0, seen = "";
+  const mark = () => {
+    for (const c of closes[at] ?? []) out += bracket(c, 0);
+    const o = opens[at] ?? [];
+    o.forEach((c, i) => { out += bracket(c, o.length - i); });
+  };
+  for (const part of html.split(/(<[^>]*>|&[#\w]+;)/)) {
+    if (!part) continue;
+    if (part[0] === "<") { out += part; continue; }
+    if (part[0] === "&" && part.endsWith(";")) {
+      mark(); out += part;
+      seen += new DOMParser().parseFromString(part, "text/html").body.textContent;
+      at++; continue;
+    }
+    for (const ch of part) { mark(); out += ch; seen += ch; at += ch.length; }
+  }
+  mark();
+  return seen === text ? out : html;
+}
+
 function* subterms(n) {
   yield n;
   if (n.a) yield* subterms(n.a);

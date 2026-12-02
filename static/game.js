@@ -358,6 +358,8 @@ function render() {
   }
   else if (g) html = mathHTML(g.target, seqs);
   stopTypes();
+  // (the brackets Lean leaves out, in grey while you hover the goal)
+  if (g && !S.result?.solved && !unfolded) html = impliedBrackets(html, g.target);
   $("goal").dataset.html = html;
   // Every goal gets its own box, kept in the order it first appeared:
   // finished ones (ticked), the active one (framed), the ones waiting (click
@@ -383,7 +385,7 @@ function render() {
   setHTML($("queue"), goals.slice(1).map((q, i) => `
       <div class="next-goal" data-goal="${i + 2}" title="Work on this goal now" style="order:${rank(q.case)}">
         <div class="goal-case">${caseLabel(q, placeOf(q.case), total)}</div>
-        <div class="goal-box next">${mathHTML(q.target, seqs)}</div>
+        <div class="goal-box next">${impliedBrackets(mathHTML(q.target, seqs), q.target)}</div>
       </div>`).join(""));
   animateGoalChanges(goals.length);
 
