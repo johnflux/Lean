@@ -1251,13 +1251,14 @@ $("pickOptions").addEventListener("mouseleave", () => {
 // words (⟦maths⟧ in yellow) — with a little space between examples.
 function tipHTML(tip) {
   const maths = (s) => esc(s).replace(/⟦([^⟧]*)⟧/g, '<span class="tip-math">$1</span>');
+  const plain = (s) => s.replace(/‹([^›]*)›/g, '<span class="tip-plain">$1</span>');
   const [meaning, ...examples] = tip.split(/\nExample: /);
   let html = `<div class="tip-meaning">${maths(meaning)}</div>`;
   if (!examples.length) return html;
   html += `<div class="tip-head">${examples.length > 1 ? "Examples" : "Example"}</div>`;
   for (const ex of examples) {
     const [example, ...words] = ex.split("\n");
-    html += `<div class="tip-example"><div class="tip-math">${esc(example)}</div>`
+    html += `<div class="tip-example"><div class="tip-math">${plain(esc(example))}</div>`
       + (words.length ? `<div class="tip-words">${maths(words.join("\n"))}</div>` : "") + `</div>`;
   }
   return html;

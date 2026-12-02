@@ -393,7 +393,8 @@ function balanced(s) {
 //   Example: <another>
 //   …
 // The examples sit together, indented, under one "Examples" heading.
-// In the words, ⟦…⟧ marks maths, shown in yellow like the examples.
+// In the words, ⟦…⟧ marks maths, shown in yellow like the examples; in an
+// example, ‹…› is narration, in white (a card's "becomes" arrow).
 const TIPS = {
   lim: "lim: where a sequence ends up as n grows.\nExample: lim 1/n = 0\nThe terms ⟦1, 0.5, 0.33, 0.25, …⟧ get as close to ⟦0⟧ as you like.\nExample: lim (1 + 1/n) = 1\nThe terms ⟦2, 1.5, 1.33, …⟧ close in on ⟦1⟧.",
   "∀": "∀ means \"for every\".\nExample: ∀ n, n + 0 = n\nFor every ⟦n⟧, ⟦n + 0 = n⟧.\nExample: ∀ x y : ℝ, x + y = y + x\nFor all real numbers ⟦x⟧ and ⟦y⟧, ⟦x + y = y + x⟧.",
@@ -436,7 +437,7 @@ const TIPS = {
   "¬": "¬ means \"not\".\nExample: ¬ (2 = 3)\n⟦2⟧ isn't ⟦3⟧.\nExample: ¬ (∃ n : ℕ, n < 0)\nThere is no natural number below ⟦0⟧.",
   "↔": "↔ means \"if and only if\": each one gives the other.\nExample: x + 1 = 3 ↔ x = 2\nIf ⟦x + 1 = 3⟧ then ⟦x = 2⟧, and if ⟦x = 2⟧ then ⟦x + 1 = 3⟧.\nExample: ¬¬P ↔ P\n\"Not not ⟦P⟧\" is the same as ⟦P⟧.",
   // (the white arrow on a card's picture: narration, not maths)
-  becomes: "This white arrow means \"becomes\": what the card turns the left side into. (A coloured → is maths: \"if … then\".)\nExample: A ∧ B → A, B\nSplit turns the goal ⟦A ∧ B⟧ into two goals, ⟦A⟧ and ⟦B⟧.\nExample: a = b → b = a\nTurn around turns ⟦a = b⟧ into ⟦b = a⟧.",
+  becomes: "This white arrow means \"becomes\": what the card turns the left side into. (A coloured → is maths: \"if … then\".)\nExample: A ∧ B ‹→› A, B\nSplit turns the goal ⟦A ∧ B⟧ into two goals, ⟦A⟧ and ⟦B⟧.\nExample: a = b ‹→› b = a\nTurn around turns ⟦a = b⟧ into ⟦b = a⟧.",
   Nonempty: "Nonempty X means X has at least one element.\nEquivalent to: ⟦∃ x : X, True⟧\nExample: Nonempty ℕ\nThere's at least one natural number.\nExample: Nonempty {x : ℝ // 2 < x ∧ x < 5}\nThere's at least one real number between ⟦2⟧ and ⟦5⟧.",
   ".Nonempty": "S.Nonempty means the set S has at least one element.\nEquivalent to: ⟦∃ x, x ∈ S⟧\nExample: {1, 2}.Nonempty\n⟦1⟧ is in it.\nExample: {x : ℝ | x ^ 2 = 2}.Nonempty\nSome real number squares to ⟦2⟧ (⟦√2⟧ does).",
   Type: "Type means \"a kind of thing\": ℕ, ℝ and Bool are all types. Saying ⟦A : Type⟧ means ⟦A⟧ is some kind of thing — but not which.\nExample: ℕ : Type\nThe natural numbers are a type; ⟦5 : ℕ⟧ is one of its things.\nExample: Ω : Type\nSome kind of thing called ⟦Ω⟧ (points, say). The proof must work whatever it is.\nExample: Point : Type u_1\nThe same; ⟦u_1⟧ is a size level you can ignore.",
