@@ -164,6 +164,8 @@ body {
 .card-art { font-family: var(--math); font-size: 26px; flex: 1; display: flex; align-items: center; color: var(--gold); }
 .card-text { font-size: 15px; }
 .card-art.small { font-size: 18px; white-space: pre-line; line-height: 1.5; }
+/* (a long one-line picture: Cancel's x + 1 = y + 1 → x = y) */
+.card-art.smaller { font-size: 16px; }
 /* English in a card's art (Choose 4 for ∃ k): plain white words, not maths */
 .art-words { color: var(--text); font-family: Georgia, serif; font-size: 0.85em; }
 /* (a "becomes" arrow: white like the words, but the maths font and size) */

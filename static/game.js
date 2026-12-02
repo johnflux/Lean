@@ -626,7 +626,7 @@ function renderHand() {
           ${k.source ? `<div class="card-side">${esc(k.source)}</div>` : ""}
           <div class="card-name ${k.name.length > 5 ? "long" : ""}">${esc(k.name)}</div>
           <div class="card-title">${esc(k.title)}</div>
-          <div class="card-art ${k.small ? "small" : ""} ${Array.isArray(k.art) ? "several" : ""}">${Array.isArray(k.art)
+          <div class="card-art ${k.small ? "small" : ""} ${k.smaller ? "smaller" : ""} ${Array.isArray(k.art) ? "several" : ""}">${Array.isArray(k.art)
             ? k.art.map((a) => `<span>${artHTML(a)}</span>`).join("")
             : `<span>${artHTML(k.art)}</span>`}</div>
           <div class="card-text">${mathHTML(k.text, [], { tips: true, prose: true })}</div>

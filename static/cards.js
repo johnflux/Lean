@@ -509,7 +509,7 @@ const IMPORTED = {
   use: { title: "Witness", art: "‹Choose› k ‹for› ∃ k", kind: "power", args: "required" },
   refine: { title: "Fill in", art: "⟨?_, ?_⟩", kind: "power", args: "required" },
   // (our own card: cancel the same thing on both sides)
-  cancel: { title: "Cancel", art: "x + 1 = y + 1 ‹→› x = y", kind: "mirror", args: "none" },
+  cancel: { title: "Cancel", art: "x + 1 = y + 1 ‹→› x = y", kind: "mirror", args: "none", smaller: true },
   rw: { title: "Swap", art: "▲ ⇄ ●", kind: "swap", args: "required" },
   rewrite: { title: "Swap", art: "▲ ⇄ ●", kind: "swap", args: "required" },
   rwa: { title: "Swap & match", art: "▲ ⇄ ● ✓", kind: "swap", args: "required" },
@@ -1219,7 +1219,7 @@ function importedCard(t, level) {
   const doc = level.tactic_docs?.[t] ?? "";
   const facts = (goal) => goal.hyps.filter((h) => !isThing(h) && isStatement(h, goal));
   const card = {
-    name: t, title: meta.title, art: meta.art, kind: meta.kind, small: true, markdown: true,
+    name: t, title: meta.title, art: meta.art, kind: meta.kind, small: true, smaller: !!meta.smaller, markdown: true,
     text: firstSentence(doc) || `The ${t} tactic.`, help: doc,
     glowGoal: meta.kind === "finish" || ["constructor", "use", "left", "right"].includes(t),
     usesFacts: ["rw", "rewrite", "rwa", "exact", "obtain", "apply", "cases", "rcases", "cases'", "subst", "specialize"].includes(t),
