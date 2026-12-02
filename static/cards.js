@@ -427,6 +427,7 @@ const TIPS = {
   "↔": "↔ means \"if and only if\": each one gives the other.\nExample: x + 1 = 3 ↔ x = 2\nIf ⟦x + 1 = 3⟧ then ⟦x = 2⟧, and if ⟦x = 2⟧ then ⟦x + 1 = 3⟧.\nExample: ¬¬P ↔ P\n\"Not not ⟦P⟧\" is the same as ⟦P⟧.",
   Nonempty: "Nonempty X means X has at least one element.\nEquivalent to: ⟦∃ x : X, True⟧\nExample: Nonempty ℕ\nThere's at least one natural number.\nExample: Nonempty {x : ℝ // 2 < x ∧ x < 5}\nThere's at least one real number between ⟦2⟧ and ⟦5⟧.",
   ".Nonempty": "S.Nonempty means the set S has at least one element.\nEquivalent to: ⟦∃ x, x ∈ S⟧\nExample: {1, 2}.Nonempty\n⟦1⟧ is in it.\nExample: {x : ℝ | x ^ 2 = 2}.Nonempty\nSome real number squares to ⟦2⟧ (⟦√2⟧ does).",
+  Type: "Type means \"a kind of thing\": ℕ, ℝ and Bool are all types. Saying ⟦A : Type⟧ means ⟦A⟧ is some kind of thing — but not which.\nExample: ℕ : Type\nThe natural numbers are a type; ⟦5 : ℕ⟧ is one of its things.\nExample: Ω : Type\nSome kind of thing called ⟦Ω⟧ (points, say). The proof must work whatever it is.\nExample: Point : Type u_1\nThe same; ⟦u_1⟧ is a size level you can ignore.",
   Empty: "Empty: a type with no elements at all — you can never make one. So having one is like having False: from it, anything follows.\nExample: e : Empty ⊢ 0 = 1\nHaving ⟦e⟧ is impossible, so even this follows.\nExample: Nonempty Empty\nFalse: there's nothing in it.",
 };
 
@@ -454,11 +455,11 @@ const attr = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</
 function decorate(html, tips, prose = false) {
   const tip = (sym, key = sym) => tips ? `<span class="sym" data-tip="${attr(TIPS[key])}">${sym}</span>` : sym;
   // One pass over each text part, so nothing already decorated is touched again.
-  const re = /(?<![\p{L}\p{N}_'.])Nonempty(?![\p{L}\p{N}_'])|\.Nonempty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Empty(?![\p{L}\p{N}_'])|ℕ → ℝ|succ(?=\s)|\b(?:max|min)(?=\s)| → | : | = |&lt;|&gt;|[∀∃∞≥≤×|∣≡∧∨¬↔≠∈⊆√π∑∫∘⇒⇔⊢↑⌊⌋⌈⌉]|(?<![\p{L}\p{N}_'])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/gu;
+  const re = /(?<![\p{L}\p{N}_'.])Nonempty(?![\p{L}\p{N}_'])|\.Nonempty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Empty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Type(?![\p{L}\p{N}_'])|ℕ → ℝ|succ(?=\s)|\b(?:max|min)(?=\s)| → | : | = |&lt;|&gt;|[∀∃∞≥≤×|∣≡∧∨¬↔≠∈⊆√π∑∫∘⇒⇔⊢↑⌊⌋⌈⌉]|(?<![\p{L}\p{N}_'])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/gu;
   return html.split(/(<[^>]*>)/).map((part, i) => {
     if (i % 2) return part; // a tag
     return part.replace(re, (m) => {
-      if (m === "Nonempty" || m === ".Nonempty" || m === "Empty") return tip(m);
+      if (m === "Nonempty" || m === ".Nonempty" || m === "Empty" || m === "Type") return tip(m);
       if (m === "ℕ → ℝ") return tip(m);
       if (m === "succ") return tip(m);
       if (m === " → ") return ` ${tip("→")} `;
