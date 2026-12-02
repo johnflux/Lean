@@ -51,6 +51,7 @@ body {
 .title-stmt { font-family: var(--math); }
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; min-height: 36px; }
+.chips:empty { min-height: 0; }  /* (no assumptions: no empty row under You) */
 .chip { white-space: nowrap; max-width: 100%; box-sizing: border-box; }
 /* A long one wraps inside its chip rather than spilling out of the panel
    (its name stays beside it). */
@@ -96,7 +97,7 @@ body {
 .pick-cancel { margin-top: 8px; font-size: 13px; color: var(--dim); }
 
 .enemy { border-width: 2px; box-shadow: 0 0 18px #7cc4f544, inset 0 0 40px #7cc4f514; }
-.goal-box { font-family: var(--math); font-size: 40px; white-space: nowrap; overflow: hidden; text-align: center; padding: 26px 8px 34px; }
+.goal-box { font-family: var(--math); font-size: 40px; white-space: nowrap; overflow: hidden; text-align: center; padding: 12px 8px 16px; }
 .goal-box .defeated { color: var(--good); font-size: 48px; display: inline-block;
   text-shadow: 0 0 18px #6fd68a99; animation: tick-in .6s cubic-bezier(.2, 1.5, .4, 1) both; }
 /* (the ✓ of a finished proof stamps in: up from small, a little past, back) */
