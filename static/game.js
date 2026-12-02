@@ -369,7 +369,7 @@ function render() {
 }
 
 const IH_TIP = "ih: the statement for n, which the next-number case may assume while proving it for succ n.\n" +
-  "Example: when the goal is about 3 (succ 2), ih says it's true for 2. Like dominoes: each one knocks over the next.";
+  "Example: goal about 3 (succ 2)\nih says it's true for ⟦2⟧. Like dominoes: each one knocks over the next.";
 
 // What each case set out to prove, as it first appeared — so a finished
 // case shows that, not the last step before it closed.
@@ -1123,14 +1123,25 @@ $("pickOptions").addEventListener("mouseover", (e) => {
 $("pickOptions").addEventListener("mouseleave", () => {
   if (S.picking && S.picking.hover !== undefined) { S.picking.hover = undefined; render(); }
 });
+// A tip (see TIPS in cards.js): what it means; an "Example" heading with the
+// example as maths, indented; then (not indented) the example in words, ⟦maths⟧ in yellow.
+function tipHTML(tip) {
+  const maths = (s) => esc(s).replace(/⟦([^⟧]*)⟧/g, '<span class="tip-math">$1</span>');
+  const [meaning, rest] = tip.split(/\nExample: /);
+  if (rest === undefined) return `<div class="tip-meaning">${maths(meaning)}</div>`;
+  const [example, ...words] = rest.split("\n");
+  return `<div class="tip-meaning">${maths(meaning)}</div><div class="tip-head">Example</div>`
+    + `<div class="tip-example tip-math">${esc(example)}</div>`
+    + (words.length ? `<div class="tip-words">${maths(words.join("\n"))}</div>` : "");
+}
+
 // Hover help: anything with a data-tip (∀, ε, lim, …) explains itself.
 const tipEl = Object.assign(document.createElement("div"), { id: "tip", hidden: true });
 document.body.appendChild(tipEl);
 document.addEventListener("mouseover", (e) => {
   const t = e.target.closest("[data-tip]");
   if (!t) { tipEl.hidden = true; return; }
-  // (⟦…⟧ in a tip is maths: yellow)
-  tipEl.innerHTML = esc(t.dataset.tip).replace(/⟦([^⟧]*)⟧/g, '<span class="tip-math">$1</span>');
+  tipEl.innerHTML = tipHTML(t.dataset.tip);
   tipEl.hidden = false;
   const r = t.getBoundingClientRect();
   const w = Math.min(320, innerWidth - 20);
