@@ -318,7 +318,7 @@ function render() {
   // exact); otherwise the parts the card would change light up — the chosen
   // one while picking, or every possible spot while a card is just focused.
   $("goal").classList.toggle("glow", !!g && !!card?.glowGoal);
-  let html = "…";
+  let html = "…", unfolded = false;
   if (S.result?.solved) html = `<span class="defeated">✓</span>`;
   // (highlighted goals keep their variable colours and hover help too)
   else if (g && choice?.span) html = decorate(highlightRanges(g.target, [choice.span]), true);
@@ -330,6 +330,7 @@ function render() {
   else if (g && card?.preview && card.preview(g.target)) {
     const p = card.preview(g.target);
     html = decorate(highlightRanges(p.text, p.ranges), true);
+    unfolded = p.text !== g.target;  // (Nonempty ℕ shown as ∃ x : ℕ, True)
   }
   else if (g) html = mathHTML(g.target, seqs);
   $("goal").dataset.html = html;
@@ -361,7 +362,14 @@ function render() {
       </div>`).join(""));
   animateGoalChanges(goals.length);
 
+  // The same goal shown another way (use unfolding Nonempty ℕ into
+  // ∃ x : ℕ, True, and back): the old wording drifts away as the new arrives.
+  const shape = g && !S.result?.solved ? `${unfolded}|${g.target}` : null;
+  const morph = shape && S.goalShape && S.goalShape !== shape && S.goalShape.slice(S.goalShape.indexOf("|")) === shape.slice(shape.indexOf("|"));
+  const before = morph && { html: $("goal").innerHTML, size: $("goal").style.fontSize };
+  S.goalShape = shape;
   fitGoal();
+  if (before) morphGoal(before);
   renderPick();
   renderHand();
   prefetch();
@@ -409,6 +417,29 @@ function animateGoalChanges(count) {
 // one line at full size; one line a bit smaller; split at "=" onto two lines
 // (as big as fits); smaller still; and finally ordinary wrapping.
 const GOAL_MAX_PX = 40, GOAL_SPLIT_BELOW_PX = 30, GOAL_MIN_PX = 18;
+// Cross-fade the goal from how it looked (`before`: its HTML and font size)
+// to how it looks now: a ghost of the old wording lifts and blurs away on
+// top while the goal itself rises into place. (The ghost lives beside the
+// goal, not in it: re-rendering rewrites the goal's insides.)
+function morphGoal(before) {
+  const el = $("goal"), box = el.parentElement;
+  box.querySelector(":scope > .goal-ghost")?.remove();
+  for (const a of el.getAnimations()) a.cancel();  // (hovering on and off quickly)
+  box.style.position = "relative";
+  const ghost = document.createElement("div");
+  ghost.className = "goal-box goal-ghost";
+  ghost.innerHTML = before.html;
+  Object.assign(ghost.style, { position: "absolute", left: `${el.offsetLeft}px`, top: `${el.offsetTop}px`,
+    width: `${el.offsetWidth}px`, height: `${el.offsetHeight}px`, fontSize: before.size, pointerEvents: "none", margin: 0 });
+  box.appendChild(ghost);
+  ghost.animate([{ opacity: 1, filter: "blur(0)", transform: "none" },
+    { opacity: 0, filter: "blur(5px)", transform: "translateY(-12px) scale(0.96)" }],
+  { duration: 320, easing: "ease-in", fill: "forwards" }).onfinish = () => ghost.remove();
+  el.animate([{ opacity: 0, filter: "blur(5px)", transform: "translateY(12px) scale(0.96)" },
+    { opacity: 1, filter: "blur(0)", transform: "none" }],
+  { duration: 380, delay: 80, easing: "cubic-bezier(.2,.8,.3,1)", fill: "backwards" });
+}
+
 function fitGoal() {
   const el = $("goal");
   if (!el.dataset.html) return;
