@@ -263,7 +263,7 @@ function render() {
   };
   // ih is the induction hypothesis: assumed, not proved — say so.
   // (its variables and numbers say their types on hover, from Lean's table)
-  const said = (n, t) => { startTypes(g?.table?.hyps?.[n], hyps); const out = breakable(stmt(n, t)); stopTypes(); return out; };
+  const said = (n, t) => { startTypes(g?.table?.hyps?.[n], hyps); const out = breakable(stmt(n, t)); stopTypes(); return prettyPowers(out, g?.table?.hyps?.[n]); };
   const chip = (n, t, cls = "") => n === "ih"
     ? `<span class="chip assumed ${cls}" data-name="ih"><span class="name sym" data-tip="${esc(IH_TIP)}">ih</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span class="stmt">${said(n, t)}</span><span class="assumed-tag">assumed</span></span>`
     : `<span class="chip ${cls}" data-name="${esc(n)}"><span class="name">${esc(n)}</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span class="stmt">${said(n, t)}</span></span>`;
@@ -358,6 +358,7 @@ function render() {
   }
   else if (g) html = mathHTML(g.target, seqs);
   stopTypes();
+  if (g && !S.result?.solved && !unfolded) html = prettyPowers(html, g.table?.target);
   $("goal").dataset.html = html;
   // Every goal gets its own box, kept in the order it first appeared:
   // finished ones (ticked), the active one (framed), the ones waiting (click
@@ -383,7 +384,7 @@ function render() {
   setHTML($("queue"), goals.slice(1).map((q, i) => `
       <div class="next-goal" data-goal="${i + 2}" title="Work on this goal now" style="order:${rank(q.case)}">
         <div class="goal-case">${caseLabel(q, placeOf(q.case), total)}</div>
-        <div class="goal-box next">${mathHTML(q.target, seqs)}</div>
+        <div class="goal-box next">${prettyPowers(mathHTML(q.target, seqs), q.table?.target)}</div>
       </div>`).join(""));
   animateGoalChanges(goals.length);
 
@@ -1323,6 +1324,8 @@ function tableAt(target) {
 // Lean's characters is on the page. Spaces may differ (long facts are split
 // into lines), × is drawn for *, and brackets Lean leaves out may be drawn.
 // Null if they don't line up.
+// Lean's character and the one drawn for it: the same, or × for *, − for -.
+const sameChar = (lean, drawn) => drawn === lean || (lean === "*" && drawn === "×") || (lean === "-" && drawn === "−");
 function lineUp(el, text) {
   const chars = [];
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -1334,19 +1337,74 @@ function lineUp(el, text) {
   for (const ch of text) {
     while (j < chars.length && /[\s​]/.test(chars[j][0].data[chars[j][1]]) && !/\s/.test(ch)) j++;
     const here = chars[j] && chars[j][0].data[chars[j][1]];
-    if (here === ch || (ch === "*" && here === "×")) { at.push(chars[j]); j += ch.length; continue; }
+    if (sameChar(ch, here)) { at.push(chars[j]); j += ch.length; continue; }
     if (/\s/.test(ch)) { at.push(chars[j] ?? chars[chars.length - 1]); continue; }  // (a space not drawn)
     // (our own levels draw every bracket: (x + 1) + (x + 1) for Lean's
     // x + 1 + (x + 1) — skip the extra ones, and their spaces)
     let k = j;
     while (k < chars.length && /[()\s]/.test(chars[k][0].data[chars[k][1]])) k++;
-    if (k > j && chars[k] && (chars[k][0].data[chars[k][1]] === ch || (ch === "*" && chars[k][0].data[chars[k][1]] === "×"))) {
+    if (k > j && chars[k] && sameChar(ch, chars[k][0].data[chars[k][1]])) {
       j = k; at.push(chars[j]); j += ch.length; continue;
     }
     return null;
   }
   return at;
 }
+// Powers drawn as maths: x ^ 2 as x², (a + b) ^ (n + 1) as (a + b)ⁿ⁺¹.
+// Every character stays on the page — the ^, its spaces and the brackets
+// round the exponent are hidden, the exponent raised — so hovering, a card's
+// highlights and Lean's table still line up with the text. Only short
+// exponents (5 characters, brackets aside), one level: x ^ y ^ z stays as
+// it is. Where the pieces are comes from Lean's table; none, no change.
+function prettyPowers(html, table) {
+  if (!table?.text?.includes("^") || !table.pieces) return html;
+  const text = [...table.text], role = new Array(text.length).fill(0);  // 1 hide, 2 raise
+  const powers = [];
+  text.forEach((c, i) => {
+    if (c !== "^" || text[i - 1] !== " " || text[i + 1] !== " ") return;
+    let p = null;  // the power: the smallest piece holding its ^
+    for (const q of table.pieces) if (q.s < i && i < q.e && (!p || q.e - q.s < p.e - p.s)) p = q;
+    if (p) powers.push({ at: i, s: i + 2, e: p.e });
+  });
+  for (const w of powers) {
+    const exp = text.slice(w.s, w.e).join("");
+    if (exp.includes("^")) continue;  // (its exponent has a power of its own)
+    if (powers.some((o) => o !== w && o.s <= w.at && w.at < o.e)) continue;  // (it's in another's exponent)
+    const bracketed = exp.startsWith("(") && exp.endsWith(")");
+    if ((bracketed ? exp.length - 2 : exp.length) > 5) continue;
+    role[w.at - 1] = role[w.at] = role[w.at + 1] = 1;
+    for (let k = w.s; k < w.e; k++) role[k] = 2;
+    if (bracketed) role[w.s] = role[w.e - 1] = 1;
+  }
+  if (!role.some(Boolean)) return html;
+  // Walk the HTML's text alongside Lean's (as lineUp does the page's: spaces
+  // may differ, × is drawn for *, our levels draw extra brackets).
+  const parts = html.split(/(<[^>]*>|&[#\w]+;)/);
+  let out = "", i = 0, open = 0;
+  const close = () => { if (open) { out += "</span>"; open = 0; } };
+  const decode = (e) => new DOMParser().parseFromString(e, "text/html").body.textContent;
+  for (const part of parts) {
+    if (!part) continue;
+    if (part[0] === "<") { close(); out += part; continue; }
+    const units = part[0] === "&" && part.endsWith(";") ? [[part, decode(part)]] : [...part].map((c) => [c, c]);
+    for (const [raw, c] of units) {
+      const want = text[i];
+      const same = want !== undefined && sameChar(want, c);
+      if (!same) {
+        if (/[\s​()]/.test(c) && i < text.length) { close(); out += raw; continue; }  // (drawn, not Lean's)
+        if (/\s/.test(want ?? "")) { i++; }  // (a space of Lean's not drawn)
+        else return html;  // (they don't line up: leave it as it was)
+        if (!sameChar(text[i], c)) return html;
+      }
+      const r = role[i++];
+      if (r !== open) { close(); if (r) { out += `<span class="${r === 1 ? "pw-hide" : "pw-sup"}">`; open = r; } }
+      out += raw;
+    }
+  }
+  close();
+  return i >= text.length ? out : html;
+}
+
 function clearSubterm() {
   subtermMark?.clear();
   if (tipEl.dataset.subterm) { tipEl.hidden = true; delete tipEl.dataset.subterm; }

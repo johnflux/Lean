@@ -196,6 +196,10 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 /* Highlights: what the focused card will act on. */
 /* The piece of a goal or fact under the mouse (game.js), lit like Lean's
    infoview lights a subexpression: a soft blue behind it. */
+/* Powers as maths (prettyPowers in game.js): the ^ and the brackets round a
+   short exponent hidden, the exponent raised. */
+.pw-hide { display: none; }
+.pw-sup { font-size: .68em; vertical-align: .62em; line-height: 0; margin-left: .06em; }
 ::highlight(subterm) { background-color: #7cc4f538; }
 .goal-box { border-radius: 10px; transition: box-shadow .2s, background .2s; }
 /* rfl, symm, exact act on the whole equation: rather than a box, the
