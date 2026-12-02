@@ -208,8 +208,13 @@ const moves = () => S.played.map((p) => p.move);
 // Cards are reusable, except that a card with nothing left to do here (see
 // `spent` in cards.js: e.g. unfold once nothing says lim) leaves the hand.
 // The card being played always stays.
+// Sorted by colour, left to right: what you know (definitions, theorems),
+// then moves that reshape the goal, with the finishers on the right.
+const KIND_ORDER = ["rule", "theorem", "split", "swap", "power", "mirror", "finish"];
+const kindRank = (id) => KIND_ORDER.indexOf(CARDS[id].kind ?? "swap");
 const hand = () => S.level.cards.map((id, slot) => ({ id, slot }))
-  .filter((c) => c.slot === S.active || !CARDS[c.id].spent?.(playState()));
+  .filter((c) => c.slot === S.active || !CARDS[c.id].spent?.(playState()))
+  .sort((a, b) => kindRank(a.id) - kindRank(b.id) || a.slot - b.slot);
 const playState = () => ({ goal: goal(), moves: moves() });
 const goal = () => S.result?.goals?.[0];
 
@@ -524,6 +529,7 @@ function renderHand() {
       w.className = "card-slot";
       w.dataset.slot = c.slot;
       w.innerHTML = `<div class="card card-${esc(c.id)} kind-${k.kind}">
+          <div class="card-side">${esc(k.source ?? "Tactic")}</div>
           <div class="card-name ${k.name.length > 5 ? "long" : ""}">${esc(k.name)}</div>
           <div class="card-title">${esc(k.title)}</div>
           <div class="card-art ${k.small ? "small" : ""} ${Array.isArray(k.art) ? "several" : ""}">${Array.isArray(k.art)

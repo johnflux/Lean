@@ -287,7 +287,7 @@ SCRIPTS = {
                  "help": "Finishes a goal like x + y < 5 when it follows from your assumptions by adding them up "
                          "(and multiplying by positive numbers): x < 3 and y < 2 give x + y < 5.",
                  "options": [{"label": "linarith", "tactic": "linarith"}]},
-    "simp": {"name": "simp", "title": "Tidy", "art": "|c − c| → 0", "kind": "theorem",
+    "simp": {"name": "simp", "title": "Tidy", "art": "|c − c| → 0", "kind": "mirror",
              "text": "Simplify the goal: cancel, tidy, evaluate.",
              "reuse": True,
              "help": "Tidies the goal with standard steps: c − c becomes 0, |0| becomes 0, and so on.",

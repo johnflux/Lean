@@ -156,6 +156,7 @@ function lemmaCard(info) {
       ? `A rule: true by definition. It says ${stmt}. Wherever one side appears in the goal, you can swap it for the other side.`
       : `A theorem you proved yourself: ${stmt}. It works just like a rule: wherever one side appears in the goal, swap it for the other.`,
     kind: info.kind,
+    source: info.kind === "rule" ? "Definition" : "Theorem",
     small: true,
     pickTitle: "Where?",
     choices: (goal) => lemmaChoices(info, goal),
@@ -313,6 +314,8 @@ function scriptCard(id, info) {
   return {
     name: info.name ?? id, title: info.title, art: info.art ?? "", text: info.text, help: info.help,
     kind: info.kind ?? "power", small: true, glowGoal: true, usesFacts: !!info.usesFacts,
+    // (a scripted card named after a theorem, not a tactic, is a theorem)
+    source: info.kind === "theorem" && !((info.name ?? id) in IMPORTED) ? "Theorem" : "Tactic",
     pickTitle: info.pickTitle ?? "Which?", options: info.options, flies: !!info.flies,
     spent: ({ goal, moves }) => {
       if (!info.reuse && info.once !== "option" && used(moves).size) return true;
@@ -478,18 +481,18 @@ const IMPORTED = {
   nth_rewrite: { title: "Swap one", art: "2 [h]", kind: "swap", args: "required" },
   exact: { title: "Match", art: "■ ≡ h", kind: "finish", args: "required" },
   exact_mod_cast: { title: "Match (casts)", art: "↑a ≡ a", kind: "finish", args: "required" },
-  apply: { title: "Work back", art: "A → B ⊢ B", kind: "theorem", args: "required" },
+  apply: { title: "Work back", art: "A → B ⊢ B", kind: "split", args: "required" },
   obtain: { title: "Unpack", art: "⟨k, hk⟩ := h", kind: "power", args: "required" },
   rcases: { title: "Unpack", art: "⟨a, b⟩ | c", kind: "power", args: "required" },
   cases: { title: "Cases", art: "A ∨ B → A | B", kind: "power", args: "required" },
   "cases'": { title: "Cases", art: "A ∨ B → A | B", kind: "power", args: "required" },
   unfold: { title: "Look inside", art: "≡ → ∣", kind: "mirror", args: "required" },
-  have: { title: "Claim", art: "have h : …", kind: "theorem", args: "required" },
-  suffices: { title: "Enough to show", art: "B → A ⊢ B", kind: "theorem", args: "required" },
+  have: { title: "Claim", art: "have h : …", kind: "split", args: "required" },
+  suffices: { title: "Enough to show", art: "B → A ⊢ B", kind: "split", args: "required" },
   show: { title: "Restate", art: "⊢ A ≡ A'", kind: "mirror", args: "required" },
   change: { title: "Restate", art: "⊢ A ≡ A'", kind: "mirror", args: "required" },
-  let: { title: "Name it", art: "x := …", kind: "theorem", args: "required" },
-  set: { title: "Name it", art: "x := …", kind: "theorem", args: "required" },
+  let: { title: "Name it", art: "x := …", kind: "split", args: "required" },
+  set: { title: "Name it", art: "x := …", kind: "split", args: "required" },
   specialize: { title: "Plug in", art: "∀ x → x = 3", kind: "power", args: "required" },
   by_cases: { title: "Either way", art: "P ∨ ¬P", kind: "power", args: "required" },
   by_contra: { title: "Suppose not", art: "¬P ⊢ False", kind: "power" },
@@ -498,12 +501,12 @@ const IMPORTED = {
   choose: { title: "Choose", art: "∀ ∃ → f", kind: "power", args: "required" },
   subst: { title: "Substitute", art: "x = 3 ⟹ 3", kind: "swap", args: "required" },
   revert: { title: "Put back", art: "h ⊢ → (h → ⊢)", kind: "mirror", args: "required" },
-  trans: { title: "Via", art: "a = b = c", kind: "theorem", args: "required" },
+  trans: { title: "Via", art: "a = b = c", kind: "split", args: "required" },
   apply_fun: { title: "Apply to both", art: "f a = f b", kind: "mirror", args: "required" },
-  constructor: { title: "Split", art: "A ∧ B → A, B", kind: "theorem", args: "none" },
-  split_ands: { title: "Split all", art: "A ∧ B ∧ C", kind: "theorem", args: "none" },
-  left: { title: "Left", art: "A ∨ B → A", kind: "theorem", args: "none" },
-  right: { title: "Right", art: "A ∨ B → B", kind: "theorem", args: "none" },
+  constructor: { title: "Split", art: "A ∧ B → A, B", kind: "split", args: "none" },
+  split_ands: { title: "Split all", art: "A ∧ B ∧ C", kind: "split", args: "none" },
+  left: { title: "Left", art: "A ∨ B → A", kind: "split", args: "none" },
+  right: { title: "Right", art: "A ∨ B → B", kind: "split", args: "none" },
   exfalso: { title: "Aim for False", art: "⊢ False", kind: "mirror", args: "none" },
   intro: { title: "Take one", art: "∀ x → x", kind: "power" },
   rintro: { title: "Take apart", art: "⟨x, hx⟩", kind: "power" },
@@ -928,7 +931,7 @@ function conclusion(statement) {
 }
 
 function importedCard(t, level) {
-  const meta = IMPORTED[t] ?? { title: t, art: t, kind: "theorem" };
+  const meta = IMPORTED[t] ?? { title: t, art: t, kind: "power" };
   const argMode = meta.args ?? "optional";
   const doc = level.tactic_docs?.[t] ?? "";
   const facts = (goal) => goal.hyps.filter((h) => !isThing(h) && isStatement(h, goal));
