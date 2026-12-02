@@ -637,7 +637,7 @@ function renderHand() {
       w.dataset.slot = c.slot;
       w.innerHTML = `<div class="card card-${esc(c.id)} kind-${k.kind}">
           ${k.source ? `<div class="card-side">${esc(k.source)}</div>` : ""}
-          <div class="card-name ${k.name.length > 5 ? "long" : ""}">${esc(k.name)}</div>
+          <div class="card-name" style="--len:${[...k.name].length}">${esc(k.name).replace(/([_.])/g, "$1<wbr>")}</div>
           <div class="card-title">${esc(k.title)}</div>
           <div class="card-art ${k.small ? "small" : ""} ${k.smaller ? "smaller" : ""} ${Array.isArray(k.art) ? "several" : ""}">${Array.isArray(k.art)
             ? k.art.map((a) => `<span>${artHTML(a)}</span>`).join("")
