@@ -163,10 +163,13 @@ async function fetchCheck(moves, prefetch) {
 }
 
 // A card's art: maths, except for ‹English words›, which are set plainly in
-// white so "Choose 4 for ∃ k" doesn't read as one formula.
+// white so "Choose k for ∃ k" doesn't read as one formula.
 function artHTML(a) {
+  // (‹→›: an arrow meaning "becomes" — narration too, so white, and not
+  // the → of maths with its "if … then" tip)
   return a.split(/‹([^›]*)›/).map((part, i) => (i % 2
-    ? `<span class="art-words">${esc(part)}</span>` : mathHTML(part, [], { tips: true }))).join("");
+    ? `<span class="art-words${/^[→⟹]$/.test(part) ? " art-arrow" : ""}">${esc(part)}</span>`
+    : mathHTML(part, [], { tips: true }))).join("");
 }
 
 // HTML for `text` with every occurrence of `needle` wrapped in a highlight.
