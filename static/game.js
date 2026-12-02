@@ -561,7 +561,10 @@ function renderPick() {
     setHTML($("pickOptions"), whereRow + rest.map(([c, i]) => option(c, i)).join(""));
     return;
   }
-  $("pickTitle").textContent = P.choices === null ? "" : opts.length ? (k.pickTitle || "Choose")
+  // (no question when there's nothing to choose between: the one option is
+  // chosen already)
+  const only = opts.length === 1 && !k.input;
+  $("pickTitle").textContent = P.choices === null || only ? "" : opts.length ? (k.pickTitle || "Choose")
     : k.input ? "" : "Nothing for this card to do here.";
   setHTML($("pickOptions"), whereRow + opts.map((c, i) => [c, i]).filter(([c]) => shown(c)).map(([c, i]) => option(c, i)).join(""));
 }
@@ -691,7 +694,10 @@ function stage(i = S.sel) {
   S.sel = i;
   // Nothing chosen to start with (idx -1): you pick.
   // (A card you type for starts with nothing to choose — just the box.)
-  S.picking = { slot: c.slot, choices: k.choices ? k.choices(goal(), moves()) : k.input ? [] : null, idx: -1 };
+  const choices = k.choices ? k.choices(goal(), moves()) : k.input ? [] : null;
+  // (one option and nothing to type — Cancel's one place — is chosen
+  // already: the goal shows what it does, and the card plays it)
+  S.picking = { slot: c.slot, choices, idx: choices?.length === 1 && !k.input ? 0 : -1 };
   S.active = c.slot;
   render();
   setupEntry(k);
