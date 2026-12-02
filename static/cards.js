@@ -196,7 +196,7 @@ const CARDS = {
         h.names.map((n) => ({ tag: n, fact: n, label: h.type, move: { card: "exact", hyp: n } }))),
   },
   intro: {
-    name: "intro", title: "Take one", art: "∀ x → x", kind: "power", small: true, glowGoal: true,
+    name: "intro", title: "Take any", art: "‹Take any› x ‹from› ∀ x", kind: "power", small: true, glowGoal: true,
     text: "For a goal that says \"for every x…\" or \"if… then…\": take one and go on.",
     help: "When the goal says ∀ ε > 0, … (\"for every ε bigger than 0…\"), you have to deal with every possible ε at once. intro does it by taking one: \"let ε be any number bigger than 0\". That ε, and the assumption that it's bigger than 0, move into You — and since you didn't choose it, the proof works for all of them.",
     // Only in the hand while there's a ∀ or → to take apart.
@@ -476,7 +476,7 @@ function decorate(html, tips, prose = false) {
 // server runs `tactic args` (after checking args is a plain expression).
 const IMPORTED = {
   // args: "none" (never takes any), "optional", or "required" (default optional)
-  use: { title: "Witness", art: "∃ k := 4", kind: "power", args: "required" },
+  use: { title: "Witness", art: "‹Choose› 4 ‹for› ∃ k", kind: "power", args: "required" },
   refine: { title: "Fill in", art: "⟨?_, ?_⟩", kind: "power", args: "required" },
   rw: { title: "Swap", art: "▲ ⇄ ●", kind: "swap", args: "required" },
   rewrite: { title: "Swap", art: "▲ ⇄ ●", kind: "swap", args: "required" },
@@ -496,7 +496,7 @@ const IMPORTED = {
   change: { title: "Restate", art: "⊢ A ≡ A'", kind: "mirror", args: "required" },
   let: { title: "Name it", art: "x := …", kind: "split", args: "required" },
   set: { title: "Name it", art: "x := …", kind: "split", args: "required" },
-  specialize: { title: "Plug in", art: "∀ x → x = 3", kind: "power", args: "required" },
+  specialize: { title: "Plug in", art: "‹Plug› 3 ‹into› ∀ x", kind: "power", args: "required" },
   by_cases: { title: "Either way", art: "P ∨ ¬P", kind: "power", args: "required" },
   by_contra: { title: "Suppose not", art: "¬P ⊢ False", kind: "power" },
   contrapose: { title: "Contrapose", art: "¬B → ¬A", kind: "mirror" },
@@ -511,7 +511,7 @@ const IMPORTED = {
   left: { title: "Left", art: "A ∨ B → A", kind: "split", args: "none" },
   right: { title: "Right", art: "A ∨ B → B", kind: "split", args: "none" },
   exfalso: { title: "Aim for False", art: "⊢ False", kind: "mirror", args: "none" },
-  intro: { title: "Take one", art: "∀ x → x", kind: "power" },
+  intro: { title: "Take any", art: "‹Take any› x ‹from› ∀ x", kind: "power" },
   rintro: { title: "Take apart", art: "⟨x, hx⟩", kind: "power" },
   ext: { title: "Point by point", art: "∀ x, x ∈ A ↔ x ∈ B", kind: "mirror" },
   funext: { title: "Point by point", art: "∀ x, f x = g x", kind: "mirror" },

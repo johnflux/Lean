@@ -161,6 +161,8 @@ body {
 .card-art { font-family: var(--math); font-size: 26px; flex: 1; display: flex; align-items: center; color: var(--gold); }
 .card-text { font-size: 15px; }
 .card-art.small { font-size: 18px; white-space: pre-line; line-height: 1.5; }
+/* English in a card's art (Choose 4 for ∃ k): plain white words, not maths */
+.art-words { color: var(--text); font-family: Georgia, serif; font-size: 0.85em; }
 .card-name { white-space: nowrap; }
 .card-name.long { font-size: 21px; line-height: 36px; }
 

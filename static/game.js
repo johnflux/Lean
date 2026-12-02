@@ -162,6 +162,13 @@ async function fetchCheck(moves, prefetch) {
   return r;
 }
 
+// A card's art: maths, except for ‹English words›, which are set plainly in
+// white so "Choose 4 for ∃ k" doesn't read as one formula.
+function artHTML(a) {
+  return a.split(/‹([^›]*)›/).map((part, i) => (i % 2
+    ? `<span class="art-words">${esc(part)}</span>` : mathHTML(part, [], { tips: true }))).join("");
+}
+
 // HTML for `text` with every occurrence of `needle` wrapped in a highlight.
 // Plain text matching, not Lean's: good enough to show what a swap will hit.
 // Names only match whole, so `y` doesn't light up inside `y'` or `xy`.
@@ -538,8 +545,8 @@ function renderHand() {
           <div class="card-name ${k.name.length > 5 ? "long" : ""}">${esc(k.name)}</div>
           <div class="card-title">${esc(k.title)}</div>
           <div class="card-art ${k.small ? "small" : ""} ${Array.isArray(k.art) ? "several" : ""}">${Array.isArray(k.art)
-            ? k.art.map((a) => `<span>${mathHTML(a, [], { tips: true })}</span>`).join("")
-            : `<span>${mathHTML(k.art, [], { tips: true })}</span>`}</div>
+            ? k.art.map((a) => `<span>${artHTML(a)}</span>`).join("")
+            : `<span>${artHTML(k.art)}</span>`}</div>
           <div class="card-text">${mathHTML(k.text, [], { tips: true, prose: true })}</div>
         </div>`;
       el.insertBefore(w, hits);
