@@ -199,6 +199,11 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 /* Powers as maths (prettyPowers in game.js): the ^ and the brackets round a
    short exponent hidden, the exponent raised. */
 .pw-hide { display: none; }
+/* (a glyph drawn in place of hidden characters: ↦ for =>, ( ) for ![ ], π) */
+.glyph::before { content: attr(data-g); }
+.glyph { font-style: normal; }
+/* ↑, a cast: the same number seen as another type — faint, not maths */
+.cast { opacity: .35; }
 .pw-sup { font-size: .68em; vertical-align: .62em; line-height: 0; margin-left: .06em; }
 ::highlight(subterm) { background-color: #7cc4f538; }
 .goal-box { border-radius: 10px; transition: box-shadow .2s, background .2s; }

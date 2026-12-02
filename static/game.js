@@ -263,7 +263,7 @@ function render() {
   };
   // ih is the induction hypothesis: assumed, not proved — say so.
   // (its variables and numbers say their types on hover, from Lean's table)
-  const said = (n, t) => { startTypes(g?.table?.hyps?.[n], hyps); const out = breakable(stmt(n, t)); stopTypes(); return prettyPowers(out, g?.table?.hyps?.[n]); };
+  const said = (n, t) => { startTypes(g?.table?.hyps?.[n], hyps); const out = breakable(stmt(n, t)); stopTypes(); return prettyGlyphs(prettyPowers(out, g?.table?.hyps?.[n])); };
   const chip = (n, t, cls = "") => n === "ih"
     ? `<span class="chip assumed ${cls}" data-name="ih"><span class="name sym" data-tip="${esc(IH_TIP)}">ih</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span class="stmt">${said(n, t)}</span><span class="assumed-tag">assumed</span></span>`
     : `<span class="chip ${cls}" data-name="${esc(n)}"><span class="name">${esc(n)}</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span class="stmt">${said(n, t)}</span></span>`;
@@ -358,7 +358,7 @@ function render() {
   }
   else if (g) html = mathHTML(g.target, seqs);
   stopTypes();
-  if (g && !S.result?.solved && !unfolded) html = prettyPowers(html, g.table?.target);
+  if (g && !S.result?.solved && !unfolded) html = prettyGlyphs(prettyPowers(html, g.table?.target));
   $("goal").dataset.html = html;
   // Every goal gets its own box, kept in the order it first appeared:
   // finished ones (ticked), the active one (framed), the ones waiting (click
@@ -384,7 +384,7 @@ function render() {
   setHTML($("queue"), goals.slice(1).map((q, i) => `
       <div class="next-goal" data-goal="${i + 2}" title="Work on this goal now" style="order:${rank(q.case)}">
         <div class="goal-case">${caseLabel(q, placeOf(q.case), total)}</div>
-        <div class="goal-box next">${prettyPowers(mathHTML(q.target, seqs), q.table?.target)}</div>
+        <div class="goal-box next">${prettyGlyphs(prettyPowers(mathHTML(q.target, seqs), q.table?.target))}</div>
       </div>`).join(""));
   animateGoalChanges(goals.length);
 
@@ -1403,6 +1403,54 @@ function prettyPowers(html, table) {
   }
   close();
   return i >= text.length ? out : html;
+}
+
+// Small notation, drawn as maths (all of Lean's characters stay on the
+// page, hidden or restyled, so hover and highlights line up as before; a
+// replacement glyph is drawn by CSS, so it isn't text):
+//   fun x => e   as  fun x ↦ e  (as Mathlib prints it)
+//   ![a, b, c]   as  (a, b, c)
+//   ↑n           with the ↑ faint (a cast: the same number, another type)
+//   Real.cos x   as  cos x, Real.pi as π
+function prettyGlyphs(html) {
+  if (!/=&gt;|!\[|↑|Real\./.test(html)) return html;
+  const box = document.createElement("div");
+  box.innerHTML = html;
+  const chars = [];
+  const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walker.nextNode());) for (let k = 0; k < n.data.length; k++) chars.push([n, k]);
+  const text = chars.map(([n, k]) => n.data[k]).join("");
+  const jobs = [];  // [index, class, glyph?] — done last to first, so earlier places stay put
+  const glyph = (i, g) => jobs.push([i, "pw-hide", g]);
+  const hide = (i) => jobs.push([i, "pw-hide"]);
+  for (const m of text.matchAll(/\bfun\b[^=↦]*?(=>)/g)) { const i = m.index + m[0].length - 2; glyph(i, "↦"); hide(i + 1); }
+  for (const m of text.matchAll(/!\[/g)) {
+    let depth = 0, j = m.index + 1;
+    for (; j < text.length; j++) { if (text[j] === "[") depth++; else if (text[j] === "]" && --depth === 0) break; }
+    if (j >= text.length) continue;
+    hide(m.index); glyph(m.index + 1, "("); glyph(j, ")");
+  }
+  for (const m of text.matchAll(/↑/g)) jobs.push([m.index, "cast"]);
+  for (const m of text.matchAll(/(?<![\w.])Real\.(pi\b|sin|cos|tan|exp|log|sinh|cosh|arctan|arcsin|arccos)\b/g)) {
+    for (let k = 0; k < 5; k++) hide(m.index + k);
+    if (m[1] === "pi") { glyph(m.index + 5, "π"); hide(m.index + 6); }
+  }
+  jobs.sort((a, b) => b[0] - a[0]);
+  for (const [i, cls, g] of jobs) {
+    const [n, k] = chars[i];
+    const r = document.createRange();
+    r.setStart(n, k); r.setEnd(n, k + 1);
+    const span = document.createElement("span");
+    span.className = cls;
+    r.surroundContents(span);
+    if (g) {
+      const shown = document.createElement("span");
+      shown.className = "glyph";
+      shown.dataset.g = g;
+      span.before(shown);
+    }
+  }
+  return box.innerHTML;
 }
 
 function clearSubterm() {
