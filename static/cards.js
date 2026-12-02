@@ -1301,6 +1301,52 @@ const CANT = {
   subst: (g) => !g.hyps.some((h) => / = /.test(h.type)),
 };
 
+// Families: tactics with one purpose share one card in the hand (where two
+// or more of them could be played) — so a hand of 30 is nearer 14. Playing
+// it asks which; that one's card is then picked up and plays as ever.
+const FAMILIES = {
+  auto: { name: "auto", title: "Finish it", art: "‹Lean› ✓", kind: "finish", text: "Let Lean finish by itself — pick how: decide, omega, linarith…",
+    members: ["decide", "tauto", "trivial", "omega", "grind", "norm_num", "linarith", "nlinarith", "positivity", "bound"] },
+  knights: { name: "knights", title: "Knights & knaves", art: "♞ ‹or› ♟", text: "The island's rules: who's a knight, who's a knave.",
+    members: ["knight_or_knave", "knight_interp", "knave_interp", "all_possibilities"] },
+  have: { name: "have", title: "A new fact", art: "‹+› h : P", text: "Bring in something new: a fact to prove on the way, or a name for a value.",
+    members: ["have", "let", "suffices"] },
+  cases: { name: "cases", title: "Take apart", art: "h ‹→› h₁, h₂", text: "Take an assumption apart into its pieces.",
+    members: ["cases", "cases'", "rcases", "obtain"] },
+  show: { name: "show", title: "Say it another way", art: "P ‹≡› P'", text: "Restate the goal in a form that means the same.",
+    members: ["show", "change"] },
+  ring: { name: "ring", title: "Algebra", art: "(a+b)² = …", text: "Let algebra do the working: expand, collect, clear fractions.",
+    members: ["ring", "ring_nf", "field_simp"] },
+  contra: { name: "by_contra", title: "Contradiction", art: "¬P ‹⟹› ⊥", text: "Argue by contradiction, or turn the goal around.",
+    members: ["by_contra", "by_contra!", "contrapose", "contrapose!", "push_neg", "exfalso"] },
+  simp: { name: "simp", title: "Simplify", art: "‹simplify›", text: "Simplify with the rules Lean knows.",
+    members: ["simp", "simp_all", "simpa", "dsimp", "simp_arith"] },
+  cast: { name: "cast", title: "Casts", art: "↑n", text: "Move ↑ casts out of the way.",
+    members: ["push_cast", "norm_cast", "exact_mod_cast"] },
+  rw: { name: "rw", title: "Rewrite", art: "▲ ⇄ ●", text: "Rewrite with an equation: rw, or a variant.",
+    members: ["rw", "rwa", "rewrite", "nth_rewrite", "nth_rw"] },
+  intro: { name: "intro", title: "Take any", art: "‹Take any› x", text: "Take one: for every x, or if … then.",
+    members: ["intro", "rintro", "intros"] },
+};
+// The family card for `f` on this level: its options are those of its
+// members that can be played here (each by its own name, with what it does).
+function familyCard(f, level, cards) {
+  const fam = FAMILIES[f];
+  const here = fam.members.filter((m) => level.cards.includes(m));
+  const first = cards[here[0]] ?? {};
+  return {
+    name: fam.name, title: fam.title, art: fam.art, kind: fam.kind ?? first.kind ?? "power", small: true, family: f,
+    text: fam.text, markdown: false,
+    help: fam.text,
+    pickTitle: "Which one?",
+    members: here,
+    // (those that could be played now)
+    playable: (state) => here.filter((m) => !cards[m]?.spent?.(state)),
+    choices: (goal, moves) => here.filter((m) => !cards[m]?.spent?.({ goal, moves }))
+      .map((m) => ({ label: m, move: { member: m } })),
+  };
+}
+
 function importedCard(t, level) {
   const meta = IMPORTED[t] ?? { title: t, art: t, kind: "power" };
   const argMode = meta.args ?? "optional";

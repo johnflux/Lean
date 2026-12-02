@@ -223,9 +223,25 @@ const moves = () => S.played.map((p) => p.move);
 // then moves that reshape the goal, with the finishers on the right.
 const KIND_ORDER = ["rule", "theorem", "split", "swap", "power", "mirror", "finish"];
 const kindRank = (id) => KIND_ORDER.indexOf(CARDS[id].kind ?? "swap");
-const hand = () => S.level.cards.map((id, slot) => ({ id, slot }))
-  .filter((c) => c.slot === S.active || !CARDS[c.id].spent?.(playState()))
-  .sort((a, b) => kindRank(a.id) - kindRank(b.id) || a.slot - b.slot);
+const hand = () => {
+  const st = playState();
+  let cards = S.level.cards.map((id, slot) => ({ id, slot }))
+    .filter((c) => c.slot === S.active || !CARDS[c.id].spent?.(st));
+  // A family (FAMILIES in cards.js) is one card where two or more of its
+  // members could be played; with one, that one shows as itself. (The card
+  // being played always shows as itself.)
+  const hidden = new Set();
+  cards = cards.filter((c) => {
+    const k = CARDS[c.id];
+    if (!k.family) return true;
+    const live = cards.filter((x) => k.members.includes(x.id) && x.slot !== S.active);
+    if (live.length < 2 && c.slot !== S.active) return false;
+    for (const x of live) hidden.add(x.slot);
+    return true;
+  });
+  return cards.filter((c) => !hidden.has(c.slot))
+    .sort((a, b) => kindRank(a.id) - kindRank(b.id) || a.slot - b.slot);
+};
 const playState = () => ({ goal: goal(), moves: moves() });
 const goal = () => S.result?.goals?.[0];
 
@@ -698,8 +714,12 @@ function stage(i = S.sel) {
   if (S.busy || S.result?.solved) return;
   const c = hand()[i];
   if (!c) return;
-  const k = CARDS[c.id];
-  S.sel = i;
+  pickUp(c.slot);
+}
+// Pick up the card in this slot (from the hand, or chosen from a family).
+function pickUp(slot) {
+  const k = CARDS[S.level.cards[slot]];
+  const c = { slot };
   // Nothing chosen to start with (idx -1): you pick.
   // (A card you type for starts with nothing to choose — just the box.)
   const choices = k.choices ? k.choices(goal(), moves()) : k.input ? [] : null;
@@ -707,6 +727,7 @@ function stage(i = S.sel) {
   // already: the goal shows what it does, and the card plays it)
   S.picking = { slot: c.slot, choices, idx: choices?.length === 1 && !k.input ? 0 : -1 };
   S.active = c.slot;
+  S.sel = Math.max(0, hand().findIndex((x) => x.slot === slot));
   render();
   setupEntry(k);
 }
@@ -930,6 +951,14 @@ function commit() {
     $("you").classList.remove("reached");
     $("pick").animate([{ transform: "translateX(0)" }, { transform: "translateX(8px)" }, { transform: "translateX(-6px)" }, { transform: "none" }], { duration: 260 });
     return;
+  }
+  // A family's member chosen: one that just plays (decide) plays now, from
+  // the family's card; one with choices of its own is picked up.
+  if (k.family) {
+    const m = P.choices[P.idx].move.member, mk = CARDS[m];
+    if (!mk.choices && !mk.input) return resolve(P.slot, { card: m });
+    S.active = null;
+    return pickUp(S.level.cards.indexOf(m));
   }
   return resolve(P.slot, P.choices[P.idx].move);
 }
@@ -2049,6 +2078,12 @@ document.addEventListener("click", (e) => {
   if (S.level.imported) {
     PROSE_BASE = `/game-assets/${encodeURIComponent(S.level.game)}`;
     for (const t of S.level.cards) CARDS[t] = importedCard(t, S.level);
+    // (a family's card, where two or more of its members are dealt: see hand)
+    for (const f of Object.keys(FAMILIES)) {
+      if (FAMILIES[f].members.filter((m) => S.level.cards.includes(m)).length < 2) continue;
+      CARDS[`fam:${f}`] = familyCard(f, S.level, CARDS);
+      S.level.cards.push(`fam:${f}`);
+    }
     // (A level's introduction doesn't pop up — the header says what's
     // needed, and Story has the rest — but a world's opening plays once,
     // the first time you're there.)
