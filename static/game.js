@@ -690,11 +690,6 @@ function renderHand() {
   // Where a fanned card's middle shows: tilting it about a point 182px below
   // its middle (transform-origin 50% 120%) carries it outwards.
   const seen = (f) => shift + (f - mid) * step + 182 * Math.sin(((f - mid) * 5 * (step / 170) * Math.PI) / 180);
-  // A big hand (over 12) is laid in two rows, like bricks: every other card
-  // a row up, behind — still in order left to right — so each shows twice
-  // the strip, and the back row's tops fill the space above.
-  const rows = !piled.length && fanned.length > 12, BACK = 125;
-  const inBack = (fi) => rows && fi % 2 === 0;
   const cardEl = (c) => {
     let w = keep.get(String(c.slot));
     keep.delete(String(c.slot));
@@ -766,28 +761,23 @@ function renderHand() {
     // the mouse picks the nearest card, whatever is drawn on top.
     const hit = hits.children[i];
     hit.dataset.i = i;
-    // (in two rows, a card's neighbours are those of its own row, and the
-    // back row is hit above the front row's tops, the front row below)
-    const gap = rows ? 2 : 1;
-    const left = fi - gap < 0 ? seen(fi) - 95 : (seen(fi - gap) + seen(fi)) / 2;
-    const right = fi + gap > fanned.length - 1 ? seen(fi) + 95 : (seen(fi) + seen(fi + gap)) / 2;
+    const left = fi === 0 ? seen(fi) - 95 : (seen(fi - 1) + seen(fi)) / 2;
+    const right = fi === fanned.length - 1 ? seen(fi) + 95 : (seen(fi) + seen(fi + 1)) / 2;
     hit.style.left = `calc(50% + ${left}px)`;
     hit.style.width = `${right - left}px`;
-    hit.style.bottom = rows ? (inBack(fi) ? "280px" : "20px") : "";
-    hit.style.height = rows ? (inBack(fi) ? "170px" : "260px") : "";
     hit.hidden = S.active === c.slot;
     // The focused card's neighbours slide aside to make room for it (the hit
     // strips stay put, so this never moves what's under the mouse).
     // Only the nearby ones: each card further out moves half a spacing less,
     // so the gaps between them close but never cross, and the rest stay put.
     const d = Math.abs(fi - sel);
-    const pushed = rows || sel < 0 || fi < 0 || d === 0 ? 0 : Math.sign(fi - sel) * Math.max(0, push - (d - 1) * step / 2);
+    const pushed = sel < 0 || fi < 0 || d === 0 ? 0 : Math.sign(fi - sel) * Math.max(0, push - (d - 1) * step / 2);
     w.style.setProperty("--x", `${shift + off * step + pushed}px`);
     // Tighter fans curve less, so the outer cards don't sink off screen.
     const curve = step / 170;
     w.style.setProperty("--rot", `${off * 5 * curve}deg`);
-    w.style.setProperty("--y", `${off * off * 5 * curve * curve - (inBack(fi) ? BACK : 0)}px`);
-    w.style.zIndex = i === S.sel ? 100 : (rows && !inBack(fi) ? 60 : 10) + i;
+    w.style.setProperty("--y", `${off * off * 5 * curve * curve}px`);
+    w.style.zIndex = i === S.sel ? 100 : 10 + i;
     w.classList.toggle("selected", i === S.sel);
     w.classList.toggle("aiming", !!S.picking && S.picking.slot === c.slot);
     // The card being played leaves the hand for the middle of the board.

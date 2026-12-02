@@ -1,1 +1,1 @@
-{"facts":[["ℝ","x"]],"goals":[[null,"x = x",[0]]],"positions":2,"tree":{"n":{"rfl":{"r":[]}},"r":[0]},"version":"e3b45df032a3f28f"}
+{"fact_pieces":{"0":0},"facts":[["ℝ","x"]],"goals":[[null,"x = x",[0],1]],"pieces":[[[0,1,"",0]],[[0,1,"1",1],[4,5,"2",1],[0,5,"",2]]],"positions":2,"tree":{"n":{"rfl":{"r":[]}},"r":[0]},"types":["Type","ℝ","Prop"],"version":"5c3cc61c215b5b47"}

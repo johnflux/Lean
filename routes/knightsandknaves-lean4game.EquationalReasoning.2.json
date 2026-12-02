@@ -1,1 +1,1 @@
-{"facts":[["ℕ","x"],["x = 2","h"]],"goals":[[null,"x = 2",[0,1]]],"positions":4,"tree":{"n":{"assumption":{"r":[]},"exact h":{"r":[]},"rfl":{"r":0}},"r":[0]},"version":"487e4f692bedfbcb"}
+{"fact_pieces":{"0":0,"1":1},"facts":[["ℕ","x"],["x = 2","h"]],"goals":[[null,"x = 2",[0,1],1]],"pieces":[[[0,1,"",0]],[[0,1,"1",1],[4,5,"2",1],[0,5,"",2]]],"positions":4,"tree":{"n":{"assumption":{"r":[]},"exact h":{"r":[]},"rfl":{"r":0}},"r":[0]},"types":["Type","ℕ","Prop"],"version":"487e4f692bedfbcb"}

@@ -1,1 +1,1 @@
-{"facts":[["ℕ","n"],["n ≠ n","h"]],"goals":[[null,"n = 37",[0,1]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"5d8d053c5fb82438"}
+{"facts":[["ℕ","n"],["n ≠ n","h"]],"goals":[[null,"n = 37",[0,1]]],"positions":5,"tree":{"n":{"assumption":{"r":0},"contradiction":{"r":[]},"decide":{"r":0},"rfl":{"r":0}},"r":[0]},"version":"d5da62ff30422f55"}

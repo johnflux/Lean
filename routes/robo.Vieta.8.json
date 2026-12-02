@@ -1,1 +1,1 @@
-{"facts":[["ℤ","x"],["ℤ → ℤ","f"]],"goals":[[null,"let g := fun x => x + 3; f (g 0) = f 3",[0,1]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"adb23239b0a7da78"}
+{"facts":[["ℤ","x"],["ℤ → ℤ","f"]],"goals":[[null,"let g := fun x => x + 3; f (g 0) = f 3",[0,1]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"f95bdabb5146d483"}

@@ -1,1 +1,1 @@
-{"facts":[["Prop","C","O"],["C ∨ O","h"]],"goals":[[null,"O ∨ C",[0,1]]],"positions":3,"tree":{"n":{"exact h":{"r":0},"exact or_elim h or_inr or_inl":{"r":[]}},"r":[0]},"version":"ca53cf6f08bcc9d5"}
+{"fact_pieces":{"0":0,"1":1},"facts":[["Prop","C","O"],["C ∨ O","h"]],"goals":[[null,"O ∨ C",[0,1],1]],"pieces":[[[0,4,"",0]],[[0,1,"1",1],[4,5,"2",1],[0,5,"",1]]],"positions":3,"tree":{"n":{"exact h":{"r":0},"exact or_elim h or_inr or_inl":{"r":[]}},"r":[0]},"types":["Type","Prop"],"version":"ca53cf6f08bcc9d5"}

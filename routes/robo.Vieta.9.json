@@ -1,1 +1,1 @@
-{"facts":[["ℤ → ℤ","f","g"],["f = g","h"],["ℤ","x"]],"goals":[[null,"f x = g x",[0,1,2]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"1287d2b41b6c68f4"}
+{"facts":[["ℤ → ℤ","f","g"],["f = g","h"],["ℤ","x"]],"goals":[[null,"f x = g x",[0,1,2]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"eb84edb25cf06087"}

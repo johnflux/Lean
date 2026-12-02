@@ -1,1 +1,1 @@
-{"version": "f95da2cb20625269", "broken": "the correct route fails at step 1: None"}
+{"facts":[["Type","A","B"],["Nonempty A","hA"],["A → B","f"],["Injective f","hf"]],"goals":[[null,"Injective f ↔ HasLeftInverse f",[0,1,2]],["mp","Injective f → HasLeftInverse f",[0,1,2]],["mpr","HasLeftInverse f → Injective f",[0,1,2]],["mp","HasLeftInverse f",[0,1,2,3]]],"partial":"the correct route fails at step 3: None","positions":3,"tree":{"n":{"constructor":{"n":{"intro hf":{"r":[3,2]}},"r":[1,2]}},"r":[0]},"version":"2aeea23a4916f720"}

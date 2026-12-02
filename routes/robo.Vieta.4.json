@@ -1,1 +1,1 @@
-{"version": "7d5f013589775697", "broken": "the correct route fails at step 0: None"}
+{"facts":[["ℤ","x"]],"goals":[[null,"let f := fun x => x + 5; ∃ g, (g ∘ f) x = x + 2",[0]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"30cfdd600c40b528"}

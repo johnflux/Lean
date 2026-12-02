@@ -1,1 +1,1 @@
-{"version": "690aa4f8e51eae2c", "broken": "the correct route fails at step 1: None"}
+{"facts":[["ℕ","n"],["Mat[n,n][ℝ] →ₗ[ℝ] ℝ","f"],["∀ (A B : Mat[n,n][ℝ]), f (A * B) = f (B * A)","h₁"],["Mat[n,n][ℝ]","A"]],"goals":[[null,"f A = ∑ i, A i i * f (E i i)",[0,1,2,3]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"70503b0c5bed502d"}

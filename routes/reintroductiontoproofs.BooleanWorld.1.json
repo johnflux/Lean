@@ -1,1 +1,1 @@
-{"version": "288b890c9952dd5e", "broken": "the correct route fails at step 0: None"}
+{"facts":[["Bool → Bool := ?f","f"],["Bool","b"],["Bool → Bool := fun b => ?f","f"]],"goals":[["f","Bool → Bool",[]],["eq","f true = false ∧ f false = true",[0]],["f","Bool",[1]],["eq","f true = false ∧ f false = true",[2]]],"partial":"the correct route fails at step 2: None","positions":3,"tree":{"n":{"intro b":{"n":{"match b with":{"r":0}},"r":[2,3]}},"r":[0,1]},"version":"db31f3a5dd3837cc"}

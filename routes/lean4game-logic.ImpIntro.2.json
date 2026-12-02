@@ -1,1 +1,1 @@
-{"facts":[["Prop","C"]],"goals":[[null,"C → C",[0]]],"positions":3,"tree":{"n":{"exact fun c ↦ c":{"r":[]},"exact λ(h: C) ↦ h":{"r":[]}},"r":[0]},"version":"e6eb663809fb89fb"}
+{"fact_pieces":{"0":0},"facts":[["Prop","C"]],"goals":[[null,"C → C",[0],1]],"pieces":[[[0,4,"",0]],[[0,1,"1",1],[4,5,"a",1],[0,5,"",1]]],"positions":3,"tree":{"n":{"exact fun c ↦ c":{"r":[]},"exact λ(h: C) ↦ h":{"r":[]}},"r":[0]},"types":["Type","Prop"],"version":"e6eb663809fb89fb"}

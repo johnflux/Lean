@@ -1,1 +1,1 @@
-{"facts":[],"goals":[[null,"let f := fun x => x ^ 2; let g := fun x => f (-x); f = g",[]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"62c7c141b6f5bc61"}
+{"facts":[],"goals":[[null,"let f := fun x => x ^ 2; let g := fun x => f (-x); f = g",[]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"a1597a865c7f0dcb"}

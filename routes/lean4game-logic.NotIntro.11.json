@@ -1,1 +1,1 @@
-{"facts":[["Prop","A"],["¬¬¬A","h"]],"goals":[[null,"¬A",[0,1]]],"positions":3,"tree":{"n":{"exact h":{"r":0},"exact λa ↦ h λna ↦ na a":{"r":[]}},"r":[0]},"version":"b27725867b2d74f0"}
+{"fact_pieces":{"0":0,"1":1},"facts":[["Prop","A"],["¬¬¬A","h"]],"goals":[[null,"¬A",[0,1],2]],"pieces":[[[0,4,"",0]],[[3,4,"1,1,1",1],[2,4,"1,1",1],[1,4,"1",1],[0,4,"",1]],[[1,2,"1",1],[0,2,"",1]]],"positions":3,"tree":{"n":{"exact h":{"r":0},"exact λa ↦ h λna ↦ na a":{"r":[]}},"r":[0]},"types":["Type","Prop"],"version":"b27725867b2d74f0"}

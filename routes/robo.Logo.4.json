@@ -1,1 +1,1 @@
-{"facts":[["Prop","A"],["A","hA"]],"goals":[[null,"A",[0,1]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"95689069f922655d"}
+{"facts":[["Prop","A"],["A","hA"]],"goals":[[null,"A",[0,1]]],"positions":3,"tree":{"n":{"assumption":{"r":[]},"rfl":{"r":0}},"r":[0]},"version":"99eafd3ecd64b253"}

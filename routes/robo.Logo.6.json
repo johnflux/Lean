@@ -1,1 +1,1 @@
-{"facts":[],"goals":[[null,"¬False",[]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"ca77c2aa248f2c9b"}
+{"facts":[],"goals":[[null,"¬False",[]]],"positions":4,"tree":{"n":{"assumption":{"r":0},"decide":{"r":[]},"rfl":{"r":0}},"r":[0]},"version":"58bc10b558f2c2fc"}

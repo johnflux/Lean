@@ -1,1 +1,1 @@
-{"facts":[["ℤ","a","b"]],"goals":[[null,"a ∣ a * b",[0]]],"positions":3,"tree":{"n":{"ring":{"r":0},"use b":{"r":[]}},"r":[0]},"version":"9faf343423541dd9"}
+{"fact_pieces":{"0":0},"facts":[["ℤ","a","b"]],"goals":[[null,"a ∣ a * b",[0],1]],"pieces":[[[0,1,"",0]],[[0,1,"1",1],[4,5,"2,1",1],[8,9,"2,2",1],[4,9,"2",1],[0,9,"",2]]],"positions":3,"tree":{"n":{"ring":{"r":0},"use b":{"r":[]}},"r":[0]},"types":["Type","ℤ","Prop"],"version":"9a5c05619acfdbd2"}

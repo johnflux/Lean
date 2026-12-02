@@ -1,1 +1,1 @@
-{"facts":[["Prop","P"]],"goals":[[null,"P → P",[0]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"367f3e4778cebe7b"}
+{"fact_pieces":{"0":0},"facts":[["Prop","P"]],"goals":[[null,"P → P",[0],1]],"partial":"the correct route fails at step 1: None","pieces":[[[0,4,"",0]],[[0,1,"1",1],[4,5,"a",1],[0,5,"",1]]],"positions":1,"tree":{"r":[0]},"types":["Type","Prop"],"version":"367f3e4778cebe7b"}

@@ -1,1 +1,1 @@
-{"facts":[["Type","A"],["A","a"]],"goals":[[null,"A",[0,1]]],"positions":2,"tree":{"n":{"assumption":{"r":[]}},"r":[0]},"version":"1647d0b0222ed87c"}
+{"facts":[["Type","A"],["A","a"]],"goals":[[null,"A",[0,1]]],"positions":2,"tree":{"n":{"assumption":{"r":[]}},"r":[0]},"version":"0404df257ea61cf1"}

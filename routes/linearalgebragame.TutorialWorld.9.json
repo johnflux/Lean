@@ -1,1 +1,1 @@
-{"facts":[["ℕ","x"]],"goals":[[null,"x ≤ 1 + x",[0]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"0124fceef853da14"}
+{"fact_pieces":{"0":0},"facts":[["ℕ","x"]],"goals":[[null,"x ≤ 1 + x",[0],1]],"partial":"the correct route fails at step 1: None","pieces":[[[0,1,"",0]],[[0,1,"1",1],[4,5,"2,1",1],[8,9,"2,2",1],[4,9,"2",1],[0,9,"",2]]],"positions":1,"tree":{"r":[0]},"types":["Type","ℕ","Prop"],"version":"783bb9de759237b0"}

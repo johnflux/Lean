@@ -1,1 +1,1 @@
-{"facts":[["List ℕ","xs"]],"goals":[[null,"totalTR xs 0 = total xs",[0]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"2e326bd10f66ca52"}
+{"fact_pieces":{"0":0},"facts":[["List ℕ","xs"]],"goals":[[null,"totalTR xs 0 = total xs",[0],1]],"partial":"the correct route fails at step 1: None","pieces":[[[5,6,"1",0],[0,6,"",0]],[[8,10,"1,1",1],[11,12,"1,2",2],[0,12,"1",2],[21,23,"2,1",1],[15,23,"2",2],[0,23,"",3]]],"positions":1,"tree":{"r":[0]},"types":["Type","List ℕ","ℕ","Prop"],"version":"2e326bd10f66ca52"}

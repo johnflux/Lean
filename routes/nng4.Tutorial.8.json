@@ -1,1 +1,1 @@
-{"facts":[],"goals":[[null,"2 + 2 = 4",[]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"1e5b7afd2eba55d3"}
+{"fact_pieces":{},"facts":[],"goals":[[null,"2 + 2 = 4",[],0]],"partial":"the correct route fails at step 1: None","pieces":[[[0,1,"1,1",0],[4,5,"1,2",0],[0,5,"1",0],[8,9,"2",0],[0,9,"",1]]],"positions":1,"tree":{"r":[0]},"types":["ℕ","Prop"],"version":"f4e892601d8d2f78"}
