@@ -143,6 +143,10 @@ OUR_CARDS = {"cancel": "simp only"}  # x + 1 = y + 1 → x = y (add_left_inj …
 CONV_STEP = re.compile(r"^(?:@?\d{1,3}|[^\W\d][\w'₀-₉]*|_)$")
 
 
+# Tactics that run another tactic (repeat constructor, try rfl, …).
+COMBINATORS = {"repeat", "repeat'", "try", "all_goals", "any_goals", "iterate", "focus", "first", "next", "case", "case'", "on_goal"}
+
+
 def imported_tactic(level, move):
     card, args = move.get("card"), move.get("args", "")
     if card not in level["cards"]:
@@ -159,6 +163,11 @@ def imported_tactic(level, move):
             raise BadMove("unbalanced brackets")
     if depth:
         raise BadMove("unbalanced brackets")
+    # A combinator needs its tactic: played bare, `repeat` would take the next
+    # line — the game_goals the board adds after every move — and run it
+    # forever, until Lean has eaten the machine's memory.
+    if card in COMBINATORS and (not args.strip() or args.strip().startswith("at ")):
+        raise BadMove(f"{card} needs a tactic to play")
     if card in OUR_CARDS:
         return f"{OUR_CARDS[card]} {args}".strip()
     # A swap of exactly one piece inside a ∃ or ∀: conv goes to it (the path

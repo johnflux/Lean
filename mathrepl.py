@@ -15,6 +15,7 @@ import os
 import re
 import signal
 import subprocess
+import sys
 import threading
 import time
 
@@ -24,6 +25,44 @@ IDLE_SECONDS = int(os.environ.get("MATHLIB_IDLE_SECONDS", 300))
 # Every command leaves an environment in the REPL's memory; start afresh now
 # and then so it doesn't grow without bound.
 MAX_COMMANDS = 2000
+# A move that runs away — some tactics can make Lean grow without bound, and
+# maxHeartbeats doesn't cover everything (kernel checking) — is stopped: past
+# this long, or this much of the machine's memory, Lean is stopped and the
+# move counts as failing; the next command starts Lean afresh. (Memory is the
+# process's physical footprint, compressed and swapped pages included: a
+# runaway's resident size stays small while it takes the whole machine.)
+CMD_SECONDS = int(os.environ.get("MATHLIB_CMD_SECONDS", 120))
+CMD_MEMORY_MB = int(os.environ.get("MATHLIB_CMD_MEMORY_MB", 12000))
+
+
+class GaveUp(RuntimeError):
+    """Lean was stopped on a move: too long, or too much memory."""
+
+
+def footprint_mb(pid):
+    """A process's physical memory in MB, swapped and compressed pages too."""
+    try:
+        if os.path.exists(f"/proc/{pid}/status"):  # Linux
+            kb = 0
+            for line in open(f"/proc/{pid}/status"):
+                if line.startswith(("VmRSS:", "VmSwap:")):
+                    kb += int(line.split()[1])
+            return kb // 1024
+        out = subprocess.run(["footprint", "-p", str(pid)], capture_output=True, text=True, timeout=10).stdout
+        m = re.search(r"phys_footprint:\s+([\d.]+)\s*(KB|MB|GB)", out)
+        if not m:
+            return 0
+        return int(float(m.group(1)) * {"KB": 1 / 1024, "MB": 1, "GB": 1024}[m.group(2)])
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return 0
+
+
+def children(pid):
+    try:
+        out = subprocess.run(["pgrep", "-P", str(pid)], capture_output=True, text=True, timeout=10).stdout
+        return [int(x) for x in out.split()]
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return []
 
 
 class SetupError(Exception):
@@ -80,7 +119,10 @@ class Repl:
         self.skipped = {}  # setup key -> [(command, error)] left out of it
         self.commands = 0
         self.last_used = time.monotonic()
+        self.move_since = None  # (when a move's command started: the watchdog's)
+        self.gave_up = None
         threading.Thread(target=self._reaper, daemon=True).start()
+        threading.Thread(target=self._watchdog, daemon=True).start()
 
     # ---------- lifecycle ----------
 
@@ -115,6 +157,44 @@ class Repl:
             with self.lock:
                 if self.proc and time.monotonic() - self.last_used > IDLE_SECONDS:
                     self._stop()
+
+    def _watchdog(self):
+        while True:
+            time.sleep(2)
+            since, proc = self.move_since, self.proc
+            if since is None or proc is None:
+                continue
+            took = time.monotonic() - since
+            mb = sum(footprint_mb(p) for p in [proc.pid, *children(proc.pid)])
+            why = (f"over {CMD_SECONDS}s" if took > CMD_SECONDS
+                   else f"over {CMD_MEMORY_MB // 1000} GB of memory" if mb > CMD_MEMORY_MB else None)
+            if why and self.move_since == since:
+                self.gave_up = why
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except (ProcessLookupError, PermissionError):
+                    pass
+
+    def _move(self, req):
+        """A move's command: the watchdog may stop it (GaveUp)."""
+        self.gave_up = None
+        self.move_since = time.monotonic()
+        try:
+            return self._send(req)
+        except (RuntimeError, BrokenPipeError, json.JSONDecodeError):
+            if self.gave_up:
+                # (said where it can be seen: which move it was, for whoever runs this)
+                tail = req["cmd"].strip().splitlines()[-1].strip()[:160]
+                print(f"[mathrepl] gave up ({self.gave_up}) on: {tail}", file=sys.stderr, flush=True)
+                raise GaveUp(self.gave_up)
+            raise
+        finally:
+            self.move_since = None
+
+    @staticmethod
+    def _gave_up(e):
+        """A move Lean was stopped on: it fails, with why."""
+        return [{"severity": "error", "data": f"Lean gave up on this move ({e})."}]
 
     @property
     def running(self):
@@ -219,8 +299,11 @@ class Repl:
                         self._stop()
                         self._start()
                     env = self._setup_env(setup)
-                    r = self._send({"cmd": body, "env": env})
+                    r = self._move({"cmd": body, "env": env})
                     return r.get("messages", [])
+                except GaveUp as e:
+                    self._stop()
+                    return self._gave_up(e)
                 except (RuntimeError, BrokenPipeError, json.JSONDecodeError):
                     self._stop()
                     if attempt:
@@ -243,8 +326,11 @@ class Repl:
                         if errs:
                             raise SetupError(errs[0]["data"])
                         self.level_envs[header] = r["env"]
-                    r = self._send({"cmd": body, "env": self.level_envs[header]})
+                    r = self._move({"cmd": body, "env": self.level_envs[header]})
                     return r.get("messages", [])
+                except GaveUp as e:
+                    self._stop()
+                    return self._gave_up(e)
                 except (RuntimeError, BrokenPipeError, json.JSONDecodeError):
                     self._stop()
                     if attempt:

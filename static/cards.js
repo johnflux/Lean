@@ -1361,6 +1361,9 @@ const SHORT_TEXTS = {
   case: "Work on one named case.",
 };
 
+// Tactics that run another tactic: they need it typed (see importedCard).
+const COMBINATORS = new Set(["repeat", "repeat'", "try", "all_goals", "any_goals", "iterate", "focus", "first", "next", "case", "case'", "on_goal"]);
+
 function importedCard(t, level) {
   const meta = IMPORTED[t] ?? { title: t, art: t, kind: "power" };
   const argMode = meta.args ?? "optional";
@@ -1682,6 +1685,12 @@ function importedCard(t, level) {
     // own tactic, Knights' knave_interp say, too: Lean says if it fits.)
     card.pickTitle = "";
     card.choices = (goal) => facts(goal).flatMap((h) => h.names.map((n) => ({ tag: `at ${n}`, fact: n, label: h.type, move: mv(`at ${n}`) })));
+    // (one that runs another tactic — repeat, try — needs it typed: repeat
+    // constructor; bare, or at h, it means nothing — and the server won't play it)
+    if (COMBINATORS.has(t)) {
+      card.choices = null;
+      card.input = { placeholder: `the tactic to ${t === "try" ? "try" : "run"}, e.g. constructor` };
+    }
   } else if (t === "use") {
     card.pickTitle = "";
     // Hovering it shows what it takes away: the ∃ x at the front of the
