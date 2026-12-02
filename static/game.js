@@ -1726,6 +1726,8 @@ document.addEventListener("click", (e) => {
 });
 
 (async function init() {
+  // (the panels show anyway if the level is slow, or fails, to come)
+  setTimeout(() => document.body.classList.add("ready"), 4000);
   S.level = await fetch(`/api/level/${LEVEL_ID}`).then((r) => r.json());
   // (so the front page can offer to carry on from here)
   try { localStorage.setItem("leancards.lastLevel", LEVEL_ID); } catch { /* not remembered */ }
@@ -1773,5 +1775,7 @@ document.addEventListener("click", (e) => {
   S.start = S.result.goals?.[0]?.target;
   S.startHyps = S.result.goals?.[0]?.hyps ?? [];
   render();
+  // (the level's header and panels rise in now they have something in them)
+  document.body.classList.add("ready");
   flipIn();
 })();
