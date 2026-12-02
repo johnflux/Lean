@@ -205,7 +205,7 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 /* SeqLim a L: lim with n → ∞ under it (both drawn by CSS), then aₙ = L */
 /* (on the baseline: "lim" sits in the line like any word, n → ∞ hangs below) */
 .limg { display: inline-flex; flex-direction: column; align-items: center; vertical-align: baseline; line-height: 1; margin-right: .2em; }
-.limg::after { content: attr(data-under); font-size: .45em; margin-top: .3em; white-space: nowrap; font-style: italic; }
+.limg::after { content: attr(data-under); font-size: .45em; margin-top: -.2em; white-space: nowrap; font-style: italic; }  /* ("lim" has nothing below its baseline: tuck it up) */
 .seq-n::before { font-size: .6em; vertical-align: -.35em; font-style: italic; }
 /* ↑, a cast: the same number seen as another type — faint, not maths */
 .cast { opacity: .35; }
@@ -292,13 +292,23 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 
 /* Maths notation (mathHTML): lim with n→∞ underneath, stacked fractions. */
 .lim { display: inline-flex; flex-direction: column; align-items: center; vertical-align: baseline; line-height: 1; margin-right: .15em; }
-.lim-sub { font-size: .45em; margin-top: .1em; }
+.lim-sub { font-size: .45em; margin-top: -.2em; }
 /* A sum: Σ with what it ranges over underneath (bigSums in game.js) */
 .bigsum { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1; margin-right: .2em; }
 .sum-sym { font-size: 1.25em; }
 .sum-sub { font-size: .45em; margin-top: .35em; white-space: nowrap; word-spacing: .05em; }
 /* (the top bound: after the rest in Lean's text, shown above the Σ) */
 .sum-sup { font-size: .45em; margin-bottom: .3em; white-space: nowrap; order: -1; }
+/* An integral: ∫ with its bounds beside it, b above a (bigInts in game.js),
+   then the body and a drawn dx */
+.bigint { display: inline-flex; align-items: center; vertical-align: middle; margin-right: .1em; }
+.int-sym { font-size: 1.5em; line-height: 1; }
+.int-sym.glyph::before { content: attr(data-g); }
+.int-lims { display: inline-flex; flex-direction: column; justify-content: space-between; align-self: stretch;
+  font-size: .45em; line-height: 1; margin-left: -.15em; padding: .1em 0; white-space: nowrap; }
+.int-sup { order: -1; }
+.int-sup.glyph::before, .int-sub.glyph::before { content: attr(data-g); }
+.dx::before { font-style: normal; }
 .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle;
   font-size: .78em; line-height: 1.05; margin: 0 .1em; }
 .frac > span:first-child { border-bottom: .06em solid currentColor; padding: 0 .15em; }

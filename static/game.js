@@ -263,7 +263,7 @@ function render() {
   };
   // ih is the induction hypothesis: assumed, not proved — say so.
   // (its variables and numbers say their types on hover, from Lean's table)
-  const said = (n, t) => { startTypes(g?.table?.hyps?.[n], hyps); const out = breakable(stmt(n, t)); stopTypes(); return prettyGlyphs(prettyPowers(out, g?.table?.hyps?.[n])); };
+  const said = (n, t) => { startTypes(g?.table?.hyps?.[n], hyps); const out = breakable(stmt(n, t)); stopTypes(); return prettyGlyphs(prettyPowers(out, g?.table?.hyps?.[n]), g?.table?.hyps?.[n]); };
   const chip = (n, t, cls = "") => n === "ih"
     ? `<span class="chip assumed ${cls}" data-name="ih"><span class="name sym" data-tip="${esc(IH_TIP)}">ih</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span class="stmt">${said(n, t)}</span><span class="assumed-tag">assumed</span></span>`
     : `<span class="chip ${cls}" data-name="${esc(n)}"><span class="name">${esc(n)}</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span class="stmt">${said(n, t)}</span></span>`;
@@ -358,7 +358,7 @@ function render() {
   }
   else if (g) html = mathHTML(g.target, seqs);
   stopTypes();
-  if (g && !S.result?.solved && !unfolded) html = prettyGlyphs(prettyPowers(html, g.table?.target));
+  if (g && !S.result?.solved && !unfolded) html = prettyGlyphs(prettyPowers(html, g.table?.target), g.table?.target);
   $("goal").dataset.html = html;
   // Every goal gets its own box, kept in the order it first appeared:
   // finished ones (ticked), the active one (framed), the ones waiting (click
@@ -384,7 +384,7 @@ function render() {
   setHTML($("queue"), goals.slice(1).map((q, i) => `
       <div class="next-goal" data-goal="${i + 2}" title="Work on this goal now" style="order:${rank(q.case)}">
         <div class="goal-case">${caseLabel(q, placeOf(q.case), total)}</div>
-        <div class="goal-box next">${prettyGlyphs(prettyPowers(mathHTML(q.target, seqs), q.table?.target))}</div>
+        <div class="goal-box next">${prettyGlyphs(prettyPowers(mathHTML(q.target, seqs), q.table?.target), q.table?.target)}</div>
       </div>`).join(""));
   animateGoalChanges(goals.length);
 
@@ -1338,7 +1338,8 @@ function lineUp(el, text) {
     while (j < chars.length && /[\s​]/.test(chars[j][0].data[chars[j][1]]) && !/\s/.test(ch)) j++;
     const here = chars[j] && chars[j][0].data[chars[j][1]];
     if (sameChar(ch, here)) { at.push(chars[j]); j += ch.length; continue; }
-    if (/\s/.test(ch)) { at.push(chars[j] ?? chars[chars.length - 1]); continue; }  // (a space not drawn)
+    // (a space not drawn; or a / — a stacked fraction draws a line, not the /)
+    if (/[\s/]/.test(ch)) { at.push(chars[j] ?? chars[chars.length - 1]); continue; }
     // (our own levels draw every bracket: (x + 1) + (x + 1) for Lean's
     // x + 1 + (x + 1) — skip the extra ones, and their spaces)
     let k = j;
@@ -1392,7 +1393,7 @@ function prettyPowers(html, table) {
       const same = want !== undefined && sameChar(want, c);
       if (!same) {
         if (/[\s​()]/.test(c) && i < text.length) { close(); out += raw; continue; }  // (drawn, not Lean's)
-        if (/\s/.test(want ?? "")) { i++; }  // (a space of Lean's not drawn)
+        if (/[\s/]/.test(want ?? "")) { i++; while (/[\s/]/.test(text[i] ?? "") && !sameChar(text[i], c)) i++; }  // (Lean's spaces, or a fraction's /, not drawn)
         else return html;  // (they don't line up: leave it as it was)
         if (!sameChar(text[i], c)) return html;
       }
@@ -1415,8 +1416,8 @@ function prettyPowers(html, table) {
 //   ∑ k ∈ range n, f k   as  Σ with "k < n" underneath; Ico a b as
 //   k ∈ [a, b), Icc a b as k ∈ [a, b]; any other ∑ x ∈ S, … or ∑ i, …
 //   gets Σ with what it ranges over underneath
-function prettyGlyphs(html) {
-  if (!/=&gt;|!\[|↑|Real\.|∑|SeqLim/.test(html)) return html;
+function prettyGlyphs(html, table) {
+  if (!/=&gt;|!\[|↑|Real\.|∑|SeqLim|∫/.test(html)) return html;
   const box = document.createElement("div");
   box.innerHTML = html;
   const chars = [];
@@ -1529,9 +1530,67 @@ function prettyGlyphs(html) {
     glyph(args[0][1], ", "); bare(args[1]);
     insert(j, b[2] === "Ico" ? ")" : "]");
   }
+  // Integrals: ∫ (x : ℝ) in a..b, f as ∫ with b above and a below, then f dx;
+  // ∫ (x : ℝ) (y : ℝ) in a..b, f (nested, the same bounds) as ∫∫ … dy dx.
+  // Where f ends: Lean's table says (the integral's piece), else the first
+  // =, <, ∧, … outside brackets (∫ takes everything above those).
+  const ints = [];
+  const leanAt = table?.text === text ? null : undefined;  // (the table's places are Lean's: usable when the text is the same)
+  for (const m of text.matchAll(/∫ ((?:\([\w'₀-₉]+ : [^()]+\) ?)+)in /gu)) {
+    const vars = [...m[1].matchAll(/\(([\w'₀-₉]+) :/gu)].map((v) => v[1]);
+    const a0 = m.index + m[0].length;
+    let depth = 0, dots = -1, j = a0;
+    for (; j < text.length; j++) {
+      if ("([{⟨".includes(text[j])) depth++;
+      else if (")]}⟩".includes(text[j])) depth--;
+      else if (depth === 0 && dots < 0 && text.startsWith("..", j)) dots = j;
+      else if (depth === 0 && text[j] === ",") break;
+    }
+    if (dots < 0 || j >= text.length) continue;
+    let end = -1;
+    if (leanAt === null) {
+      const cps = [...text];  // (Lean counts code points)
+      let best = null;
+      const ci = [...text.slice(0, m.index)].length;
+      for (const p of table.pieces) if (p.s === ci && (!best || p.e > best.e)) best = p;
+      if (best) end = cps.slice(0, best.e).join("").length;
+    }
+    if (end < 0) {
+      depth = 0;
+      for (end = j + 1; end < text.length; end++) {
+        if ("([{⟨".includes(text[end])) depth++;
+        else if (")]}⟩".includes(text[end]) && --depth < 0) break;
+        else if (depth === 0 && /^ (=|≠|<|>|≤|≥|∧|∨|→|↔|,) /.test(text.slice(end, end + 4))) break;
+      }
+    }
+    for (let k = m.index + 1; k < a0; k++) hide(k);  // " (x : ℝ) (y : ℝ) in "
+    hide(dots); hide(dots + 1);
+    hide(j);  // (the comma: the space after it stays, before f)
+    const lo = text.slice(a0, dots), hi = text.slice(dots + 2, j);
+    // the other ∫ of a nested one: drawn, with the same bounds (if short)
+    for (let v = 1; v < vars.length; v++) {
+      insert(m.index, "∫", "intcopy");
+      jobs[jobs.length - 1].push(lo.length + hi.length <= 12 ? `${lo}|${hi}` : "");
+    }
+    insert(end, " " + vars.slice().reverse().map((v) => "d" + v).join(" "), "glyph dx");
+    ints.push({ s: m.index, lo: [a0, dots], hi: [dots + 2, j] });
+  }
   jobs.sort((a, b) => b[0] - a[0] || (a[1] ? -1 : 1));
   for (const [i, cls, g, gcls, under] of jobs) {
-    const [n, k] = chars[i];
+    // (a glyph at the very end goes after the last character)
+    const [n, k] = i < chars.length ? chars[i] : [chars[chars.length - 1][0], chars[chars.length - 1][1] + 1];
+    if (!cls && gcls === "intcopy") {  // another ∫ of a nested integral, with its bounds
+      const big = document.createElement("span");
+      big.className = "bigint";
+      const [lo, hi] = (under || "|").split("|");
+      big.innerHTML = `<span class="int-sym glyph" data-g="∫"></span><span class="int-lims"><span class="int-sup glyph"></span><span class="int-sub glyph"></span></span>`;
+      big.querySelector(".int-sup").dataset.g = hi;
+      big.querySelector(".int-sub").dataset.g = lo;
+      const r = document.createRange();
+      r.setStart(n, k); r.collapse(true);
+      r.insertNode(big);
+      continue;
+    }
     if (!cls) {  // a glyph alone, before the character
       const shown = document.createElement("span");
       shown.className = gcls;
@@ -1555,6 +1614,7 @@ function prettyGlyphs(html) {
     }
   }
   if (sums.length) bigSums(box, sums);
+  if (ints.length) bigInts(box, ints);
   return box.innerHTML;
 }
 // Each ∑ with what it ranges over set small underneath it, as lim has its
@@ -1606,6 +1666,42 @@ function bigSums(box, sums) {
     sym.before(big);
     big.append(sym, sub);
     if (over) big.append(over);
+  }
+}
+
+// Each ∫ with its bounds beside it, b above a (b comes after a in Lean's
+// text; CSS puts it on top). Moves nodes, never the text's order; last
+// first, so the places found before stay right.
+function bigInts(box, ints) {
+  for (const { s: s0, lo, hi } of [...ints].reverse()) {
+    const chars = [];
+    const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    for (let n; (n = w.nextNode());) for (let k = 0; k < n.data.length; k++) chars.push([n, k]);
+    const range = (a, b) => { const r = document.createRange(); r.setStart(chars[a][0], chars[a][1]); r.setEnd(chars[b - 1][0], chars[b - 1][1] + 1); return r; };
+    // b, then a (with the hidden ..): out into their places
+    const sup = document.createElement("span");
+    sup.className = "int-sup";
+    let r = range(hi[0], hi[1]);
+    sup.append(r.extractContents());
+    const sub = document.createElement("span");
+    sub.className = "int-sub";
+    r = range(lo[0], lo[1] + 2);
+    sub.append(r.extractContents());
+    const lims = document.createElement("span");
+    lims.className = "int-lims";
+    lims.append(sub, sup);
+    r.insertNode(lims);
+    // the ∫, and what's hidden between it and the bounds, with them
+    const sym = document.createElement("span");
+    sym.className = "int-sym";
+    r = range(s0, s0 + 1);
+    r.surroundContents(sym);
+    const big = document.createElement("span");
+    big.className = "bigint";
+    sym.before(big);
+    r = document.createRange();
+    r.setStartBefore(sym); r.setEndAfter(lims);
+    big.append(r.extractContents());
   }
 }
 
