@@ -426,6 +426,10 @@ function animateGoalChanges(count) {
 // one line at full size; one line a bit smaller; split at "=" onto two lines
 // (as big as fits); smaller still; and finally ordinary wrapping.
 const GOAL_MAX_PX = 40, GOAL_SPLIT_BELOW_PX = 30, GOAL_MIN_PX = 18;
+// The maths in a card's Markdown help — its `code` spans: A → B, ∀ x, P x —
+// gets the same hover tips (and variable colours) as the goal.
+const withTips = (html) => html.replace(/<code>([^<]*)<\/code>/g, (_, c) => `<code>${decorate(c, true)}</code>`);
+
 // What's typed in the box, split at its top-level commas: "4, (1, 2)" is two.
 function splitArgs(text) {
   const out = [];
@@ -522,7 +526,7 @@ function renderPick() {
   $("pickName").textContent = k.name;
   $("pickKind").textContent = k.title;
   // (An imported game's tactic docs are Markdown with LaTeX.)
-  setHTML($("pickHelp"), k.markdown ? proseHTML(k.help || k.text) : mathHTML(k.help || k.text, [], { tips: true, prose: true }));
+  setHTML($("pickHelp"), k.markdown ? withTips(proseHTML(k.help || k.text)) : mathHTML(k.help || k.text, [], { tips: true, prose: true }));
   $("pickHelp").classList.toggle("long", !!k.markdown);
   const tag = (t) => t.startsWith("← ") ? `<span class="rev">←</span>${esc(t.slice(2))}` : esc(t);
   const opts = P.choices ?? [];
