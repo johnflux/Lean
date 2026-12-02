@@ -879,8 +879,6 @@ body.tucked .card-slot.centred.in-place { translate: 0 130px; }
 .big-entry .entry-row input { font-size: 24px; padding: 10px 14px; }
 .big-entry .entry-tactic { font-size: 24px; }
 .big-entry .entry-row button { font-size: 18px; padding: 10px 20px; }
-.big-entry .entry-chips { margin-top: 12px; gap: 6px; }
-.big-entry .entry-chips button { font-size: 16px; padding: 4px 10px; }
 .big-entry .entry-keys { margin-top: 10px; gap: 5px; }
 .big-entry .entry-keys .row { gap: 6px; }
 .big-entry .entry-keys button { font-size: 19px; min-width: 42px; min-height: 36px; }
@@ -893,3 +891,18 @@ body.tucked .card-slot.centred.in-place { translate: 0 130px; }
 .big-card.thinking .entry-row button { opacity: .6; pointer-events: none; }
 .big-card.thinking #entryInput { border-color: var(--edge); animation: think 1s ease-in-out infinite; }
 @keyframes think { 50% { box-shadow: 0 0 14px color-mix(in srgb, var(--edge) 60%, transparent); } }
+
+/* On the big card, the names and pieces aren't boxes: a quiet line of
+   words, lit on hover. Each list keeps a fixed height (two lines; one
+   while an error sits above it), so nothing jumps as they narrow. */
+.big-entry { --line: 28px; }
+.big-entry .entry-chips { margin-top: 6px; gap: 0 18px; line-height: var(--line); height: calc(2 * var(--line)); overflow: hidden; align-content: flex-start; }
+.big-entry .entry-chips button { background: none; border: none; padding: 0; border-radius: 0; font-size: 16px; line-height: var(--line); height: var(--line);
+  border-bottom: 1px solid transparent; cursor: pointer; }
+.big-entry .entry-chips button:hover { border-bottom-color: currentColor; filter: brightness(1.25); }
+.big-entry .entry-chips.pieces button { background: none; font-size: 17px; color: #cfe3f5; }
+.big-entry .entry-error { margin: 6px 0 0; height: var(--line); line-height: var(--line); max-height: none; overflow: hidden;
+  white-space: nowrap; text-overflow: ellipsis; font-size: 14px; }
+.big-entry .entry-error:not(.hidden) ~ #entryChips { height: var(--line); }
+/* The problem: hover a piece of it, click to put it in the box. */
+.big-board .goal-box, .big-board .stmt { cursor: pointer; }

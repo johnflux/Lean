@@ -513,6 +513,7 @@ function expandTyped(inp) {
   inp.selectionStart = inp.selectionEnd = before.length;
 }
 $("entryInput").addEventListener("input", (e) => {
+  $("entryError").classList.add("hidden");
   if (!e.isComposing) expandTyped(e.target);
   drawEntryLists();
 });
@@ -1067,7 +1068,7 @@ function syncTable() {
   setHTML($("bigYou"), `<div class="chips">${$("vars").innerHTML}${$("facts").innerHTML}</div>`);
   $("bigGoal").innerHTML = $("goal").innerHTML;
   $("bigGoal").style.fontSize = `${Math.min(28, parseFloat($("goal").style.fontSize) || 28)}px`;
-  if ($("pickEntry").parentElement !== $("bigEntry")) $("bigEntry").appendChild($("pickEntry"));
+  if ($("pickEntry").parentElement !== $("bigEntry")) { $("bigEntry").appendChild($("pickEntry")); drawEntryLists(); }
   if (was) return;
   table.classList.remove("hidden");
   // (it grows out of the card being played)
@@ -1085,9 +1086,16 @@ function syncTable() {
 $("bigClose").addEventListener("click", () => unstage());
 // (a click on the table around the card puts it back too)
 $("table").addEventListener("mousedown", (e) => { if (e.target === $("table")) unstage(); });
-$("bigYou").addEventListener("click", (e) => {
-  const c = e.target.closest("[data-name]");
-  if (c && c.dataset.name !== "proved") insertEntry(c.dataset.name);
+// A click on the problem: the piece lit under the mouse (x = 0, a ^ 2 + b ^ 2)
+// goes in the box — or, on a fact's or number's name, the name.
+$("bigCard").querySelector(".big-board").addEventListener("click", (e) => {
+  if (litPiece) insertEntry(litPiece, /\s/.test(litPiece) ? "piece" : "word");
+  else {
+    const c = e.target.closest("#bigYou [data-name]");
+    if (!c || c.dataset.name === "proved") return;
+    insertEntry(c.dataset.name);
+  }
+  drawEntryLists();
 });
 
 // What's offered beside the box — names (yours, the theorems, numbers) and
@@ -1110,7 +1118,9 @@ function drawEntryLists() {
       title="${esc(doc(n) ? `${doc(n).statement ?? ""}\n${doc(n).doc ?? ""}` : "")}">${esc(n)}</button>`).join(""));
   const ps = entryLists.pieces.filter(fits).slice(0, FEW_PIECES);
   setHTML($("entryPieces"), ps.map((p) => `<button type="button" data-insert="${esc(p)}" data-kind="piece">${piecePretty(p)}</button>`).join(""));
-  $("entryPieces").classList.toggle("hidden", !ps.length);
+  // (none: hidden — but on the big card, its room is kept, so nothing moves)
+  const big = $("pickEntry").parentElement === $("bigEntry");
+  $("entryPieces").classList.toggle("hidden", !ps.length && (!big || !entryLists.pieces.length));
 }
 
 // A piece, drawn as the goal is (∂ₓ, a b ↦, a²): only drawn so — what
@@ -1169,7 +1179,7 @@ const REWRITERS = new Set(["rw", "rewrite", "rwa", "nth_rewrite", "nth_rw", "rw_
 function entryKeys(text, { term = false, whole = false, several = false, rewrites = false } = {}) {
   const t = text.replace(/ \* /g, " × ");
   const syms = KEY_SYMS.filter((c) => (!term || KEY_TERM.has(c)) && (KEY_ALWAYS.has(c) || t.includes(c) || (c === "↦" && /fun|λ/.test(t)) || (c === "←" && rewrites)));
-  const key = (label, ins, kind, cls = "") => `<button type="button" class="${cls}" data-insert="${esc(ins)}" data-kind="${kind}"${TYPED[label] ? ` title="type ${esc([TYPED[label][0], ...TYPED[label].filter((t) => !t.startsWith("\\"))].slice(0, 2).join(" or "))}"` : ""}>${esc(label)}</button>`;
+  const key = (label, ins, kind, cls = "") => `<button type="button" class="${cls}" data-insert="${esc(ins)}" data-kind="${kind}"${TYPED[label] ? ` title="${esc([TYPED[label][0], ...TYPED[label].filter((t) => !t.startsWith("\\"))].slice(0, 2).join(" or "))}"` : ""}>${esc(label)}</button>`;
   return `<div class="row">${[..."1234567890"].map((d) => key(d, d, "digit")).join("")}${whole ? "" : key(".", ".", "digit")}</div>
     <div class="row">${key("(", "(", "open")}${key(")", ")", "close")}${term ? "" : key("⟨", "⟨", "open") + key("⟩", "⟩", "close")}${!term || several ? key(",", ",", "comma") : ""}${term ? "" : key(":", ":", "op")}
       ${syms.map((c) => key(c, c === "↦" ? "fun x ↦" : c, c === "¬" || c === "∀" || c === "∃" || c === "√" || c === "←" ? "prefix" : c === "⁻¹" ? "close" : "op")).join("")}
@@ -1293,7 +1303,7 @@ async function tryOnTable(slot, move) {
   S.busy = false;
   if (r.ok) return resolve(slot, move);
   S.typed = null;
-  $("entryError").textContent = r.error ?? "That doesn't work here.";
+  $("entryError").textContent = $("entryError").title = r.error ?? "That doesn't work here.";
   $("entryError").classList.remove("hidden");
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
     $("bigCard").animate([{ transform: "none" }, { transform: "translateX(-14px) rotate(-.4deg)" }, { transform: "translateX(11px) rotate(.3deg)" },
@@ -1751,7 +1761,7 @@ if (subtermMark) CSS.highlights.set("subterm", subtermMark);
 function tableAt(target) {
   const g = S.result?.solved ? null : S.result?.goals?.[0];
   if (!g) return null;
-  const goal = target.closest("#goal");
+  const goal = target.closest("#goal, #bigGoal");
   if (goal) return { el: goal, table: g.table?.target };
   const next = target.closest(".next-goal[data-goal]");
   if (next) return { el: next.querySelector(".goal-box"), table: S.result.goals[+next.dataset.goal - 1]?.table?.target };
@@ -1760,7 +1770,10 @@ function tableAt(target) {
   return null;
 }
 
+// (on the big card, the piece lit is the one a click puts in the box)
+let litPiece = null;
 function clearSubterm() {
+  litPiece = null;
   subtermMark?.clear();
   if (tipEl.dataset.subterm) { tipEl.hidden = true; delete tipEl.dataset.subterm; }
 }
@@ -1829,7 +1842,8 @@ function charUnder(el, text, e) {
 document.addEventListener("mousemove", (e) => {
   if (!subtermMark) return;
   // (not while a card is picked up: the goal is then for choosing where)
-  if (S.picking) return clearSubterm();
+  const onBig = !!e.target.closest?.(".big-board");
+  if (S.picking && !onBig) return clearSubterm();
   const hit = tableAt(e.target);
   if (!hit?.table?.pieces || !hit.el) return clearSubterm();
   const text = hit.table.text, under = charUnder(hit.el, text, e);
@@ -1840,7 +1854,7 @@ document.addEventListener("mousemove", (e) => {
   let best = null;
   for (const p of hit.table.pieces) if (p.s <= c && c < p.e && shows(p) && (!best || p.e - p.s < best.e - best.s)) best = p;
   // (a variable alone: the same-variable glow already lights it, and its copies)
-  if (!best || (e.target.closest(".var[data-v]") && best.e - best.s === [...e.target.closest(".var").textContent].length)) return clearSubterm();
+  if (!best || (!onBig && e.target.closest(".var[data-v]") && best.e - best.s === [...e.target.closest(".var").textContent].length)) return clearSubterm();
   // (widened over brackets drawn but not Lean's, till they balance: on our
   // own levels Lean's x + 1 + (x + 1) is drawn (x + 1) + (x + 1))
   const ch = (i) => at.chars[i][0].data[at.chars[i][1]];
@@ -1854,6 +1868,7 @@ document.addEventListener("mousemove", (e) => {
   r.setStart(at.chars[i0][0], at.chars[i0][1]); r.setEnd(at.chars[i1][0], at.chars[i1][1] + at.chars[i1][3]);
   subtermMark.clear();
   subtermMark.add(r);
+  litPiece = onBig ? [...text].slice(best.s, best.e).join("") : null;
   // the tip: what it is and its type — unless what's under the mouse has
   // its own (a variable's, ∀'s), or the piece is the whole line
   if (e.target.closest("[data-tip]") || !best.type || best.e - best.s === [...text].length) {
