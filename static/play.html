@@ -38,18 +38,9 @@
 
 <main class="arena">
   <div class="left" id="left">
-  <section class="side you" id="you">
-    <h2>You</h2>
-    <h3 id="varsTitle">Numbers</h3>
-    <div id="vars" class="chips"></div>
-    <p id="varsNote" class="vars-note"></p>
-    <h3 id="factsTitle">Assumptions</h3>
-    <div id="facts" class="chips"></div>
-  </section>
 
-  <!-- The card you've picked up: next to what you pick from — below You when
-       it takes a fact or number of yours, else under the goal it changes
-       (renderPick moves it). -->
+  <!-- The card you've picked up, explained, with its options: the left
+       column is all its own. -->
   <div id="pick" class="pick hidden">
     <div class="pick-head"><span id="pickName" class="pick-name"></span><span id="pickKind" class="pick-kind"></span></div>
     <div id="pickHelp" class="pick-help"></div>
@@ -69,7 +60,16 @@
   </div>
   </div>
 
+  <!-- What you have, then what you're proving: given these, prove this. -->
   <div class="right" id="right">
+  <section class="side you" id="you">
+    <h2>You</h2>
+    <h3 id="varsTitle">Numbers</h3>
+    <div id="vars" class="chips"></div>
+    <p id="varsNote" class="vars-note"></p>
+    <h3 id="factsTitle">Assumptions</h3>
+    <div id="facts" class="chips"></div>
+  </section>
   <section class="side enemy" id="enemy">
     <h2 id="enemyTitle">Prove this</h2>
     <div id="enemyTask" class="enemy-task prose"></div>

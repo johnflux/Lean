@@ -35,22 +35,23 @@ body {
 .quest .hint { display: block; font-size: 15px; color: var(--dim); }
 
 /* You vs the goal */
-.arena { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: flex-start; gap: 40px; padding: 10px 60px; }
-.side { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 22px; }
-.side h2 { margin: 0 0 8px; font-weight: normal; font-size: 22px; }
-.side h3 { margin: 10px 0 6px; font-weight: normal; font-size: 15px; color: var(--dim); }
-/* Capped so the middle of the board stays clear for the played card. */
-/* Left column: You, and below it the card you've picked up. Capped so the
-   middle of the board stays clear for the card being played. */
-.left { flex: 0 1 auto; display: flex; flex-direction: column; gap: 12px; min-width: 260px; max-width: min(440px, 36vw); }
+.arena { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: flex-start; gap: 30px; padding: 10px 40px; }
+.side { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 18px; }
+.side h2 { margin: 0 0 4px; font-weight: normal; font-size: 22px; }
+.side h3 { margin: 6px 0 3px; font-weight: normal; font-size: 13px; color: var(--dim); }
+/* Left column: the card you've picked up, explained. Always there (empty
+   or not), so the middle of the board — where a played card goes — never
+   moves; and capped, so that middle stays wide enough for it. */
+.left { flex: 0 0 clamp(280px, 28vw, 420px); display: flex; flex-direction: column; gap: 12px; }
 .you h2 { color: var(--good); }
-.right { flex: 0 1 520px; min-width: 0; margin-left: auto; display: flex; flex-direction: column; gap: 16px; }
+/* Right column: You, then the goal — given these, prove this. */
+.right { flex: 0 1 500px; min-width: 0; margin-left: auto; display: flex; flex-direction: column; gap: 12px; }
 .enemy { border-color: var(--enemy); }
 .enemy h2 { color: var(--enemy); }
 /* (the statement in "Prove …" in the maths font, like the goal below it) */
 .title-stmt { font-family: var(--math); }
 
-.chips { display: flex; flex-wrap: wrap; gap: 8px; min-height: 36px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; }
 .chips:empty { min-height: 0; }  /* (no assumptions: no empty row under You) */
 .chip { white-space: nowrap; max-width: 100%; box-sizing: border-box; }
 /* A long one wraps inside its chip rather than spilling out of the panel
@@ -59,10 +60,13 @@ body {
 .chip .seg { display: inline-block; max-width: 100%; }
 .pick-opt { white-space: normal; }
 .chip { display: inline-flex; align-items: center; gap: 8px;
-  font-family: var(--math); font-size: 22px; padding: 4px 12px; border-radius: 8px;
+  font-family: var(--math); font-size: 20px; padding: 2px 10px; border-radius: 8px;
   border: 1px solid var(--line); background: #1d3352; transition: box-shadow .2s, border-color .2s, background-color .2s, transform .2s; }
-.chip.num { font-size: 26px; }
-.chip.num .type { color: var(--type); opacity: .55; }
+/* Numbers (x : ℝ): no box, one line, the type a quiet light blue. (The
+   border stays, invisible, to light up when a card wants a number.) */
+.chip.num { font-size: 22px; line-height: 1.15; padding: 0 6px; background: transparent; border-color: transparent; }
+.chip.num .type { color: #9fd3ff; opacity: .75; }
+#vars { gap: 2px 10px; min-height: 0; margin-left: -6px; }
 /* A fact's name (h): purple bold text, no box, so it labels the fact
    without outshining it. */
 .name { display: inline-block; font: bold 18px/1.3 ui-monospace, Menlo, monospace; color: #b993ff; }
@@ -521,6 +525,8 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .entry-row button { font: inherit; background: var(--gold); color: #1a1408; border: 0; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
 .entry-error { margin-top: 6px; color: #ff9b8a; font: 13px var(--math); white-space: pre-wrap; max-height: 6em; overflow: auto; }
 .entry-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+/* (a long list — every theorem, for exact — scrolls in its own few rows) */
+#entryChips { max-height: 7.2em; overflow-y: auto; scrollbar-width: thin; }
 .entry-chips button { font: 14px var(--math); color: var(--text); background: #12233a; border: 1px solid var(--line);
   border-radius: 6px; padding: 2px 7px; cursor: pointer; }
 .entry-chips button:hover { border-color: var(--gold); }
@@ -669,10 +675,11 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 /* While typing, the card's help steps back (it scrolls), so the keys fit
    on a 1280×800 screen — and should it still not, the column scrolls. */
 .pick:has(.pick-entry:not(.hidden)) .pick-help { max-height: 4.6em; overflow: auto; }
-/* Nothing in it (no You, the picked-up card on the right): no column at all,
-   so the card being played has the room. */
-.left:not(:has(> :not(.hidden))) { display: none; }
-.left, .right { max-height: calc(100vh - 150px); overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
+.left { max-height: calc(100vh - 150px); }
+.right { max-height: var(--room, calc(100vh - 150px)); }
+#you { flex: 0 1 auto; min-height: 60px; overflow-y: auto; scrollbar-width: thin; }
+#enemy { flex: none; }
+.left, .right { overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
 
 /* A level opening: its header, then You, then the goal, rise into place —
    as the home page's title does. (Once: these are never redrawn.) */
@@ -815,3 +822,7 @@ body:not(.ready) #hand { opacity: 0; }
    raised a little higher than a card you're only looking at. */
 .card-slot.centred.in-place { transform: translate(var(--x), 0) rotate(var(--rot)); }
 .card-slot.centred.in-place .card { transform: translateY(-80px) scale(1.15); }
+/* "Numbers" beside the numbers, not above them: a line saved. */
+#varsTitle { float: left; margin: 7px 12px 0 0; }
+#varsTitle + #vars { margin-left: 0; }
+#vars + .vars-note, #vars ~ #factsTitle { clear: left; }

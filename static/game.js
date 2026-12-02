@@ -584,8 +584,7 @@ function renderPick() {
   // facts or numbers (rw h, exact h, induction n), else under the goal it
   // changes (use 4, intro, constructor …). (Only moved when that changes:
   // moving it takes the cursor out of the box.)
-  const home = $(P.choices?.some(onBoard) ? "left" : "right");
-  if ($("pick").parentElement !== home) home.appendChild($("pick"));
+
   // (its rule takes the colour of the card being played)
   const cardEl = $("hand").querySelector(`[data-slot="${P.slot}"] .card`);
   if (cardEl) {
@@ -810,6 +809,18 @@ function renderHand() {
     if (badge) badge.textContent = n;
   }
   placeSpot(fanned.length);
+  fitRight();
+}
+// The right column (You, then the goal) stops above the cards: a big hand's
+// back row reaches well up. You gives way first (it scrolls); the goal
+// stays whole.
+function fitRight() {
+  const right = $("right");
+  const tops = [...$("hand").querySelectorAll(".card-slot:not(.centred):not(.selected):not(.aiming) .card")]
+    .filter((c) => { const b = c.getBoundingClientRect(); return b.right > right.getBoundingClientRect().left; })
+    .map((c) => c.getBoundingClientRect().top);
+  const below = Math.min(innerHeight - 150 + right.getBoundingClientRect().top, ...tops);
+  right.style.setProperty("--room", `${Math.max(240, below - right.getBoundingClientRect().top - 10)}px`);
 }
 // Is there room between You and the goal for a card being played (at
 // 1.2×)? On a small screen there isn't: it's played where it is, raised.
