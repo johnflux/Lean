@@ -417,6 +417,14 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
   box-shadow: var(--thick), 0 10px 18px #0009;
 }
 
+/* A pack (a family of cards, FAMILIES in cards.js): thicker, the edges of
+   the cards under it showing below — lit with it when it's focused. */
+.card-slot .card.pack {
+  --pk: var(--edge-dark);
+  --thick: 0 2px 0 var(--pk), 0 3px 0 #000a, 0 5px 0 var(--pk), 0 6px 0 #000a, 0 8px 0 var(--pk), 0 10px 0 #0009;
+}
+.card-slot.selected .card.pack, .card-slot.aiming .card.pack, .card-slot.centred .card.pack { --pk: var(--edge-lit); }
+
 /* Card backs: shown when a level is dealt, then each card flips face up. */
 .card-slot { perspective: 900px; }
 .card-back { position: absolute; inset: 0; z-index: 2; border-radius: 14px; border: 3px solid #b99a52;

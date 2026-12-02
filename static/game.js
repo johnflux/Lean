@@ -17,6 +17,7 @@ const S = {
   picking: null,  // {slot, choices, idx}: the card picked up and waiting to be played
                   // (choices is null for a card with nothing to choose)
   active: null,   // slot of the card being played: it sits in the centre
+  openFamily: null, // slot of a pack opened into its cards (FAMILIES in cards.js)
   busy: false,
 };
 
@@ -230,17 +231,24 @@ const hand = () => {
   // A family (FAMILIES in cards.js) is one card where two or more of its
   // members could be played; with one, that one shows as itself. (The card
   // being played always shows as itself.)
-  const hidden = new Set();
+  // An open pack (clicked: S.openFamily) is its cards, fanned where it was.
+  const hidden = new Set(), place = new Map();
   cards = cards.filter((c) => {
     const k = CARDS[c.id];
     if (!k.family) return true;
-    const live = cards.filter((x) => k.members.includes(x.id) && x.slot !== S.active);
-    if (live.length < 2 && c.slot !== S.active) return false;
-    for (const x of live) hidden.add(x.slot);
+    const live = cards.filter((x) => k.members.includes(x.id));
+    if (S.openFamily === c.slot) {
+      live.forEach((x, j) => place.set(x.slot, [kindRank(c.id), c.slot, j]));
+      return false;
+    }
+    const rest = live.filter((x) => x.slot !== S.active);
+    if (rest.length < 2) return false;
+    for (const x of rest) hidden.add(x.slot);
     return true;
   });
+  const key = (c) => place.get(c.slot) ?? [kindRank(c.id), c.slot, 0];
   return cards.filter((c) => !hidden.has(c.slot))
-    .sort((a, b) => kindRank(a.id) - kindRank(b.id) || a.slot - b.slot);
+    .sort((a, b) => { const [p, q] = [key(a), key(b)]; return p[0] - q[0] || p[1] - q[1] || p[2] - q[2]; });
 };
 const playState = () => ({ goal: goal(), moves: moves() });
 const goal = () => S.result?.goals?.[0];
@@ -657,7 +665,7 @@ function renderHand() {
       w = document.createElement("div");
       w.className = "card-slot";
       w.dataset.slot = c.slot;
-      w.innerHTML = `<div class="card card-${esc(c.id)} kind-${k.kind}">
+      w.innerHTML = `<div class="card card-${esc(c.id)} kind-${k.kind}${k.family ? " pack" : ""}">
           ${k.source ? `<div class="card-side">${esc(k.source)}</div>` : ""}
           <div class="card-name" style="--len:${[...k.name].length}">${esc(k.name).replace(/([_.])/g, "$1<wbr>")}</div>
           <div class="card-title">${esc(k.title)}</div>
@@ -667,6 +675,12 @@ function renderHand() {
           <div class="card-text">${mathHTML(k.text, [], { tips: true, prose: true })}</div>
         </div>`;
       el.insertBefore(w, hits);
+      // (a card from a pack just opened starts where the pack was, and slides out)
+      const pack = S.openFamily != null && CARDS[S.level.cards[S.openFamily]]?.members.includes(c.id) && keep.get(String(S.openFamily));
+      if (pack) {
+        for (const v of ["--x", "--y", "--rot"]) w.style.setProperty(v, pack.style.getPropertyValue(v));
+        w.getBoundingClientRect();
+      }
     }
     const off = fi < 0 ? 0 : fi - mid;
     // Each card's hit area is an upright strip reaching halfway to its
@@ -719,7 +733,22 @@ function stage(i = S.sel) {
   if (S.busy || S.result?.solved) return;
   const c = hand()[i];
   if (!c) return;
+  if (CARDS[c.id].family) return openPack(c.slot);
   pickUp(c.slot);
+}
+// A pack opens into its cards, which slide out from where it was (see
+// renderHand); the first of them is focused.
+function openPack(slot) {
+  S.picking = S.active = null;
+  S.openFamily = slot;
+  const members = CARDS[S.level.cards[slot]].members;
+  S.sel = Math.max(0, hand().findIndex((c) => members.includes(c.id)));
+  render();
+}
+function closePack() {
+  if (S.openFamily == null) return;
+  S.openFamily = null;
+  render();
 }
 // Pick up the card in this slot (from the hand, or chosen from a family).
 function pickUp(slot) {
@@ -957,14 +986,6 @@ function commit() {
     $("pick").animate([{ transform: "translateX(0)" }, { transform: "translateX(8px)" }, { transform: "translateX(-6px)" }, { transform: "none" }], { duration: 260 });
     return;
   }
-  // A family's member chosen: one that just plays (decide) plays now, from
-  // the family's card; one with choices of its own is picked up.
-  if (k.family) {
-    const m = P.choices[P.idx].move.member, mk = CARDS[m];
-    if (!mk.choices && !mk.input) return resolve(P.slot, { card: m });
-    S.active = null;
-    return pickUp(S.level.cards.indexOf(m));
-  }
   return resolve(P.slot, P.choices[P.idx].move);
 }
 
@@ -1013,6 +1034,7 @@ async function resolve(slot, move) {
   const before = new Set((S.hyps ?? []).flatMap((h) => h.names));
   const prevGoals = S.result?.goals ?? [];
   S.played.push({ slot, move });
+  S.openFamily = null;  // (a move that works closes an open pack)
   // One fewer goal (or none left): the goal you were on is finished.
   if ((r.solved ? 0 : r.goals.length) < prevGoals.length && prevGoals[0]) {
     const g0 = prevGoals[0];
@@ -1217,6 +1239,7 @@ document.addEventListener("keydown", (e) => {
   }
   const k = e.key.toLowerCase();
   const P = S.picking;
+  if (!P && S.openFamily != null && (k === "escape" || k === "b" || k === "backspace")) { e.preventDefault(); return closePack(); }
   if (P) {
     // Options are one per row: ↑/↓ (or ←/→) move between them.
     const n = P.choices?.length ?? 0;
@@ -1821,6 +1844,7 @@ document.addEventListener("click", (e) => {
   // fact that starts glowing — and so no longer be inside anything.)
   const inside = e.composedPath().some((el) => el.matches?.(".card-slot.centred, #pick, .hit, #facts, #vars, #ref, #refBtn"));
   if (S.picking && !S.busy && !inside) unstage();
+  else if (!S.picking && !S.busy && !inside) closePack();
 });
 // Clicking an equation fact is a shortcut for the rw card: it picks rw up
 // with just that fact's two directions on offer (forwards chosen), so one

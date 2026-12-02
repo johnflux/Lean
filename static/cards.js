@@ -1307,12 +1307,12 @@ const CANT = {
   subst: (g) => !g.hyps.some((h) => / = /.test(h.type)),
 };
 
-// Families: tactics with one purpose share one card in the hand (where two
-// or more of them could be played) — so a hand of 30 is nearer 14. Playing
-// it asks which; that one's card is then picked up and plays as ever.
+// Families: tactics with one purpose share one card in the hand — a pack,
+// where two or more of them could be played — so a hand of 30 is nearer 14.
+// Clicking the pack opens it: its cards fan out, and each plays as ever.
 const FAMILIES = {
   // (its art: the level's own solvers, three of them)
-  auto: { name: "solvers", title: "Goal solvers", art: null, kind: "finish", text: "Choose a goal solver.",
+  auto: { name: "solvers", title: "Solvers pack", art: null, kind: "finish", text: "Choose a goal solver.",
     members: ["decide", "tauto", "trivial", "omega", "grind", "norm_num", "linarith", "nlinarith", "positivity", "bound"] },
   knights: { name: "knights", title: "Knights & knaves", art: "♞ ‹or› ♟", text: "The island's rules: who's a knight, who's a knave.",
     members: ["knight_or_knave", "knight_interp", "knave_interp", "all_possibilities"] },
@@ -1335,8 +1335,7 @@ const FAMILIES = {
   intro: { name: "intro", title: "Take any", art: "‹Take any› x", text: "Take one: for every x, or if … then.",
     members: ["intro", "rintro", "intros"] },
 };
-// The family card for `f` on this level: its options are those of its
-// members that can be played here (each by its own name, with what it does).
+// The family card for `f` on this level: a pack of its members' cards.
 function familyCard(f, level, cards) {
   const fam = FAMILIES[f];
   const here = fam.members.filter((m) => level.cards.includes(m));
@@ -1345,12 +1344,8 @@ function familyCard(f, level, cards) {
     name: fam.name, title: fam.title, art: fam.art ?? `‹${here.slice(0, 3).join("\n")}${here.length > 3 ? "\n…" : ""}›`, kind: fam.kind ?? first.kind ?? "power", small: true, family: f,
     text: fam.text, markdown: false,
     help: fam.text,
-    pickTitle: "Which one?",
+    // (played by opening: its cards fan out into the hand — openPack in game.js)
     members: here,
-    // (those that could be played now)
-    playable: (state) => here.filter((m) => !cards[m]?.spent?.(state)),
-    choices: (goal, moves) => here.filter((m) => !cards[m]?.spent?.({ goal, moves }))
-      .map((m) => ({ label: m, move: { member: m } })),
   };
 }
 
