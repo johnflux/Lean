@@ -19,49 +19,7 @@ const accent = (id) => id === "leancards" ? ACCENTS[0] : ACCENTS[1 + [...id].red
 
 let GAMES = null;
 
-// ---------- the starfield behind everything ----------
-(function stars() {
-  const c = $("stars"), ctx = c.getContext("2d");
-  let pts = [];
-  const resize = () => {
-    c.width = innerWidth * devicePixelRatio;
-    c.height = innerHeight * devicePixelRatio;
-    pts = Array.from({ length: Math.round(innerWidth * innerHeight / 5000) }, () => ({
-      x: Math.random(), y: Math.random(), r: Math.random() * 1.3 + .2, t: Math.random() * 6.3, s: .3 + Math.random(),
-    }));
-  };
-  resize();
-  addEventListener("resize", resize);
-  // Parallax: scrolling the page or panning the world map moves the stars a
-  // little — the bigger (nearer) ones more than the faint far ones — so the
-  // map seems to float in front of the sky.
-  const shift = () => {
-    const map = $("worldMap"), onMap = map && !$("gameView")?.classList.contains("hidden");
-    return { x: onMap ? map.scrollLeft : 0, y: scrollY + (onMap ? map.scrollTop : 0) };
-  };
-  const wrap = (v, n) => ((v % n) + n) % n;
-  const frame = (now) => {
-    ctx.clearRect(0, 0, c.width, c.height);
-    const { x: sx, y: sy } = shift(), dpr = devicePixelRatio;
-    for (const p of pts) {
-      const a = calm ? .6 : .35 + .35 * Math.sin(p.t + now / 900 * p.s);
-      const y = calm ? p.y : (p.y + now / 4e6 * p.s) % 1; // a very slow drift
-      const depth = .05 + p.r * .12;  // (how much of the scroll a star follows)
-      ctx.fillStyle = `rgba(220,230,255,${a})`;
-      ctx.beginPath();
-      ctx.arc(wrap(p.x * c.width - sx * depth * dpr, c.width), wrap(y * c.height - sy * depth * dpr, c.height), p.r * dpr, 0, 6.3);
-      ctx.fill();
-    }
-    if (!calm) requestAnimationFrame(frame);
-  };
-  requestAnimationFrame(frame);
-  // (still, with reduced motion: drawn again only when scrolled)
-  if (calm) {
-    const again = () => requestAnimationFrame(frame);
-    addEventListener("scroll", again, { passive: true });
-    $("worldMap")?.addEventListener("scroll", again, { passive: true });
-  }
-})();
+// (the starfield behind everything: stars.js)
 
 // ---------- choosing a game ----------
 

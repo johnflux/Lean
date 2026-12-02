@@ -18,6 +18,9 @@
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; }
+/* The sky (stars.js), behind everything — fainter here than on the map, so
+   the cards stay what you look at. */
+#stars { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; opacity: .7; }
 body {
   margin: 0; display: flex; flex-direction: column; overflow: hidden;
   background: radial-gradient(ellipse at top, #20304a, var(--bg));
