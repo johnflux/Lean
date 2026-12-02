@@ -755,28 +755,28 @@
     "nng4.Tutorial.2": {
       "title": "Substitute",
       "lines": [
-        "The assumption h says that y is x + 7.",
-        "Replace y with x + 7, and the two sides match."
+        "The assumption h says that $y$ is $x + 7$.",
+        "Replace $y$ with $x + 7$, and the two sides match."
       ]
     },
     "nng4.Tutorial.3": {
       "title": "Counting",
       "lines": [
-        "Every number is built from 0: 1 is succ 0, 2 is succ 1, and so on.",
+        "Every number is built from 0: 1 is $\\operatorname{succ} 0$, 2 is $\\operatorname{succ} 1$, and so on.",
         "Show that 2 is the number after the number after 0."
       ]
     },
     "nng4.Tutorial.4": {
       "title": "The other way round",
       "lines": [
-        "A rule that turns X into Y can also turn Y into X.",
-        "This time, turn succ (succ 0) back into 2."
+        "A rule that turns $X$ into $Y$ can also turn $Y$ into $X$.",
+        "This time, turn $\\operatorname{succ} (\\operatorname{succ} 0)$ back into 2."
       ]
     },
     "nng4.Tutorial.5": {
       "title": "Adding zero",
       "lines": [
-        "Adding 0 changes nothing: a + 0 = a.",
+        "Adding 0 changes nothing: $a + 0 = a$.",
         "Clear away every + 0."
       ]
     },
@@ -790,8 +790,8 @@
     "nng4.Tutorial.7": {
       "title": "One more",
       "lines": [
-        "Adding the next number: a + succ b = succ (a + b).",
-        "Show that succ n is the same as n + 1."
+        "Adding the next number: $a + \\operatorname{succ} b = \\operatorname{succ} (a + b)$.",
+        "Show that $\\operatorname{succ} n$ is the same as $n + 1$."
       ]
     },
     "nng4.Tutorial.8": {
@@ -805,14 +805,14 @@
       "title": "Your first proof",
       "lines": [
         "When both sides of an equation are exactly the same, rfl finishes it.",
-        "Prove that x + y equals x + y."
+        "Prove that $x + y$ equals $x + y$."
       ],
       "note": "ℕ means a whole number: 0, 1, 2, …"
     },
     "rules-2": {
       "title": "Use what you know",
       "lines": [
-        "The assumption h says y is x + 1, so every y can be swapped for x + 1.",
+        "The assumption h says $y$ is $x + 1$, so every $y$ can be swapped for $x + 1$.",
         "Make the two sides match."
       ]
     },
@@ -826,22 +826,22 @@
     "rules-4": {
       "title": "Both directions",
       "lines": [
-        "An assumption a = b can swap b for a too: click it a second time to flip it.",
-        "There's no y in the goal, so swap x + 1 the other way."
+        "An assumption $a = b$ can swap $b$ for $a$ too: click it a second time to flip it.",
+        "There's no $y$ in the goal, so swap $x + 1$ the other way."
       ]
     },
     "rules-5": {
       "title": "Back to front",
       "lines": [
-        "symm turns a goal around: a = b becomes b = a.",
+        "symm turns a goal around: $a = b$ becomes $b = a$.",
         "The goal is h, the wrong way round."
       ]
     },
     "rules-6": {
       "title": "What is 1?",
       "lines": [
-        "Every number here is built from 0 and succ, \"the next one\": 1 is succ 0.",
-        "Show that succ 0 + x is the same as 1 + x."
+        "Every number here is built from 0 and succ, \"the next one\": 1 is $\\operatorname{succ} 0$.",
+        "Show that $\\operatorname{succ} 0 + x$ is the same as $1 + x$."
       ]
     },
     "rules-7": {
@@ -854,140 +854,140 @@
     "rules-8": {
       "title": "One more",
       "lines": [
-        "The second rule of addition: a + succ b = succ (a + b).",
-        "Prove that a + 1 = succ a, and it becomes a card of your own."
+        "The second rule of addition: $a + \\operatorname{succ} b = \\operatorname{succ} (a + b)$.",
+        "Prove that $a + 1 = \\operatorname{succ} a$, and it becomes a card of your own."
       ]
     },
     "add-1": {
       "title": "Dominoes",
       "lines": [
         "Induction: prove it for 0, then show each number's case gives the next (ih is the case before).",
-        "Prove that 0 + n = n for every n."
+        "Prove that $0 + n = n$ for every $n$."
       ]
     },
     "add-2": {
       "title": "Which number?",
       "lines": [
         "The rules only unfold the number on the right of a +.",
-        "So do induction on b to prove succ a + b = succ (a + b)."
+        "So do induction on $b$ to prove $\\operatorname{succ} a + b = \\operatorname{succ} (a + b)$."
       ]
     },
     "add-3": {
       "title": "Order doesn't matter",
       "lines": [
         "The theorems you've proved are cards now: zero_add and succ_add do the heavy lifting.",
-        "Prove that a + b = b + a."
+        "Prove that $a + b = b + a$."
       ]
     },
     "add-4": {
       "title": "Brackets",
       "lines": [
         "Brackets matter, until you've proved they don't.",
-        "Prove (a + b) + c = a + (b + c), by induction on c."
+        "Prove $(a + b) + c = a + (b + c)$, by induction on $c$."
       ]
     },
     "add-5": {
       "title": "Standing on theorems",
       "lines": [
         "No induction this time: combine the laws you've already proved.",
-        "Swap b and c without disturbing a."
+        "Swap $b$ and $c$ without disturbing $a$."
       ]
     },
     "add-6": {
       "title": "Aim carefully",
       "lines": [
         "add_comm can flip any +; choosing which one is the whole puzzle.",
-        "Bring a and b together, flip them, and put the brackets back."
+        "Bring $a$ and $b$ together, flip them, and put the brackets back."
       ]
     },
     "mul-1": {
       "title": "Times one",
       "lines": [
-        "Multiplication has two rules too: a × 0 = 0, and a × succ b = a × b + a.",
-        "Prove that a × 1 = a."
+        "Multiplication has two rules too: $a \\times 0 = 0$, and $a \\times \\operatorname{succ} b = a \\times b + a$.",
+        "Prove that $a \\times 1 = a$."
       ]
     },
     "mul-2": {
       "title": "Zero times",
       "lines": [
-        "0 × n isn't a rule: the rules only unfold the number on the right.",
-        "Prove that 0 × n = 0, by induction."
+        "$0 \\times n$ isn't a rule: the rules only unfold the number on the right.",
+        "Prove that $0 \\times n = 0$, by induction."
       ]
     },
     "mul-3": {
       "title": "One times",
       "lines": [
         "add_one, from the first world, is the step that makes this work.",
-        "Prove that 1 × n = n."
+        "Prove that $1 \\times n = n$."
       ]
     },
     "mul-4": {
       "title": "Spreading out",
       "lines": [
         "Unfold both sides, use ih, then fix the brackets with add_assoc.",
-        "Prove that a × (b + c) = a × b + a × c."
+        "Prove that $a \\times (b + c) = a \\times b + a \\times c$."
       ]
     },
     "mul-5": {
       "title": "One more lot",
       "lines": [
         "The induction step needs a law from another world: add_right_comm.",
-        "Prove that succ a × b = a × b + b."
+        "Prove that $\\operatorname{succ} a \\times b = a \\times b + b$."
       ]
     },
     "mul-6": {
       "title": "Order doesn't matter, again",
       "lines": [
-        "The same shape as a + b = b + a: zero_mul and succ_mul play the parts of zero_add and succ_add.",
-        "Prove that a × b = b × a."
+        "The same shape as $a + b = b + a$: zero_mul and succ_mul play the parts of zero_add and succ_add.",
+        "Prove that $a \\times b = b \\times a$."
       ]
     },
     "mul-7": {
       "title": "From the other side",
       "lines": [
         "Don't prove it again: turn it into something you've already proved.",
-        "Prove that (a + b) × c = a × c + b × c."
+        "Prove that $(a + b) \\times c = a \\times c + b \\times c$."
       ]
     },
     "mul-8": {
       "title": "The last law",
       "lines": [
         "With mul_add in hand, one induction settles the brackets of ×.",
-        "Prove that (a × b) × c = a × (b × c)."
+        "Prove that $(a \\times b) \\times c = a \\times (b \\times c)$."
       ]
     },
     "lim-1": {
       "title": "Adding up",
       "lines": [
         "Welcome to the real numbers. linarith proves any inequality that follows by adding up your assumptions.",
-        "x < 3 and y < 2, so x + y < 5."
+        "$x < 3$ and $y < 2$, so $x + y < 5$."
       ]
     },
     "lim-2": {
       "title": "The ε–N game",
       "lines": [
-        "A limit is a game: you're handed any ε > 0, and must name an N after which every term is within ε.",
-        "For a sequence that never changes, any N wins."
+        "A limit is a game: you're handed any $\\varepsilon > 0$, and must name an $N$ after which every term is within $\\varepsilon$.",
+        "For a sequence that never changes, any $N$ wins."
       ]
     },
     "lim-3": {
       "title": "A promise",
       "lines": [
-        "A limit you know is a promise: for any ε > 0, there's an N after which every term stays within ε.",
-        "Show that adding c to every term moves the limit by c."
+        "A limit you know is a promise: for any $\\varepsilon > 0$, there's an $N$ after which every term stays within $\\varepsilon$.",
+        "Show that adding $c$ to every term moves the limit by $c$."
       ]
     },
     "lim-4": {
       "title": "1/n → 0",
       "lines": [
         "Archimedes: however big a number you name, some whole number is bigger.",
-        "However small ε is, 1/n gets smaller — and stays smaller."
+        "However small $\\varepsilon$ is, $1/n$ gets smaller — and stays smaller."
       ]
     },
     "lim-5": {
       "title": "Half each",
       "lines": [
-        "To get a sum within ε, get each part within ε/2.",
+        "To get a sum within $\\varepsilon$, get each part within $\\varepsilon /2$.",
         "Wait until both sequences have settled, then add the limits."
       ]
     },
@@ -2275,8 +2275,8 @@
     "nng4.Implication.6": {
       "title": "Assume and deduce",
       "lines": [
-        "To prove P → Q, intro assumes P for you; then you prove Q.",
-        "Show that if x = 37, then x = 37."
+        "To prove $P \\to Q$, intro assumes $P$ for you; then you prove $Q$.",
+        "Show that if $x = 37$, then $x = 37$."
       ]
     },
     "realanalysisgame.L1Pset.1": {
