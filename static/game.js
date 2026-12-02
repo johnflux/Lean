@@ -37,6 +37,19 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // play usually has its answer ready before the card finishes moving.
 const checks = new Map();
 function check(moves, { prefetch = false } = {}) {
+  // (the debug screen can make the next real move slow — even one already
+  // looked ahead at — with the waiting note, to see it)
+  if (!prefetch && debug.slowNext) {
+    const ms = debug.slowNext;
+    debug.slowNext = 0;
+    let shown = false;
+    const note = setTimeout(() => { shown = true; slowChecks++; $("status").classList.remove("hidden"); }, 900);
+    const answer = check(moves);
+    return sleep(ms).then(() => answer).finally(() => {
+      clearTimeout(note);
+      if (shown && --slowChecks === 0) $("status").classList.add("hidden");
+    });
+  }
   const key = JSON.stringify(moves);
   if (!checks.has(key)) {
     const p = fetchCheck(moves, prefetch);
@@ -1265,6 +1278,7 @@ function select(i) {
 }
 
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && debugOpen()) { e.preventDefault(); return toggleDebug(false); }
   if (e.key === "Tab" && S.level?.imported) {
     e.preventDefault();
     return toggleRef();
@@ -1297,6 +1311,8 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault();
     return render();
   }
+  // (Esc with nothing else to close: the debug screen)
+  if (k === "escape") { e.preventDefault(); return toggleDebug(); }
   const n = hand().length;
   S.mouse = false;
   if (k === "arrowleft" || k === "l") select(S.sel < 0 ? n - 1 : (S.sel + n - 1) % n);
@@ -1814,6 +1830,55 @@ document.addEventListener("click", (e) => {
   if ($("ref").classList.contains("hidden")) return;
   if (!e.composedPath().some((el) => el.matches?.("#ref, #refBtn"))) toggleRef(false);
 });
+
+// ---------- the debug screen (Esc with nothing else open) ----------
+// For trying out the game's moments without waiting for them: the loading
+// deck, a slow move, the level's entrance, the win (level and world), the story.
+const debug = { slowNext: 0 };
+const debugOpen = () => !!$("debug") && !$("debug").classList.contains("hidden");
+function toggleDebug(show = !debugOpen()) {
+  let d = $("debug");
+  if (!d) {
+    d = Object.assign(document.createElement("div"), { id: "debug", className: "debug hidden" });
+    const acts = [
+      ["Loading deck (4 s)", () => {
+        document.body.classList.remove("ready");
+        loading.start();
+        setTimeout(() => loading.done(), 4000);
+      }],
+      ["Slow next move (3 s)", () => { debug.slowNext = 3000; }],
+      ["Replay the entrance", () => {
+        document.body.classList.remove("ready");
+        void document.body.offsetWidth;  // (restart the animations)
+        document.body.classList.add("ready");
+      }],
+      ["Win: level", () => debugWin(false)],
+      ["Win: world", () => debugWin(true)],
+      ["Story", () => showStory()],
+    ];
+    d.innerHTML = `<h3>Debug <span>Esc closes</span></h3>${acts.map(([t], i) => `<button data-i="${i}">${t}</button>`).join("")}
+      <p class="debug-note"></p>`;
+    d.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-i]");
+      if (!b) return;
+      e.stopPropagation();
+      acts[+b.dataset.i][1]();
+      d.querySelector(".debug-note").textContent = b.dataset.i === "1" ? "The next card you play waits 3 s first." : "";
+      if (b.dataset.i !== "1") toggleDebug(false);
+    });
+    document.body.appendChild(d);
+  }
+  d.classList.toggle("hidden", !show);
+}
+function debugWin(world) {
+  $("winTitle").textContent = world ? "World complete!" : "Proved it!";
+  $("winScript").textContent = S.played.map((p) => JSON.stringify(p.move)).join("\n") || "(the moves played)";
+  $("winUnlock").textContent = "";
+  $("winText").innerHTML = "";
+  $("nextBtn").classList.toggle("hidden", !S.level.next);
+  $("win").classList.remove("hidden");
+  celebrate(world ? 70 : 34);
+}
 
 // While the level loads: if it takes more than half a second, a deck
 // shuffles in the middle of the board, saying what's happening; it fades as
