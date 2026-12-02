@@ -82,7 +82,7 @@ body {
 .pick-title { color: var(--gold); margin-bottom: 8px; }
 /* Two per row: each fact forwards, then backwards. */
 /* One option per row; long ones wrap rather than spill out of the box. */
-.pick-options { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.pick-options { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .pick-opt { font: 20px var(--math); color: var(--text); background: #12233a; border: 2px solid var(--line);
   border-radius: 10px; padding: 4px 10px; cursor: pointer; text-align: left;
   display: flex; align-items: center; gap: 10px; }
@@ -113,7 +113,7 @@ body {
 .hand { flex: 1; position: relative; z-index: 1; min-height: 300px; }
 .card-slot { position: absolute; left: 50%; bottom: 20px; width: 190px; height: 260px; margin-left: -95px;
   transform: translate(var(--x), var(--y)) rotate(var(--rot));
-  transform-origin: 50% 120%; transition: transform .3s ease; cursor: pointer; }
+  transform-origin: 50% 120%; transition: transform .3s ease, translate .3s ease; cursor: pointer; }
 .card { width: 100%; height: 100%; border-radius: 14px; background: linear-gradient(#1f3556, #12223a);
   --edge: #b99a52; border: 3px solid var(--edge); display: flex; flex-direction: column; align-items: center; padding: 10px 16px;
   text-align: center; transition: transform .2s ease, box-shadow .2s, border-color .2s; }
@@ -515,7 +515,6 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .story-btn:hover { color: var(--text); border-color: var(--gold); }
 .pick-help code { font: 14px var(--math); background: #ffffff12; padding: 0 4px; border-radius: 4px; }
 .pick-help p { margin: 4px 0; }
-.pick-help.long { max-height: 12em; overflow: auto; }
 .pick-entry { margin-top: 8px; }
 .entry-row { display: flex; gap: 6px; align-items: center; }
 .entry-tactic { font: 18px var(--math); color: var(--gold); }
@@ -525,8 +524,6 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .entry-row button { font: inherit; background: var(--gold); color: #1a1408; border: 0; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
 .entry-error { margin-top: 6px; color: #ff9b8a; font: 13px var(--math); white-space: pre-wrap; max-height: 6em; overflow: auto; }
 .entry-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
-/* (a long list — every theorem, for exact — scrolls in its own few rows) */
-#entryChips { max-height: 7.2em; overflow-y: auto; scrollbar-width: thin; }
 .entry-chips button { font: 14px var(--math); color: var(--text); background: #12233a; border: 1px solid var(--line);
   border-radius: 6px; padding: 2px 7px; cursor: pointer; }
 .entry-chips button:hover { border-color: var(--gold); }
@@ -674,7 +671,6 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .entry-keys .edit button { color: #8fd0ff; }
 /* While typing, the card's help steps back (it scrolls), so the keys fit
    on a 1280×800 screen — and should it still not, the column scrolls. */
-.pick:has(.pick-entry:not(.hidden)) .pick-help { max-height: 4.6em; overflow: auto; }
 .left, .right { max-height: var(--room, calc(100vh - 450px)); }
 #you { flex: 0 1 auto; min-height: 60px; overflow-y: auto; scrollbar-width: thin; }
 #enemy { flex: none; }
@@ -825,3 +821,27 @@ body:not(.ready) #hand { opacity: 0; }
 #varsTitle { float: left; margin: 7px 12px 0 0; }
 #varsTitle + #vars { margin-left: 0; }
 #vars + .vars-note, #vars ~ #factsTitle { clear: left; }
+
+/* A tactic's doc sections, folded under their headings (sectioned, game.js). */
+.doc-part { margin: 6px 0; }
+.doc-part > summary { cursor: pointer; list-style: none; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--dim); }
+.doc-part > summary::-webkit-details-marker { display: none; }
+.doc-part > summary::before { content: "▸"; display: inline-block; width: 1em; transition: transform .15s; }
+.doc-part[open] > summary::before { transform: rotate(90deg); }
+.doc-part > summary:hover { color: var(--text); }
+.doc-part[open] { padding-bottom: 4px; }
+.doc-part pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Options wrap inside the column rather than running off its edge. */
+.pick-opt { flex-wrap: wrap; row-gap: 0; }
+.pick-opt > .name { flex: none; max-width: 100%; overflow-wrap: anywhere; }
+/* (beside its name when there's room; else on the line below) */
+.pick-opt > span:not(.name):not(.in) { flex: 1 1 9em; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.pick-opt .seg { display: inline; }
+/* The hand slid down out of the way while a card is played (fitColumns,
+   game.js), its tops still showing; a card you point at rises back up. */
+body.tucked .card-slot:not(.centred):not(.selected), body.tucked .hit { translate: 0 170px; }
+html:has(body.tucked), body.tucked { overflow: hidden; }
+.pick-more { justify-self: start; font: 14px var(--ui, inherit); color: var(--dim); background: none; border: none; padding: 2px 0; cursor: pointer; text-decoration: underline dotted; }
+.pick-more:hover { color: var(--text); }
+.entry-chips .chips-more { color: var(--dim); background: none; border-style: dashed; }
+body.tucked .card-slot.centred.in-place { translate: 0 130px; }

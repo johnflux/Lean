@@ -564,6 +564,33 @@ function hang(root) {
   root.style.setProperty("--gut", `${gut}em`);
 }
 
+// A tactic's docs: what it does, then its sections (Worked usage example…),
+// each folded away under its heading — open or shut as you last left that
+// heading, on any card.
+const SHUT = "leancards.docs.";
+function sectioned(html) {
+  const box = document.createElement("div");
+  box.innerHTML = html;
+  const out = document.createElement("div");
+  let into = out;
+  for (const n of [...box.childNodes]) {
+    if (/^H[1-4]$/.test(n.nodeName)) {
+      const name = n.textContent.trim();
+      let open = false;
+      try { open = localStorage.getItem(SHUT + name.toLowerCase()) === "open"; } catch { /* shut */ }
+      into = Object.assign(document.createElement("details"), { className: "doc-part", open });
+      into.dataset.part = name.toLowerCase();
+      into.innerHTML = `<summary>${esc(name)}</summary>`;
+      out.append(into);
+    } else into.append(n);
+  }
+  return out.innerHTML;
+}
+$("pickHelp").addEventListener("toggle", (e) => {
+  const d = e.target;
+  try { localStorage.setItem(SHUT + d.dataset.part, d.open ? "open" : "shut"); } catch { /* not remembered */ }
+}, true);
+
 // A card whose choices include facts (rw, exact, apply…): the facts in You
 // are clicked directly instead of being listed again in the panel. (Any
 // other choices — say a theorem to apply — are listed.)
@@ -595,7 +622,7 @@ function renderPick() {
   $("pickName").textContent = k.name;
   $("pickKind").textContent = k.title;
   // (An imported game's tactic docs are Markdown with LaTeX.)
-  setHTML($("pickHelp"), k.markdown ? withTips(proseHTML(k.help || k.text)) : mathHTML(k.help || k.text, [], { tips: true, prose: true }));
+  setHTML($("pickHelp"), k.markdown ? sectioned(withTips(proseHTML(k.help || k.text))) : mathHTML(k.help || k.text, [], { tips: true, prose: true }));
   $("pickHelp").classList.toggle("long", !!k.markdown);
   const tag = (t) => t.startsWith("← ") ? `<span class="rev">←</span>${esc(t.slice(2))}` : esc(t);
   const opts = P.choices ?? [];
@@ -627,8 +654,15 @@ function renderPick() {
   const only = opts.length === 1 && !k.input;
   $("pickTitle").textContent = P.choices === null || only ? "" : opts.length ? (k.pickTitle || "Choose")
     : k.input ? "" : "Nothing for this card to do here.";
-  setHTML($("pickOptions"), whereRow + opts.map((c, i) => [c, i]).filter(([c]) => shown(c)).map(([c, i]) => option(c, i)).join(""));
+  // (a long list — apply's every theorem — shows its first few, and the rest
+  // on asking)
+  let list = opts.map((c, i) => [c, i]).filter(([c]) => shown(c));
+  const all = list.length;
+  if (all > FEW + 2 && !P.showAll) list = list.filter(([, i], n) => n < FEW || i === P.idx);
+  setHTML($("pickOptions"), whereRow + list.map(([c, i]) => option(c, i)).join("")
+    + (list.length < all ? `<button type="button" class="pick-more">Show all ${all}…</button>` : ""));
 }
+const FEW = 6;
 
 // Where a played card goes, relative to a card's home spot at the bottom
 // centre of the hand: across, in the middle of the gap between the left
@@ -804,10 +838,20 @@ function renderHand() {
 // Neither column may push the hand off the bottom of the screen: each stops
 // above where the cards sit, and scrolls instead — the card panel on the
 // left, You on the right (the goal stays whole).
+// While a card is being played, should they still not fit, the hand slides
+// down out of the way (its tops still showing) to give them the room.
+const TUCK = 170;  // px: the hand's drop (style.css, body.tucked)
 function fitColumns() {
   const home = innerHeight - document.querySelector(".controls").offsetHeight - 300;  // (.hand's min-height)
-  for (const col of [$("left"), $("right")])
-    col.style.setProperty("--room", `${Math.max(200, home - col.getBoundingClientRect().top - 10)}px`);
+  const cols = [$("left"), $("right")];
+  const fit = (drop) => { for (const col of cols) col.style.setProperty("--room", `${Math.max(200, home + drop - col.getBoundingClientRect().top - 10)}px`); };
+  // (the board itself ends there, so nothing in it can push the hand down)
+  const arena = $("left").parentElement;
+  arena.style.height = `${Math.max(200, home - arena.getBoundingClientRect().top)}px`;
+  fit(0);
+  const tuck = !!S.picking && cols.some((c) => c.scrollHeight > c.clientHeight + 2);
+  document.body.classList.toggle("tucked", tuck);
+  if (tuck) fit(TUCK);
 }
 // Is there room between You and the goal for a card being played (at
 // 1.2×)? On a small screen there isn't: it's played where it is, raised.
@@ -918,8 +962,13 @@ function setupEntry(k, value = "", error = "") {
   const taken = new Set((g?.hyps ?? []).flatMap((h) => h.names));
   let fresh = "";
   if (k.name === "have") for (let i = 1; !fresh; i++) if (!taken.has(`h${i}`)) fresh = `h${i} :`;
-  $("entryChips").innerHTML = [...(fresh ? [fresh] : []), ...names, ...nums.filter((n) => !names.includes(n))].map((n) => `<button type="button" data-insert="${esc(n)}" class="${thms.has(n) ? "thm" : /^\d/.test(n) ? "num" : ""}"
-      title="${esc(doc(n) ? `${doc(n).statement ?? ""}\n${doc(n).doc ?? ""}` : "")}">${esc(n)}</button>`).join("");
+  // (a long list — exact's every theorem — shows its first few, and the
+  // rest on asking)
+  const chips = [...(fresh ? [fresh] : []), ...names, ...nums.filter((n) => !names.includes(n))];
+  const few = chips.length > FEW_CHIPS + 2 && !S.picking?.chipsAll ? chips.slice(0, FEW_CHIPS) : chips;
+  $("entryChips").innerHTML = few.map((n) => `<button type="button" data-insert="${esc(n)}" class="${thms.has(n) ? "thm" : /^\d/.test(n) ? "num" : ""}"
+      title="${esc(doc(n) ? `${doc(n).statement ?? ""}\n${doc(n).doc ?? ""}` : "")}">${esc(n)}</button>`).join("")
+    + (few.length < chips.length ? `<button type="button" class="chips-more">all ${chips.length}…</button>` : "");
   // Pieces of the goal (and facts), to start from: the goal whole, its sides…
   const disp = (t) => t.replace(/ \* /g, " × ");
   // (statements only: a : ℕ has no pieces)
@@ -1063,6 +1112,13 @@ function editEntry(what) {
   inp.focus();
 }
 
+const FEW_CHIPS = 8;
+$("entryChips").addEventListener("click", (e) => {
+  if (!e.target.closest(".chips-more") || !S.picking) return;
+  S.picking.chipsAll = true;
+  setupEntry(CARDS[S.level.cards[S.picking.slot]], $("entryInput").value);
+  fitColumns();
+});
 for (const id of ["entryChips", "entryPieces", "entryKeys"]) {
   // (clicking a key keeps the cursor where it is: no blur)
   $(id).addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
@@ -1469,6 +1525,7 @@ $("hand").addEventListener("click", (e) => {
 // Options: clicking one plays the card with it, straight away — unless the
 // box for typing is open, when it fills the box instead.
 $("pickOptions").addEventListener("click", (e) => {
+  if (e.target.closest(".pick-more") && S.picking) { S.picking.showAll = true; render(); return; }
   const b = e.target.closest(".pick-opt, .pick-where button");
   if (!b || S.busy) return;
   const P = S.picking;
