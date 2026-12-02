@@ -1085,6 +1085,23 @@ async function resolve(slot, move) {
     $("winUnlock").textContent = S.level.theorem ? `${S.level.imported ? "New theorem" : "New card"}: ${S.level.theorem}` : "";
     $("winText").innerHTML = S.level.conclusion ? proseHTML(S.level.conclusion) : "";
     $("win").classList.remove("hidden");
+    celebrate(S.level.world_end ? 70 : 34);
+  }
+}
+
+// Gold sparks burst out from behind the win box (more for a world done).
+function celebrate(n) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const win = $("win");
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * 2 * Math.PI + Math.random() * .4, d = 160 + Math.random() * 260;
+    const s = Object.assign(document.createElement("i"), { className: "spark" });
+    s.style.setProperty("--dx", `${Math.cos(a) * d}px`);
+    s.style.setProperty("--dy", `${Math.sin(a) * d * .7}px`);
+    s.style.setProperty("--d", `${Math.random() * 120}ms`);
+    s.style.setProperty("--s", `${4 + Math.random() * 6}px`);
+    win.appendChild(s);
+    setTimeout(() => s.remove(), 2000);
   }
 }
 
