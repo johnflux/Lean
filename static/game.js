@@ -229,15 +229,16 @@ const handAll = () => {
   const st = playState();
   let cards = S.level.cards.map((id, slot) => ({ id, slot }))
     .filter((c) => c.slot === S.active || !CARDS[c.id].spent?.(st));
-  // A family (FAMILIES in cards.js) is one card, a pack, where two or more
-  // of its members could be played; with one, that one shows as itself.
-  // (The card being played always shows as itself.)
+  // A family (FAMILIES in cards.js) is one card, a pack, where three or more
+  // of its members could be played (a pack of two saves only a card, and
+  // costs a click); with fewer, they show as themselves. (The card being
+  // played always shows as itself.)
   const hidden = new Set();
   cards = cards.filter((c) => {
     const k = CARDS[c.id];
     if (!k.family) return true;
     const rest = cards.filter((x) => k.members.includes(x.id) && x.slot !== S.active);
-    if (rest.length < 2) return false;
+    if (rest.length < 3) return false;
     for (const x of rest) hidden.add(x.slot);
     return true;
   });

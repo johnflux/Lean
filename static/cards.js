@@ -1309,7 +1309,7 @@ const CANT = {
 };
 
 // Families: tactics with one purpose share one card in the hand — a pack,
-// where two or more of them could be played — so a hand of 30 is nearer 14.
+// where three or more of them could be played — so a hand of 30 is nearer 15.
 // Clicking the pack opens it: its cards fan out, and each plays as ever.
 const FAMILIES = {
   // (its art: the level's own solvers, three of them)
