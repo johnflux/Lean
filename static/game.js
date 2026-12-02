@@ -640,6 +640,9 @@ function renderHand() {
   const el = $("hand");
   // Keep existing card elements so CSS transitions animate between layouts.
   const keep = new Map([...el.querySelectorAll(".card-slot")].map((c) => [c.dataset.slot, c]));
+  // (where an open pack was in the hand: its cards slide out from there)
+  const packWas = S.openFamily != null && keep.get(String(S.openFamily));
+  const packFrom = packWas ? ["--x", "--y", "--rot"].map((v) => [v, packWas.style.getPropertyValue(v)]) : null;
   // Hover and clicks use fixed hit areas at each card's resting place, on a
   // layer above the cards: a card lifting, growing or leaning on hover never
   // moves what's under the mouse, so sweeping along the hand is smooth.
@@ -690,9 +693,8 @@ function renderHand() {
         </div>`;
       el.insertBefore(w, hits);
       // (a card from a pack just opened starts where the pack was, and slides out)
-      const pack = S.openFamily != null && CARDS[S.level.cards[S.openFamily]]?.members.includes(c.id) && keep.get(String(S.openFamily));
-      if (pack) {
-        for (const v of ["--x", "--y", "--rot"]) w.style.setProperty(v, pack.style.getPropertyValue(v));
+      if (packFrom && CARDS[S.level.cards[S.openFamily]]?.members.includes(c.id)) {
+        for (const [v, x] of packFrom) w.style.setProperty(v, x);
         w.getBoundingClientRect();
       }
     }
@@ -708,6 +710,16 @@ function renderHand() {
     w.classList.remove("selected", "aiming", "centred");
     w.classList.add("piled");
   });
+  // The open pack itself, opened, on top of the pile.
+  if (piled.length) {
+    const w = cardEl({ id: S.level.cards[S.openFamily], slot: S.openFamily });
+    w.style.setProperty("--x", `${pileX + 6}px`);
+    w.style.setProperty("--y", `${-piled.length * 1.5 - 4}px`);
+    w.style.setProperty("--rot", "5deg");
+    w.style.zIndex = piled.length + 2;
+    w.classList.remove("selected", "aiming", "centred");
+    w.classList.add("piled", "opened");
+  }
   // (clicking the pile puts the pack back: the hand as it was)
   let back = $("pileHit");
   if (!back) {
@@ -720,7 +732,7 @@ function renderHand() {
   cards.forEach((c, i) => {
     const fi = fanned.indexOf(c);
     const w = cardEl(c);
-    w.classList.remove("piled");
+    w.classList.remove("piled", "opened");
     const off = fi < 0 ? 0 : fi - mid;
     // Each card's hit area is an upright strip reaching halfway to its
     // neighbours' resting centres (the end ones out to the card's edge), so
