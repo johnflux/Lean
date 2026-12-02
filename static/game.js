@@ -288,7 +288,7 @@ function render() {
     ? `<span class="chip assumed ${cls}" data-name="ih"><span class="name sym" data-tip="${esc(IH_TIP)}">ih</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span class="stmt">${said(n, t)}</span><span class="assumed-tag">assumed</span></span>`
     : `<span class="chip ${cls}" data-name="${esc(n)}"><span class="name">${esc(n)}</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span class="stmt">${said(n, t)}</span></span>`;
   // Numbers: the name (in its colour), with a fainter blue ": ℕ".
-  const num = (n, t) => `<span class="chip num" data-name="${esc(n)}"><b>${mathHTML(n)}</b><span class="type"> : ${mathHTML(t)}</span></span>`;
+  const num = (n, t) => `<span class="chip num${t == null ? " grouped" : ""}" data-name="${esc(n)}"><b>${mathHTML(n)}</b>${t == null ? "" : `<span class="type"> : ${mathHTML(t)}</span>`}</span>`;
   // The header names the whole statement, as maths: "Prove lim 1/n = 0".
   // (An imported level says in words what to prove, when its authors wrote
   // that; then — or if the statement is long — the header doesn't repeat
@@ -302,7 +302,13 @@ function render() {
   // lists, sets, types…, "Objects")
   const kinds = new Set(hyps.filter(isObject).map((h) => (h.type === "Prop" ? "statement" : isThing(h) ? "number" : "object")));
   $("varsTitle").textContent = kinds.has("object") ? "Objects" : kinds.size > 1 ? "Numbers and statements" : kinds.has("statement") ? "Statements" : "Numbers";
-  setHTML($("vars"), hyps.filter(isObject).flatMap((h) => h.names.map((n) => num(n, h.type))).join(""));
+  // (Lean's grouping: "s t : Finset V" says the type once. Instances Lean
+  // finds by itself — inst✝ : Field K — can't be named, so only what they
+  // say shows, faintly: "Field K".)
+  const inst = (h) => h.names.every((n) => /^inst✝/.test(n));
+  setHTML($("vars"), hyps.filter(isObject).flatMap((h) => inst(h)
+    ? [`<span class="chip num inst" title="Lean knows this by itself (${esc(h.names.join(" "))})">${mathHTML(h.type)}</span>`]
+    : [`<span class="vgroup">${h.names.map((n, i) => num(n, i === h.names.length - 1 ? h.type : null)).join("")}</span>`]).join(""));
   // What lights up depends on the focused card: rw → your facts (the one being
   // used, once picking), rfl → the goal; while picking a swap, the parts of the
   // goal it would replace.
@@ -412,6 +418,8 @@ function render() {
         <div class="goal-box next">${prettyGlyphs(prettyPowers(mathHTML(q.target, seqs), q.table?.target), q.table?.target)}</div>
       </div>`).join(""));
   animateGoalChanges(goals.length);
+  // (a waiting goal too long for its two lines fades where it's cut)
+  for (const b of $("queue").querySelectorAll(".goal-box.next")) b.classList.toggle("cut", b.scrollHeight > b.clientHeight + 1);
 
   // The same goal shown another way (use unfolding Nonempty ℕ into
   // ∃ x : ℕ, True, and back): the old wording drifts away as the new arrives.
@@ -607,11 +615,21 @@ function sectioned(html) {
   let into = out;
   for (const n of [...box.childNodes]) {
     if (/^H[1-4]$/.test(n.nodeName)) {
-      const name = n.textContent.trim();
+      const name = n.textContent.trim().replace(/:$/, "");
+      // (the summary is the description itself: always shown, no heading)
+      if (/^(summary|description|overview)$/i.test(name)) { into = out; continue; }
+      // (every example — "Example", "Example:", "Worked usage example" — folds
+      // under one remembered switch; several in a row share one fold)
+      const ex = /example/i.test(name), part = ex ? "example" : name.toLowerCase();
+      if (ex && into.dataset?.part === "example") {
+        into.querySelector("summary").textContent = "Examples";
+        into.append(document.createElement("hr"));
+        continue;
+      }
       let open = false;
-      try { open = localStorage.getItem(SHUT + name.toLowerCase()) === "open"; } catch { /* shut */ }
+      try { open = localStorage.getItem(SHUT + part) === "open"; } catch { /* shut */ }
       into = Object.assign(document.createElement("details"), { className: "doc-part", open });
-      into.dataset.part = name.toLowerCase();
+      into.dataset.part = part;
       into.innerHTML = `<summary>${esc(name)}</summary>`;
       out.append(into);
     } else into.append(n);
@@ -866,11 +884,18 @@ function renderHand() {
   }
   placeSpot(fanned.length);
   fitColumns();
+  // (and again once the cards have dealt and settled: measured mid-flight,
+  // the right column would stop where they were, not where they land)
+  const gen = fitColumns.gen = (fitColumns.gen ?? 0) + 1;
+  requestAnimationFrame(() => {
+    const moving = $("hand").getAnimations({ subtree: true }).filter((a) => isFinite(a.effect?.getComputedTiming().endTime));
+    Promise.all(moving.map((a) => a.finished.catch(() => {}))).then(() => gen === fitColumns.gen && fitColumns());
+  });
 }
 // Neither column may push the hand off the bottom of the screen: each stops
 // above where the cards sit, and scrolls instead — the card panel on the
 // left, You on the right (the goal stays whole).
-// While a card is being played, should they still not fit, the hand slides
+// Should they still not fit, the hand slides
 // down out of the way (its tops still showing) to give them the room.
 const TUCK = 170;  // px: the hand's drop (style.css, body.tucked)
 function fitColumns() {
@@ -886,11 +911,24 @@ function fitColumns() {
   const fit = (drop) => { for (const col of cols) col.style.setProperty("--room", `${Math.max(200, floor[col.id] + drop - col.getBoundingClientRect().top - 10)}px`); };
   // (the board itself ends there, so nothing in it can push the hand down)
   const arena = $("left").parentElement;
-  arena.style.height = `${Math.max(200, home - arena.getBoundingClientRect().top)}px`;
+  arena.style.height = `${Math.max(100, home - arena.getBoundingClientRect().top)}px`;
   fit(0);
-  const tuck = !!S.picking && cols.some((c) => c.scrollHeight > c.clientHeight + 2);
+  // (at rest too: a level with many facts slides the hand down rather than
+  // squeeze You to a few lines; the card under the mouse still rises whole)
+  const tuck = [...cols, $("you")].some((c) => c.scrollHeight > c.clientHeight + 2);
   document.body.classList.toggle("tucked", tuck);
   if (tuck) fit(TUCK);
+  // A card played in place (no room in the middle) rises only as far as it
+  // can without going under the panels above it — on a short screen,
+  // that may be hardly at all, but its name always shows.
+  const ip = $("hand").querySelector(".card-slot.centred.in-place");
+  if (ip) {
+    const c = ip.querySelector(".card").getBoundingClientRect();
+    const natural = $("hand").getBoundingClientRect().bottom - 20 - 260;
+    const above = cols.filter((x) => x.offsetHeight).map((x) => x.getBoundingClientRect()).filter((b) => b.right > c.left && b.left < c.right).map((b) => b.bottom);
+    const want = Math.max(...above, 0) + 8 + 0.075 * 260 - natural;
+    ip.style.setProperty("--lift", `${Math.min(Math.max(-80, want), innerHeight - 150 - natural)}px`);
+  }
 }
 // Is there room between You and the goal for a card being played (at
 // 1.2×)? On a small screen there isn't: it's played where it is, raised.

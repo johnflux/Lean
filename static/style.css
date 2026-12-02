@@ -66,6 +66,12 @@ body {
    border stays, invisible, to light up when a card wants a number.) */
 .chip.num { font-size: 22px; line-height: 1.15; padding: 0 6px; background: transparent; border-color: transparent; }
 .chip.num .type { color: #9fd3ff; opacity: .75; }
+/* "s t : Finset V": the names of one group sit together, the type said once */
+.vgroup { display: inline-flex; flex-wrap: nowrap; gap: 7px; }
+.chip.num.grouped { padding-right: 0; }
+.vgroup .chip.num + .chip.num { padding-left: 0; }
+/* instances Lean finds by itself (Field K): only what they say, quietly */
+.chip.num.inst { font-size: 17px; color: #9fd3ff; opacity: .55; align-self: center; cursor: default; }
 #vars { gap: 2px 10px; min-height: 0; margin-left: -6px; }
 /* A fact's name (h): purple bold text, no box, so it labels the fact
    without outshining it. */
@@ -380,8 +386,13 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .goal-case:empty { display: none; }
 .goal-num { color: var(--enemy); text-transform: uppercase; letter-spacing: 2px; }
 .queue { margin-top: 12px; display: grid; gap: 10px; }
-.next-goal .goal-box.next { font-size: 22px; padding: 12px 8px; border: 1px dashed #7cc4f566; border-radius: 10px;
-  opacity: .75; white-space: normal; }
+/* Waiting goals: smaller, and two lines at most (faded where cut) until the
+   mouse is on one — however many goals there are, the active one leads. */
+.next-goal .goal-box.next { font-size: 18px; line-height: 1.35; padding: 8px; border: 1px dashed #7cc4f566; border-radius: 10px;
+  opacity: .75; white-space: normal; max-height: calc(2 * 1.35em + 16px); overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 1.1em), transparent calc(100% - 8px)); }
+.next-goal:hover .goal-box.next.cut { max-height: none; -webkit-mask-image: none; }
+.next-goal .goal-box.next:not(.cut) { -webkit-mask-image: none; }
 .pick-play { color: var(--gold); font-size: 14px; }
 .goal-box.focused { border: 2px solid var(--enemy); box-shadow: 0 0 16px #7cc4f566; }
 /* The panel row sits above the cards; its empty middle must let clicks
@@ -816,7 +827,7 @@ body:not(.ready) #hand { opacity: 0; }
 /* …or, with no room there (a small screen), where it was in the hand,
    raised a little higher than a card you're only looking at. */
 .card-slot.centred.in-place { transform: translate(var(--x), 0) rotate(var(--rot)); }
-.card-slot.centred.in-place .card { transform: translateY(-80px) scale(1.15); }
+.card-slot.centred.in-place .card { transform: translateY(var(--lift, -80px)) scale(1.15); }
 /* "Numbers" beside the numbers, not above them: a line saved. */
 #varsTitle { float: left; margin: 7px 12px 0 0; }
 #varsTitle + #vars { margin-left: 0; }
@@ -843,7 +854,6 @@ body.tucked .card-slot:not(.centred):not(.selected), body.tucked .hit { translat
 html:has(body.tucked), body.tucked { overflow: hidden; }
 .pick-more { justify-self: start; font: 14px var(--ui, inherit); color: var(--dim); background: none; border: none; padding: 2px 0; cursor: pointer; text-decoration: underline dotted; }
 .pick-more:hover { color: var(--text); }
-body.tucked .card-slot.centred.in-place { translate: 0 130px; }
 
 /* The big card (syncTable, game.js): a card you type for, grown to fill the
    table. Its own colour edges it and tints its face; its name runs down two
@@ -906,3 +916,12 @@ body.tucked .card-slot.centred.in-place { translate: 0 130px; }
 .big-entry .entry-error:not(.hidden) ~ #entryChips { height: var(--line); }
 /* The problem: hover a piece of it, click to put it in the box. */
 .big-board .goal-box, .big-board .stmt { cursor: pointer; }
+.doc-part hr { border: 0; border-top: 1px solid rgba(255,255,255,.1); margin: 8px 0; }
+/* A short screen (800×600, a small window): the level's heading shrinks to
+   its title and the board's margins tighten, so the hand still fits. */
+@media (max-height: 700px) {
+  .level-head { padding: 6px 16px 0; }
+  .lh-title { font-size: 22px; margin: 0; }
+  .lh-line { display: none; }
+  .arena { padding-top: 4px; }
+}
