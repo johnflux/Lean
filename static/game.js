@@ -1321,18 +1321,28 @@ function tableAt(target) {
 }
 // Line up the drawn text with Lean's, character by character: where each of
 // Lean's characters is on the page. Spaces may differ (long facts are split
-// into lines), and × is drawn for *. Null if they don't line up.
+// into lines), × is drawn for *, and brackets Lean leaves out may be drawn.
+// Null if they don't line up.
 function lineUp(el, text) {
   const chars = [];
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-  for (let n; (n = walker.nextNode());) for (let k = 0; k < n.data.length; k++) chars.push([n, k]);
+  // ([node, offset, index among the drawn characters])
+  for (let n; (n = walker.nextNode());) for (let k = 0; k < n.data.length; k++) chars.push([n, k, chars.length]);
   const at = [];  // per character of Lean's text (by code point, as Lean counts)
+  at.chars = chars;
   let j = 0;
   for (const ch of text) {
     while (j < chars.length && /[\s​]/.test(chars[j][0].data[chars[j][1]]) && !/\s/.test(ch)) j++;
     const here = chars[j] && chars[j][0].data[chars[j][1]];
     if (here === ch || (ch === "*" && here === "×")) { at.push(chars[j]); j += ch.length; continue; }
     if (/\s/.test(ch)) { at.push(chars[j] ?? chars[chars.length - 1]); continue; }  // (a space not drawn)
+    // (our own levels draw every bracket: (x + 1) + (x + 1) for Lean's
+    // x + 1 + (x + 1) — skip the extra ones, and their spaces)
+    let k = j;
+    while (k < chars.length && /[()\s]/.test(chars[k][0].data[chars[k][1]])) k++;
+    if (k > j && chars[k] && (chars[k][0].data[chars[k][1]] === ch || (ch === "*" && chars[k][0].data[chars[k][1]] === "×"))) {
+      j = k; at.push(chars[j]); j += ch.length; continue;
+    }
     return null;
   }
   return at;
@@ -1361,9 +1371,17 @@ document.addEventListener("mousemove", (e) => {
   for (const p of hit.table.pieces) if (p.s <= c && c < p.e && (!best || p.e - p.s < best.e - best.s)) best = p;
   // (a variable alone: the same-variable glow already lights it, and its copies)
   if (!best || (e.target.closest(".var[data-v]") && best.e - best.s === [...e.target.closest(".var").textContent].length)) return clearSubterm();
-  const [n0, k0] = at[best.s], [n1, k1] = at[best.e - 1];
+  // (widened over brackets drawn but not Lean's, till they balance: on our
+  // own levels Lean's x + 1 + (x + 1) is drawn (x + 1) + (x + 1))
+  const ch = (i) => at.chars[i][0].data[at.chars[i][1]];
+  let i0 = at[best.s][2], i1 = at[best.e - 1][2], depth = 0, low = 0;
+  for (let i = i0; i <= i1; i++) { depth += ch(i) === "(" ? 1 : ch(i) === ")" ? -1 : 0; low = Math.min(low, depth); }
+  for (let need = -low; need > 0 && i0 > 0;) { i0--; if (ch(i0) === "(") need--; else if (!/\s/.test(ch(i0))) { i0++; break; } }
+  for (let need = depth - low; need > 0 && i1 < at.chars.length - 1;) { i1++; if (ch(i1) === ")") need--; else if (!/\s/.test(ch(i1))) { i1--; break; } }
+  while (/\s/.test(ch(i0)) && i0 < i1) i0++;
+  while (/\s/.test(ch(i1)) && i1 > i0) i1--;
   const r = document.createRange();
-  r.setStart(n0, k0); r.setEnd(n1, k1 + 1);
+  r.setStart(at.chars[i0][0], at.chars[i0][1]); r.setEnd(at.chars[i1][0], at.chars[i1][1] + 1);
   subtermMark.clear();
   subtermMark.add(r);
   // the tip: what it is and its type — unless what's under the mouse has
@@ -1375,7 +1393,7 @@ document.addEventListener("mousemove", (e) => {
   const key = `${best.s}-${best.e}`;
   if (tipEl.dataset.subterm === key && !tipEl.hidden) return;
   tipEl.dataset.subterm = key;
-  tipEl.innerHTML = `<div class="tip-meaning"><span class="tip-math">${esc([...text].slice(best.s, best.e).join("").replace(/ \* /g, " × "))} : ${esc(best.type)}</span></div>`;
+  tipEl.innerHTML = `<div class="tip-meaning"><span class="tip-math">${esc(r.toString().replace(/\s+/g, " "))} : ${esc(S.level.imported ? best.type : display(best.type))}</span></div>`;
   tipEl.hidden = false;
   const b = r.getBoundingClientRect(), w = tipEl.getBoundingClientRect().width;
   tipEl.style.left = `${Math.max(10, Math.min(innerWidth - w - 10, b.left + b.width / 2 - w / 2))}px`;

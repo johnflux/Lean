@@ -42,6 +42,11 @@ QUANTIFIERS = gameimport.QUANTIFIERS
 # added when Lean runs, not to the setup the known routes are stamped with.
 GOALS = open(os.path.join(ROOT, "lean", "GameGoals.lean"), encoding="utf-8").read()
 GOALS_IMPORT = "Mathlib.Tactic.Widget.Conv"
+# (for our own levels, on plain Lean: the same table, without Mathlib's conv
+# paths — the part between GameGoals.lean's CONV markers becomes a stub)
+GOALS_CORE = re.sub(r"-- CONV BEGIN\n.*?-- CONV END\n",
+                    "private def pathTo (_ : Expr) (_ : SubExpr.Pos) : MetaM (Option (List String × Nat)) :=\n  pure none\n",
+                    GOALS, flags=re.S)
 
 
 def hyp_name(move, key="hyp"):
@@ -219,8 +224,10 @@ def run_lean(level, tactics):
         return REPL.run_setup(setup, level_body(level, tactics) + "  game_goals\n")
     if level.get("mathlib"):
         return REPL.run(f"{GOALS}\n{level_header(level)}", level_body(level, tactics) + "  game_goals\n")
+    # (game_goals too, on plain Lean: after the imports, which come first)
+    head, _, rest = level_header(level).partition("\n")
     with tempfile.NamedTemporaryFile("w", suffix=".lean", delete=False, encoding="utf-8") as f:
-        f.write(lean_source(level, tactics))
+        f.write(f"{head}\n{GOALS_CORE}\n{rest}\n{level_body(level, tactics)}  game_goals\n")
         path = f.name
     try:
         proc = subprocess.run(["lean", "--json", path], capture_output=True, text=True, timeout=60)
@@ -404,7 +411,8 @@ def attach_tables(goals, messages):
     gets none: the board then works from the text alone.)"""
     for m in messages:
         data = m.get("data", "")
-        if m.get("severity") != "info" or not data.startswith("GAME_GOALS "):
+        # ("info" from the REPL, "information" from plain lean --json)
+        if m.get("severity") not in ("info", "information") or not data.startswith("GAME_GOALS "):
             continue
         try:
             tables = json.loads(data[len("GAME_GOALS "):])

@@ -6,11 +6,15 @@
 -- `conv => enter [1, k, 2]; rw [two_mul]` changes that 2 * k and no other.
 -- Played after the level's tactics; logged as one info message.
 -- (Mathlib games only: the steps come from Mathlib's conv widget.)
+-- (Without Mathlib — our own levels, run on plain Lean — the server swaps
+-- the part between the CONV markers for a stub: the table, but no paths.)
 section
-open Lean Meta Elab Tactic Mathlib.Tactic.Conv
+open Lean Meta Elab Tactic
 
 namespace GameGoals
 
+-- CONV BEGIN
+open Mathlib.Tactic.Conv in
 /-- The `enter` arguments and the count of trailing `fun`s for a conv path. -/
 private partial def steps : Path → Option (List String × Nat)
   | .arg n all next => (fun (r, f) => (((if all then "@" else "") ++ toString n) :: r, f)) <$> steps next
@@ -22,17 +26,19 @@ private partial def steps : Path → Option (List String × Nat)
     (fun (r, f) => (s :: r, f)) <$> steps next
   | .fun d => some ([], d)
 
+open Mathlib.Tactic.Conv in
+/-- The conv steps to a piece (none if conv can't go there). -/
+private def pathTo (root : Expr) (pos : SubExpr.Pos) : MetaM (Option (List String × Nat)) := do
+  try
+    return steps (← Path.ofSubExprPos root pos)
+  catch _ => return none
+-- CONV END
+
 /-- The type of a piece, printed (none if it can't be worked out). -/
 private def typeOf (ti : TermInfo) : MetaM (Option String) := do
   try
     withLCtx ti.lctx {} do
       return some (toString (← ppExpr (← inferType ti.expr)))
-  catch _ => return none
-
-/-- The conv steps to a piece (none if conv can't go there). -/
-private def pathTo (root : Expr) (pos : SubExpr.Pos) : MetaM (Option (List String × Nat)) := do
-  try
-    return steps (← Path.ofSubExprPos root pos)
   catch _ => return none
 
 /-- Walk the printed text: its characters, and each piece's range, type and path. -/
