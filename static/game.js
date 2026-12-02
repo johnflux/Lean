@@ -1243,16 +1243,34 @@ function flipIn() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const deck = $("loader").classList.contains("hidden") ? null : $("loader").querySelector(".shuffle").getBoundingClientRect();
   const from = deck ? { x: deck.left + deck.width / 2, y: deck.top + deck.height / 2 } : { x: innerWidth / 2, y: innerHeight * .42 };
-  [...$("hand").querySelectorAll(".card-slot")].forEach((w, i) => {
+  const slots = [...$("hand").querySelectorAll(".card-slot")], n = slots.length;
+  const FLY = 460, dealAt = (i) => 60 + i * 90;
+  slots.forEach((w, i) => {
     const card = w.querySelector(".card");
     const back = Object.assign(document.createElement("div"), { className: "card-back" });
     w.appendChild(back);
     // (from the deck: the slot's centre now is where it lands)
     const r = w.getBoundingClientRect();
     const dx = from.x - (r.left + r.width / 2), dy = from.y - (r.top + r.height / 2);
-    const deal = 60 + i * 90;
-    w.animate([{ translate: `${dx}px ${dy - i * 1.5}px`, scale: ".62" }, { translate: "0 0", scale: "1" }],
-      { duration: 460, delay: deal, easing: "cubic-bezier(.2, .8, .25, 1)", fill: "backwards" });
+    const deal = dealAt(i), total = deal + FLY;
+    // In the deck: the next to go is on top (the first dealt, highest), and
+    // the deck isn't frozen while it waits — as each card above it leaves,
+    // it lifts a little and settles, as a deck does in a dealing hand.
+    const lift = (n - 1 - i) * 1.3, z = String(300 - i);
+    const rest = (t) => ({ offset: t / total, translate: `${dx}px ${dy - lift}px`, scale: ".62", rotate: "0deg", zIndex: z });
+    const frames = [rest(0)];
+    for (let j = 0; j < i; j++) {
+      const t = dealAt(j), tilt = j % 2 ? .9 : -.9;
+      frames.push({ ...rest(t), easing: "ease-out" },
+        { offset: Math.min(t + 45, deal) / total, translate: `${dx}px ${dy - lift - 3.5}px`, scale: ".63", rotate: `${tilt}deg`, zIndex: z, easing: "ease-in-out" },
+        rest(Math.min(t + 150, deal)));
+    }
+    frames.push({ ...rest(deal), easing: "cubic-bezier(.2, .8, .25, 1)" },
+      { offset: 1, translate: "0 0", scale: "1", rotate: "0deg", zIndex: getComputedStyle(w).zIndex });
+    // (offsets must not go backwards where a jolt was cut short by the deal)
+    let last = 0;
+    for (const f of frames) { f.offset = Math.max(last, f.offset); last = f.offset; }
+    w.animate(frames, { duration: total, fill: "backwards" });
     // then it turns over: the back away (150 ms), the face in (150 ms)
     const at = deal + 460 + 40;
     back.animate([{ transform: "rotateY(0)" }, { transform: "rotateY(90deg)" }],
