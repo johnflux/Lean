@@ -497,7 +497,7 @@ function decorate(html, tips, prose = false) {
 // server runs `tactic args` (after checking args is a plain expression).
 const IMPORTED = {
   // args: "none" (never takes any), "optional", or "required" (default optional)
-  use: { title: "Witness", art: "‹Choose› 4 ‹for› ∃ k", kind: "power", args: "required" },
+  use: { title: "Witness", art: "‹Choose› k ‹for› ∃ k", kind: "power", args: "required" },
   refine: { title: "Fill in", art: "⟨?_, ?_⟩", kind: "power", args: "required" },
   rw: { title: "Swap", art: "▲ ⇄ ●", kind: "swap", args: "required" },
   rewrite: { title: "Swap", art: "▲ ⇄ ●", kind: "swap", args: "required" },
