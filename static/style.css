@@ -779,3 +779,13 @@ body:not(.ready) #hand { opacity: 0; }
 
 /* (maths in a level's task line, set as the board sets it) */
 .task-math { font-family: var(--math); font-size: 1.08em; }
+
+/* A pack's count: how many of its cards could be played here. */
+.pack-count { position: absolute; top: -9px; right: -9px; z-index: 3; min-width: 22px; height: 22px; padding: 0 6px;
+  border-radius: 11px; background: var(--gold); color: #1a1408; font: bold 13px/22px Georgia, serif; text-align: center;
+  box-shadow: 0 2px 6px #0009, 0 0 0 2px #0d1524; }
+/* Where a card is played: a faint outline while none is picked up. */
+.play-spot { position: fixed; width: 228px; height: 312px; z-index: 0; border-radius: 16px; pointer-events: none;
+  border: 2px dashed #ffffff38; background: #ffffff05; display: grid; place-items: center; opacity: 0; transition: opacity .4s; }
+.play-spot.shown { opacity: 1; }
+.play-spot span { color: #ffffff5a; font-size: 14px; letter-spacing: .5px; }

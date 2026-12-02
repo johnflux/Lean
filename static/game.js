@@ -676,6 +676,7 @@ function renderHand() {
       w.className = "card-slot";
       w.dataset.slot = c.slot;
       w.innerHTML = `<div class="card card-${esc(c.id)} kind-${k.kind}${k.family ? " pack" : ""}">
+          ${k.family ? `<span class="pack-count" title="Cards in this pack you could play"></span>` : ""}
           <div class="card-corner">${esc(k.name)}</div>
           ${k.source ? `<div class="card-side">${esc(k.source)}</div>` : ""}
           <div class="card-name" style="--len:${[...k.name].length}">${esc(k.name).replace(/([_.])/g, "$1<wbr>")}</div>
@@ -768,6 +769,39 @@ function renderHand() {
     w.dataset.i = i;
   });
   for (const w of keep.values()) w.remove();
+  // A pack says how many of its cards could be played here.
+  const st = playState();
+  for (const c of cards) {
+    const k = CARDS[c.id];
+    if (!k.family) continue;
+    const n = k.members.filter((m) => S.level.cards.includes(m) && !CARDS[m].spent?.(st)).length;
+    const badge = el.querySelector(`.card-slot[data-slot="${c.slot}"] .pack-count`);
+    if (badge) badge.textContent = n;
+  }
+  placeSpot(fanned.length);
+}
+// Where a card is played, outlined faintly while none is: the space between
+// You and the goal, where a picked-up card goes. (Not when there's no room.)
+function placeSpot(cards) {
+  let spot = $("playSpot");
+  if (!spot) {
+    spot = Object.assign(document.createElement("div"), { id: "playSpot", className: "play-spot" });
+    spot.innerHTML = "<span>play a card here</span>";
+    document.body.appendChild(spot);
+  }
+  const hand = $("hand").getBoundingClientRect(), c = centreOffset();
+  const l = $("left").getBoundingClientRect(), r = $("right").getBoundingClientRect();
+  const W = 190 * 1.2, H = 260 * 1.2;
+  const roomy = r.left - (l.width ? l.right : hand.left) > W + 24;
+  // (and only clear of the hand: a big hand's back row may reach up there)
+  const top = hand.bottom - 20 - 130 + c.y - H / 2;
+  const cardsTop = Math.min(...[...$("hand").querySelectorAll(".card-slot:not(.centred) .card")].map((x) => x.getBoundingClientRect().top), Infinity);
+  const clear = top + H + 12 < cardsTop;
+  const show = roomy && clear && cards > 0 && !S.picking && !S.busy && !S.result?.solved && S.openFamily == null && document.body.classList.contains("ready");
+  spot.classList.toggle("shown", show);
+  if (!show) return;
+  spot.style.left = `${hand.left + hand.width / 2 + c.x - W / 2}px`;
+  spot.style.top = `${top}px`;
 }
 
 // ---------- playing ----------
@@ -2017,4 +2051,6 @@ const loading = (() => {
   // (the level's header and panels rise in now they have something in them)
   loading.done();
   flipIn();
+  // (where cards are played: outlined once the deal has landed)
+  setTimeout(() => placeSpot(hand().length), 60 + hand().length * 90 + 900);
 })().catch((e) => { loading.done(); throw e; });  // (failed: show what there is)
