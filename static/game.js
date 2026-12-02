@@ -1572,7 +1572,9 @@ function prettyGlyphs(html, table) {
       insert(m.index, "∫", "intcopy");
       jobs[jobs.length - 1].push(lo.length + hi.length <= 12 ? `${lo}|${hi}` : "");
     }
-    insert(end, " " + vars.slice().reverse().map((v) => "d" + v).join(" "), "glyph dx");
+    // dx, its x a variable like the others (hovering any x lights it too);
+    // nested: dz dy dx, innermost first (each insert lands before the last)
+    for (const v of vars) { insert(end, "d", "glyph dx var"); jobs[jobs.length - 1].push(v); }
     ints.push({ s: m.index, lo: [a0, dots], hi: [dots + 2, j] });
   }
   jobs.sort((a, b) => b[0] - a[0] || (a[1] ? -1 : 1));
@@ -1595,7 +1597,7 @@ function prettyGlyphs(html, table) {
       const shown = document.createElement("span");
       shown.className = gcls;
       shown.dataset.g = g;
-      if (under) shown.dataset.under = under;
+      if (under) shown.dataset[gcls.includes("dx") ? "v" : "under"] = under;
       const r = document.createRange();
       r.setStart(n, k); r.collapse(true);
       r.insertNode(shown);
@@ -1616,6 +1618,15 @@ function prettyGlyphs(html, table) {
   if (sums.length) bigSums(box, sums);
   if (ints.length) bigInts(box, ints);
   return box.innerHTML;
+}
+// A range about to be moved, widened to whole elements it covers all the
+// text of — so moving the x of 0..x takes its variable span (italic, colour,
+// tip) with it, not just the letter.
+function widen(r, box) {
+  const len = (n) => (n.nodeType === 3 ? n.data.length : n.childNodes.length);
+  while (r.startOffset === 0 && r.startContainer !== box) r.setStartBefore(r.startContainer);
+  while (r.endOffset === len(r.endContainer) && r.endContainer !== box) r.setEndAfter(r.endContainer);
+  return r;
 }
 // Each ∑ with what it ranges over set small underneath it, as lim has its
 // n → ∞, and its top bound (if any) above; the comma after is hidden. This
@@ -1642,6 +1653,7 @@ function bigSums(box, sums) {
       // (a glyph drawn in place of its first character goes with it: 4 for range 5)
       const hid = chars[sup][1] === 0 && chars[sup][0].parentElement;
       if (hid?.classList.contains("pw-hide") && hid.previousSibling?.classList?.contains("glyph")) r.setStartBefore(hid.previousSibling);
+      else widen(r, box);
       r.setEndBefore(comma);
       over = document.createElement("span");
       over.className = "sum-sup";
@@ -1681,11 +1693,11 @@ function bigInts(box, ints) {
     // b, then a (with the hidden ..): out into their places
     const sup = document.createElement("span");
     sup.className = "int-sup";
-    let r = range(hi[0], hi[1]);
+    let r = widen(range(hi[0], hi[1]), box);
     sup.append(r.extractContents());
     const sub = document.createElement("span");
     sub.className = "int-sub";
-    r = range(lo[0], lo[1] + 2);
+    r = widen(range(lo[0], lo[1] + 2), box);
     sub.append(r.extractContents());
     const lims = document.createElement("span");
     lims.className = "int-lims";
