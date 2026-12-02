@@ -675,8 +675,7 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 /* While typing, the card's help steps back (it scrolls), so the keys fit
    on a 1280×800 screen — and should it still not, the column scrolls. */
 .pick:has(.pick-entry:not(.hidden)) .pick-help { max-height: 4.6em; overflow: auto; }
-.left { max-height: calc(100vh - 150px); }
-.right { max-height: var(--room, calc(100vh - 150px)); }
+.left, .right { max-height: var(--room, calc(100vh - 450px)); }
 #you { flex: 0 1 auto; min-height: 60px; overflow-y: auto; scrollbar-width: thin; }
 #enemy { flex: none; }
 .left, .right { overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }

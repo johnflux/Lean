@@ -799,18 +799,15 @@ function renderHand() {
     if (badge) badge.textContent = n;
   }
   placeSpot(fanned.length);
-  fitRight();
+  fitColumns();
 }
-// The right column (You, then the goal) stops above the cards: a big hand's
-// back row reaches well up. You gives way first (it scrolls); the goal
-// stays whole.
-function fitRight() {
-  const right = $("right");
-  const tops = [...$("hand").querySelectorAll(".card-slot:not(.centred):not(.selected):not(.aiming) .card")]
-    .filter((c) => { const b = c.getBoundingClientRect(); return b.right > right.getBoundingClientRect().left; })
-    .map((c) => c.getBoundingClientRect().top);
-  const below = Math.min(innerHeight - 150 + right.getBoundingClientRect().top, ...tops);
-  right.style.setProperty("--room", `${Math.max(240, below - right.getBoundingClientRect().top - 10)}px`);
+// Neither column may push the hand off the bottom of the screen: each stops
+// above where the cards sit, and scrolls instead — the card panel on the
+// left, You on the right (the goal stays whole).
+function fitColumns() {
+  const home = innerHeight - document.querySelector(".controls").offsetHeight - 300;  // (.hand's min-height)
+  for (const col of [$("left"), $("right")])
+    col.style.setProperty("--room", `${Math.max(200, home - col.getBoundingClientRect().top - 10)}px`);
 }
 // Is there room between You and the goal for a card being played (at
 // 1.2×)? On a small screen there isn't: it's played where it is, raised.
