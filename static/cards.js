@@ -1095,6 +1095,25 @@ function importedCard(t, level) {
       }
       return [];
     }));
+    // …and all the way down at once: ∃ s ∈ A, ∃ f, P ∧ Q gives ⟨s, hs, f, h1, h2⟩
+    const flat = (goal, type) => {
+      const taken = new Set(goal.hyps.flatMap((h) => h.names));
+      const fresh = (b) => { let k = b, i = 1; while (taken.has(k)) k = b + i++; taken.add(k); return k; };
+      const walk = (t) => {
+        t = unparen(t);
+        const ex = t.match(/^∃\s*\(?([^\s,:()]+)\s*(?::\s*[^,()]+)?\)?\s*(?:([∈≥>≤<⊆])\s*[^,]+?)?,\s*(.*)$/);
+        if (ex) return [fresh(ex[1]), ...(ex[2] ? [fresh(`h${ex[1]}`)] : []), ...walk(ex[3])];
+        const both = splitTop(t, [" ∧ ", " and "]);
+        if (both) return [...walk(both[0]), ...walk(both[1])];
+        return [fresh("h")];
+      };
+      return walk(type);
+    };
+    const one = card.choices;
+    card.choices = (goal) => [...one(goal), ...facts(goal).flatMap((h) => {
+      const names = flat(goal, h.type);
+      return names.length > 2 ? h.names.map((n) => ({ tag: `${n}, fully`, fact: n, label: `${h.type}  ⟶  ${names.join(", ")}`, move: mv(`⟨${names.join(", ")}⟩ := ${n}`) })) : [];
+    })];
   } else if (t === "unfold") {
     card.pickTitle = "Look inside which definition, where?";
     // a definition appears where its name — or a piece of its notation — does
