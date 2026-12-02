@@ -379,6 +379,7 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .goals { display: flex; flex-direction: column; gap: 8px; }
 #done, #queue { display: contents !important; }
 #tip { white-space: pre-line; } /* meaning, then the example on its own line */
+#tip .tip-math { color: #ffd84a; font-family: var(--math); } /* ⟦maths⟧ in a tip */
 
 /* ---------- imported games ---------- */
 .prose { text-align: left; line-height: 1.5; max-width: 640px; }

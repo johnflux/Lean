@@ -379,7 +379,9 @@ function balanced(s) {
 const TIPS = {
   lim: "lim: where a sequence ends up as n grows.\nExample: lim 1/n = 0 — the terms 1, 0.5, 0.33, 0.25, 0.2, … get as close to 0 as you like.",
   "∀": "∀ means \"for every\".\nExample: ∀ n, n + 0 = n — every number plus 0 is itself.",
-  "∃": "∃ means \"there is (at least one)\".\nExample: ∃ n, n + 2 = 5 — true: n = 3 works.",
+  // (⟦…⟧ is maths, shown in yellow in the tip)
+  "∃": "∃ means \"there is (at least one)\".\nExample: ⟦∃ n, n + 2 = 5⟧\nThere is at least one ⟦n⟧ such that ⟦n + 2 = 5⟧.",
+  ":": ": means \"is a\": it says what kind of thing is on its left.\nExample: ⟦x : ℕ⟧\nx is a natural number. (And ⟦h : x = 2⟧ says h is a proof that x = 2.)",
   "ε": "ε (epsilon): a small positive number — \"how close\".\nExample: ε = 0.01 means \"get within 0.01\".",
   "→": "→ means \"if … then …\".\nExample: x = 2 → x + 1 = 3 — if x is 2, then x + 1 is 3.",
   "ℕ → ℝ": "A sequence: a real number for each whole number n.\nExample: aₙ = 1/n gives a₁ = 1, a₂ = 0.5, a₃ = 0.33, …",
@@ -445,7 +447,7 @@ const attr = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</
 function decorate(html, tips, prose = false) {
   const tip = (sym, key = sym) => tips ? `<span class="sym" data-tip="${attr(TIPS[key])}">${sym}</span>` : sym;
   // One pass over each text part, so nothing already decorated is touched again.
-  const re = /(?<![\p{L}\p{N}_'.])Nonempty(?![\p{L}\p{N}_'])|\.Nonempty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Empty(?![\p{L}\p{N}_'])|ℕ → ℝ|succ(?=\s)|\b(?:max|min)(?=\s)| → | = |&lt;|&gt;|[∀∃∞≥≤×|∣≡∧∨¬↔≠∈⊆√π∑∫∘⇒⇔⊢↑⌊⌋⌈⌉]|(?<![\p{L}\p{N}_'])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/gu;
+  const re = /(?<![\p{L}\p{N}_'.])Nonempty(?![\p{L}\p{N}_'])|\.Nonempty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Empty(?![\p{L}\p{N}_'])|ℕ → ℝ|succ(?=\s)|\b(?:max|min)(?=\s)| → | : | = |&lt;|&gt;|[∀∃∞≥≤×|∣≡∧∨¬↔≠∈⊆√π∑∫∘⇒⇔⊢↑⌊⌋⌈⌉]|(?<![\p{L}\p{N}_'])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/gu;
   return html.split(/(<[^>]*>)/).map((part, i) => {
     if (i % 2) return part; // a tag
     return part.replace(re, (m) => {
@@ -453,6 +455,7 @@ function decorate(html, tips, prose = false) {
       if (m === "ℕ → ℝ") return tip(m);
       if (m === "succ") return tip(m);
       if (m === " → ") return ` ${tip("→")} `;
+      if (m === " : ") return ` ${tip(":")} `;
       if (m === " = ") return ' <span class="eq">=</span> '; // so rfl & co. can light it up
       if (m === "&lt;") return tip(m, "<");
       if (m === "&gt;") return tip(m, ">");

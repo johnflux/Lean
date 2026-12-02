@@ -258,8 +258,8 @@ function render() {
   };
   // ih is the induction hypothesis: assumed, not proved — say so.
   const chip = (n, t, cls = "") => n === "ih"
-    ? `<span class="chip assumed ${cls}" data-name="ih"><span class="name sym" data-tip="${esc(IH_TIP)}">ih</span><span class="colon">:</span><span>${breakable(stmt(n, t))}</span><span class="assumed-tag">assumed</span></span>`
-    : `<span class="chip ${cls}" data-name="${esc(n)}"><span class="name">${esc(n)}</span><span class="colon">:</span><span>${breakable(stmt(n, t))}</span></span>`;
+    ? `<span class="chip assumed ${cls}" data-name="ih"><span class="name sym" data-tip="${esc(IH_TIP)}">ih</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span>${breakable(stmt(n, t))}</span><span class="assumed-tag">assumed</span></span>`
+    : `<span class="chip ${cls}" data-name="${esc(n)}"><span class="name">${esc(n)}</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span>${breakable(stmt(n, t))}</span></span>`;
   // Numbers: the name (in its colour), with a fainter blue ": ℕ".
   const num = (n, t) => `<span class="chip num" data-name="${esc(n)}"><b>${mathHTML(n)}</b><span class="type"> : ${mathHTML(t)}</span></span>`;
   // The header names the whole statement, as maths: "Prove lim 1/n = 0".
@@ -289,7 +289,7 @@ function render() {
   // (Glow is toggled on the existing chips below, not baked into the HTML:
   // rebuilding chips as the mouse moves would swallow clicks on them.)
   setHTML($("facts"), hyps.filter((h) => !isThing(h)).flatMap((h) => h.names.map((n) => chip(n, h.type))).join("")
-    + (solved ? `<span class="chip proved" data-name="proved"><span class="name">${esc(L.theorem ?? "✓")}</span><span class="colon">:</span>`
+    + (solved ? `<span class="chip proved" data-name="proved"><span class="name">${esc(L.theorem ?? "✓")}</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span>`
       + `<span>${mathHTML(S.start ?? "", seqs)}</span><span class="proved-tag">proved</span></span>` : ""));
   if (solved) $("factsTitle").classList.remove("hidden");
   // Nothing to show (no numbers, no facts, nothing proved yet): no You box.
@@ -1129,7 +1129,8 @@ document.body.appendChild(tipEl);
 document.addEventListener("mouseover", (e) => {
   const t = e.target.closest("[data-tip]");
   if (!t) { tipEl.hidden = true; return; }
-  tipEl.textContent = t.dataset.tip;
+  // (⟦…⟧ in a tip is maths: yellow)
+  tipEl.innerHTML = esc(t.dataset.tip).replace(/⟦([^⟧]*)⟧/g, '<span class="tip-math">$1</span>');
   tipEl.hidden = false;
   const r = t.getBoundingClientRect();
   const w = Math.min(320, innerWidth - 20);
