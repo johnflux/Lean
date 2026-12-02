@@ -1,1 +1,1 @@
-{"facts":[["Bool","s"],["List Bool","xs"]],"goals":[[null,"parityDA.mtr s xs = (s ^^ oddOnes xs)",[0,1]]],"partial":"the correct route fails at step 1: None","positions":2,"tree":{"n":{"induction xs generalizing s with":{"r":0}},"r":[0]},"version":"53f6c13f0e310046"}
+{"facts":[["Bool","s"],["List Bool","xs"]],"goals":[[null,"parityDA.mtr s xs = (s ^^ oddOnes xs)",[0,1]]],"partial":"the correct route fails at step 1: None","positions":2,"tree":{"n":{"induction xs generalizing s with":{"r":0}},"r":[0]},"version":"11e95f97d2d927dd"}

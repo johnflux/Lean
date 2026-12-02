@@ -1,1 +1,1 @@
-{"facts":[["Prop","P"],["P","h'₁"]],"goals":[[null,"P",[0,1]]],"positions":3,"tree":{"n":{"assumption":{"r":[]},"exact h'₁":{"r":[]}},"r":[0]},"version":"a8e4c19595382309"}
+{"facts":[["Prop","P"],["P","h'₁"]],"goals":[[null,"P",[0,1]]],"positions":2,"tree":{"n":{"assumption":{"r":[]}},"r":[0]},"version":"1d7d056784d02815"}

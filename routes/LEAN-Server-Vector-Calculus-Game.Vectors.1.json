@@ -1,1 +1,1 @@
-{"facts":[],"goals":[[null,"![2, -1, 3] 1 = -1",[]]],"positions":5,"tree":{"n":{"intro":{"r":0},"left":{"r":0},"rfl":{"r":[]},"right":{"r":0}},"r":[0]},"version":"ce429912efe488b1"}
+{"facts":[],"goals":[[null,"![2, -1, 3] 1 = -1",[]]],"positions":6,"tree":{"n":{"exact rfl":{"r":[]},"intro":{"r":0},"left":{"r":0},"rfl":{"r":[]},"right":{"r":0}},"r":[0]},"version":"caf206b03915865e"}

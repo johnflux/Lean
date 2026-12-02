@@ -1,1 +1,1 @@
-{"facts":[["List ℕ","xs"],["ℕ","acc"]],"goals":[[null,"acc ≤ totalTR xs acc",[0,1]]],"partial":"the correct route fails at step 1: None","positions":2,"tree":{"n":{"induction xs generalizing acc with":{"r":0}},"r":[0]},"version":"49d4a40f952abf17"}
+{"facts":[["List ℕ","xs"],["ℕ","acc"]],"goals":[[null,"acc ≤ totalTR xs acc",[0,1]]],"partial":"the correct route fails at step 1: None","positions":2,"tree":{"n":{"induction xs generalizing acc with":{"r":0}},"r":[0]},"version":"2dac063f517c23a2"}

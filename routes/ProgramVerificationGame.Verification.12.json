@@ -1,1 +1,1 @@
-{"facts":[["List ℕ","xs"]],"goals":[[null,"(timedSort xs).time ≤ xs.length * xs.length",[0]]],"partial":"the correct route fails at step 1: None","positions":2,"tree":{"n":{"have hoi : ∀ (a : ℕ) (ys : List ℕ),":{"r":0}},"r":[0]},"version":"a0299e2708b2e699"}
+{"facts":[["List ℕ","xs"]],"goals":[[null,"(timedSort xs).time ≤ xs.length * xs.length",[0]]],"partial":"the correct route fails at step 1: None","positions":2,"tree":{"n":{"have hoi : ∀ (a : ℕ) (ys : List ℕ),":{"r":0}},"r":[0]},"version":"4e60a9ca12a5feee"}

@@ -1,1 +1,1 @@
-{"facts":[["Prop","P","S"],["P ∧ S","vm"],["P","p"]],"goals":[[null,"P",[0,1]],[null,"P",[0,1,2]]],"positions":5,"tree":{"n":{"exact vm":{"r":0},"have p := and_left vm":{"n":{"exact p":{"r":[]},"exact vm":{"r":0}},"r":[1]}},"r":[0]},"version":"05cc6ac355b569d5"}
+{"facts":[["Prop","P","S"],["P ∧ S","vm"],["P","p"]],"goals":[[null,"P",[0,1]],[null,"P",[0,1,2]]],"positions":7,"tree":{"n":{"exact vm":{"r":0},"exact vm.1":{"r":[]},"have p := and_left vm":{"n":{"exact p":{"r":[]},"exact vm":{"r":0},"exact vm.1":{"r":[]}},"r":[1]}},"r":[0]},"version":"f06c8805c5fcb6cc"}

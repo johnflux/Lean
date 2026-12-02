@@ -1,1 +1,1 @@
-{"facts":[["Prop","R","S"]],"goals":[[null,"R → (S → R) ∧ (¬S → R)",[0]]],"positions":4,"tree":{"n":{"assumption":{"r":0},"constructor":{"r":0},"exact λ(r : R) ↦ and_intro (λ(_ : S) ↦ r) (λ(_ : ¬S) ↦ r)":{"r":[]}},"r":[0]},"version":"63a820bdf3fd0295"}
+{"facts":[["Prop","R","S"]],"goals":[[null,"R → (S → R) ∧ (¬S → R)",[0]]],"positions":2,"tree":{"n":{"exact λ(r : R) ↦ and_intro (λ(_ : S) ↦ r) (λ(_ : ¬S) ↦ r)":{"r":[]}},"r":[0]},"version":"ec6c49a85d2ec0c1"}

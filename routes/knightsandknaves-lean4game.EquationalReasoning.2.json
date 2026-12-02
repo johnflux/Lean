@@ -1,1 +1,1 @@
-{"facts":[["Type","K"],["K","A"],["DecidableEq K","inst✝¹"],["Type","Inhabitant"],["DecidableEq Inhabitant","inst✝"],["ℕ","x"],["x = 2","h"]],"goals":[[null,"x = 2",[0,1,2,3,4,5,6]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"88b8783f45c85604"}
+{"facts":[["ℕ","x"],["x = 2","h"]],"goals":[[null,"x = 2",[0,1]]],"positions":4,"tree":{"n":{"assumption":{"r":[]},"exact h":{"r":[]},"rfl":{"r":0}},"r":[0]},"version":"487e4f692bedfbcb"}

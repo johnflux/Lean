@@ -1,1 +1,1 @@
-{"facts":[["ℝ","u","v"]],"goals":[[null,"dot (curl (fun p => ![0, p 0, 0]) (patch u v)) (surfaceNormal patch u v) = 1",[0]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"fc335b485ae3ddd8"}
+{"facts":[["ℝ","u","v"]],"goals":[[null,"dot (curl (fun p => ![0, p 0, 0]) (patch u v)) (surfaceNormal patch u v) = 1",[0]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"ee2b0fb7758ae27a"}

@@ -1,1 +1,1 @@
-{"facts":[["ℕ × ℕ","p","q"],["List Move","ms"],["p.1 + p.2 = 5","h₀"],["tokens.MTr p ms q","h"]],"goals":[[null,"q.1 ≤ 5",[0,1,2,3]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"0173da4b3961d177"}
+{"facts":[["ℕ × ℕ","p","q"],["List Move","ms"],["p.1 + p.2 = 5","h₀"],["tokens.MTr p ms q","h"]],"goals":[[null,"q.1 ≤ 5",[0,1,2,3]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"e31e10308979f35a"}

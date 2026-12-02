@@ -1,1 +1,1 @@
-{"facts":[["Prop","B","C"],["¬(B → C)","h"],["¬B","a✝"]],"goals":[[null,"¬¬B",[0,1]],[null,"False",[0,1,2]]],"positions":8,"tree":{"n":{"apply h":{"r":0},"assumption":{"r":0},"constructor":{"r":0},"exact h":{"r":0},"exact λnb ↦ h (λb ↦ false_elim (nb b))":{"r":[]},"intro":{"r":[1]},"repeat":{"r":0}},"r":[0]},"version":"0f93eef91b71d660"}
+{"facts":[["Prop","B","C"],["¬(B → C)","h"]],"goals":[[null,"¬¬B",[0,1]]],"positions":3,"tree":{"n":{"exact h":{"r":0},"exact λnb ↦ h (λb ↦ false_elim (nb b))":{"r":[]}},"r":[0]},"version":"83290102455981d2"}

@@ -1,1 +1,1 @@
-{"facts":[["Prop","P"],["P","todo_list"]],"goals":[[null,"P",[0,1]]],"positions":2,"tree":{"n":{"exact todo_list":{"r":[]}},"r":[0]},"version":"8c8155eee3d2ae21"}
+{"facts":[["Prop","P"],["P","todo_list"]],"goals":[[null,"P",[0,1]]],"positions":2,"tree":{"n":{"exact todo_list":{"r":[]}},"r":[0]},"version":"e9864f999a8d7531"}

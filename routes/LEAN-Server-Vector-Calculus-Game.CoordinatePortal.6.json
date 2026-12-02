@@ -1,1 +1,1 @@
-{"facts":[],"goals":[[null,"∫ (x : ℝ) in 0..2, ∫ (y : ℝ) in -3..0, 1 = ∫ (u : ℝ) (v : ℝ) in 0..1, |!![2, 0; 0, -3].det|",[]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"6e2e885aae4da7d4"}
+{"facts":[],"goals":[[null,"∫ (x : ℝ) in 0..2, ∫ (y : ℝ) in -3..0, 1 = ∫ (u : ℝ) (v : ℝ) in 0..1, |!![2, 0; 0, -3].det|",[]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"b87bdc1d5d9b6835"}

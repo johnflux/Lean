@@ -1,1 +1,1 @@
-{"facts":[["Prop","L"],["L ∧ ¬L","a✝"]],"goals":[[null,"¬(L ∧ ¬L)",[0]],[null,"False",[0,1]]],"positions":6,"tree":{"n":{"assumption":{"r":0},"constructor":{"r":0},"exact λ(h : L ∧ ¬L) ↦ h.right h.left":{"r":[]},"intro":{"r":[1]},"repeat":{"r":0}},"r":[0]},"version":"0feb132e784fa268"}
+{"facts":[["Prop","L"]],"goals":[[null,"¬(L ∧ ¬L)",[0]]],"positions":3,"tree":{"n":{"exact fun h ↦ h.2 h.1":{"r":[]},"exact λ(h : L ∧ ¬L) ↦ h.right h.left":{"r":[]}},"r":[0]},"version":"dbe681b1d0368829"}

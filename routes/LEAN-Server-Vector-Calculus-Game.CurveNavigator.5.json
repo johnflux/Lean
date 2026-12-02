@@ -1,1 +1,1 @@
-{"facts":[],"goals":[[null,"unitTangent circle 0 = ![0, 1, 0] ∧ curvature circle 0 = 1",[]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"3543d114987775b3"}
+{"facts":[],"goals":[[null,"unitTangent circle 0 = ![0, 1, 0] ∧ curvature circle 0 = 1",[]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"e8e59a5c2a821adb"}

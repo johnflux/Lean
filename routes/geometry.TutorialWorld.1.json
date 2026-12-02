@@ -1,1 +1,1 @@
-{"facts":[["Type u_1","Point"],["Type","Ω"],["IncidencePlane Ω","inst✝"],["Ω","A","B","C","D"],["A = B","h₁"],["C = D","h₂"],["B = C","h₃"]],"goals":[[null,"B = C",[0,1,2,3,4,5,6]]],"positions":2,"tree":{"n":{"assumption":{"r":[]}},"r":[0]},"version":"fe823d8d9665c71d"}
+{"facts":[["Type","Ω"],["IncidencePlane Ω","inst✝"],["Ω","A","B","C","D"],["A = B","h₁"],["C = D","h₂"],["B = C","h₃"]],"goals":[[null,"B = C",[0,1,2,3,4,5]]],"positions":2,"tree":{"n":{"assumption":{"r":[]}},"r":[0]},"version":"bab3f23a21ef7b2d"}

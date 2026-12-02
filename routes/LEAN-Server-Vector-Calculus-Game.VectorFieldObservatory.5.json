@@ -1,1 +1,1 @@
-{"facts":[["Vec","p"]],"goals":[[null,"curl (gradient fun q => q 0) p = 0 ∧ divergence (curl rotation) p = 0",[0]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"70eb76027601af60"}
+{"facts":[["Vec","p"]],"goals":[[null,"curl (gradient fun q => q 0) p = 0 ∧ divergence (curl rotation) p = 0",[0]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"f0bb7e380a95116c"}

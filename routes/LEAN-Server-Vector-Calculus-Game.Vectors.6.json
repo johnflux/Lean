@@ -1,1 +1,1 @@
-{"facts":[],"goals":[[null,"projection ![3, 1, 2] ![1, 1, 0] = ![2, 2, 0] ∧ dot (![3, 1, 2] - projection ![3, 1, 2] ![1, 1, 0]) ![1, 1, 0] = 0",[]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"52a9d388d19dab7c"}
+{"facts":[],"goals":[[null,"projection ![3, 1, 2] ![1, 1, 0] = ![2, 2, 0] ∧ dot (![3, 1, 2] - projection ![3, 1, 2] ![1, 1, 0]) ![1, 1, 0] = 0",[]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"35fbf98de5020b3d"}

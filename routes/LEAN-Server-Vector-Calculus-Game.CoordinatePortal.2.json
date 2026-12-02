@@ -1,1 +1,1 @@
-{"facts":[["ℝ","r","t"],["0 ≤ r","hr"]],"goals":[[null,"|(planarJacobian polarX polarY r t).det| = r ∧ ∫ (t : ℝ) in 0..2 * Real.pi, ∫ (r : ℝ) in 0..1, r = Real.pi",[0,1]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"ddecc409ed584f58"}
+{"facts":[["ℝ","r","t"],["0 ≤ r","hr"]],"goals":[[null,"|(planarJacobian polarX polarY r t).det| = r ∧ ∫ (t : ℝ) in 0..2 * Real.pi, ∫ (r : ℝ) in 0..1, r = Real.pi",[0,1]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"cb0918a94945a3f6"}

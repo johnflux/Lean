@@ -1,1 +1,1 @@
-{"facts":[["Prop","I","S"]],"goals":[[null,"I ∧ S → S ∧ I",[0]]],"positions":4,"tree":{"n":{"assumption":{"r":0},"constructor":{"r":0},"exact λ(h : I ∧ S) ↦ and_intro (and_right h) h.left":{"r":[]}},"r":[0]},"version":"3e24f8bbdaeeeac9"}
+{"facts":[["Prop","I","S"]],"goals":[[null,"I ∧ S → S ∧ I",[0]]],"positions":3,"tree":{"n":{"exact fun h ↦ ⟨h.2, h.1⟩":{"r":[]},"exact λ(h : I ∧ S) ↦ and_intro (and_right h) h.left":{"r":[]}},"r":[0]},"version":"6ff61ad63c3f5986"}

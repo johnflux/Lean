@@ -1,1 +1,1 @@
-{"facts":[["ℝ","t"]],"goals":[[null,"helix 0 = ![1, 0, 0] ∧ velocity helix t = ![-Real.sin t, Real.cos t, 1] ∧ lengthSq (velocity helix t) = 2",[0]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"364cb37f567bf2da"}
+{"facts":[["ℝ","t"]],"goals":[[null,"helix 0 = ![1, 0, 0] ∧ velocity helix t = ![-Real.sin t, Real.cos t, 1] ∧ lengthSq (velocity helix t) = 2",[0]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"e57dbe3370311e9c"}

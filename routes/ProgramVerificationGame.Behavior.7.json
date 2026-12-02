@@ -1,1 +1,1 @@
-{"facts":[["List Unit","xs"]],"goals":[[null,"lightDA.mtr lightDA.start xs ≠ Light.broken",[0]]],"partial":"the correct route fails at step 1: None","positions":2,"tree":{"n":{"have key : ∀ (s : Light) (ys : List Unit),":{"r":0}},"r":[0]},"version":"eaebf34948cb0340"}
+{"facts":[["List Unit","xs"]],"goals":[[null,"lightDA.mtr lightDA.start xs ≠ Light.broken",[0]]],"partial":"the correct route fails at step 1: None","positions":2,"tree":{"n":{"have key : ∀ (s : Light) (ys : List Unit),":{"r":0}},"r":[0]},"version":"0bc1ef4a47a653c4"}

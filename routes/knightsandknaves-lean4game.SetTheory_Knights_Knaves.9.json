@@ -1,1 +1,1 @@
-{"version": "15447c5978b1a358", "broken": "the correct route fails at step 0: None"}
+{"facts":[["A ∈ Knight ↔ B ∈ Knave","stA"],["B ∈ Knight ↔ (A ∈ Knight ↔ C ∈ Knight)","stB"],["A ∈ Knight or A ∈ Knave","h"]],"goals":[[null,"C ∈ Knave",[0,1,2]]],"partial":"the correct route fails at step 1: None","positions":1,"tree":{"r":[0]},"version":"3ae7804dc63e3456"}

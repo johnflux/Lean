@@ -1,1 +1,1 @@
-{"facts":[["False","a✝"]],"goals":[[null,"¬False",[]],[null,"False",[0]]],"positions":6,"tree":{"n":{"assumption":{"r":0},"constructor":{"r":0},"exact identity":{"r":[]},"intro":{"r":[1]},"repeat":{"r":0}},"r":[0]},"version":"44e807c33e5530f2"}
+{"facts":[],"goals":[[null,"¬False",[]]],"positions":3,"tree":{"n":{"exact fun h ↦ h":{"r":[]},"exact identity":{"r":[]}},"r":[0]},"version":"9ad62bb1cc9392e3"}

@@ -1,1 +1,1 @@
-{"facts":[["Bool","s"]],"goals":[[null,"parityDA.mtr s [true, true] = s",[0]]],"positions":4,"tree":{"n":{"cases s <;> rfl":{"r":[]},"decide":{"r":0},"rfl":{"r":0}},"r":[0]},"version":"16d78743ef9b5c4f"}
+{"facts":[["Bool","s"]],"goals":[[null,"parityDA.mtr s [true, true] = s",[0]],["false","parityDA.mtr false [true, true] = false",[]],["true","parityDA.mtr true [true, true] = true",[]]],"positions":5,"tree":{"n":{"cases s":{"r":[1,2]},"cases s <;> rfl":{"r":[]},"decide":{"r":0},"rfl":{"r":0}},"r":[0]},"version":"c97a5ccd35ad306e"}
