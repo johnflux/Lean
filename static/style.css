@@ -165,7 +165,8 @@ body {
 .card-name { font: bold 30px ui-monospace, Menlo, monospace; }
 .card-title { font-size: 15px; color: var(--gold); letter-spacing: 2px; text-transform: uppercase; }
 .card-art { font-family: var(--math); font-size: 26px; flex: 1; display: flex; align-items: center; color: var(--gold); }
-.card-text { font-size: 15px; }
+/* (four lines at most: a longer text is cut, the rest is under Inspect) */
+.card-text { font-size: 15px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
 .card-art.small { font-size: 18px; white-space: pre-line; line-height: 1.5; }
 /* (a long one-line picture: Cancel's x + 1 = y + 1 → x = y) */
 .card-art.smaller { font-size: 16px; }
