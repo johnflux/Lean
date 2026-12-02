@@ -77,7 +77,7 @@ _RULES_WORLD = [
         "solution": [RFL],
     },
     {
-        "id": "rules-2", "title": "Swap", "theorem": None,
+        "id": "rules-2", "title": "Replace", "theorem": None,
         "binders": "(x y : N) (h : y = x + 1)", "statement": "y + y = (x + 1) + (x + 1)",
         "learn": "rw uses an assumption to replace one thing with what it equals — everywhere it appears.",
         "hint": "h says y is x + 1.",

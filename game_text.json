@@ -756,7 +756,7 @@
       "title": "Substitute",
       "lines": [
         "The assumption h says that y is x + 7.",
-        "Swap y for x + 7, and the two sides match."
+        "Replace y with x + 7, and the two sides match."
       ]
     },
     "nng4.Tutorial.3": {
