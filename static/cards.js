@@ -1305,7 +1305,8 @@ const CANT = {
 // or more of them could be played) — so a hand of 30 is nearer 14. Playing
 // it asks which; that one's card is then picked up and plays as ever.
 const FAMILIES = {
-  auto: { name: "auto", title: "Finish it", art: "‹Lean› ✓", kind: "finish", text: "Let Lean finish by itself — pick how: decide, omega, linarith…",
+  auto: { name: "solvers", title: "Solvers", art: "‹one kind of goal› ✓", kind: "finish",
+    text: "Each finishes one kind of goal, and only that: omega whole-number arithmetic, linarith inequalities, tauto logic, decide what it can check by computing.",
     members: ["decide", "tauto", "trivial", "omega", "grind", "norm_num", "linarith", "nlinarith", "positivity", "bound"] },
   knights: { name: "knights", title: "Knights & knaves", art: "♞ ‹or› ♟", text: "The island's rules: who's a knight, who's a knave.",
     members: ["knight_or_knave", "knight_interp", "knave_interp", "all_possibilities"] },
