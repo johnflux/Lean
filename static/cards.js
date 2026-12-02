@@ -19,11 +19,9 @@ const isThing = (h) => /^(ℕ|ℝ|ℤ|ℚ|ℕ → ℝ|Prop)$/.test(h.type.trim()
 // brackets, and one "=". Every node remembers where it sits in the text
 // (s..e, including its brackets) so a card can point at exactly the piece it
 // acts on. Anything else parses as null: no choices.
-// (pow: read ^ too — only the bracket hint does: it binds tightest of the
-// three and groups from the right, a ^ b ^ c = a ^ (b ^ c).)
-function parseTerm(text, { equation, pow = false }) {
+function parseTerm(text, { equation }) {
   const toks = [];
-  const re = pow ? /\s*(\d+|[A-Za-z_][\w']*|[+*×()=^])/y : /\s*(\d+|[A-Za-z_][\w']*|[+*×()=])/y;
+  const re = /\s*(\d+|[A-Za-z_][\w']*|[+*×()=])/y;
   while (re.lastIndex < text.length) {
     const m = re.exec(text);
     if (!m) return null;
@@ -46,16 +44,9 @@ function parseTerm(text, { equation, pow = false }) {
     if (/^[A-Za-z_]/.test(t.v)) return { t: "var", v: t.v, s: t.s, e: t.e };
     fail();
   }
-  function power() {
-    const a = atom();
-    if (peek() !== "^") return a;
-    i++;
-    const b = power();
-    return { t: "pow", a, b, s: a.s, e: b.e };
-  }
   function prod() {
-    let a = power();
-    while (peek() === "*" || peek() === "×") { i++; const b = power(); a = { t: "mul", a, b, s: a.s, e: b.e }; }
+    let a = atom();
+    while (peek() === "*" || peek() === "×") { i++; const b = atom(); a = { t: "mul", a, b, s: a.s, e: b.e }; }
     return a;
   }
   function sum() {
@@ -106,51 +97,6 @@ function display(text) {
 }
 
 const leanArg = (n) => show(n).replace(/×/g, "*");
-
-// The brackets Lean leaves out: + and × group from the left, so a + c + b
-// is (a + c) + b; ^ from the right, so a ^ b ^ c is a ^ (b ^ c). impliedBrackets puts them into a goal's HTML, hidden, to
-// show in grey on hover (see .imp in style.css). They take no room: each is
-// a zero-width box, its bracket drawn into the space beside it. `text` is
-// the goal as Lean printed it; the HTML must say exactly that, tags aside,
-// or it is left alone (as is anything the little parser can't read).
-function impliedBrackets(html, text) {
-  const tree = parseTerm(text, { equation: true, pow: true }) ?? parseTerm(text, { equation: false, pow: true });
-  if (!tree) return html;
-  const opens = {}, closes = {};
-  const walk = (n) => {
-    if (!n || n.t === "num" || n.t === "var") return;
-    // (outer first, so the outer of two brackets at one place is leftmost)
-    // (the part on the side it groups from: a + b in (a + b) + c, b ^ c in a ^ (b ^ c))
-    const inner = n.t === "pow" ? n.b : n.a;
-    if (["add", "mul", "pow"].includes(n.t) && inner.t === n.t && text[inner.s] !== "(") {
-      (opens[inner.s] ??= []).push("(");
-      (closes[inner.e] ??= []).push(")");
-    }
-    walk(n.a); walk(n.b);
-  };
-  if (tree.l) { walk(tree.l); walk(tree.r); } else walk(tree);
-  if (!Object.keys(opens).length) return html;
-  const bracket = (c, k) => `<span class="imp" style="--k:${k}">${c}</span>`;
-  let out = "", at = 0, seen = "";
-  const mark = () => {
-    // (several closing at one place, a ^ (b ^ (c ^ d)): inner first, fanning right)
-    [...(closes[at] ?? [])].reverse().forEach((c, i) => { out += bracket(c, -i); });
-    const o = opens[at] ?? [];
-    o.forEach((c, i) => { out += bracket(c, o.length - i); });
-  };
-  for (const part of html.split(/(<[^>]*>|&[#\w]+;)/)) {
-    if (!part) continue;
-    if (part[0] === "<") { out += part; continue; }
-    if (part[0] === "&" && part.endsWith(";")) {
-      mark(); out += part;
-      seen += new DOMParser().parseFromString(part, "text/html").body.textContent;
-      at++; continue;
-    }
-    for (const ch of part) { mark(); out += ch; seen += ch; at += ch.length; }
-  }
-  mark();
-  return seen === text ? out : html;
-}
 
 function* subterms(n) {
   yield n;

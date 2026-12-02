@@ -265,8 +265,8 @@ function render() {
   // (its variables and numbers say their types on hover, from Lean's table)
   const said = (n, t) => { startTypes(g?.table?.hyps?.[n], hyps); const out = breakable(stmt(n, t)); stopTypes(); return out; };
   const chip = (n, t, cls = "") => n === "ih"
-    ? `<span class="chip assumed ${cls}" data-name="ih"><span class="name sym" data-tip="${esc(IH_TIP)}">ih</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span>${said(n, t)}</span><span class="assumed-tag">assumed</span></span>`
-    : `<span class="chip ${cls}" data-name="${esc(n)}"><span class="name">${esc(n)}</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span>${said(n, t)}</span></span>`;
+    ? `<span class="chip assumed ${cls}" data-name="ih"><span class="name sym" data-tip="${esc(IH_TIP)}">ih</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span class="stmt">${said(n, t)}</span><span class="assumed-tag">assumed</span></span>`
+    : `<span class="chip ${cls}" data-name="${esc(n)}"><span class="name">${esc(n)}</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span class="stmt">${said(n, t)}</span></span>`;
   // Numbers: the name (in its colour), with a fainter blue ": ℕ".
   const num = (n, t) => `<span class="chip num" data-name="${esc(n)}"><b>${mathHTML(n)}</b><span class="type"> : ${mathHTML(t)}</span></span>`;
   // The header names the whole statement, as maths: "Prove lim 1/n = 0".
@@ -358,8 +358,6 @@ function render() {
   }
   else if (g) html = mathHTML(g.target, seqs);
   stopTypes();
-  // (the brackets Lean leaves out, in grey while you hover the goal)
-  if (g && !S.result?.solved && !unfolded) html = impliedBrackets(html, g.target);
   $("goal").dataset.html = html;
   // Every goal gets its own box, kept in the order it first appeared:
   // finished ones (ticked), the active one (framed), the ones waiting (click
@@ -385,7 +383,7 @@ function render() {
   setHTML($("queue"), goals.slice(1).map((q, i) => `
       <div class="next-goal" data-goal="${i + 2}" title="Work on this goal now" style="order:${rank(q.case)}">
         <div class="goal-case">${caseLabel(q, placeOf(q.case), total)}</div>
-        <div class="goal-box next">${impliedBrackets(mathHTML(q.target, seqs), q.target)}</div>
+        <div class="goal-box next">${mathHTML(q.target, seqs)}</div>
       </div>`).join(""));
   animateGoalChanges(goals.length);
 
@@ -1300,6 +1298,89 @@ document.addEventListener("mouseover", (e) => {
   const h = tipEl.getBoundingClientRect().height;
   if (r.bottom + 10 + h > innerHeight - 10) tipEl.style.top = `${r.top - h - 10}px`;
 });
+
+// Hovering a goal or an assumption lights up the piece of it under the
+// mouse — the smallest whole part, as Lean's infoview does: over the first
+// + of a + b + c that's a + b, over the second all of it — so you can see
+// how Lean groups it. A tip says the piece's type (a + b : ℕ). The pieces
+// and their places come from Lean (game_goals, lean/GameGoals.lean); the
+// highlight is a CSS highlight, so nothing on the page moves.
+const subtermMark = typeof Highlight === "function" ? new Highlight() : null;
+if (subtermMark) CSS.highlights.set("subterm", subtermMark);
+// Lean's table for what's under the mouse: the element and its pieces.
+function tableAt(target) {
+  const g = S.result?.solved ? null : S.result?.goals?.[0];
+  if (!g) return null;
+  const goal = target.closest("#goal");
+  if (goal) return { el: goal, table: g.table?.target };
+  const next = target.closest(".next-goal[data-goal]");
+  if (next) return { el: next.querySelector(".goal-box"), table: S.result.goals[+next.dataset.goal - 1]?.table?.target };
+  const stmt = target.closest(".chip[data-name] > .stmt");
+  if (stmt) return { el: stmt, table: g.table?.hyps?.[stmt.parentElement.dataset.name] };
+  return null;
+}
+// Line up the drawn text with Lean's, character by character: where each of
+// Lean's characters is on the page. Spaces may differ (long facts are split
+// into lines), and × is drawn for *. Null if they don't line up.
+function lineUp(el, text) {
+  const chars = [];
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walker.nextNode());) for (let k = 0; k < n.data.length; k++) chars.push([n, k]);
+  const at = [];  // per character of Lean's text (by code point, as Lean counts)
+  let j = 0;
+  for (const ch of text) {
+    while (j < chars.length && /[\s​]/.test(chars[j][0].data[chars[j][1]]) && !/\s/.test(ch)) j++;
+    const here = chars[j] && chars[j][0].data[chars[j][1]];
+    if (here === ch || (ch === "*" && here === "×")) { at.push(chars[j]); j += ch.length; continue; }
+    if (/\s/.test(ch)) { at.push(chars[j] ?? chars[chars.length - 1]); continue; }  // (a space not drawn)
+    return null;
+  }
+  return at;
+}
+function clearSubterm() {
+  subtermMark?.clear();
+  if (tipEl.dataset.subterm) { tipEl.hidden = true; delete tipEl.dataset.subterm; }
+}
+document.addEventListener("mousemove", (e) => {
+  if (!subtermMark) return;
+  const hit = tableAt(e.target);
+  if (!hit?.table?.pieces || !hit.el) return clearSubterm();
+  const text = hit.table.text, at = lineUp(hit.el, text);
+  const pos = document.caretPositionFromPoint?.(e.clientX, e.clientY)
+    ?? ((r) => r && { offsetNode: r.startContainer, offset: r.startOffset })(document.caretRangeFromPoint?.(e.clientX, e.clientY));
+  if (!at || !pos) return clearSubterm();
+  // which of Lean's characters the mouse is over (the one whose box holds it)
+  const inBox = ([n, k]) => {
+    const r = document.createRange();
+    r.setStart(n, k); r.setEnd(n, k + 1);
+    return [...r.getClientRects()].some((b) => e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom);
+  };
+  const c = at.findIndex((p, i) => (p[0] === pos.offsetNode && (p[1] === pos.offset || p[1] === pos.offset - 1)) && inBox(p));
+  if (c < 0 || /\s/.test([...text][c])) return clearSubterm();
+  let best = null;
+  for (const p of hit.table.pieces) if (p.s <= c && c < p.e && (!best || p.e - p.s < best.e - best.s)) best = p;
+  if (!best) return clearSubterm();
+  const [n0, k0] = at[best.s], [n1, k1] = at[best.e - 1];
+  const r = document.createRange();
+  r.setStart(n0, k0); r.setEnd(n1, k1 + 1);
+  subtermMark.clear();
+  subtermMark.add(r);
+  // the tip: what it is and its type — unless what's under the mouse has
+  // its own (a variable's, ∀'s), or the piece is the whole line
+  if (e.target.closest("[data-tip]") || !best.type || best.e - best.s === [...text].length) {
+    if (tipEl.dataset.subterm) { tipEl.hidden = true; delete tipEl.dataset.subterm; }
+    return;
+  }
+  const key = `${best.s}-${best.e}`;
+  if (tipEl.dataset.subterm === key && !tipEl.hidden) return;
+  tipEl.dataset.subterm = key;
+  tipEl.innerHTML = `<div class="tip-meaning"><span class="tip-math">${esc([...text].slice(best.s, best.e).join(""))} : ${esc(best.type)}</span></div>`;
+  tipEl.hidden = false;
+  const b = r.getBoundingClientRect(), w = tipEl.getBoundingClientRect().width;
+  tipEl.style.left = `${Math.max(10, Math.min(innerWidth - w - 10, b.left + b.width / 2 - w / 2))}px`;
+  tipEl.style.top = `${b.bottom + 10}px`;
+});
+document.addEventListener("mouseleave", clearSubterm);
 
 // Clicking anywhere other than the card in the middle, its panel, or another
 // card puts the picked-up card back.
