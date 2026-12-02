@@ -60,7 +60,9 @@ isn't installed.
 - `static/cards.js` — the cards: tactic cards, and rule/theorem cards built from their statements (they find every place they apply by pattern matching).
 - `static/index.html`, `map.js` — the map: worlds, levels, progress, Continue. `progress.js` remembers solved levels.
 - `static/play.html`, `game.js` — the card game itself.
+- `static/display.js` — the board's maths drawn from Lean's text (superscripts, ↦, vectors, lim, Σ, ∫, hover line-up), keeping every one of Lean's characters on the page.
 - `test_levels.py` — every level's solution proves it in Lean (this also checks the whole theorem library).
 - `tools/check_choices.py` — replays each solution and checks the game actually offers every move it needs.
+- `tools/check_display.py` — draws every stored goal as the board does (in headless Chrome) and checks it still lines up with Lean's text; lists any failures by cause.
 
 Controls: A/Enter play, ←/→ choose card, ↑/↓ choose option, B/Backspace undo.

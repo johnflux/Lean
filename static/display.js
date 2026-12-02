@@ -1,0 +1,420 @@
+// The board's maths, drawn from Lean's text: lining the page up with Lean's
+// characters (for hover), powers as superscripts, and small notation as
+// maths (↦, vectors, lim, Σ, ∫). Every one of Lean's characters stays on the
+// page, in order — hidden or restyled — so the board can always be lined
+// up with Lean's text and its table of pieces. Pure functions of HTML and
+// text: used by game.js, and checked over every stored goal by
+// tools/check_display.py.
+// Line up the drawn text with Lean's, character by character: where each of
+// Lean's characters is on the page. Spaces may differ (long facts are split
+// into lines), × is drawn for *, and brackets Lean leaves out may be drawn.
+// Null if they don't line up.
+// Lean's character and the one drawn for it: the same, or × for *, − for -.
+const sameChar = (lean, drawn) => drawn === lean || (lean === "*" && drawn === "×") || (lean === "-" && drawn === "−");
+// (why, if given, is told where it failed: { at, want, got } — for
+// tools/check_display.py; and left, drawn text not Lean's after the end)
+function lineUp(el, text, why) {
+  const chars = [];
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  // ([node, offset, index among the drawn characters, length]: by code point,
+  // as Lean counts — 𝓝 is one character, two of JavaScript's)
+  for (let n; (n = walker.nextNode());) {
+    for (let k = 0; k < n.data.length;) {
+      const len = n.data.codePointAt(k) > 0xffff ? 2 : 1;
+      chars.push([n, k, chars.length, len]);
+      k += len;
+    }
+  }
+  const chr = (e) => e && e[0].data.slice(e[1], e[1] + e[3]);
+  const at = [];  // per character of Lean's text (by code point, as Lean counts)
+  at.chars = chars;
+  let j = 0;
+  for (const ch of text) {
+    while (j < chars.length && /[\s​]/.test(chr(chars[j])) && !/\s/.test(ch)) j++;
+    const here = chr(chars[j]);
+    if (sameChar(ch, here)) { at.push(chars[j]); j++; continue; }
+    // (a space not drawn; a / — a stacked fraction draws a line, not the /;
+    // or a bracket — ∀ (x : ℝ), is drawn ∀ x : ℝ,)
+    if (/[\s/()]/.test(ch)) { at.push(chars[j] ?? chars[chars.length - 1]); continue; }
+    // (our own levels draw every bracket: (x + 1) + (x + 1) for Lean's
+    // x + 1 + (x + 1) — skip the extra ones, and their spaces)
+    let k = j;
+    while (k < chars.length && /[()\s]/.test(chr(chars[k]))) k++;
+    if (k > j && chars[k] && sameChar(ch, chr(chars[k]))) {
+      j = k; at.push(chars[j]); j++; continue;
+    }
+    if (why) Object.assign(why, { at: at.length, want: ch, got: here ?? "(end)" });
+    return null;
+  }
+  if (why) why.left = chars.slice(j).map(chr).join("").replace(/[\s()\u200b]/g, "");
+  return at;
+}
+// Powers drawn as maths: x ^ 2 as x², (a + b) ^ (n + 1) as (a + b)ⁿ⁺¹.
+// Every character stays on the page — the ^, its spaces and the brackets
+// round the exponent are hidden, the exponent raised — so hovering, a card's
+// highlights and Lean's table still line up with the text. Only short
+// exponents (5 characters, brackets aside), one level: x ^ y ^ z stays as
+// it is. Where the pieces are comes from Lean's table; none, no change.
+function prettyPowers(html, table) {
+  if (!table?.text?.includes("^") || !table.pieces) return html;
+  const text = [...table.text], role = new Array(text.length).fill(0);  // 1 hide, 2 raise
+  const powers = [];
+  text.forEach((c, i) => {
+    if (c !== "^" || text[i - 1] !== " " || text[i + 1] !== " ") return;
+    let p = null;  // the power: the smallest piece holding its ^
+    for (const q of table.pieces) if (q.s < i && i < q.e && (!p || q.e - q.s < p.e - p.s)) p = q;
+    if (p) powers.push({ at: i, s: i + 2, e: p.e });
+  });
+  for (const w of powers) {
+    const exp = text.slice(w.s, w.e).join("");
+    if (exp.includes("^")) continue;  // (its exponent has a power of its own)
+    if (powers.some((o) => o !== w && o.s <= w.at && w.at < o.e)) continue;  // (it's in another's exponent)
+    const bracketed = exp.startsWith("(") && exp.endsWith(")");
+    if ((bracketed ? exp.length - 2 : exp.length) > 5) continue;
+    role[w.at - 1] = role[w.at] = role[w.at + 1] = 1;
+    for (let k = w.s; k < w.e; k++) role[k] = 2;
+    if (bracketed) role[w.s] = role[w.e - 1] = 1;
+  }
+  if (!role.some(Boolean)) return html;
+  // Walk the HTML's text alongside Lean's (as lineUp does the page's: spaces
+  // may differ, × is drawn for *, our levels draw extra brackets).
+  const parts = html.split(/(<[^>]*>|&[#\w]+;)/);
+  let out = "", i = 0, open = 0;
+  const close = () => { if (open) { out += "</span>"; open = 0; } };
+  const decode = (e) => new DOMParser().parseFromString(e, "text/html").body.textContent;
+  for (const part of parts) {
+    if (!part) continue;
+    if (part[0] === "<") { close(); out += part; continue; }
+    const units = part[0] === "&" && part.endsWith(";") ? [[part, decode(part)]] : [...part].map((c) => [c, c]);
+    for (const [raw, c] of units) {
+      const want = text[i];
+      const same = want !== undefined && sameChar(want, c);
+      if (!same) {
+        if (/[\s​()]/.test(c) && i < text.length) { close(); out += raw; continue; }  // (drawn, not Lean's)
+        if (/[\s/()]/.test(want ?? "")) { i++; while (/[\s/()]/.test(text[i] ?? "") && !sameChar(text[i], c)) i++; }  // (Lean's spaces, a fraction's /, brackets, not drawn)
+        else return html;  // (they don't line up: leave it as it was)
+        if (!sameChar(text[i], c)) return html;
+      }
+      const r = role[i++];
+      if (r !== open) { close(); if (r) { out += `<span class="${r === 1 ? "pw-hide" : "pw-sup"}">`; open = r; } }
+      out += raw;
+    }
+  }
+  close();
+  return i >= text.length ? out : html;
+}
+
+// Small notation, drawn as maths (all of Lean's characters stay on the
+// page, hidden or restyled, so hover and highlights line up as before; a
+// replacement glyph is drawn by CSS, so it isn't text):
+//   fun x => e   as  fun x ↦ e  (as Mathlib prints it)
+//   ![a, b, c]   as  (a, b, c)
+//   ↑n           with the ↑ faint (a cast: the same number, another type)
+//   Real.cos x   as  cos x, Real.pi as π
+//   ∑ k ∈ range n, f k   as  Σ with "k < n" underneath; Ico a b as
+//   k ∈ [a, b), Icc a b as k ∈ [a, b]; any other ∑ x ∈ S, … or ∑ i, …
+//   gets Σ with what it ranges over underneath
+function prettyGlyphs(html, table) {
+  if (!/=&gt;|!\[|↑|Real\.|∑|SeqLim|TendsTo|∫/.test(html)) return html;
+  const box = document.createElement("div");
+  box.innerHTML = html;
+  const chars = [];
+  const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walker.nextNode());) for (let k = 0; k < n.data.length; k++) chars.push([n, k]);
+  const text = chars.map(([n, k]) => n.data[k]).join("");
+  const jobs = [];  // [index, class, glyph?] — done last to first, so earlier places stay put
+  // (one change per character: the first to claim it — SeqLim's lambda, say,
+  // before the plain fun ↦ rule)
+  const claimed = new Set();
+  const glyph = (i, g) => { if (!claimed.has(i)) { claimed.add(i); jobs.push([i, "pw-hide", g]); } };
+  const hide = (i) => { if (!claimed.has(i)) { claimed.add(i); jobs.push([i, "pw-hide"]); } };
+  const insert = (i, g, cls = "glyph") => jobs.push([i, null, g, cls]);  // (a glyph before character i, hiding nothing)
+  // SeqLim a L (Real Analysis: a converges to L) as lim with n → ∞ under
+  // it, then aₙ = L; SeqLim (fun k => e) L as lim (k → ∞) e = L.
+  const argEnd = (i) => {  // one argument from i: a bracketed group, or a run up to a space or closing bracket
+    if (text[i] === "(") { let d = 0; for (let k = i; k < text.length; k++) { if (text[k] === "(") d++; else if (text[k] === ")" && --d === 0) return k + 1; } return -1; }
+    let k = i;
+    while (k < text.length && !/[\s()]/.test(text[k])) k++;
+    return k > i ? k : -1;
+  };
+  // (our Limits world's TendsTo a s, the same)
+  for (const m of text.matchAll(/(?<![\w.])(?:SeqLim|TendsTo) (?=\S)/g)) {
+    const a0 = m.index + m[0].length, a1 = argEnd(a0);
+    if (a1 < 0 || text[a1] !== " ") continue;
+    const l0 = a1 + 1, l1 = argEnd(l0);
+    if (l1 < 0) continue;
+    const fn = text.slice(a0, a1).match(/^\(fun ([\w'₀-₉]+) =>\s/u);
+    for (let k = m.index; k < a0; k++) hide(k);  // "SeqLim "
+    insert(m.index, "lim", "glyph limg");
+    jobs[jobs.length - 1].push(`${fn ? fn[1] : "n"} → ∞`);
+    if (fn) {
+      // (a body with an operator at its top keeps its brackets: lim (a k + b k), not lim a k + b k)
+      const body = text.slice(a0 + fn[0].length, a1 - 1);
+      let d = 0, op = false;
+      for (let k = 0; k < body.length; k++) {
+        if ("([{".includes(body[k])) d++; else if (")]}".includes(body[k])) d--;
+        // (not /: a stacked fraction needs no brackets)
+        else if (d === 0 && body[k] === " " && /^[+\-−*×=<>≤≥∧∨•]\s/.test(body.slice(k + 1))) op = true;
+      }
+      for (let k = a0 + (op ? 1 : 0); k < a0 + fn[0].length; k++) hide(k);
+      if (!op) hide(a1 - 1);
+    }
+    else insert(a1, "n", "glyph seq-n");
+    glyph(a1, " = ");
+    if (text[l0] === "(" && text[l1 - 1] === ")") { hide(l0); hide(l1 - 1); }
+  }
+  for (const m of text.matchAll(/\bfun\b[^=↦]*?(=>)/g)) { const i = m.index + m[0].length - 2; glyph(i, "↦"); hide(i + 1); }
+  for (const m of text.matchAll(/!\[/g)) {
+    let depth = 0, j = m.index + 1;
+    for (; j < text.length; j++) { if (text[j] === "[") depth++; else if (text[j] === "]" && --depth === 0) break; }
+    if (j >= text.length) continue;
+    hide(m.index); glyph(m.index + 1, "("); glyph(j, ")");
+  }
+  for (const m of text.matchAll(/↑/g)) jobs.push([m.index, "cast"]);
+  for (const m of text.matchAll(/(?<![\w.])Real\.(pi\b|sin|cos|tan|exp|log|sinh|cosh|arctan|arcsin|arccos)\b/g)) {
+    for (let k = 0; k < 5; k++) hide(m.index + k);
+    if (m[1] === "pi") { glyph(m.index + 5, "π"); hide(m.index + 6); }
+  }
+  // Sums: Σ with its bounds below and above (bigSums, after). Here, what
+  // it ranges over is put as maths:
+  //   Icc a b    k = a below, b above
+  //   range n    k = 0 below, n − 1 above   (Ico a b: k = a, b − 1)
+  // — when that top is simple: a name (n − 1), a number (one less), or
+  // something + 1 (shown without the + 1). Otherwise, underneath only:
+  // k < n, k ∈ [a, b).
+  const sums = [];
+  for (const m of text.matchAll(/∑(?!')/g)) {
+    let depth = 0, j = m.index + 1;
+    for (; j < text.length; j++) {
+      if ("([{⟨".includes(text[j])) depth++;
+      else if (")]}⟩".includes(text[j])) depth--;
+      else if (text[j] === "," && depth === 0) break;
+    }
+    if (j >= text.length) continue;
+    const sum = { s: m.index, j, sup: null };
+    sums.push(sum);
+    const bind = text.slice(m.index + 1, j);
+    const b = bind.match(/^\s*[\w'₀-₉]+ (∈) (range|Ico|Icc) (.+)$/u);
+    if (!b) continue;
+    const at = m.index + 1 + bind.indexOf("∈ " + b[2]);  // the ∈
+    const argsAt = at + 2 + b[2].length + 1;
+    // its arguments: split at top-level spaces
+    const args = [];
+    let d = 0, start = argsAt;
+    for (let k = argsAt; k <= j; k++) {
+      const c = k < j ? text[k] : " ";
+      if ("([".includes(c)) d++; else if (")]".includes(c)) d--;
+      else if (c === " " && d === 0) { args.push([start, k]); start = k + 1; }
+    }
+    if (args.length !== (b[2] === "range" ? 1 : 2)) continue;
+    const str = ([s0, e0]) => text.slice(s0, e0);
+    const bare = ([s0, e0]) => { if (text[s0] === "(" && text[e0 - 1] === ")") { hide(s0); hide(e0 - 1); } };
+    // the top of a range/Ico, one less: can it be shown simply?
+    const top = b[2] === "range" ? args[0] : args[1];
+    const t = str(top);
+    const lessOne = /^\d+$/.test(t) ? "number" : /^[\w'₀-₉.]+$/u.test(t) ? "name" : /^\(.+ \+ 1\)$/.test(t) ? "plus" : null;
+    for (let k = at + 2; k < argsAt; k++) hide(k);  // "range " / "Ico " / "Icc "
+    if (b[2] === "Icc" || lessOne) {
+      glyph(at, b[2] === "range" ? "= 0" : "=");
+      if (b[2] !== "range") { bare(args[0]); hide(args[0][1]); }  // (k = a, and the space before the top)
+      else hide(at + 1);
+      sum.sup = top[0];
+      if (b[2] === "Icc") { bare(top); continue; }
+      if (lessOne === "number") { glyph(top[0], String(Number(t) - 1)); for (let k = top[0] + 1; k < top[1]; k++) hide(k); }
+      else if (lessOne === "name") insert(top[1], " − 1");
+      else { hide(top[0]); for (let k = top[1] - 5; k < top[1]; k++) hide(k); }  // ( … + 1)
+      continue;
+    }
+    if (b[2] === "range") { glyph(at, "<"); bare(args[0]); continue; }
+    insert(args[0][0], "["); bare(args[0]);
+    glyph(args[0][1], ", "); bare(args[1]);
+    insert(j, b[2] === "Ico" ? ")" : "]");
+  }
+  // Integrals: ∫ (x : ℝ) in a..b, f as ∫ with b above and a below, then f dx;
+  // ∫ (x : ℝ) (y : ℝ) in a..b, f (nested, the same bounds) as ∫∫ … dy dx.
+  // Where f ends: Lean's table says (the integral's piece), else the first
+  // =, <, ∧, … outside brackets (∫ takes everything above those).
+  const ints = [];
+  const leanAt = table?.text === text ? null : undefined;  // (the table's places are Lean's: usable when the text is the same)
+  for (const m of text.matchAll(/∫ ((?:\([\w'₀-₉]+ : [^()]+\) ?)+)in /gu)) {
+    const vars = [...m[1].matchAll(/\(([\w'₀-₉]+) :/gu)].map((v) => v[1]);
+    const a0 = m.index + m[0].length;
+    let depth = 0, dots = -1, j = a0;
+    for (; j < text.length; j++) {
+      if ("([{⟨".includes(text[j])) depth++;
+      else if (")]}⟩".includes(text[j])) depth--;
+      else if (depth === 0 && dots < 0 && text.startsWith("..", j)) dots = j;
+      else if (depth === 0 && text[j] === ",") break;
+    }
+    if (dots < 0 || j >= text.length) continue;
+    let end = -1;
+    if (leanAt === null) {
+      const cps = [...text];  // (Lean counts code points)
+      let best = null;
+      const ci = [...text.slice(0, m.index)].length;
+      for (const p of table.pieces) if (p.s === ci && (!best || p.e > best.e)) best = p;
+      if (best) end = cps.slice(0, best.e).join("").length;
+    }
+    if (end < 0) {
+      depth = 0;
+      for (end = j + 1; end < text.length; end++) {
+        if ("([{⟨".includes(text[end])) depth++;
+        else if (")]}⟩".includes(text[end]) && --depth < 0) break;
+        else if (depth === 0 && /^ (=|≠|<|>|≤|≥|∧|∨|→|↔|,) /.test(text.slice(end, end + 4))) break;
+      }
+    }
+    for (let k = m.index + 1; k < a0; k++) hide(k);  // " (x : ℝ) (y : ℝ) in "
+    hide(dots); hide(dots + 1);
+    hide(j);  // (the comma: the space after it stays, before f)
+    const lo = text.slice(a0, dots), hi = text.slice(dots + 2, j);
+    // the other ∫ of a nested one: drawn, with the same bounds (if short)
+    for (let v = 1; v < vars.length; v++) {
+      insert(m.index, "∫", "intcopy");
+      jobs[jobs.length - 1].push(lo.length + hi.length <= 12 ? `${lo}|${hi}` : "");
+    }
+    // dx, its x a variable like the others (hovering any x lights it too);
+    // nested: dz dy dx, innermost first (each insert lands before the last)
+    for (const v of vars) { insert(end, "d", "glyph dx var"); jobs[jobs.length - 1].push(v); }
+    ints.push({ s: m.index, lo: [a0, dots], hi: [dots + 2, j] });
+  }
+  jobs.sort((a, b) => b[0] - a[0] || (a[1] ? -1 : 1));
+  for (const [i, cls, g, gcls, under] of jobs) {
+    // (a glyph at the very end goes after the last character)
+    const [n, k] = i < chars.length ? chars[i] : [chars[chars.length - 1][0], chars[chars.length - 1][1] + 1];
+    if (!cls && gcls === "intcopy") {  // another ∫ of a nested integral, with its bounds
+      const big = document.createElement("span");
+      big.className = "bigint";
+      const [lo, hi] = (under || "|").split("|");
+      big.innerHTML = `<span class="int-sym glyph" data-g="∫"></span><span class="int-lims"><span class="int-sup glyph"></span><span class="int-sub glyph"></span></span>`;
+      big.querySelector(".int-sup").dataset.g = hi;
+      big.querySelector(".int-sub").dataset.g = lo;
+      const r = document.createRange();
+      r.setStart(n, k); r.collapse(true);
+      r.insertNode(big);
+      continue;
+    }
+    if (!cls) {  // a glyph alone, before the character
+      const shown = document.createElement("span");
+      shown.className = gcls;
+      shown.dataset.g = g;
+      if (under) shown.dataset[gcls.includes("dx") ? "v" : "under"] = under;
+      // (lim says what it means on hover, as other symbols do)
+      if (gcls.includes("limg") && typeof TIPS !== "undefined") { shown.dataset.tip = TIPS.lim; shown.classList.add("sym"); }
+      const r = document.createRange();
+      r.setStart(n, k); r.collapse(true);
+      r.insertNode(shown);
+      continue;
+    }
+    const r = document.createRange();
+    r.setStart(n, k); r.setEnd(n, k + 1);
+    const span = document.createElement("span");
+    span.className = cls;
+    r.surroundContents(span);
+    if (g) {
+      const shown = document.createElement("span");
+      shown.className = "glyph";
+      shown.dataset.g = g;
+      span.before(shown);
+    }
+  }
+  if (sums.length) bigSums(box, sums);
+  if (ints.length) bigInts(box, ints);
+  return box.innerHTML;
+}
+// A range about to be moved, widened to whole elements it covers all the
+// text of — so moving the x of 0..x takes its variable span (italic, colour,
+// tip) with it, not just the letter.
+function widen(r, box) {
+  const len = (n) => (n.nodeType === 3 ? n.data.length : n.childNodes.length);
+  while (r.startOffset === 0 && r.startContainer !== box) r.setStartBefore(r.startContainer);
+  while (r.endOffset === len(r.endContainer) && r.endContainer !== box) r.setEndAfter(r.endContainer);
+  return r;
+}
+// Each ∑ with what it ranges over set small underneath it, as lim has its
+// n → ∞, and its top bound (if any) above; the comma after is hidden. This
+// moves nodes but not the order of the text — the top bound comes after
+// the bottom one in Lean's text, and CSS puts it above — so Lean's
+// characters still line up. Last first: the text's order never changes,
+// so the places found before stay right.
+function bigSums(box, sums) {
+  for (const { s: s0, j, sup } of [...sums].reverse()) {
+    const chars = [];
+    const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    for (let n; (n = w.nextNode());) for (let k = 0; k < n.data.length; k++) chars.push([n, k]);
+    // the comma: hidden
+    const comma = document.createElement("span");
+    comma.className = "pw-hide";
+    let r = document.createRange();
+    r.setStart(chars[j][0], chars[j][1]); r.setEnd(chars[j][0], chars[j][1] + 1);
+    r.surroundContents(comma);
+    // the top bound, out from its start to the comma
+    let over = null;
+    if (sup !== null) {
+      r = document.createRange();
+      r.setStart(chars[sup][0], chars[sup][1]);
+      // (a glyph drawn in place of its first character goes with it: 4 for range 5)
+      const hid = chars[sup][1] === 0 && chars[sup][0].parentElement;
+      if (hid?.classList.contains("pw-hide") && hid.previousSibling?.classList?.contains("glyph")) r.setStartBefore(hid.previousSibling);
+      else widen(r, box);
+      r.setEndBefore(comma);
+      over = document.createElement("span");
+      over.className = "sum-sup";
+      over.append(r.extractContents());
+      comma.before(over);
+    }
+    // the rest, from after the ∑: underneath
+    r = document.createRange();
+    r.setStart(chars[s0][0], chars[s0][1] + 1);
+    r.setEndBefore(over ?? comma);
+    const sub = document.createElement("span");
+    sub.className = "sum-sub";
+    sub.append(r.extractContents());
+    // the ∑ itself
+    const sym = document.createElement("span");
+    sym.className = "sum-sym";
+    r = document.createRange();
+    r.setStart(chars[s0][0], chars[s0][1]); r.setEnd(chars[s0][0], chars[s0][1] + 1);
+    r.surroundContents(sym);
+    const big = document.createElement("span");
+    big.className = "bigsum";
+    sym.before(big);
+    big.append(sym, sub);
+    if (over) big.append(over);
+  }
+}
+
+// Each ∫ with its bounds beside it, b above a (b comes after a in Lean's
+// text; CSS puts it on top). Moves nodes, never the text's order; last
+// first, so the places found before stay right.
+function bigInts(box, ints) {
+  for (const { s: s0, lo, hi } of [...ints].reverse()) {
+    const chars = [];
+    const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    for (let n; (n = w.nextNode());) for (let k = 0; k < n.data.length; k++) chars.push([n, k]);
+    const range = (a, b) => { const r = document.createRange(); r.setStart(chars[a][0], chars[a][1]); r.setEnd(chars[b - 1][0], chars[b - 1][1] + 1); return r; };
+    // b, then a (with the hidden ..): out into their places
+    const sup = document.createElement("span");
+    sup.className = "int-sup";
+    let r = widen(range(hi[0], hi[1]), box);
+    sup.append(r.extractContents());
+    const sub = document.createElement("span");
+    sub.className = "int-sub";
+    r = widen(range(lo[0], lo[1] + 2), box);
+    sub.append(r.extractContents());
+    const lims = document.createElement("span");
+    lims.className = "int-lims";
+    lims.append(sub, sup);
+    r.insertNode(lims);
+    // the ∫, and what's hidden between it and the bounds, with them
+    const sym = document.createElement("span");
+    sym.className = "int-sym";
+    r = range(s0, s0 + 1);
+    r.surroundContents(sym);
+    const big = document.createElement("span");
+    big.className = "bigint";
+    sym.before(big);
+    r = document.createRange();
+    r.setStartBefore(sym); r.setEndAfter(lims);
+    big.append(r.extractContents());
+  }
+}
