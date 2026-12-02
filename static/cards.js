@@ -961,6 +961,39 @@ function usePreview(target) {
   return binder(target);
 }
 
+// The things `use` can be given here: the variables of the ∃s at the front
+// of the goal (∃ x y, … or ∃ x, ∃ y, …), each with its type if it says.
+function useWitnesses(target) {
+  const p = usePreview(target);
+  if (!p) return [];
+  let text = p.text;
+  const out = [];
+  for (let b; (b = usePreview(text)); ) {
+    const head = text.slice(1, b.ranges[0][1] - 1).trim();  // "x y : ℕ", "x ∈ S", "ε > 0"
+    const m = head.match(/^([^:∈<>≤≥≠]+?)\s*(?::\s*(.+))?(?:\s*[∈<>≤≥≠].*)?$/u);
+    const names = (m?.[1] ?? head).trim().split(/\s+/);
+    for (const n of names) out.push({ name: n.replace(/[()]/g, ""), type: m?.[2]?.trim() });
+    text = text.slice(b.ranges[0][1]).trim();
+  }
+  return out;
+}
+
+// What use's box asks for: one witness per ∃ at the front of the goal —
+// "a value for k, e.g. 4", or for ∃ x y, "values for x, y, e.g. 4, 1".
+// (Nonempty X asks for any element of X. Number examples only for numbers.)
+function usePlaceholder(target) {
+  const ws = useWitnesses(target);
+  const numeric = ws.every((w) => !w.type || /^[ℕℤℚℝ]$/u.test(w.type));
+  const eg = numeric ? `, e.g. ${["4", "1", "2", "3"].slice(0, Math.max(1, ws.length)).join(", ")}` : "";
+  const ne = target.match(/^Nonempty (.+)$/);
+  if (ne) return `any element of ${ne[1]}${eg}`;
+  const se = target.match(/^(\S+|\(.+\))\.Nonempty$/);
+  if (se) return `any element of ${se[1]}`;
+  if (!ws.length) return `the witness${eg}`;
+  if (ws.length === 1) return `a value for ${ws[0].name}${eg}`;
+  return `values for ${ws.map((w) => w.name).join(", ")}${eg}`;
+}
+
 function importedCard(t, level) {
   const meta = IMPORTED[t] ?? { title: t, art: t, kind: "power" };
   const argMode = meta.args ?? "optional";
@@ -1204,7 +1237,7 @@ function importedCard(t, level) {
     // Hovering it shows what it takes away: the ∃ x at the front of the
     // goal. Nonempty X and S.Nonempty are shown as the ∃ they secretly are.
     card.preview = usePreview;
-    card.input = { placeholder: "the witness, e.g. 4 (or -1, 1 for two)",
+    card.input = { placeholder: (goal) => usePlaceholder(goal.target),
       suggest: (goal) => goal.hyps.filter(isThing).flatMap((h) => h.names) };
   } else if (t === "have") {
     card.pickTitle = "";

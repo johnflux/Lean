@@ -627,7 +627,8 @@ function setupEntry(k, value = "", error = "") {
   $("entryTactic").textContent = k.name;
   const inp = $("entryInput");
   inp.value = value;
-  inp.placeholder = k.input.placeholder ?? "";
+  // (a card may word its box for the goal: use asks for as many as there are)
+  inp.placeholder = (typeof k.input.placeholder === "function" ? g && k.input.placeholder(g) : k.input.placeholder) ?? "";
   $("entryError").textContent = error;
   $("entryError").classList.toggle("hidden", !error);
   const thms = new Set((S.level.theorems ?? []).map((t) => t.name));
