@@ -205,6 +205,8 @@ const CARDS = {
   },
   intro: {
     name: "intro", title: "Take any", art: "‹Take any› x ‹from› ∀ x", kind: "power", small: true, glowGoal: true,
+    // (hovering lights what it takes: the ∀ x : T, or the A →)
+    preview: forallPreview, countArgs: countNames,
     text: "For a goal that says \"for every x…\" or \"if… then…\": take one and go on.",
     help: "When the goal says ∀ ε > 0, … (\"for every ε bigger than 0…\"), you have to deal with every possible ε at once. intro does it by taking one: \"let ε be any number bigger than 0\". That ε, and the assumption that it's bigger than 0, move into You — and since you didn't choose it, the proof works for all of them.",
     // Only in the hand while there's a ∀ or → to take apart.
@@ -1019,8 +1021,8 @@ function conclusion(statement) {
 // The ∃ at the front of `text`: where its binder ends (just past its
 // comma) and where each of its variables' names is — ∃ x y : ℤ, …,
 // ∃ (n : ℕ) (b : Bool), …, ∃ ε > 0, ….
-function existsBinder(text) {
-  if (!text.startsWith("∃")) return null;
+function existsBinder(text, sym = "∃") {
+  if (!text.startsWith(sym)) return null;
   let d = 0, end = -1;
   for (let i = 0; i < text.length && end < 0; i++) {
     const c = text[i];
@@ -1034,9 +1036,9 @@ function existsBinder(text) {
   const word = (from, part) => {
     for (const m of part.matchAll(/[^\s()]+/gu)) names.push({ name: m[0], start: 1 + from + m.index, end: 1 + from + m.index + m[0].length });
   };
-  if (/^\s*\(/.test(head)) {
-    // (n : ℕ) (b : Bool): the names before each group's colon
-    for (const g of head.matchAll(/\(([^():]+):/g)) word(g.index + 1, g[1]);
+  if (/^\s*[({⦃]/.test(head)) {
+    // (n : ℕ) (b : Bool), ⦃x : ℕ⦄: the names before each group's colon
+    for (const g of head.matchAll(/[({⦃]([^(){}⦃⦄:]+):/g)) word(g.index + 1, g[1]);
   } else {
     // x y : ℕ, or ε > 0: the names before the colon (or the bound)
     const stop = head.search(/[:∈∉<>≤≥≠⊆]/u);
@@ -1070,6 +1072,53 @@ function usePreview(target, n = 1) {
     rest = rest.slice(b.end + skip);
   }
   return { text, ranges };
+}
+
+// What intro with `n` names would take from the goal (ranges to light
+// up): the ∀s and the "A →"s at the front, in order — a whole ∀ x : T, once
+// every variable has a name, else just the names; ∀ ε > 0, takes two (ε
+// and hε : ε > 0).
+function forallPreview(target, n = 1) {
+  const ranges = [];
+  let off = 0, rest = target, left = Math.max(1, n);
+  const step = (len) => {
+    const skip = rest.slice(len).match(/^\s*/)[0].length;
+    off += len + skip;
+    rest = rest.slice(len + skip);
+  };
+  while (left > 0) {
+    const b = existsBinder(rest, "∀");
+    if (b) {
+      const bounded = !b.head.includes(":") && /[∈∉<>≤≥≠⊆]/u.test(b.head);
+      const slots = b.names.length * (bounded ? 2 : 1);
+      if (left < slots) {
+        for (const nm of b.names.slice(0, Math.min(left, b.names.length))) ranges.push([off + nm.start, off + nm.end]);
+        break;
+      }
+      ranges.push([off, off + b.end]);
+      left -= slots;
+      step(b.end);
+      continue;
+    }
+    const imp = splitTop(rest, [" → "]);
+    if (!imp || rest.slice(0, imp[0].length) !== imp[0]) break;
+    const len = imp[0].length + " →".length + 1;
+    ranges.push([off, off + imp[0].length + " →".length]);
+    left--;
+    step(Math.min(len, rest.length));
+  }
+  return ranges.length ? { text: target, ranges } : null;
+}
+// How many names intro was given: "x hx" is two, "⟨x, hx⟩ y" (rintro) two.
+function countNames(text) {
+  let d = 0, n = 0, inWord = false;
+  for (const c of text) {
+    if ("([{⟨".includes(c)) { if (!d && !inWord) { n++; inWord = true; } d++; continue; }
+    if (")]}⟩".includes(c)) { d--; continue; }
+    if (/\s/.test(c)) { if (!d) inWord = false; continue; }
+    if (!d && !inWord) { n++; inWord = true; }
+  }
+  return n;
 }
 
 // The things `use` can be given here: the variables of the ∃s at the front
@@ -1381,6 +1430,9 @@ function importedCard(t, level) {
     card.pickTitle = "";
     card.input = { placeholder: "name : statement, e.g. h1 : 17 ≡ 2 (mod 5)" };
   } else if (t === "intro" || t === "rintro") {
+    // (hovering lights what it takes: the ∀ x : T, or the A →, one per name)
+    card.preview = forallPreview;
+    card.countArgs = countNames;
     // One step, or everything there is to take at once — named the way
     // the games name them (P gives p, W → Q gives wq, ¬(A ∈ Knave) AKnave).
     card.choices = (goal) => {

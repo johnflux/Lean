@@ -320,8 +320,11 @@ function render() {
   // A card that shows what it would do to the goal (use: the ∃ it takes
   // away — one variable per value typed in its box so far) lights just
   // that, not the whole goal.
+  // (what it's given: what's typed, else the option under the mouse —
+  // "intro x y z" — counted as the card counts: names, or values with commas)
   const typed = P && card?.input && !$("pickEntry").classList.contains("hidden") ? $("entryInput").value : "";
-  const values = typed.trim() ? splitArgs(typed).length : 1;
+  const given = typed.trim() ? typed : choice?.move?.args ?? choice?.move?.names?.join(" ") ?? "";
+  const values = !given.trim() ? 1 : card?.countArgs ? card.countArgs(given) : splitArgs(given).length;
   const preview = g && !S.result?.solved && card?.preview ? card.preview(g.target, values) : null;
   $("goal").classList.toggle("glow", !!g && !!card?.glowGoal && !preview);
   let html = "…", unfolded = false;
@@ -435,7 +438,8 @@ function splitArgs(text) {
   out.push(cur);
   return out.filter((x) => x.trim());
 }
-// (typing a second value into use's box moves the highlight on to the next variable)
+// (typing a second value into use's box — or a second name into intro's —
+// moves the highlight on to the next variable)
 $("entryInput").addEventListener("input", () => {
   const P = S.picking;
   if (P && CARDS[S.level.cards[P.slot]]?.preview) render();
