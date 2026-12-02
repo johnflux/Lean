@@ -43,6 +43,8 @@ body {
 .right { flex: 0 1 520px; min-width: 0; margin-left: auto; display: flex; flex-direction: column; gap: 16px; }
 .enemy { border-color: var(--enemy); }
 .enemy h2 { color: var(--enemy); }
+/* (the statement in "Prove …" in the maths font, like the goal below it) */
+.title-stmt { font-family: var(--math); }
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; min-height: 36px; }
 .chip { white-space: nowrap; max-width: 100%; box-sizing: border-box; }

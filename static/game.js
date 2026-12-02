@@ -267,7 +267,7 @@ function render() {
   // that; then — or if the statement is long — the header doesn't repeat
   // the goal shown just below it.)
   const say = L.imported && (L.task || (S.start ?? "").length > 40);
-  $("enemyTitle").innerHTML = say || !S.start ? "Prove this" : `Prove ${mathHTML(S.start, seqs, { tips: false })}`;
+  $("enemyTitle").innerHTML = say || !S.start ? "Prove this" : `Prove <span class="title-stmt">${mathHTML(S.start, seqs, { tips: false })}</span>`;
   setHTML($("enemyTask"), "");
   $("enemyTitle").title = L.theorem ? `Proving this unlocks the card ${L.theorem}` : "";
   $("varsTitle").classList.toggle("hidden", !hyps.some(isThing));
