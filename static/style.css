@@ -131,7 +131,7 @@ body {
   background: linear-gradient(135deg, #4d3a12, #2a1f09 38%, #5c4616 55%, #2a1f09 75%, #3d2e0e); }
 .kind-theorem .card-title, .kind-theorem .card-art { color: #ffe08a; }
 .kind-theorem > * { position: relative; }
-.kind-theorem > .card-side { position: absolute; }
+.kind-theorem > .card-side, .kind-theorem > .card-corner { position: absolute; }
 .kind-theorem::before { content: ""; position: absolute; inset: 0; border-radius: 11px; pointer-events: none;
   background: linear-gradient(110deg, transparent 38%, #fff3c240 46%, #fff6d488 50%, #fff3c240 54%, transparent 62%) no-repeat;
   background-size: 300% 100%; animation: sheen 5s ease-in-out infinite; }
@@ -171,7 +171,7 @@ body {
 /* Where the card comes from (Theorem, Definition; tactics have none), written up the
    left edge from the top corner: the part of a card that still shows in the
    fan. (Turned to read bottom-up, so its end sits at the top.) */
-.card-side { position: absolute; left: 2px; top: 12px; bottom: 12px; writing-mode: vertical-rl; transform: rotate(180deg);
+.card-side { position: absolute; right: 2px; top: 12px; bottom: 12px; writing-mode: vertical-rl; transform: rotate(180deg);
   text-align: end; font: 11px Georgia, serif; letter-spacing: 1px;
   color: var(--edge); opacity: .8; pointer-events: none; overflow: hidden; white-space: nowrap; }
 .card-name { font: bold 30px ui-monospace, Menlo, monospace; }
@@ -768,3 +768,11 @@ body:not(.ready) #hand { opacity: 0; }
 * { scrollbar-width: thin; scrollbar-color: #30445e transparent; }
 /* (and none while the panels rise in — they'd poke out of their columns for a moment) */
 .entering :is(#left, #right) { overflow: hidden; }
+
+/* A card's corner index: its name, small, down its left edge — as a playing
+   card's rank sits in its corner — so a card fanned behind others, only a
+   sliver showing, can still be read. */
+.card-corner { position: absolute; left: 3px; top: 10px; max-height: calc(100% - 20px); overflow: hidden; z-index: 1;
+  writing-mode: vertical-rl; white-space: nowrap; pointer-events: none;
+  font: bold 12px ui-monospace, Menlo, monospace; letter-spacing: .5px;
+  color: color-mix(in srgb, var(--edge) 75%, #fff); text-shadow: 0 0 6px #0009; }
