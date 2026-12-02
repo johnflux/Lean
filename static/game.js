@@ -714,7 +714,7 @@ function setupEntry(k, value = "", error = "") {
   // The keys: digits, brackets, and the symbols this level uses.
   $("entryKeys").innerHTML = entryKeys([...texts, S.start ?? "", ...(S.level.theorems ?? []).map((t) => t.statement ?? "")].join(" "),
     k.input.term ? { term: true, whole: ws.length > 0 && ws.every((w) => /^[ℕℤ]$/u.test(w.type ?? "")) || /^Nonempty [ℕℤ]$/u.test(g?.target ?? ""),
-      several: ws.length > 1 } : {});
+      several: ws.length > 1 } : { rewrites: REWRITERS.has(k.name) });
   // Nothing to pick: straight to typing.
   if (!S.picking?.choices?.length) setTimeout(() => inp.focus(), 0);
 }
@@ -771,13 +771,17 @@ const TERM_NOT = /[=≠<>≤≥∈∉⊆∣≡↔→∧∨¬∀∃⊢]|\b(?:None
 // Keys for a value only (use's witness): arithmetic and brackets, no logic;
 // no decimal point for whole numbers; a comma only when it takes several.
 const KEY_TERM = new Set(["+", "-", "×", "/", "^", "√", "|", "⁻¹", "∘", "↦"]);
-function entryKeys(text, { term = false, whole = false, several = false } = {}) {
+// Cards that take rewrite rules (rw [← h], simp [← h]): ← always, to use
+// an equation right to left.
+const REWRITERS = new Set(["rw", "rewrite", "rwa", "nth_rewrite", "nth_rw", "rw_mod_cast", "simp_rw",
+  "simp", "simp_all", "dsimp", "simpa", "field_simp", "norm_num"]);
+function entryKeys(text, { term = false, whole = false, several = false, rewrites = false } = {}) {
   const t = text.replace(/ \* /g, " × ");
-  const syms = KEY_SYMS.filter((c) => (!term || KEY_TERM.has(c)) && (KEY_ALWAYS.has(c) || t.includes(c) || (c === "↦" && /fun|λ/.test(t))));
+  const syms = KEY_SYMS.filter((c) => (!term || KEY_TERM.has(c)) && (KEY_ALWAYS.has(c) || t.includes(c) || (c === "↦" && /fun|λ/.test(t)) || (c === "←" && rewrites)));
   const key = (label, ins, kind, cls = "") => `<button type="button" class="${cls}" data-insert="${esc(ins)}" data-kind="${kind}">${esc(label)}</button>`;
   return `<div class="row">${[..."1234567890"].map((d) => key(d, d, "digit")).join("")}${whole ? "" : key(".", ".", "digit")}</div>
     <div class="row">${key("(", "(", "open")}${key(")", ")", "close")}${term ? "" : key("⟨", "⟨", "open") + key("⟩", "⟩", "close")}${!term || several ? key(",", ",", "comma") : ""}${term ? "" : key(":", ":", "op")}
-      ${syms.map((c) => key(c, c === "↦" ? "fun x ↦" : c, c === "¬" || c === "∀" || c === "∃" || c === "√" ? "prefix" : c === "⁻¹" ? "close" : "op")).join("")}</div>
+      ${syms.map((c) => key(c, c === "↦" ? "fun x ↦" : c, c === "¬" || c === "∀" || c === "∃" || c === "√" || c === "←" ? "prefix" : c === "⁻¹" ? "close" : "op")).join("")}</div>
     <div class="row edit"><button type="button" data-edit="left" title="back a character">◀</button><button type="button" data-edit="right" title="forward a character">▶</button>
       <button type="button" data-edit="back" title="delete the word before">⌫</button><button type="button" data-edit="clear" title="clear">clear</button></div>`;
 }
