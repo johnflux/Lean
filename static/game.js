@@ -1236,13 +1236,25 @@ function choiceLabel(slot, move) {
 }
 
 // A level's cards are dealt face down, then flip face up one after another.
+// A level's cards are dealt: face down, from the deck — where the loading
+// deck shuffled, or the middle of the screen — out to their places in the
+// hand, one after another; then each turns face up.
 function flipIn() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const deck = $("loader").classList.contains("hidden") ? null : $("loader").querySelector(".shuffle").getBoundingClientRect();
+  const from = deck ? { x: deck.left + deck.width / 2, y: deck.top + deck.height / 2 } : { x: innerWidth / 2, y: innerHeight * .42 };
   [...$("hand").querySelectorAll(".card-slot")].forEach((w, i) => {
     const card = w.querySelector(".card");
     const back = Object.assign(document.createElement("div"), { className: "card-back" });
     w.appendChild(back);
-    // Each card flips in 300ms (back away 150, face in 150), 70ms after the last.
-    const at = 150 + i * 70;
+    // (from the deck: the slot's centre now is where it lands)
+    const r = w.getBoundingClientRect();
+    const dx = from.x - (r.left + r.width / 2), dy = from.y - (r.top + r.height / 2);
+    const deal = 60 + i * 90;
+    w.animate([{ translate: `${dx}px ${dy - i * 1.5}px`, scale: ".62" }, { translate: "0 0", scale: "1" }],
+      { duration: 460, delay: deal, easing: "cubic-bezier(.2, .8, .25, 1)", fill: "backwards" });
+    // then it turns over: the back away (150 ms), the face in (150 ms)
+    const at = deal + 460 + 40;
     back.animate([{ transform: "rotateY(0)" }, { transform: "rotateY(90deg)" }],
       { duration: 150, delay: at, easing: "ease-in", fill: "forwards" }).finished.then(() => back.remove());
     card.animate([{ transform: "rotateY(-90deg)" }, { transform: "rotateY(0)" }],
@@ -1841,10 +1853,10 @@ function toggleDebug(show = !debugOpen()) {
   if (!d) {
     d = Object.assign(document.createElement("div"), { id: "debug", className: "debug hidden" });
     const acts = [
-      ["Loading deck (4 s)", () => {
+      ["Loading, then the deal (4 s)", () => {
         document.body.classList.remove("ready");
         loading.start();
-        setTimeout(() => loading.done(), 4000);
+        setTimeout(() => { loading.done(); flipIn(); }, 4000);
       }],
       ["Slow next move (3 s)", () => { debug.slowNext = 3000; }],
       ["Replay the entrance", () => {
@@ -1901,6 +1913,9 @@ const loading = (() => {
     done() {
       clearTimeout(timer); clearInterval(cycle);
       document.body.classList.add("ready");
+      // (no scrollbars flashing while the panels rise in: see .entering)
+      document.body.classList.add("entering");
+      setTimeout(() => document.body.classList.remove("entering"), 1000);
       const l = $("loader");
       if (l.classList.contains("hidden")) return;
       l.classList.add("leaving");

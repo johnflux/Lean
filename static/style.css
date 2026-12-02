@@ -749,7 +749,6 @@ html.leaving #stars { opacity: .3; }
 @media (prefers-reduced-motion: reduce) { .shuffle i, .mini-deck i { animation: none; } .loader-text { transition: none; } }
 
 /* (no hand until the level is ready: a slow load shows just the deck) */
-#hand { transition: opacity .3s; }
 body:not(.ready) #hand { opacity: 0; }
 
 /* ---------- the debug screen (game.js: Esc with nothing else open) ---------- */
@@ -764,3 +763,8 @@ body:not(.ready) #hand { opacity: 0; }
 .debug button:hover { border-color: var(--gold); background: #eac66e18; }
 .debug-note { margin: 2px 0 0; font-size: 12px; color: var(--dim); }
 .debug-note:empty { display: none; }
+
+/* Scrollbars in the game's colours: thin and dark, not the browser's light ones. */
+* { scrollbar-width: thin; scrollbar-color: #30445e transparent; }
+/* (and none while the panels rise in — they'd poke out of their columns for a moment) */
+.entering :is(#left, #right) { overflow: hidden; }
