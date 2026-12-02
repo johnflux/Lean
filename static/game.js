@@ -313,9 +313,11 @@ function render() {
   for (const c of $("facts").querySelectorAll(".chip[data-name]")) {
     c.classList.toggle("glow", !solved && !!factGlow(c.dataset.name));
     const h = hyps.find((x) => x.names.includes(c.dataset.name));
-    c.classList.toggle("usable", factMode(PP)
-      ? PP.choices.some((ch) => ch.fact === c.dataset.name)
-      : rwInHand && !PP && !!h && isEquality(h));
+    // (pulsing only while a card that wants a fact is up; with nothing up, an
+    // equation is just clickable — a shortcut to Swap with it — not pulsing
+    // on and on)
+    c.classList.toggle("usable", factMode(PP) && PP.choices.some((ch) => ch.fact === c.dataset.name));
+    c.classList.toggle("clickable", !factMode(PP) && rwInHand && !PP && !!h && isEquality(h));
   }
 
   // The goal: whole thing glows for cards that act on all of it (rfl, symm,

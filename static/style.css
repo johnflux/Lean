@@ -352,7 +352,9 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 @keyframes beckon { 50% { border-color: var(--cue); transform: scale(1.06);
   background-color: color-mix(in srgb, var(--cue) 28%, #1d3352); } }
 .you.reached .chip.usable { animation: none; }
-.chip.usable:hover { transform: translateY(-2px); animation: none;
+/* (an equation with nothing picked up: clickable, quietly) */
+.chip.clickable { cursor: pointer; }
+.chip.usable:hover, .chip.clickable:hover { transform: translateY(-2px); animation: none;
   border-color: var(--cue); background-color: color-mix(in srgb, var(--cue) 18%, #1d3352); }
 /* The direction a picked fact swaps: y → x + 1. Click the fact to flip it. */
 .chip .dir { color: var(--gold); font-weight: bold; text-shadow: 0 0 8px #eac66eaa; padding: 0 2px; }
