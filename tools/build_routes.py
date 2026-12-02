@@ -203,7 +203,7 @@ def build(level_id, depth, pool):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--depth", type=int, default=2)
+    ap.add_argument("--depth", type=int, default=1)
     ap.add_argument("--depth-new-games", type=int, default=1,
                     help="depth for imported games other than the Number Theory Game")
     ap.add_argument("--game", help="only this game's levels (leancards: ours)")
