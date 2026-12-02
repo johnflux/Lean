@@ -248,8 +248,8 @@ function render() {
   // A fact's statement. While a rw is picked up, the chosen fact shows which
   // way it swaps: y → x + 1 replaces y with x + 1; y ← x + 1 the reverse.
   const stmt = (n, t) => {
-    const P = S.picking, c = P && factMode(P) && P.choices[P.hover ?? P.idx];
-    // (a swap *in* this fact: what it replaces lights up)
+    const P = S.picking, c = P && P.choices?.[P.hover ?? P.idx];
+    // (a swap *in* this fact — rw [Even] at h too — what it replaces lights up)
     if (c?.at === n && c.from) return decorate(highlight(t, c.from), true);
     if (!c || c.fact !== n || !c.from || !t.includes(" = ")) return mathHTML(t, seqs);
     const [l, ...r] = t.split(" = ");
