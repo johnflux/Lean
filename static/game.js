@@ -29,43 +29,6 @@ function setHTML(el, html) {
   if (el._html !== html) { el.innerHTML = html; el._html = html; }
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-// A long statement may wrap — after its main connective (the ↔ of P ↔ Q ∨ R,
-// outside any brackets), each side kept whole as long as it fits.
-const CONNECTIVES = [["↔"], ["→"], ["∨", "or"], ["∧", "and"]];
-function breakable(html, deep = 0) {
-  // (text only: a tag's attributes — a tooltip's example — don't count)
-  const tokens = html.split(/(<[^>]*>)/);
-  if (deep > 8) return html;
-  for (const ops of CONNECTIVES) {
-    const word = new RegExp(`( (?:${ops.join("|")}) )`);
-    const sides = [];
-    let depth = 0, cur = "", after = false;  // after: break once this span closes
-    tokens.forEach((tok, k) => {
-      if (k % 2) {
-        cur += tok;
-        // (a highlight stays in one piece)
-        if (tok === "<mark>") depth++;
-        else if (tok === "</mark>") depth--;
-        if (after && tok === "</span>") { sides.push(cur); cur = ""; after = false; }
-        return;
-      }
-      if (depth === 0 && tokens[k - 1]?.startsWith('<span class="sym"') && ops.includes(tok.trim())) {
-        cur += tok; after = true; return;
-      }
-      tok.split(word).forEach((part, m) => {
-        cur += part;
-        if (m % 2) { if (depth === 0) { sides.push(cur); cur = ""; } }
-        else depth += (part.match(/[([{⟨]/g) || []).length - (part.match(/[)\]}⟩]/g) || []).length;
-      });
-    });
-    if (cur.replace(/<[^>]*>/g, "").trim()) sides.push(cur);
-    else if (sides.length) sides[sides.length - 1] += cur;
-    // (and each side the same way, should it still be too wide)
-    // (no progress — a side that's the whole again — and it stops)
-    if (sides.length > 1 && !sides.includes(html)) return sides.map((p) => `<span class="seg">${breakable(p, deep + 1)}</span>`).join(" ");
-  }
-  return html;
-}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 

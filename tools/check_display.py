@@ -56,6 +56,8 @@ for (const g of DATA) {
     try {
       const shown = disp(it.lean);
       let html = mathHTML(shown, seqs);
+      // (a fact may wrap after its main connective, as the board draws it)
+      if (it.part === "fact") html = breakable(html);
       html = prettyGlyphs(prettyPowers(html, it.table), it.table);
       const box = document.createElement("div");
       box.innerHTML = html;
