@@ -1,1 +1,1 @@
-{"facts":[["Type","U"],["U","x"],["Set U","A"],["x ∈ A","h"]],"goals":[[null,"x ∈ A",[0,1,2,3]]],"positions":2,"tree":{"n":{"exact h":{"r":[]}},"r":[0]},"version":"0d4cfc320828317f"}
+{"fact_pieces":{"0":0,"1":1,"2":2,"3":3},"facts":[["Type","U"],["U","x"],["Set U","A"],["x ∈ A","h"]],"goals":[[null,"x ∈ A",[0,1,2,3],3]],"pieces":[[[0,4,"",0]],[[0,1,"",1]],[[4,5,"1",1],[0,5,"",1]],[[0,1,"2",2],[4,5,"1",3],[0,5,"",4]]],"positions":2,"tree":{"n":{"exact h":{"r":[]}},"r":[0]},"types":["Type 1","Type","U","Set U","Prop"],"version":"0ce722320e79134e"}

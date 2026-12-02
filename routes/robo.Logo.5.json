@@ -1,1 +1,1 @@
-{"facts":[],"goals":[[null,"True",[]]],"positions":4,"tree":{"n":{"assumption":{"r":0},"decide":{"r":[]},"rfl":{"r":0}},"r":[0]},"version":"a8ad949843d0245a"}
+{"fact_pieces":{},"facts":[],"goals":[[null,"True",[],0]],"pieces":[[[0,4,"",0]]],"positions":2,"tree":{"n":{"decide":{"r":[]}},"r":[0]},"types":["Prop"],"version":"ab41e0ee36122fc9"}

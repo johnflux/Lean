@@ -1,1 +1,1 @@
-{"facts":[["Prop","P","Q"],["P","p"]],"goals":[[null,"Prop",[0,1]]],"positions":4,"tree":{"n":{"assumption":{"r":[]},"exact Q":{"r":[]},"exact p":{"r":0}},"r":[0]},"version":"318afad737acc8f6"}
+{"fact_pieces":{"0":0,"1":1},"facts":[["Prop","P","Q"],["P","p"]],"goals":[[null,"Prop",[0,1],0]],"pieces":[[[0,4,"",0]],[[0,1,"",1]]],"positions":5,"tree":{"n":{"assumption":{"r":[]},"exact P":{"r":[]},"exact Q":{"r":[]},"exact p":{"r":0}},"r":[0]},"types":["Type","Prop"],"version":"f0138bd1862e3e8a"}

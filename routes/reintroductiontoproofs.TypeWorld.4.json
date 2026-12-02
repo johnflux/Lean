@@ -1,1 +1,1 @@
-{"facts":[],"goals":[[null,"Unit",[]]],"positions":3,"tree":{"n":{"assumption":{"r":0},"exact ()":{"r":[]}},"r":[0]},"version":"227587fabb4bf8ce"}
+{"fact_pieces":{},"facts":[],"goals":[[null,"Unit",[],0]],"pieces":[[[0,4,"",0]]],"positions":2,"tree":{"n":{"exact ()":{"r":[]}},"r":[0]},"types":["Type"],"version":"06330b6670fa386c"}

@@ -1,1 +1,1 @@
-{"facts":[["Type","A","B"],["A","x"],["B","y","z"]],"goals":[[null,"B",[0,1,2]]],"positions":7,"tree":{"n":{"assumption":{"r":[]},"exact A":{"r":0},"exact B":{"r":0},"exact x":{"r":0},"exact y":{"r":[]},"exact z":{"r":[]}},"r":[0]},"version":"b50f3adaf0afc1ad"}
+{"fact_pieces":{"0":0,"1":1,"2":1},"facts":[["Type","A","B"],["A","x"],["B","y","z"]],"goals":[[null,"B",[0,1,2],1]],"pieces":[[[0,4,"",0]],[[0,1,"",1]]],"positions":4,"tree":{"n":{"assumption":{"r":[]},"exact y":{"r":[]},"exact z":{"r":[]}},"r":[0]},"types":["Type 1","Type"],"version":"421a691408a4f03c"}
