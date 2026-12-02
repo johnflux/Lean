@@ -548,6 +548,11 @@ import os
 
 import gameimport  # noqa: E402
 
+# Names a game unlocks as tactics only to document them (linearalgebragame's
+# Not and ite: negation, if-then-else): not tactics, so not cards — a card
+# that can never be played. Their docs stay in the reference.
+NOT_TACTICS = {"Not", "ite"}
+
 BUILTIN_GAME = {"id": "leancards", "title": "Lean Cards",
                 "caption": "Arithmetic from nothing, then limits — every theorem you prove becomes a card.",
                 "cover": "img/leancards-cover.svg",  # (ours is served from static/)
@@ -680,7 +685,7 @@ def _register_game(game):
             "world_image": w.get("image"),
             # (plus our own Cancel card where rw is: x + 1 = y + 1 → x = y. Not
             # in NNG, whose own numbers Mathlib's cancelling doesn't know.)
-            "cards": [t for t in tactics if t not in disabled]
+            "cards": [t for t in tactics if t not in disabled and t not in NOT_TACTICS]
                      + (["cancel"] if "rw" in tactics and "rw" not in disabled and game["id"] != "nng4" else []),
             "tactic_docs": {t: docs["tactic"].get(t, docs["tactic"].get(f"«{t}»", {})).get("text", "") for t in tactics},
             "theorems": list(theorems), "definitions": list(definitions),
