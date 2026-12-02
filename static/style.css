@@ -292,6 +292,8 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .bigsum { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1; margin-right: .2em; }
 .sum-sym { font-size: 1.25em; }
 .sum-sub { font-size: .45em; margin-top: .35em; white-space: nowrap; word-spacing: .05em; }
+/* (the top bound: after the rest in Lean's text, shown above the Σ) */
+.sum-sup { font-size: .45em; margin-bottom: .3em; white-space: nowrap; order: -1; }
 .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle;
   font-size: .78em; line-height: 1.05; margin: 0 .1em; }
 .frac > span:first-child { border-bottom: .06em solid currentColor; padding: 0 .15em; }
