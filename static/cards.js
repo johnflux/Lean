@@ -174,10 +174,10 @@ function lemmaCard(info) {
 // ---------- tactic cards ----------
 const CARDS = {
   rw: {
-    name: "rw", title: "Replace", art: "▲ ⇄ ●", kind: "swap",
+    name: "rw", title: "Rewrite", art: "▲ ⇄ ●", kind: "swap",
     text: "Replace something with what an assumption says it equals.",
     help: "An assumption like h : y = x + 1 says two things are equal, so wherever y appears in the goal you can write x + 1 instead (or the other way round: ← h). Every copy changes at once.",
-    pickTitle: "Replace which way?", usesFacts: true,
+    pickTitle: "Rewrite which way?", usesFacts: true,
     // Every equality fact, both ways round.
     choices: (goal) =>
       goal.hyps.filter(isEquality).flatMap((h) => {
@@ -534,10 +534,10 @@ const IMPORTED = {
   refine: { title: "Fill in", art: "⟨?_, ?_⟩", kind: "power", args: "required" },
   // (our own card: cancel the same thing on both sides)
   cancel: { title: "Cancel", art: "x + 1 = y + 1 ‹→› x = y", kind: "mirror", args: "none", smaller: true },
-  rw: { title: "Replace", art: "▲ ⇄ ●", kind: "swap", args: "required" },
-  rewrite: { title: "Replace", art: "▲ ⇄ ●", kind: "swap", args: "required" },
-  rwa: { title: "Replace & match", art: "▲ ⇄ ● ✓", kind: "swap", args: "required" },
-  nth_rewrite: { title: "Replace one", art: "2 [h]", kind: "swap", args: "required" },
+  rw: { title: "Rewrite", art: "▲ ⇄ ●", kind: "swap", args: "required" },
+  rewrite: { title: "Rewrite", art: "▲ ⇄ ●", kind: "swap", args: "required" },
+  rwa: { title: "Rewrite & match", art: "▲ ⇄ ● ✓", kind: "swap", args: "required" },
+  nth_rewrite: { title: "Rewrite one", art: "2 [h]", kind: "swap", args: "required" },
   exact: { title: "Match", art: "■ ≡ h", kind: "finish", args: "required" },
   exact_mod_cast: { title: "Match (casts)", art: "↑a ≡ a", kind: "finish", args: "required" },
   apply: { title: "Work back", art: "A → B ⊢ B", kind: "split", args: "required" },
@@ -1237,7 +1237,7 @@ function usePlaceholder(target) {
 const NOT_UNFOLDABLE = new Set(["Nonempty", "Inhabited", "IsEmpty", "Subsingleton", "Decidable", "Prop", "Eq", "True", "False",
   "And", "Or", "Exists", "Iff", "Empty", "Unit", "PUnit", "Bool", "Nat", "Int", "Fin", "Option", "Sum", "Prod", "Subtype", "List"]);
 
-// Rules Replace knows in every Mathlib game, unlocked there or not.
+// Rules Rewrite knows in every Mathlib game, unlocked there or not.
 const ALWAYS_RULES = [{ name: "two_mul", doc: "Twice a is a plus a.", statement: "(a : α) : 2 * a = a + a" }];
 
 function importedCard(t, level) {
@@ -1259,7 +1259,7 @@ function importedCard(t, level) {
   // (The board shows a * b as a × b: what a move copies from it goes back to
   // Lean as *. Theorems are shown the same way, so they match the board.)
   const mv = (args) => ({ card: t, args: args.replace(/ × /g, " * ") });
-  // (plus a few basic rules Replace always knows in the Mathlib games — those
+  // (plus a few basic rules Rewrite always knows in the Mathlib games — those
   // with our Cancel card — whether or not the game unlocked them: 2 × k is
   // k + k)
   const always = level.cards?.includes("cancel") ? ALWAYS_RULES.filter((r) => !(level.theorems ?? []).some((th) => th.name === r.name)) : [];
@@ -1304,7 +1304,7 @@ function importedCard(t, level) {
     card.text = "Cancel the same thing added on both sides: x + 1 = y + 1 becomes x = y.";
     card.help = "When both sides of an equation have the same thing added — x + 1 = y + 1, or 1 + x = 1 + y — it can go: they're equal exactly when what's left is. Works in the goal or a fact, and inside ∃ or ∀ too.";
   } else if (t === "rw" || t === "rewrite" || t === "rwa") {
-    card.pickTitle = "Replace with which assumption or theorem?";
+    card.pickTitle = "Rewrite with which assumption or theorem?";
     // Each way to swap, in each place it can: the goal, or an assumption
     // (`at h`). A fact's swap goes only where its left side appears, so
     // the place usually follows from the fact; a theorem's can't be

@@ -317,7 +317,7 @@ function render() {
     c.classList.toggle("glow", !solved && !!factGlow(c.dataset.name));
     const h = hyps.find((x) => x.names.includes(c.dataset.name));
     // (pulsing only while a card that wants a fact is up; with nothing up, an
-    // equation is just clickable — a shortcut to Replace with it — not pulsing
+    // equation is just clickable — a shortcut to Rewrite with it — not pulsing
     // on and on)
     c.classList.toggle("usable", factMode(PP) && PP.choices.some((ch) => ch.fact === c.dataset.name));
     c.classList.toggle("clickable", !factMode(PP) && rwInHand && !PP && !!h && isEquality(h));
