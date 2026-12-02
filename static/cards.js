@@ -1312,7 +1312,7 @@ const CANT = {
 // it asks which; that one's card is then picked up and plays as ever.
 const FAMILIES = {
   // (its art: the level's own solvers, three of them)
-  auto: { name: "solvers", title: "Solvers", art: null, kind: "finish", text: "Choose a goal solver.",
+  auto: { name: "solvers", title: "Goal solvers", art: null, kind: "finish", text: "Choose a goal solver.",
     members: ["decide", "tauto", "trivial", "omega", "grind", "norm_num", "linarith", "nlinarith", "positivity", "bound"] },
   knights: { name: "knights", title: "Knights & knaves", art: "♞ ‹or› ♟", text: "The island's rules: who's a knight, who's a knave.",
     members: ["knight_or_knave", "knight_interp", "knave_interp", "all_possibilities"] },
