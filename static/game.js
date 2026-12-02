@@ -503,10 +503,10 @@ function renderPick() {
   const cur = opts[P.idx];
   const shown = (c) => !c.tag || opts.find((x) => x.tag === c.tag && (cur?.tag === c.tag ? x === cur : true)) === c;
   const where = cur ? opts.filter((x) => x.tag === cur.tag) : [];
-  const whereRow = where.length > 1 ? `<div class="pick-where">In: ${where.map((x) =>
+  const whereRow = where.length > 1 ? `<div class="pick-where">At: ${where.map((x) =>
     `<button class="${x === cur ? "selected" : ""}" data-i="${opts.indexOf(x)}">${x.at ? esc(x.at) : "the goal"}</button>`).join("")}</div>` : "";
   const option = (c, i) => `<button class="pick-opt ${i === P.idx ? "selected" : ""}" data-i="${i}">
-        ${c.tag ? `<span class="name">${tag(c.tag)}</span>` : ""}<span>${mathHTML(c.label, [], { tips: false })}</span>${c.at && opts.filter((x) => x.tag === c.tag).length < 2 ? `<span class="in">in ${esc(c.at)}</span>` : ""}</button>`;
+        ${c.tag ? `<span class="name">${tag(c.tag)}</span>` : ""}<span>${mathHTML(c.label, [], { tips: false })}</span>${c.at && opts.filter((x) => x.tag === c.tag).length < 2 ? `<span class="in">at ${esc(c.at)}</span>` : ""}</button>`;
   if (factMode(P) || opts.some((c) => c.var)) {
     // The facts in You are the choice: no second list of them here — just
     // whatever else there is to pick (theorems, say).
@@ -1172,7 +1172,7 @@ $("pickOptions").addEventListener("click", (e) => {
   const b = e.target.closest(".pick-opt, .pick-where button");
   if (!b || S.busy) return;
   const P = S.picking;
-  // (a rule that fits in several places waits for the place: the In: row)
+  // (a rule that fits in several places waits for the place: the At: row)
   const c = P.choices[+b.dataset.i];
   const cur = P.choices[P.idx];
   const places = P.choices.filter((x) => x.tag === c.tag);
