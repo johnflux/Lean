@@ -203,7 +203,8 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .glyph::before { content: attr(data-g); }
 .glyph { font-style: normal; }
 /* SeqLim a L: lim with n → ∞ under it (both drawn by CSS), then aₙ = L */
-.limg { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1; margin-right: .2em; }
+/* (on the baseline: "lim" sits in the line like any word, n → ∞ hangs below) */
+.limg { display: inline-flex; flex-direction: column; align-items: center; vertical-align: baseline; line-height: 1; margin-right: .2em; }
 .limg::after { content: attr(data-under); font-size: .45em; margin-top: .3em; white-space: nowrap; font-style: italic; }
 .seq-n::before { font-size: .6em; vertical-align: -.35em; font-style: italic; }
 /* ↑, a cast: the same number seen as another type — faint, not maths */
@@ -290,7 +291,7 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .win-box button + button { margin-left: 8px; }
 
 /* Maths notation (mathHTML): lim with n→∞ underneath, stacked fractions. */
-.lim { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1; margin-right: .15em; }
+.lim { display: inline-flex; flex-direction: column; align-items: center; vertical-align: baseline; line-height: 1; margin-right: .15em; }
 .lim-sub { font-size: .45em; margin-top: .1em; }
 /* A sum: Σ with what it ranges over underneath (bigSums in game.js) */
 .bigsum { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1; margin-right: .2em; }
