@@ -262,6 +262,10 @@ function render() {
   if (g) S.hyps = g.hyps;
   const solved = !!S.result?.solved;
   const hyps = solved ? S.startHyps ?? [] : S.hyps || [];
+  // Objects (a : ℕ, xs : List ℕ, A : Type) go with the numbers; statements
+  // are the assumptions. (Display only: the cards keep their own isThing.)
+  const isObject = (h) => isThing(h) || !isStatement(h, { hyps });
+  objectNames = new Set(hyps.filter(isObject).flatMap((h) => h.names));
   // Facts: purple name tag, then the statement.
   // Sequences (ℕ → ℝ) print with subscripts: a n → aₙ.
   const seqs = hyps.filter((h) => h.type === "ℕ → ℝ").flatMap((h) => h.names);
@@ -293,11 +297,12 @@ function render() {
   $("enemyTitle").innerHTML = say || !S.start ? "Prove this" : `Prove <span class="title-stmt">${mathHTML(S.start, seqs, { tips: false })}</span>`;
   setHTML($("enemyTask"), "");
   $("enemyTitle").title = L.theorem ? `Proving this unlocks the card ${L.theorem}` : "";
-  $("varsTitle").classList.toggle("hidden", !hyps.some(isThing));
-  // (named for what's there: numbers, statements, or a mixture)
-  const kinds = new Set(hyps.filter(isThing).map((h) => (h.type === "Prop" ? "statement" : "number")));
-  $("varsTitle").textContent = kinds.size > 1 ? "Numbers and statements" : kinds.has("statement") ? "Statements" : "Numbers";
-  setHTML($("vars"), hyps.filter(isThing).flatMap((h) => h.names.map((n) => num(n, h.type))).join(""));
+  $("varsTitle").classList.toggle("hidden", !hyps.some(isObject));
+  // (named for what's there: numbers, statements, or a mixture — or, with
+  // lists, sets, types…, "Objects")
+  const kinds = new Set(hyps.filter(isObject).map((h) => (h.type === "Prop" ? "statement" : isThing(h) ? "number" : "object")));
+  $("varsTitle").textContent = kinds.has("object") ? "Objects" : kinds.size > 1 ? "Numbers and statements" : kinds.has("statement") ? "Statements" : "Numbers";
+  setHTML($("vars"), hyps.filter(isObject).flatMap((h) => h.names.map((n) => num(n, h.type))).join(""));
   // What lights up depends on the focused card: rw → your facts (the one being
   // used, once picking), rfl → the goal; while picking a swap, the parts of the
   // goal it would replace.
@@ -308,10 +313,10 @@ function render() {
   // Only a fact actually chosen (or being previewed) is lit; the ones a card
   // could use just pulse (see .usable), so nothing looks picked in advance.
   const factGlow = (n) => (choice?.fact === n ? "glow" : "");
-  $("factsTitle").classList.toggle("hidden", !hyps.some((h) => !isThing(h)));
+  $("factsTitle").classList.toggle("hidden", !hyps.some((h) => !isObject(h)));
   // (Glow is toggled on the existing chips below, not baked into the HTML:
   // rebuilding chips as the mouse moves would swallow clicks on them.)
-  setHTML($("facts"), hyps.filter((h) => !isThing(h)).flatMap((h) => h.names.map((n) => chip(n, h.type))).join("")
+  setHTML($("facts"), hyps.filter((h) => !isObject(h)).flatMap((h) => h.names.map((n) => chip(n, h.type))).join("")
     + (solved ? `<span class="chip proved" data-name="proved"><span class="name">${esc(L.theorem ?? "✓")}</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span>`
       + `<span>${mathHTML(S.start ?? "", seqs)}</span><span class="proved-tag">proved</span></span>` : ""));
   if (solved) $("factsTitle").classList.remove("hidden");

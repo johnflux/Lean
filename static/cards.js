@@ -482,10 +482,16 @@ function startTypes(table, hyps) {
 }
 const stopTypes = () => { typeOfToken = null; };
 
+// The names of the objects on the board (a : ℕ, xs : List ℕ): set as the
+// board is drawn, so a longer name (xs) is styled as a variable like a is.
+let objectNames = new Set();
 function decorate(html, tips, prose = false) {
   const tip = (sym, key = sym) => tips ? `<span class="sym" data-tip="${attr(TIPS[key])}">${sym}</span>` : sym;
   // One pass over each text part, so nothing already decorated is touched again.
-  const re = /(?<![\p{L}\p{N}_'.])Nonempty(?![\p{L}\p{N}_'])|\.Nonempty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Empty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Type(?![\p{L}\p{N}_'])|ℕ → ℝ|succ(?=\s)|\b(?:max|min)(?=\s)| → | : | = |&lt;|&gt;|(?<![\p{L}\p{N}_'.])\d+(?:\.\d+)?(?![\p{L}\p{N}_'])|[∀∃∞≥≤|∣≡∧∨¬↔≠∈⊆√π∑∫∘⇒⇔⊢↑⌊⌋⌈⌉]|(?<![\p{L}\p{N}_'])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/gu;
+  const base = /(?<![\p{L}\p{N}_'.])Nonempty(?![\p{L}\p{N}_'])|\.Nonempty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Empty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Type(?![\p{L}\p{N}_'])|ℕ → ℝ|succ(?=\s)|\b(?:max|min)(?=\s)| → | : | = |&lt;|&gt;|(?<![\p{L}\p{N}_'.])\d+(?:\.\d+)?(?![\p{L}\p{N}_'])|[∀∃∞≥≤|∣≡∧∨¬↔≠∈⊆√π∑∫∘⇒⇔⊢↑⌊⌋⌈⌉]|(?<![\p{L}\p{N}_'])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/gu;
+  // (and the board's objects with longer names, xs : List ℕ: variables too)
+  const longer = [...objectNames].filter((n) => n.length > 1).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+  const re = longer ? new RegExp(`(?<![\\p{L}\\p{N}_'.])(?:${longer})(?![\\p{L}\\p{N}_'])|${base.source}`, "gu") : base;
   return html.split(/(<[^>]*>)/).map((part, i) => {
     if (i % 2) return part; // a tag
     return part.replace(re, (m, ...rest) => {
@@ -1305,8 +1311,8 @@ const CANT = {
 // or more of them could be played) — so a hand of 30 is nearer 14. Playing
 // it asks which; that one's card is then picked up and plays as ever.
 const FAMILIES = {
-  auto: { name: "solvers", title: "Solvers", art: "‹one kind of goal› ✓", kind: "finish",
-    text: "Each finishes one kind of goal, and only that: omega whole-number arithmetic, linarith inequalities, tauto logic, decide what it can check by computing.",
+  // (its art: the level's own solvers, three of them)
+  auto: { name: "solvers", title: "Solvers", art: null, kind: "finish", text: "Choose a goal solver.",
     members: ["decide", "tauto", "trivial", "omega", "grind", "norm_num", "linarith", "nlinarith", "positivity", "bound"] },
   knights: { name: "knights", title: "Knights & knaves", art: "♞ ‹or› ♟", text: "The island's rules: who's a knight, who's a knave.",
     members: ["knight_or_knave", "knight_interp", "knave_interp", "all_possibilities"] },
@@ -1336,7 +1342,7 @@ function familyCard(f, level, cards) {
   const here = fam.members.filter((m) => level.cards.includes(m));
   const first = cards[here[0]] ?? {};
   return {
-    name: fam.name, title: fam.title, art: fam.art, kind: fam.kind ?? first.kind ?? "power", small: true, family: f,
+    name: fam.name, title: fam.title, art: fam.art ?? `‹${here.slice(0, 3).join("\n")}${here.length > 3 ? "\n…" : ""}›`, kind: fam.kind ?? first.kind ?? "power", small: true, family: f,
     text: fam.text, markdown: false,
     help: fam.text,
     pickTitle: "Which one?",
