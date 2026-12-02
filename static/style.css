@@ -142,10 +142,11 @@ body {
 .card-slot.centred { transform: translate(var(--cx), var(--cy)) rotate(0deg); transition-duration: .2s; }
 .card-slot.centred .card { transform: scale(1.2); box-shadow: var(--thick), 0 18px 30px #000a; }
 /* Where the card comes from (Tactic, Theorem, Definition), written up the
-   left edge: the part of a card that still shows in the fan. */
+   left edge from the top corner: the part of a card that still shows in the
+   fan. (Turned to read bottom-up, so its end sits at the top.) */
 .card-side { position: absolute; left: 2px; top: 12px; bottom: 12px; writing-mode: vertical-rl; transform: rotate(180deg);
-  text-align: center; font: 10px ui-monospace, Menlo, monospace; letter-spacing: 3px; text-transform: uppercase;
-  color: var(--edge); opacity: .75; pointer-events: none; overflow: hidden; white-space: nowrap; }
+  text-align: end; font: 11px Georgia, serif; letter-spacing: 1px;
+  color: var(--edge); opacity: .8; pointer-events: none; overflow: hidden; white-space: nowrap; }
 .card-name { font: bold 30px ui-monospace, Menlo, monospace; }
 .card-title { font-size: 15px; color: var(--gold); letter-spacing: 2px; text-transform: uppercase; }
 .card-art { font-family: var(--math); font-size: 26px; flex: 1; display: flex; align-items: center; color: var(--gold); }
