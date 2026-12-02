@@ -530,7 +530,8 @@ function renderPick() {
   // listed once; the row below says where.
   const cur = opts[P.idx];
   const shown = (c) => !c.tag || opts.find((x) => x.tag === c.tag && (cur?.tag === c.tag ? x === cur : true)) === c;
-  const where = cur ? opts.filter((x) => x.tag === cur.tag) : [];
+  // (options with no tag — intro x, intro x h — are each their own move)
+  const where = cur?.tag ? opts.filter((x) => x.tag === cur.tag) : [];
   const whereRow = where.length > 1 ? `<div class="pick-where">At: ${where.map((x) =>
     `<button class="${x === cur ? "selected" : ""}" data-i="${opts.indexOf(x)}">${x.at ? esc(x.at) : "the goal"}</button>`).join("")}</div>` : "";
   const option = (c, i) => `<button class="pick-opt ${i === P.idx ? "selected" : ""}" data-i="${i}">
@@ -1201,7 +1202,7 @@ $("pickOptions").addEventListener("click", (e) => {
   // (a rule that fits in several places waits for the place: the At: row)
   const c = P.choices[+b.dataset.i];
   const cur = P.choices[P.idx];
-  const places = P.choices.filter((x) => x.tag === c.tag);
+  const places = c.tag ? P.choices.filter((x) => x.tag === c.tag) : [c];
   P.idx = b.matches(".pick-opt") && places.length > 1
     ? P.choices.indexOf(places.find((x) => x.at === cur?.at) ?? places[0]) : +b.dataset.i;
   P.hover = undefined;
