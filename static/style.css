@@ -289,6 +289,9 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 
 /* Hover help on symbols, and variables in their own colours. */
 .sym, .lim[data-tip] { cursor: help; }
+/* Symbols in prose (card text, help) too: Georgia has no ∃ or ∀, and the
+   browser's fallback draws them small. (Not names like ih, or a chip's colon.) */
+.sym:not(.name):not(.colon) { font-family: var(--math); }
 .sym:hover, .lim[data-tip]:hover { text-shadow: 0 0 8px #ffffffaa; }
 .var { font-style: italic; }
 .chip.num b .var { font-style: normal; }
