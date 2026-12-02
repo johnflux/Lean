@@ -1359,7 +1359,8 @@ document.addEventListener("mousemove", (e) => {
   if (c < 0 || /\s/.test([...text][c])) return clearSubterm();
   let best = null;
   for (const p of hit.table.pieces) if (p.s <= c && c < p.e && (!best || p.e - p.s < best.e - best.s)) best = p;
-  if (!best) return clearSubterm();
+  // (a variable alone: the same-variable glow already lights it, and its copies)
+  if (!best || (e.target.closest(".var[data-v]") && best.e - best.s === [...e.target.closest(".var").textContent].length)) return clearSubterm();
   const [n0, k0] = at[best.s], [n1, k1] = at[best.e - 1];
   const r = document.createRange();
   r.setStart(n0, k0); r.setEnd(n1, k1 + 1);
