@@ -1292,7 +1292,8 @@ document.addEventListener("mouseover", (e) => {
   tipEl.innerHTML = tipHTML(t.dataset.tip);
   tipEl.hidden = false;
   const r = t.getBoundingClientRect();
-  const w = Math.min(320, innerWidth - 20);
+  // (centred on its own width: a short tip, x : ℝ, is narrow)
+  const w = tipEl.getBoundingClientRect().width;
   tipEl.style.left = `${Math.max(10, Math.min(innerWidth - w - 10, r.left + r.width / 2 - w / 2))}px`;
   tipEl.style.top = `${r.bottom + 10}px`;
   // Above the symbol instead, if it would run off the bottom.

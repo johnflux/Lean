@@ -307,8 +307,8 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 /* (the bounds follow the ∫'s slant: the top one further right) */
 .int-lims { display: inline-flex; flex-direction: column; justify-content: space-between; align-items: flex-start; align-self: stretch;
   font-size: .45em; line-height: 1; margin-left: -.2em; padding: .1em 0; white-space: nowrap; }
-.int-sup { order: -1; margin-left: .75em; }
-.int-sub { margin-left: -.1em; }
+.int-sup { order: -1; margin-left: .4em; }
+.int-sub { margin-left: -.4em; }
 .int-sup.glyph::before, .int-sub.glyph::before { content: attr(data-g); }
 /* dx: an upright d, then the variable (the span is a .var: italic, its colour) */
 .dx { margin-left: .25em; }
