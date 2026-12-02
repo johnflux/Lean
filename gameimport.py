@@ -909,10 +909,19 @@ def level_header(game, level):
 def level_setup(game, level):
     """The level's setup for the REPL: the game's imports, then its own Lean
     and the earlier levels' theorems, command by command (see mathrepl)."""
+    # (Lean's own # commands — #min_imports, #check, #eval — left in a game's
+    # files only print things. They're dropped: their output stays with every
+    # later command, and #min_imports made each check take 0.27 s, not 3 ms.)
+    # (inside a command too: `section | open Finset | #min_imports | end`)
+    # (not `#guard_msgs in …`: that one carries a real command)
+    hush = lambda c: re.sub(r"(?m)^[ \t]*#[a-z_]+\b(?!.*\bin\b).*\n?", "", c)
+    keep = lambda cmds: [h for h in map(hush, cmds) if h.strip()]
+    # (one stage per earlier level, so a level's setup is the one before it
+    # plus that level's theorem — not the whole library elaborated again)
     return {"imports": game_imports(game),
             # (the lakefile's options hold in every file of the game)
-            "stages": [[QUANTIFIERS], [f"set_option {o}" for o in level.get("options", [])] + prelude_commands(game, level),
-                       library_commands(game, level), context_commands(level)]}
+            "stages": [[QUANTIFIERS], keep([f"set_option {o}" for o in level.get("options", [])] + prelude_commands(game, level)),
+                       *[keep(c) for c in library_stages(game, level)], context_commands(level)]}
 
 
 def prelude_commands(game, level):
@@ -931,20 +940,28 @@ def context_commands(level):
     return [f"namespace {n}" for n in level.get("namespaces", [])] + list(level.get("opens", []))
 
 
-def library_commands(game, level):
+def library_stages(game, level):
+    """What the game's earlier levels add, up to this one: a list per level
+    (its own Lean, then its theorem)."""
     out = []
     for l in flat_levels(game):
-        out.extend(l.get("lean_commands", []))
+        here = list(l.get("lean_commands", []))
         if l is level:
+            out.append(here)
             break
         if l["theorem"]:
-            out.append(scoped(l, f"{l.get('attrs', '')}theorem {l['theorem']} {l['binders']} : {l['statement']} := by\n  sorry\n"))
+            here.append(scoped(l, f"{l.get('attrs', '')}theorem {l['theorem']} {l['binders']} : {l['statement']} := by\n  sorry\n"))
             # (if what it states is data, not a proposition, `theorem` won't
             # do — then this one goes in instead; otherwise it's skipped)
-            out.append(scoped(l, f"{l.get('attrs', '')}def {l['theorem']} {l['binders']} : {l['statement']} := by\n  sorry\n"))
+            here.append(scoped(l, f"{l.get('attrs', '')}def {l['theorem']} {l['binders']} : {l['statement']} := by\n  sorry\n"))
         if l.get("after"):
-            out.append(scoped(l, l["after"] + "\n"))
+            here.append(scoped(l, l["after"] + "\n"))
+        out.append(here)
     return out
+
+
+def library_commands(game, level):
+    return [c for stage in library_stages(game, level) for c in stage]
 
 
 def level_body(level, tactics):
