@@ -376,55 +376,58 @@ function balanced(s) {
 
 // ---------- hover help and variable colours ----------
 // Plain-English help for the symbols, shown when you hover over them.
-// Every tip has the same shape:
-//   what it means (one line)
-//   Example: <an example, shown as maths under an "Example" heading>
-//   the example read out in words (optional, any number of lines)
-// In the words, ⟦…⟧ marks maths, shown in yellow like the example.
+// Every tip has the same shape — what it means, then (at least) two examples:
+//   what it means
+//   Example: <an example, shown as maths>
+//   the example read out in words (optional)
+//   Example: <another>
+//   …
+// The examples sit together, indented, under one "Examples" heading.
+// In the words, ⟦…⟧ marks maths, shown in yellow like the examples.
 const TIPS = {
-  lim: "lim: where a sequence ends up as n grows.\nExample: lim 1/n = 0\nThe terms ⟦1, 0.5, 0.33, 0.25, …⟧ get as close to ⟦0⟧ as you like.",
-  "∀": "∀ means \"for every\".\nExample: ∀ n, n + 0 = n\nFor every ⟦n⟧, ⟦n + 0 = n⟧.",
-  "∃": "∃ means \"there is (at least one)\".\nExample: ∃ n, n + 2 = 5\nThere is at least one ⟦n⟧ such that ⟦n + 2 = 5⟧.",
-  ":": ": means \"is a\": it says what kind of thing is on its left.\nExample: x : ℕ\n⟦x⟧ is a natural number. (And ⟦h : x = 2⟧ says ⟦h⟧ is a proof that ⟦x = 2⟧.)",
-  "ε": "ε (epsilon): a small positive number — \"how close\".\nExample: ε = 0.01\n\"Get within ⟦0.01⟧.\"",
-  "→": "→ means \"if … then …\".\nExample: x = 2 → x + 1 = 3\nIf ⟦x⟧ is ⟦2⟧, then ⟦x + 1⟧ is ⟦3⟧.",
-  "ℕ → ℝ": "A sequence: a real number for each whole number n.\nExample: aₙ = 1/n\n⟦a₁ = 1⟧, ⟦a₂ = 0.5⟧, ⟦a₃ = 0.33⟧, …",
-  "≥": "≥ means \"greater than or equal to\".\nExample: 5 ≥ 3 and 3 ≥ 3\n⟦∀ n ≥ N⟧ reads \"for every ⟦n⟧ from ⟦N⟧ on\".",
-  "≤": "≤ means \"less than or equal to\".\nExample: 2 ≤ 7 and 7 ≤ 7",
-  "<": "< means \"less than\".\nExample: 2 < 3",
-  ">": "> means \"greater than\".\nExample: 3 > 2",
-  "|": "|x| is the size of x, ignoring its sign.\nExample: |5 − 7| = 2\n⟦5⟧ and ⟦7⟧ are ⟦2⟧ apart. (⟦|−3| = 3⟧ and ⟦|3| = 3⟧.)",
-  "∞": "∞ (infinity): n → ∞ means \"as n grows without end\".\nExample: n = 1, 10, 100, 1000, …\nAnd on forever.",
-  "ℕ": "ℕ: the whole numbers.\nExample: 0, 1, 2, 3, …",
-  "ℝ": "ℝ: the real numbers — any point on the number line.\nExample: 1/2, −3, π, √2",
-  succ: "succ n: the number after n.\nExample: succ 2 = 3\nThe number after ⟦2⟧ is ⟦3⟧. (And ⟦succ 0 = 1⟧.)",
-  "×": "× means times.\nExample: 2 × 3 = 6",
-  "≠": "≠ means \"is not equal to\".\nExample: 2 ≠ 3",
-  "∈": "x ∈ A means \"x is in the set A\".\nExample: 2 ∈ {1, 2, 3}\n⟦2⟧ is one of ⟦1, 2, 3⟧.",
-  "⊆": "A ⊆ B means every element of A is also in B.\nExample: {1, 2} ⊆ {1, 2, 3}",
-  "√": "√x is the number that, squared, gives x.\nExample: √9 = 3\nBecause ⟦3 × 3 = 9⟧.",
-  "π": "π is the ratio of a circle's circumference to its diameter.\nExample: π ≈ 3.14159",
-  "∑": "∑ means \"add them all up\".\nExample: ∑ i for i from 1 to 4 = 10\n⟦1 + 2 + 3 + 4 = 10⟧.",
-  "∫": "∫ is an integral: the area under a curve.\nExample: ∫ 1 from 0 to 3 = 3\nThe area of a ⟦3⟧ by ⟦1⟧ rectangle.",
-  "∘": "f ∘ g means \"do g, then f\".\nExample: (f ∘ g) 3 = 8\nWith ⟦g x = x + 1⟧ and ⟦f x = 2x⟧: ⟦g 3 = 4⟧, then ⟦f 4 = 8⟧.",
-  "⇒": "⇒ means \"implies\": if the left is true, so is the right.\nExample: x = 2 ⇒ x + 1 = 3\nIf ⟦x⟧ is ⟦2⟧, then ⟦x + 1⟧ is ⟦3⟧.",
-  "⇔": "⇔ means \"if and only if\": each side gives the other.\nExample: x + 1 = 3 ⇔ x = 2\nEach one gives the other.",
-  "⊢": "⊢ separates what you have from what you must prove: assumptions ⊢ goal.\nExample: h : x = 2 ⊢ x + 1 = 3\nKnowing ⟦x = 2⟧, show ⟦x + 1 = 3⟧.",
-  "↑": "↑ turns a number into another kind of number: a cast.\nExample: ↑3\nThe whole number ⟦3⟧, seen as the real number ⟦3.0⟧.",
-  "⌊": "⌊x⌋ is the floor of x: round down to a whole number.\nExample: ⌊2.7⌋ = 2 and ⌊−2.7⌋ = −3",
-  "⌈": "⌈x⌉ is the ceiling of x: round up to a whole number.\nExample: ⌈2.1⌉ = 3 and ⌈−2.1⌉ = −2",
-  max: "max a b is the larger of a and b.\nExample: max 3 7 = 7",
-  min: "min a b is the smaller of a and b.\nExample: min 3 7 = 3",
-  "∣": "a ∣ b means \"a divides b\": b is a times some whole number k (b = a × k), which may be negative.\nExample: 3 ∣ 12\nBecause ⟦12 = 3 × 4⟧. (And ⟦5 ∣ −15⟧, since ⟦−15 = 5 × (−3)⟧; but ⟦5 ∤ 12⟧.)",
-  "≡": "≡ means \"is exactly the same as\".\nExample: ■ ≡ h\nOn a card: the goal is exactly the assumption ⟦h⟧. (In number theory, ⟦17 ≡ 2 (mod 5)⟧: ⟦17⟧ and ⟦2⟧ leave the same remainder on dividing by ⟦5⟧.)",
-  "ℤ": "ℤ: the integers — whole numbers, negative ones too.\nExample: …, −2, −1, 0, 1, 2, …",
-  "∧": "∧ means \"and\": both are true.\nExample: 2 < 3 ∧ 3 < 4\n⟦2 < 3⟧, and ⟦3 < 4⟧.",
-  "∨": "∨ means \"or\": at least one is true.\nExample: x = 2 ∨ x = 3\n⟦x⟧ is ⟦2⟧, or ⟦x⟧ is ⟦3⟧ (or both).",
-  "¬": "¬ means \"not\".\nExample: ¬ (2 = 3)\n⟦2⟧ isn't ⟦3⟧.",
-  "↔": "↔ means \"if and only if\": each one gives the other.\nExample: x + 1 = 3 ↔ x = 2\nIf ⟦x + 1 = 3⟧ then ⟦x = 2⟧, and if ⟦x = 2⟧ then ⟦x + 1 = 3⟧.",
-  Nonempty: "Nonempty X: X has at least one element. Secretly it's ⟦∃ x : X, True⟧ — there is an x, and nothing more to check about it.\nExample: Nonempty ℕ\n⟦0⟧ is one.",
-  ".Nonempty": "S.Nonempty: the set S has at least one element. Secretly it's ⟦∃ x, x ∈ S⟧.\nExample: {1, 2}.Nonempty\n⟦1 ∈ {1, 2}⟧.",
-  Empty: "Empty: a type with no elements at all — you can never make one. So having one is like having False: from it, anything follows.",
+  lim: "lim: where a sequence ends up as n grows.\nExample: lim 1/n = 0\nThe terms ⟦1, 0.5, 0.33, 0.25, …⟧ get as close to ⟦0⟧ as you like.\nExample: lim (1 + 1/n) = 1\nThe terms ⟦2, 1.5, 1.33, …⟧ close in on ⟦1⟧.",
+  "∀": "∀ means \"for every\".\nExample: ∀ n, n + 0 = n\nFor every ⟦n⟧, ⟦n + 0 = n⟧.\nExample: ∀ x y : ℝ, x + y = y + x\nFor all real numbers ⟦x⟧ and ⟦y⟧, ⟦x + y = y + x⟧.",
+  "∃": "∃ means \"there is (at least one)\".\nExample: ∃ n, n + 2 = 5\nThere is at least one ⟦n⟧ such that ⟦n + 2 = 5⟧.\nExample: ∃ x : ℝ, x × x = 2\nThere is a real number whose square is ⟦2⟧ (it's ⟦√2⟧).",
+  ":": ": means \"is a\": it says what kind of thing is on its left.\nExample: x : ℕ\n⟦x⟧ is a natural number.\nExample: h : x = 2\n⟦h⟧ is a proof that ⟦x = 2⟧.",
+  "ε": "ε (epsilon): a small positive number — \"how close\".\nExample: ε = 0.01\nGet within ⟦0.01⟧.\nExample: ∀ ε > 0, …\nHowever close you're asked to get.",
+  "→": "→ means \"if … then …\".\nExample: x = 2 → x + 1 = 3\nIf ⟦x⟧ is ⟦2⟧, then ⟦x + 1⟧ is ⟦3⟧.\nExample: n > 5 → n > 3\nIf ⟦n⟧ is bigger than ⟦5⟧, it's bigger than ⟦3⟧.",
+  "ℕ → ℝ": "A sequence: a real number for each whole number n.\nExample: aₙ = 1/n\n⟦a₁ = 1⟧, ⟦a₂ = 0.5⟧, ⟦a₃ = 0.33⟧, …\nExample: aₙ = 2n\n⟦a₁ = 2⟧, ⟦a₂ = 4⟧, ⟦a₃ = 6⟧, …",
+  "≥": "≥ means \"greater than or equal to\".\nExample: 5 ≥ 3\nExample: 3 ≥ 3\nEqual counts too.\nExample: ∀ n ≥ N\nFor every ⟦n⟧ from ⟦N⟧ on.",
+  "≤": "≤ means \"less than or equal to\".\nExample: 2 ≤ 7\nExample: 7 ≤ 7\nEqual counts too.",
+  "<": "< means \"less than\".\nExample: 2 < 3\nExample: −1 < 0",
+  ">": "> means \"greater than\".\nExample: 3 > 2\nExample: 0 > −1",
+  "|": "|x| is the size of x, ignoring its sign.\nExample: |5 − 7| = 2\n⟦5⟧ and ⟦7⟧ are ⟦2⟧ apart.\nExample: |−3| = 3\nThe sign is dropped.",
+  "∞": "∞ (infinity): n → ∞ means \"as n grows without end\".\nExample: n = 1, 10, 100, 1000, …\nAnd on forever.\nExample: 1/n → 0 as n → ∞\nAs ⟦n⟧ grows, ⟦1/n⟧ shrinks towards ⟦0⟧.",
+  "ℕ": "ℕ: the whole numbers.\nExample: 0, 1, 2, 3, …\nExample: n : ℕ\n⟦n⟧ is a whole number: never negative, never a fraction.",
+  "ℝ": "ℝ: the real numbers — any point on the number line.\nExample: 1/2, −3, π, √2\nExample: x : ℝ\n⟦x⟧ can be any point on the number line.",
+  succ: "succ n: the number after n.\nExample: succ 2 = 3\nThe number after ⟦2⟧ is ⟦3⟧.\nExample: succ 0 = 1",
+  "×": "× means times.\nExample: 2 × 3 = 6\nExample: x × 1 = x\nTimes ⟦1⟧ changes nothing.",
+  "≠": "≠ means \"is not equal to\".\nExample: 2 ≠ 3\nExample: x ≠ 0\n⟦x⟧ is anything but ⟦0⟧.",
+  "∈": "x ∈ A means \"x is in the set A\".\nExample: 2 ∈ {1, 2, 3}\n⟦2⟧ is one of ⟦1, 2, 3⟧.\nExample: 3 ∈ {n | n > 2}\n⟦3⟧ is one of the numbers bigger than ⟦2⟧.",
+  "⊆": "A ⊆ B means every element of A is also in B.\nExample: {1, 2} ⊆ {1, 2, 3}\nExample: A ⊆ A\nEvery set is inside itself.",
+  "√": "√x is the number that, squared, gives x.\nExample: √9 = 3\nBecause ⟦3 × 3 = 9⟧.\nExample: √2 ≈ 1.414\n⟦1.414 × 1.414⟧ is about ⟦2⟧.",
+  "π": "π is the ratio of a circle's circumference to its diameter.\nExample: π ≈ 3.14159\nExample: C = π × d\nA circle's circumference is ⟦π⟧ times its diameter.",
+  "∑": "∑ means \"add them all up\".\nExample: ∑ i for i from 1 to 4 = 10\n⟦1 + 2 + 3 + 4 = 10⟧.\nExample: ∑ i² for i from 1 to 3 = 14\n⟦1 + 4 + 9 = 14⟧.",
+  "∫": "∫ is an integral: the area under a curve.\nExample: ∫ 1 from 0 to 3 = 3\nThe area of a ⟦3⟧ by ⟦1⟧ rectangle.\nExample: ∫ x from 0 to 2 = 2\nThe triangle under ⟦y = x⟧: base ⟦2⟧, height ⟦2⟧.",
+  "∘": "f ∘ g means \"do g, then f\".\nExample: (f ∘ g) 3 = 8\nWith ⟦g x = x + 1⟧ and ⟦f x = 2x⟧: ⟦g 3 = 4⟧, then ⟦f 4 = 8⟧.\nExample: (g ∘ f) 3 = 7\n⟦f 3 = 6⟧, then ⟦g 6 = 7⟧: the order matters.",
+  "⇒": "⇒ means \"implies\": if the left is true, so is the right.\nExample: x = 2 ⇒ x + 1 = 3\nIf ⟦x⟧ is ⟦2⟧, then ⟦x + 1⟧ is ⟦3⟧.\nExample: n > 5 ⇒ n > 3\nIf ⟦n⟧ is bigger than ⟦5⟧, it's bigger than ⟦3⟧.",
+  "⇔": "⇔ means \"if and only if\": each side gives the other.\nExample: x + 1 = 3 ⇔ x = 2\nExample: 2x = 6 ⇔ x = 3",
+  "⊢": "⊢ separates what you have from what you must prove: assumptions ⊢ goal.\nExample: h : x = 2 ⊢ x + 1 = 3\nKnowing ⟦x = 2⟧, show ⟦x + 1 = 3⟧.\nExample: ⊢ 2 + 2 = 4\nNothing assumed: just show ⟦2 + 2 = 4⟧.",
+  "↑": "↑ turns a number into another kind of number: a cast.\nExample: ↑3\nThe whole number ⟦3⟧, seen as the real number ⟦3.0⟧.\nExample: (↑n : ℝ)\nThe whole number ⟦n⟧, as a real number.",
+  "⌊": "⌊x⌋ is the floor of x: round down to a whole number.\nExample: ⌊2.7⌋ = 2\nExample: ⌊−2.7⌋ = −3\nDown means towards ⟦−∞⟧.",
+  "⌈": "⌈x⌉ is the ceiling of x: round up to a whole number.\nExample: ⌈2.1⌉ = 3\nExample: ⌈−2.1⌉ = −2\nUp means towards ⟦+∞⟧.",
+  max: "max a b is the larger of a and b.\nExample: max 3 7 = 7\nExample: max 5 5 = 5",
+  min: "min a b is the smaller of a and b.\nExample: min 3 7 = 3\nExample: min (−1) 4 = −1",
+  "∣": "a ∣ b means \"a divides b\": b is a times some whole number k (b = a × k), which may be negative.\nExample: 3 ∣ 12\nBecause ⟦12 = 3 × 4⟧.\nExample: 5 ∣ −15\nBecause ⟦−15 = 5 × (−3)⟧.\nExample: 5 ∤ 12\nNo whole number times ⟦5⟧ is ⟦12⟧.",
+  "≡": "≡ means \"is exactly the same as\".\nExample: ■ ≡ h\nOn a card: the goal is exactly the assumption ⟦h⟧.\nExample: 17 ≡ 2 (mod 5)\n⟦17⟧ and ⟦2⟧ leave the same remainder on dividing by ⟦5⟧.",
+  "ℤ": "ℤ: the integers — whole numbers, negative ones too.\nExample: …, −2, −1, 0, 1, 2, …\nExample: n : ℤ\n⟦n⟧ is a whole number, maybe negative.",
+  "∧": "∧ means \"and\": both are true.\nExample: 2 < 3 ∧ 3 < 4\n⟦2 < 3⟧, and ⟦3 < 4⟧.\nExample: x > 0 ∧ x < 1\n⟦x⟧ is between ⟦0⟧ and ⟦1⟧.",
+  "∨": "∨ means \"or\": at least one is true.\nExample: x = 2 ∨ x = 3\n⟦x⟧ is ⟦2⟧, or ⟦x⟧ is ⟦3⟧.\nExample: n < 0 ∨ n ≥ 0\nAlways true: one of them must be.",
+  "¬": "¬ means \"not\".\nExample: ¬ (2 = 3)\n⟦2⟧ isn't ⟦3⟧.\nExample: ¬ (∃ n : ℕ, n < 0)\nThere is no natural number below ⟦0⟧.",
+  "↔": "↔ means \"if and only if\": each one gives the other.\nExample: x + 1 = 3 ↔ x = 2\nIf ⟦x + 1 = 3⟧ then ⟦x = 2⟧, and if ⟦x = 2⟧ then ⟦x + 1 = 3⟧.\nExample: ¬¬P ↔ P\n\"Not not ⟦P⟧\" is the same as ⟦P⟧.",
+  Nonempty: "Nonempty X: X has at least one element. Secretly it's ⟦∃ x : X, True⟧ — there is an x, and nothing more to check about it.\nExample: Nonempty ℕ\n⟦0⟧ is one.\nExample: Nonempty ℝ\n⟦π⟧ is one.",
+  ".Nonempty": "S.Nonempty: the set S has at least one element. Secretly it's ⟦∃ x, x ∈ S⟧.\nExample: {1, 2}.Nonempty\n⟦1 ∈ {1, 2}⟧.\nExample: ∅.Nonempty\nFalse: the empty set has nothing in it.",
+  Empty: "Empty: a type with no elements at all — you can never make one. So having one is like having False: from it, anything follows.\nExample: e : Empty ⊢ 0 = 1\nHaving ⟦e⟧ is impossible, so even this follows.\nExample: Nonempty Empty\nFalse: there's nothing in it.",
 };
 
 // Each variable keeps one colour everywhere — in the goal, the facts, and

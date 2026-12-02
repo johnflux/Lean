@@ -369,7 +369,7 @@ function render() {
 }
 
 const IH_TIP = "ih: the statement for n, which the next-number case may assume while proving it for succ n.\n" +
-  "Example: goal about 3 (succ 2)\nih says it's true for ⟦2⟧. Like dominoes: each one knocks over the next.";
+  "Example: goal about 3 (succ 2)\nih says it's true for ⟦2⟧.\nExample: goal about succ n\nih says it's true for ⟦n⟧. Like dominoes: each one knocks over the next.";
 
 // What each case set out to prove, as it first appeared — so a finished
 // case shows that, not the last step before it closed.
@@ -1144,16 +1144,21 @@ $("pickOptions").addEventListener("mouseover", (e) => {
 $("pickOptions").addEventListener("mouseleave", () => {
   if (S.picking && S.picking.hover !== undefined) { S.picking.hover = undefined; render(); }
 });
-// A tip (see TIPS in cards.js): what it means; an "Example" heading with the
-// example as maths, indented; then (not indented) the example in words, ⟦maths⟧ in yellow.
+// A tip (see TIPS in cards.js): what it means; then under one "Examples"
+// heading, each example indented — the maths, and just under it the same in
+// words (⟦maths⟧ in yellow) — with a little space between examples.
 function tipHTML(tip) {
   const maths = (s) => esc(s).replace(/⟦([^⟧]*)⟧/g, '<span class="tip-math">$1</span>');
-  const [meaning, rest] = tip.split(/\nExample: /);
-  if (rest === undefined) return `<div class="tip-meaning">${maths(meaning)}</div>`;
-  const [example, ...words] = rest.split("\n");
-  return `<div class="tip-meaning">${maths(meaning)}</div><div class="tip-head">Example</div>`
-    + `<div class="tip-example tip-math">${esc(example)}</div>`
-    + (words.length ? `<div class="tip-words">${maths(words.join("\n"))}</div>` : "");
+  const [meaning, ...examples] = tip.split(/\nExample: /);
+  let html = `<div class="tip-meaning">${maths(meaning)}</div>`;
+  if (!examples.length) return html;
+  html += `<div class="tip-head">${examples.length > 1 ? "Examples" : "Example"}</div>`;
+  for (const ex of examples) {
+    const [example, ...words] = ex.split("\n");
+    html += `<div class="tip-example"><div class="tip-math">${esc(example)}</div>`
+      + (words.length ? `<div class="tip-words">${maths(words.join("\n"))}</div>` : "") + `</div>`;
+  }
+  return html;
 }
 
 // Hover help: anything with a data-tip (∀, ε, lim, …) explains itself.

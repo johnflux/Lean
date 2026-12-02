@@ -381,8 +381,9 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 #tip { white-space: pre-line; } /* meaning, then the example on its own line */
 #tip .tip-math { color: #ffd84a; font-family: var(--math); } /* ⟦maths⟧ in a tip */
 #tip .tip-head { margin-top: 8px; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.6; }
-#tip .tip-example { margin: 3px 0 0 14px; }
-#tip .tip-words { margin-top: 4px; }
+#tip .tip-example { margin: 6px 0 0 14px; line-height: 1.25; }
+#tip .tip-head + .tip-example { margin-top: 2px; }
+#tip .tip-words { margin-top: 1px; font-size: 13px; opacity: 0.9; }
 
 /* ---------- imported games ---------- */
 .prose { text-align: left; line-height: 1.5; max-width: 640px; }
