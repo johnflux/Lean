@@ -1433,14 +1433,13 @@ function importedCard(t, level) {
     // (hovering lights what it takes: the ∀ x : T, or the A →, one per name)
     card.preview = forallPreview;
     card.countArgs = countNames;
-    // One step, or everything there is to take at once — named the way
-    // the games name them (P gives p, W → Q gives wq, ¬(A ∈ Knave) AKnave).
+    // One step — named the way the games name them (P gives p, W → Q gives
+    // wq, ¬(A ∈ Knave) AKnave). (Not everything at once too: intro x h is
+    // just two intros, and the box takes several names for that.)
     card.choices = (goal) => {
       const steps = intros(goal);
       if (!steps.length) return [];
-      const one = steps[0], all = steps.flat();
-      return [{ label: `${t} ${one.join(" ")}`, move: mv(one.join(" ")) },
-        ...(steps.length > 1 ? [{ label: `${t} ${all.join(" ")}`, move: mv(all.join(" ")) }] : [])];
+      return [{ label: `${t} ${steps[0].join(" ")}`, move: mv(steps[0].join(" ")) }];
     };
     card.input = { placeholder: "names, e.g. x hx", optional: true };
   } else if (t === "apply") {
