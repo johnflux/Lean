@@ -29,7 +29,12 @@
   <p id="lhLine1" class="lh-line"></p>
   <p id="lhLine2" class="lh-line quiet"></p>
 </div>
-<div class="status hidden" id="status">Waking up Lean (loading Mathlib)…</div>
+<div class="status hidden" id="status"><span class="mini-deck" aria-hidden="true"><i></i><i></i><i></i></span>Waking up Lean (loading Mathlib)…</div>
+<!-- While a level loads (and only if that takes a moment): a deck shuffling. -->
+<div id="loader" class="loader hidden" aria-live="polite">
+  <div class="shuffle" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <p id="loaderText" class="loader-text">Shuffling the deck…</p>
+</div>
 
 <main class="arena">
   <div class="left" id="left">

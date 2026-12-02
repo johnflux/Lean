@@ -1815,9 +1815,37 @@ document.addEventListener("click", (e) => {
   if (!e.composedPath().some((el) => el.matches?.("#ref, #refBtn"))) toggleRef(false);
 });
 
+// While the level loads: if it takes more than half a second, a deck
+// shuffles in the middle of the board, saying what's happening; it fades as
+// the level rises in (ready).
+const loading = (() => {
+  const lines = ["Shuffling the deck…", "Waking up Lean…", "Loading Mathlib: thousands of files of mathematics…",
+    "Checking every card against the rules…", "Dealing your hand…"];
+  let timer, cycle, k = 0;
+  return {
+    start() {
+      timer = setTimeout(() => {
+        $("loader").classList.remove("hidden");
+        cycle = setInterval(() => {
+          const t = $("loaderText");
+          t.classList.add("swap");
+          setTimeout(() => { t.textContent = lines[++k % lines.length]; t.classList.remove("swap"); }, 250);
+        }, 2400);
+      }, 500);
+    },
+    done() {
+      clearTimeout(timer); clearInterval(cycle);
+      document.body.classList.add("ready");
+      const l = $("loader");
+      if (l.classList.contains("hidden")) return;
+      l.classList.add("leaving");
+      setTimeout(() => { l.classList.add("hidden"); l.classList.remove("leaving"); }, 400);
+    },
+  };
+})();
+
 (async function init() {
-  // (the panels show anyway if the level is slow, or fails, to come)
-  setTimeout(() => document.body.classList.add("ready"), 4000);
+  loading.start();
   S.level = await fetch(`/api/level/${LEVEL_ID}`).then((r) => r.json());
   // (so the front page can offer to carry on from here)
   try { localStorage.setItem("leancards.lastLevel", LEVEL_ID); } catch { /* not remembered */ }
@@ -1866,6 +1894,6 @@ document.addEventListener("click", (e) => {
   S.startHyps = S.result.goals?.[0]?.hyps ?? [];
   render();
   // (the level's header and panels rise in now they have something in them)
-  document.body.classList.add("ready");
+  loading.done();
   flipIn();
-})();
+})().catch((e) => { loading.done(); throw e; });  // (failed: show what there is)
