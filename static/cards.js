@@ -1287,9 +1287,23 @@ function importedCard(t, level) {
       // each change in each place: add_comm 1 x, not also ← add_comm x 1,
       // add_comm and ← add_comm, which all turn 1 + x into x + 1)
       const same = new Set();
-      return swaps(goal).filter((c) => !seen.has(c.move.args) && seen.add(c.move.args) && c.label !== `${c.from} → ${c.from}`)
-        .filter((c) => { const k = `${c.at ?? ""}|${c.label}`; return !same.has(k) && same.add(k); })
-        .map((c) => (c.from && usesBound(textAt(c.at), c.from) ? { ...c, move: { ...c.move, deep: true } } : c));
+      return swaps(goal).filter((c) => c.label !== `${c.from} → ${c.from}`)
+        .map((c) => (c.from && usesBound(textAt(c.at), c.from) ? deepen(c, textAt(c.at)) : c))
+        .filter((c) => !seen.has(c.move.args) && seen.add(c.move.args))
+        .filter((c) => { const k = `${c.at ?? ""}|${c.label}`; return !same.has(k) && same.add(k); });
+    };
+    // A swap inside a ∃/∀ (deep): played with simp only, and with no
+    // argument naming the binder's own variable — that name means nothing
+    // outside it (mul_comm 2 k → mul_comm 2; one in the middle → _).
+    const deepen = (c, text) => {
+      const bound = boundAt(text, Math.max(0, text.indexOf(c.from)));
+      const named = (a) => bound.some((n) => new RegExp(`(?<![\\p{L}\\p{N}_'])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}_'])`, "u").test(a));
+      const args = c.move.args.replace(/^\[(←\s*)?([^\s\]]+)((?:\s+(?:\([^()]*\)|[^\s\]]+))*)\]/, (all, rev, th, rest) => {
+        const parts = [...rest.matchAll(/\([^()]*\)|[^\s]+/g)].map((x) => (named(x[0]) ? "_" : x[0]));
+        while (parts.at(-1) === "_") parts.pop();
+        return `[${rev ?? ""}${[th, ...parts].join(" ")}]`;
+      });
+      return { ...c, move: { ...c.move, args, deep: true } };
     };
     const swaps = (goal) => {
       const places = [{ at: null, text: goal.target },
