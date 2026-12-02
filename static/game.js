@@ -1,7 +1,7 @@
 // Lean Cards client. All proof checking happens on the server, in real Lean.
 const LEVEL_ID = new URLSearchParams(location.search).get("level");
 if (!LEVEL_ID) location.replace("/"); // no level: go to the map
-const goToLevel = (id) => id && (location.search = `?level=${encodeURIComponent(id)}`);
+const goToLevel = (id) => id && leaveTo(`?level=${encodeURIComponent(id)}`);
 
 // Cards (CARDS, isEquality) are defined in cards.js.
 
@@ -1618,7 +1618,7 @@ $("undoBtn").onclick = undo;
 $("prevLevel").onclick = () => goToLevel(S.level.prev);
 $("nextLevel").onclick = () => goToLevel(S.level.next);
 $("nextBtn").onclick = () => goToLevel(S.level.next);
-$("mapBtn").onclick = () => { location.href = $("world").href; };
+$("mapBtn").onclick = () => leaveTo($("world").href);
 $("replayBtn").onclick = async () => {
   $("win").classList.add("hidden");
   S.played = [];

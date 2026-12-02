@@ -694,3 +694,7 @@ body:not(.ready) :is(.level-head > *, #you, #enemy) { opacity: 0; }
   background: #fff1c4; box-shadow: 0 0 14px 3px #eac66ecc, 0 0 4px #fff; pointer-events: none;
   animation: spark 1.7s var(--d) cubic-bezier(.12, .75, .3, 1) both; }
 @media (prefers-reduced-motion: reduce) { .win:not(.hidden), .win:not(.hidden) .win-box, .win-box h2 { animation: none; } }
+
+/* Leaving a page (page.js): it fades out, the sky last. */
+html.leaving body > * { opacity: 0; transition: opacity .2s ease-in; }
+html.leaving #stars { opacity: .3; }
