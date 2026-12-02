@@ -465,14 +465,46 @@ function varColour(name) {
 // with a subscript or prime: ε, N, N₁, n, a, x'.
 const attr = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 // In prose (card explanations), "a", "A" and "I" are words, not variables.
+// While a goal or fact is drawn with Lean's table of its pieces (see
+// lean/GameGoals.lean), each variable and number gets its type as a tip:
+// a : A — and, when A is itself on the board (A : Type), that too. The nth
+// time a name is drawn takes the nth piece with that text.
+let typeOfToken = null;
+function startTypes(table, hyps) {
+  typeOfToken = null;
+  if (!table?.pieces) return;
+  // (one per place: the outermost — a ℝ numeral 2 also has a ℕ literal inside)
+  const at = new Map();
+  for (const p of table.pieces) if (p.type) at.set(`${p.s}:${p.e}`, p);
+  const byToken = {};
+  for (const p of [...at.values()].sort((a, b) => a.s - b.s)) {
+    const t = table.text.slice(p.s, p.e);
+    if (/^(?:\p{L}[₀-₉0-9']*|\d+(?:\.\d+)?)$/u.test(t)) (byToken[t] ??= []).push(p.type);
+  }
+  const known = Object.fromEntries((hyps ?? []).flatMap((h) => h.names.map((n) => [n, h.type])));
+  const seen = {};
+  typeOfToken = (tok) => {
+    const list = byToken[tok];
+    if (!list) return null;
+    const ty = list[Math.min((seen[tok] = (seen[tok] ?? -1) + 1), list.length - 1)];
+    return `⟦${tok} : ${ty}⟧` + (known[ty] ? `\n⟦${ty} : ${known[ty]}⟧` : "");
+  };
+}
+const stopTypes = () => { typeOfToken = null; };
+
 function decorate(html, tips, prose = false) {
   const tip = (sym, key = sym) => tips ? `<span class="sym" data-tip="${attr(TIPS[key])}">${sym}</span>` : sym;
   // One pass over each text part, so nothing already decorated is touched again.
-  const re = /(?<![\p{L}\p{N}_'.])Nonempty(?![\p{L}\p{N}_'])|\.Nonempty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Empty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Type(?![\p{L}\p{N}_'])|ℕ → ℝ|succ(?=\s)|\b(?:max|min)(?=\s)| → | : | = |&lt;|&gt;|[∀∃∞≥≤×|∣≡∧∨¬↔≠∈⊆√π∑∫∘⇒⇔⊢↑⌊⌋⌈⌉]|(?<![\p{L}\p{N}_'])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/gu;
+  const re = /(?<![\p{L}\p{N}_'.])Nonempty(?![\p{L}\p{N}_'])|\.Nonempty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Empty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Type(?![\p{L}\p{N}_'])|ℕ → ℝ|succ(?=\s)|\b(?:max|min)(?=\s)| → | : | = |&lt;|&gt;|(?<![\p{L}\p{N}_'.])\d+(?:\.\d+)?(?![\p{L}\p{N}_'])|[∀∃∞≥≤×|∣≡∧∨¬↔≠∈⊆√π∑∫∘⇒⇔⊢↑⌊⌋⌈⌉]|(?<![\p{L}\p{N}_'])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/gu;
   return html.split(/(<[^>]*>)/).map((part, i) => {
     if (i % 2) return part; // a tag
     return part.replace(re, (m, ...rest) => {
       const at = rest[rest.length - 2], whole = rest[rest.length - 1];
+      // a number: its type, when Lean's table says (2 : ℝ)
+      if (/^\d/.test(m)) {
+        const ty = tips && typeOfToken?.(m);
+        return ty ? `<span class="sym" data-tip="${attr(ty)}">${m}</span>` : m;
+      }
       if (m === "Nonempty" || m === ".Nonempty" || m === "Empty" || m === "Type") return tip(m);
       if (m === "ℕ → ℝ") return tip(m);
       if (m === "succ") return tip(m);
@@ -492,8 +524,11 @@ function decorate(html, tips, prose = false) {
       if (prose && (m === "a" || m === "A" || m === "I")
         && !nextTo.test(whole.slice(Math.max(0, at - 5), at).trimEnd().slice(-4))
         && !nextTo.test(whole.slice(at + m.length).trimStart().slice(0, 4))) return m;
-      // a variable: its own colour (and, for ε, a tip)
-      const t = m === "ε" && tips ? ` data-tip="${attr(TIPS["ε"])}"` : "";
+      // a variable: its own colour, and its type as a tip when Lean's table
+      // says (for ε, what ε means too)
+      const ty = tips ? typeOfToken?.(m) : null;
+      const say = [ty, m === "ε" && tips ? TIPS["ε"] : null].filter(Boolean).join("\n");
+      const t = say ? ` data-tip="${attr(say)}"` : "";
       return `<span class="var${t ? " sym" : ""}" style="color:${varColour(m)}"${t}>${m}</span>`;
     });
   }).join("");

@@ -262,9 +262,11 @@ function render() {
     return `${mathHTML(l, seqs)} <span class="dir" title="Click again to flip">${arrow}</span> ${mathHTML(r.join(" = "), seqs)}`;
   };
   // ih is the induction hypothesis: assumed, not proved — say so.
+  // (its variables and numbers say their types on hover, from Lean's table)
+  const said = (n, t) => { startTypes(g?.table?.hyps?.[n], hyps); const out = breakable(stmt(n, t)); stopTypes(); return out; };
   const chip = (n, t, cls = "") => n === "ih"
-    ? `<span class="chip assumed ${cls}" data-name="ih"><span class="name sym" data-tip="${esc(IH_TIP)}">ih</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span>${breakable(stmt(n, t))}</span><span class="assumed-tag">assumed</span></span>`
-    : `<span class="chip ${cls}" data-name="${esc(n)}"><span class="name">${esc(n)}</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span>${breakable(stmt(n, t))}</span></span>`;
+    ? `<span class="chip assumed ${cls}" data-name="ih"><span class="name sym" data-tip="${esc(IH_TIP)}">ih</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span>${said(n, t)}</span><span class="assumed-tag">assumed</span></span>`
+    : `<span class="chip ${cls}" data-name="${esc(n)}"><span class="name">${esc(n)}</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span>${said(n, t)}</span></span>`;
   // Numbers: the name (in its colour), with a fainter blue ": ℕ".
   const num = (n, t) => `<span class="chip num" data-name="${esc(n)}"><b>${mathHTML(n)}</b><span class="type"> : ${mathHTML(t)}</span></span>`;
   // The header names the whole statement, as maths: "Prove lim 1/n = 0".
@@ -335,6 +337,8 @@ function render() {
   const preview = g && !S.result?.solved && card?.preview ? card.preview(g.target, values) : null;
   $("goal").classList.toggle("glow", !!g && !!card?.glowGoal && !preview);
   let html = "…", unfolded = false;
+  // (its variables and numbers say their types on hover, from Lean's table)
+  startTypes(g?.table?.target, hyps);
   if (S.result?.solved) html = `<span class="defeated">✓</span>`;
   // (highlighted goals keep their variable colours and hover help too)
   else if (g && choice?.span) html = decorate(highlightRanges(g.target, [choice.span]), true);
@@ -349,8 +353,11 @@ function render() {
     const p = preview;
     html = decorate(highlightRanges(p.text, p.ranges), true);
     unfolded = p.text !== g.target;  // (Nonempty ℕ shown as ∃ x : ℕ, True)
+    // (shown otherwise than Lean printed it: the table doesn't fit)
+    if (unfolded) { stopTypes(); html = decorate(highlightRanges(p.text, p.ranges), true); }
   }
   else if (g) html = mathHTML(g.target, seqs);
+  stopTypes();
   $("goal").dataset.html = html;
   // Every goal gets its own box, kept in the order it first appeared:
   // finished ones (ticked), the active one (framed), the ones waiting (click
