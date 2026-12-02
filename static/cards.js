@@ -585,13 +585,14 @@ function needsProof(statement) {
 // Where `side` (a theorem's side, its variables standing for anything)
 // appears in `text`: { text: what it matched, fill(other side) }, or null.
 function matchPattern(side, vars, text, full = false) {
-  let s = side.trim();
-  if (/^\(.*\)$/.test(s)) s = s.slice(1, -1);
+  const s = unparen(side);
   if (vars.includes(s)) return null;  // (a lone variable matches anything)
   const build = (any) => {
     const order = [];
     const re = s.split(/([\wα-ωₐ-ₜ'.]+)/).map((tok) => {
-      if (!vars.includes(tok)) return tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*");
+      // (a theorem's own brackets may not be on the board: d ∣ (a * b) is
+      // shown d ∣ a * b — so they're optional)
+      if (!vars.includes(tok)) return tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*").replace(/\\([()])/g, "\\$1?");
       if (order.includes(tok)) return `\\${order.indexOf(tok) + 1}`;
       order.push(tok);
       return any;
@@ -601,11 +602,16 @@ function matchPattern(side, vars, text, full = false) {
   // First as a whole (sub)expression — between brackets or the ends, a
   // variable taking all it can (A ∈ Knight or False: p is A ∈ Knight) —
   // else anywhere, a variable taking one term.
-  let m, order;
+  // (a variable is a whole term at its place: in 0 ≤ b, b isn't
+  // "y ∧ y ≤ x" — ∧ binds less tightly than ≤)
+  const op = topOp(s);
+  const whole = (vals) => !op || !vals.some((v) => { const o = unparen(v) === v.trim() ? topOp(v) : null; return o && PREC[o] <= PREC[op]; });
+  let m = null, order;
   try {
-    const [whole, o1] = build("(\\([^()]*\\)|\\{[^{}]*\\}|[^(){}]+?)");
-    m = new RegExp(full ? `^${whole}$` : `(?:^|(?<=\\())${whole}(?=$|\\))`).exec(text.trim());
+    const [w, o1] = build("(\\([^()]*\\)|\\{[^{}]*\\}|[^(){}]+?)");
+    m = new RegExp(full ? `^${w}$` : `(?:^|(?<=\\())${w}(?=$|\\))`).exec(text.trim());
     order = o1;
+    if (m && !whole(order.map((v, i) => m[i + 1]))) m = null;
     if (!m && !full) {
       const [part, o2] = build("(\\([^()]*\\)|\\{[^{}]*\\}|[^\\s(){}]+)");
       m = new RegExp(`(?<![\\w'])${part}(?![\\w'])`).exec(text);
@@ -636,7 +642,7 @@ function matchAll(side, vars, text) {
   if (vars.includes(s)) return [];
   const order = [];
   const re = s.split(/([\wα-ωₐ-ₜ'.]+)/).map((tok) => {
-    if (!vars.includes(tok)) return tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*");
+    if (!vars.includes(tok)) return tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*").replace(/\\([()])/g, "\\$1?");
     if (order.includes(tok)) return `\\${order.indexOf(tok) + 1}`;
     order.push(tok);
     return "(\\([^()]*\\)|[^\\s()]+)";
@@ -665,7 +671,7 @@ function matchAll(side, vars, text) {
 }
 
 // A theorem's text with its variables replaced (by what they matched).
-const fillIn = (text, val) => text.trim().replace(/^\((.*)\)$/, "$1").replace(/[\wα-ωₐ-ₜ'.]+/g, (w) => val[w] ?? w);
+const fillIn = (text, val) => unparen(text).replace(/[\wα-ωₐ-ₜ'.]+/g, (w) => val[w] ?? w);
 
 // A theorem's explicit arguments, in order: [{ name, type, proof }] —
 // (a b : ℤ) (h : a ∣ b) → a, b (terms) and h (a proof of a ∣ b).
@@ -673,7 +679,10 @@ function explicitArgs(statement) {
   const head = splitStatement(statement)[0];
   // (its own statements: {p q : Prop} — then (hp : p) is a proof too)
   const props = new Set([...head.matchAll(/[({[]\s*([^(){}[\]:]+?)\s*:\s*Prop\s*[)}\]]/g)].flatMap((m) => m[1].split(/\s+/)));
-  const proof = (t) => PROPISH.test(t) || t.split(" → ").every((x) => props.has(unparen(x)));
+  // (and anything said about its terms — IsGCD(c, m) 1, with c m : ℤ)
+  const terms = new Set([...head.matchAll(/[({]\s*([^(){}[\]:]+?)\s*:\s*(ℕ|ℤ|ℚ|ℝ|ℂ)\s*[)}]/g)].flatMap((m) => m[1].split(/\s+/)));
+  const proof = (t) => PROPISH.test(t) || t.split(" → ").every((x) => props.has(unparen(x)))
+    || (t.match(/[\wα-ω']+/g) ?? []).some((w) => terms.has(w));
   const out = [];
   for (const m of head.matchAll(/\(\s*([^():]+?)\s*:\s*([^()]*(?:\([^()]*\)[^()]*)*)\)/g)) {
     for (const name of m[1].split(/\s+/)) out.push({ name, type: m[2].trim(), proof: proof(m[2].trim()) });
@@ -715,7 +724,17 @@ function splitTop(t, ops) {
   }
   return null;
 }
-const unparen = (t) => { t = t.trim(); return /^\(([^()]*(?:\([^()]*\)[^()]*)*)\)$/.test(t) ? t.slice(1, -1).trim() : t; };
+// Without brackets around the whole — balanced ones: not (a) ≡ (b).
+function unparen(t) {
+  t = t.trim();
+  if (!t.startsWith("(") || !t.endsWith(")")) return t;
+  let depth = 0;
+  for (let i = 0; i < t.length; i++) {
+    if (t[i] === "(") depth++;
+    else if (t[i] === ")" && --depth === 0 && i < t.length - 1) return t;
+  }
+  return t.slice(1, -1).trim();
+}
 const arg = (t) => (/[\s]/.test(t.trim()) ? `(${t.trim()})` : t.trim());
 
 // Every part of a fact you can take on its own: h : A ∧ B ∧ C gives h.1 : A,
@@ -726,7 +745,7 @@ function parts(name, type) {
     t = unfoldMem(unparen(t));
     // (A → B ∧ C is an implication: → binds less tightly)
     if (splitTop(t, [" → ", " ↔ "])) return;
-    const s = splitTop(t, [" ∧ ", " and ", " × "]);
+    const s = splitTop(t, PROPISH.test(t) ? [" ∧ ", " and "] : [" ∧ ", " and ", " × "]);
     if (!s) return;
     for (const [k, side] of [[1, s[0]], [2, s[1]]]) {
       out.push({ term: `${path}.${k}`, type: unparen(side) });
@@ -735,7 +754,10 @@ function parts(name, type) {
   };
   walk(name, type);
   const iff = splitTop(unparen(type), [" ↔ "]);
-  if (iff) out.push({ term: `${name}.mp`, type: `${iff[0]} → ${iff[1]}` }, { term: `${name}.mpr`, type: `${iff[1]} → ${iff[0]}` });
+  if (iff) out.push({ term: `${name}.mp`, type: `${iff[0]} → ${iff[1]}` }, { term: `${name}.mpr`, type: `${iff[1]} → ${iff[0]}` },
+    { term: `${name}.symm`, type: `${iff[1]} ↔ ${iff[0]}` });
+  const eq = !iff && !splitTop(unparen(type), [" → ", " ∧ ", " ∨ "]) && splitTop(unparen(type), [" = "]);
+  if (eq) out.push({ term: `${name}.symm`, type: `${eq[1]} = ${eq[0]}` });
   return out;
 }
 
@@ -764,8 +786,29 @@ function proofs(type, hyps, depth = 2) {
   if (depth > 0) {
     for (const h of have) {
       // h : A → B → want, or h : S ⊆ T with want x ∈ T (then x ∈ S)
-      // (¬A is A → False)
-      const imp = (x) => { x = unparen(x); return x.startsWith("¬") ? [unparen(x.slice(1)), "False"] : splitTop(x, [" → "]); };
+      // (¬A is A → False; so are a ∉ s and a ≠ b)
+      const imp = (x) => {
+        x = unparen(x);
+        if (x.startsWith("¬") && !splitTop(x, [" ∨ ", " or ", " ∧ ", " and ", " ↔ ", " → "])) return [unparen(x.slice(1)), "False"];
+        const arrow = splitTop(x, [" → "]);
+        if (arrow) return arrow;
+        const ne = splitTop(x, [" ∉ ", " ≠ "]);
+        return ne ? [`${ne[0]} ${x.includes(" ∉ ") ? "∈" : "="} ${ne[1]}`, "False"] : null;
+      };
+      // h : ∀ x ∈ S, P x (or ∀ x, P x) with want P v: h v (and its proof of v ∈ S)
+      const all = h.type.match(/^∀\s*\(?([^\s,:()]+)\s*(?::\s*[^,()]+)?\)?\s*(?:([∈≥>≤<⊆])\s*([^,]+?))?,\s*(.*)$/);
+      if (all) {
+        const [, x, rel, bound, body] = all;
+        const m = matchPattern(body, [x], want, true);
+        if (m && m.val[x] !== undefined) {
+          const v = m.val[x];
+          if (!rel) add(`${h.term} ${arg(v)}`);
+          else {
+            const pf = proofs(`${v} ${rel} ${bound.trim()}`, hyps, depth - 1)[0];
+            if (pf) add(`${h.term} ${arg(v)} ${arg(pf)}`);
+          }
+        }
+      }
       const args = [];
       let t = h.type, ok = true;
       for (let sp = imp(t); sp && t !== want; sp = imp(t)) {
@@ -787,10 +830,29 @@ function proofs(type, hyps, depth = 2) {
         if (a) add(`${h.term} ${arg(a)}`);
       }
     }
-    const both = splitTop(wantU, [" ∧ ", " and ", " × "]);
+    const both = splitTop(wantU, PROPISH.test(wantU) ? [" ∧ ", " and "] : [" ∧ ", " and ", " × "]);
     if (both) {
       const [a, b] = both.map((x) => proofs(x, hyps, depth - 1)[0]);
       if (a && b) add(`⟨${a}, ${b.startsWith("⟨") ? b.slice(1, -1) : b}⟩`);
+    }
+    // A → B (and ¬A, which is A → False): take an a : A, then prove B
+    const toward = want.startsWith("¬") && !splitTop(want, [" ∨ ", " or ", " ∧ ", " and ", " ↔ "]) ? [unparen(want.slice(1)), "False"] : splitTop(want, [" → "]);
+    if (toward) {
+      const taken = new Set(hyps.flatMap((h) => h.names));
+      let a = (/^[A-Z]$/.test(unparen(toward[0])) ? unparen(toward[0]).toLowerCase() : "h");
+      for (let i = 1; taken.has(a); i++) a = `${a.replace(/\d+$/, "")}${i}`;
+      const body = proofs(toward[1], [...hyps, { names: [a], type: toward[0] }], depth - 1)[0];
+      if (body) add(`fun ${a} ↦ ${body}`);
+    }
+    // ∃ x, P x: something on the board that works — ⟨a, rfl⟩
+    const ex = want.match(/^∃\s*\(?([^\s,:()]+)\s*(?::\s*[^,()]+)?\)?,\s*(.*)$/);
+    if (ex) {
+      const things = hyps.filter((h) => !h.names.some((n) => n.startsWith("inst"))).flatMap((h) => h.names);
+      for (const v of things) {
+        const body = ex[2].replace(new RegExp(`(?<![\\w'.])${ex[1].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w'])`, "g"), v);
+        const pf = proofs(body, hyps, depth - 1)[0];
+        if (pf) { add(`⟨${v}, ${pf.startsWith("⟨") ? pf.slice(1, -1) : pf}⟩`); break; }
+      }
     }
     const either = splitTop(wantU, [" ∨ ", " or ", " ⊕ "]);
     if (either) {
@@ -801,6 +863,13 @@ function proofs(type, hyps, depth = 2) {
       const b = proofs(either[1], hyps, depth)[0];  // (A ∨ B ∨ C: further along)
       if (b) add(`${r} ${arg(b)}`);
     }
+  }
+  // nothing else: an equation Lean can see is so (rfl), True, Unit
+  if (!out.length) {
+    const eq = splitTop(want, [" = "]);
+    if (eq && !splitTop(want, [" → ", " ∧ ", " ∨ ", " ↔ "])) out.push("rfl");
+    else if (want === "True") out.push("⟨⟩");
+    else if (want === "Unit") out.push("()");
   }
   return out.slice(0, 6);
 }
@@ -824,10 +893,13 @@ function fillTheorem(th, target, facts) {
     const open = vars.filter((v) => val[v] === undefined);
     const want = fillIn(a.type, val);
     const direct = proofs_(want, facts)[0];
-    const f = direct ? null : facts.find((h) => open.length && matchPattern(unparen(want), open, unparen(h.type), true));
+    // (or a fact — or a part of one, bounds.2.1 — that says it, which also
+    // says what's still open)
+    const have = facts.flatMap((h) => h.names.flatMap((n) => [{ term: n, type: h.type }, ...parts(n, h.type)]));
+    const f = direct ? null : have.find((h) => open.length && matchPattern(unparen(want), open, unparen(h.type), true));
     if (!direct && !f) return null;
     if (f) Object.assign(val, matchPattern(unparen(want), open, unparen(f.type), true).val);
-    proofs[a.name] = direct ? arg(direct) : f.names[0];
+    proofs[a.name] = direct ? arg(direct) : f.term;
   }
   const args = [];
   for (const a of given) {
@@ -871,8 +943,10 @@ function importedCard(t, level) {
   // in (more specific ones below say what goes there); "optional" ones
   // also play with nothing typed.
   if (argMode !== "none") card.input = { placeholder: argMode === "optional" ? "arguments (optional)" : "arguments", optional: argMode === "optional" };
-  const mv = (args) => ({ card: t, args });
-  const theorems = level.theorems ?? [];
+  // (The board shows a * b as a × b: what a move copies from it goes back to
+  // Lean as *. Theorems are shown the same way, so they match the board.)
+  const mv = (args) => ({ card: t, args: args.replace(/ × /g, " * ") });
+  const theorems = (level.theorems ?? []).map((th) => (th.statement ? { ...th, statement: th.statement.replace(/ \* /g, " × ") } : th));
   // The game's equation theorems whose left side appears on the board.
   const theoremsHere = (goal) => {
     const texts = [goal.target, ...goal.hyps.filter((h) => isStatement(h, goal)).map((h) => h.type)];
@@ -906,7 +980,7 @@ function importedCard(t, level) {
         // ¬Q says Q is False (and any other statement says it's True): swap it in
         if (!isStatement(h, goal)) return [];
         const not = h.type.match(/^¬\s*(.*)$/);
-        const what = not ? not[1].replace(/^\((.*)\)$/, "$1") : h.type;
+        const what = not ? unparen(not[1]) : h.type;
         return [{ tag: n, fact: n, from: what, to: not ? "False" : "True", args: `[${not ? "eq_false" : "eq_true"} ${n}]` }];
       }));
       return [
