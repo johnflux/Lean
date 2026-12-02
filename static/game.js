@@ -648,7 +648,20 @@ function setupEntry(k, value = "", error = "") {
   const disp = (t) => t.replace(/ \* /g, " × ");
   // (statements only: a : ℕ has no pieces)
   const said = [g?.target ?? "", ...(g?.hyps ?? []).filter((h) => !isThing(h) && !/^(Type|Sort|Prop)\b/.test(h.type)).map((h) => h.type)];
-  const ps = pieces(said.map(disp), new Set(names));
+  let ps = pieces(said.map(disp), new Set(names));
+  const ws = k.input.term && g ? useWitnesses(g.target) : [];
+  // A card that wants a value (use's witness): only pieces that are values —
+  // no statements (the goal, x = 2, Nonempty ℕ), and nothing that mentions
+  // a variable not on the board (n + 2 in ∃ n, n + 2 = 5 means nothing outside it).
+  if (k.input.term && g) {
+    // (from the goal and real facts only — f : ℝ → ℝ has no values in it —
+    // and no single letter that isn't on the board: the u of ∀ u, … is
+    // bound there, and means nothing on its own)
+    const onBoard = new Set(g.hyps.flatMap((h) => h.names));
+    const stated = [g.target, ...g.hyps.filter((h) => isStatement(h, g)).map((h) => h.type)];
+    const loose = (p) => [...p.matchAll(/(?<![\p{L}\p{N}_'.])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/gu)].some(([v]) => !onBoard.has(v));
+    ps = pieces(stated.map(disp), new Set(names), 10, (p) => p !== disp(g.target) && !TERM_NOT.test(p) && !loose(p));
+  }
   $("entryPieces").innerHTML = ps.map((p) => `<button type="button" data-insert="${esc(p)}" data-kind="piece">${mathHTML(p, [], { tips: false })}</button>`).join("");
   $("entryPieces").classList.toggle("hidden", !ps.length);
   // What goes in, when the goal says: use needs a value for the ∃'s x.
@@ -656,7 +669,9 @@ function setupEntry(k, value = "", error = "") {
   $("entryNeed").innerHTML = need ? `needs ${need}` : "";
   $("entryNeed").classList.toggle("hidden", !need);
   // The keys: digits, brackets, and the symbols this level uses.
-  $("entryKeys").innerHTML = entryKeys([...texts, S.start ?? "", ...(S.level.theorems ?? []).map((t) => t.statement ?? "")].join(" "));
+  $("entryKeys").innerHTML = entryKeys([...texts, S.start ?? "", ...(S.level.theorems ?? []).map((t) => t.statement ?? "")].join(" "),
+    k.input.term ? { term: true, whole: ws.length > 0 && ws.every((w) => /^[ℕℤ]$/u.test(w.type ?? "")) || /^Nonempty [ℕℤ]$/u.test(g?.target ?? ""),
+      several: ws.length > 1 } : {});
   // Nothing to pick: straight to typing.
   if (!S.picking?.choices?.length) setTimeout(() => inp.focus(), 0);
 }
@@ -671,7 +686,7 @@ $("entryOpen").addEventListener("click", () => {
 // at =, ≤, ∧ … down to (not including) single names — those are chips.
 const PIECE_OPS = [[" ↔ "], [" → "], [" ∨ ", " or "], [" ∧ ", " and "], [" = ", " ≠ ", " ≤ ", " < ", " ≥ ", " > ", " ∈ ", " ∉ ", " ⊆ ", " ∣ ", " ≡ "],
   [" + ", " - "], [" × ", " * ", " / "]];
-function pieces(texts, names, max = 10) {
+function pieces(texts, names, max = 10, keep = () => true) {
   const out = [];
   const walk = (t, d) => {
     t = unparen(t.trim());
@@ -685,7 +700,7 @@ function pieces(texts, names, max = 10) {
     }
   };
   texts.forEach((t) => walk(t, 0));
-  return out.filter((p) => p.length <= 60).slice(0, max);
+  return out.filter((p) => p.length <= 60 && keep(p)).slice(0, max);
 }
 
 function entryNeed(k, g) {
@@ -708,12 +723,17 @@ function entryNeed(k, g) {
 // common few always: + = ( ) …), plus editing — a word at a time.
 const KEY_SYMS = ["+", "-", "×", "/", "^", "=", "≠", "<", "≤", ">", "≥", "¬", "∧", "∨", "→", "↔", "∀", "∃", "∈", "∉", "⊆", "∪", "∩", "∣", "|", "≡", "√", "∘", "↦", "←", "⁻¹"];
 const KEY_ALWAYS = new Set(["+", "-", "×", "/", "=", "<", "≤"]);
-function entryKeys(text) {
+// (Statements, not values: a value for use's box has none of these.)
+const TERM_NOT = /[=≠<>≤≥∈∉⊆∣≡↔→∧∨¬∀∃⊢]|\b(?:Nonempty|True|False)\b|\.Nonempty\b/u;
+// Keys for a value only (use's witness): arithmetic and brackets, no logic;
+// no decimal point for whole numbers; a comma only when it takes several.
+const KEY_TERM = new Set(["+", "-", "×", "/", "^", "√", "|", "⁻¹", "∘", "↦"]);
+function entryKeys(text, { term = false, whole = false, several = false } = {}) {
   const t = text.replace(/ \* /g, " × ");
-  const syms = KEY_SYMS.filter((c) => KEY_ALWAYS.has(c) || t.includes(c) || (c === "↦" && /fun|λ/.test(t)));
+  const syms = KEY_SYMS.filter((c) => (!term || KEY_TERM.has(c)) && (KEY_ALWAYS.has(c) || t.includes(c) || (c === "↦" && /fun|λ/.test(t))));
   const key = (label, ins, kind, cls = "") => `<button type="button" class="${cls}" data-insert="${esc(ins)}" data-kind="${kind}">${esc(label)}</button>`;
-  return `<div class="row">${[..."1234567890"].map((d) => key(d, d, "digit")).join("")}${key(".", ".", "digit")}</div>
-    <div class="row">${key("(", "(", "open")}${key(")", ")", "close")}${key("⟨", "⟨", "open")}${key("⟩", "⟩", "close")}${key(",", ",", "comma")}${key(":", ":", "op")}
+  return `<div class="row">${[..."1234567890"].map((d) => key(d, d, "digit")).join("")}${whole ? "" : key(".", ".", "digit")}</div>
+    <div class="row">${key("(", "(", "open")}${key(")", ")", "close")}${term ? "" : key("⟨", "⟨", "open") + key("⟩", "⟩", "close")}${!term || several ? key(",", ",", "comma") : ""}${term ? "" : key(":", ":", "op")}
       ${syms.map((c) => key(c, c === "↦" ? "fun x ↦" : c, c === "¬" || c === "∀" || c === "∃" || c === "√" ? "prefix" : c === "⁻¹" ? "close" : "op")).join("")}</div>
     <div class="row edit"><button type="button" data-edit="left" title="back a character">◀</button><button type="button" data-edit="right" title="forward a character">▶</button>
       <button type="button" data-edit="back" title="delete the word before">⌫</button><button type="button" data-edit="clear" title="clear">clear</button></div>`;

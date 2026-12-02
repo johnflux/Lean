@@ -1237,8 +1237,18 @@ function importedCard(t, level) {
     // Hovering it shows what it takes away: the ∃ x at the front of the
     // goal. Nonempty X and S.Nonempty are shown as the ∃ they secretly are.
     card.preview = usePreview;
-    card.input = { placeholder: (goal) => usePlaceholder(goal.target),
-      suggest: (goal) => goal.hyps.filter(isThing).flatMap((h) => h.names) };
+    // (a value, not a statement: the keyboard offers sums, not logic)
+    card.input = { placeholder: (goal) => usePlaceholder(goal.target), term: true,
+      // (chips: the values on the board — numbers, points, lines, functions —
+      // of the ∃'s type when it says, else any; never facts or types)
+      suggest: (goal) => {
+        const values = goal.hyps.filter((h) => !isStatement(h, goal) && !/^(Type|Sort)\b/.test(h.type.trim())
+          && !h.names.some((n) => n.startsWith("inst")));
+        const ty = useWitnesses(goal.target).map((w) => w.type).find(Boolean)
+          ?? goal.target.match(/^Nonempty (.+)$/)?.[1];
+        const same = ty ? values.filter((h) => h.type.trim() === ty.trim()) : [];
+        return (same.length ? same : values).flatMap((h) => h.names);
+      } };
   } else if (t === "have") {
     card.pickTitle = "";
     card.input = { placeholder: "name : statement, e.g. h1 : 17 ≡ 2 (mod 5)" };
