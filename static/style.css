@@ -138,7 +138,12 @@ body {
 /* Focused cards glow in their own border colour. */
 /* Focused (hovered) but not picked up: a softer glow — half the spread and
    strength of a picked-up card's. */
-.card-slot.selected .card { transform: translateY(-50px) scale(1.15); box-shadow: var(--thick), 0 16px 26px #000a; }
+.card-slot.selected .card { transform: translateY(-50px) scale(1.15) perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  box-shadow: var(--thick), 0 16px 26px #000a; }
+/* (the sheen on the focused card: light where the mouse tilts it from) */
+.card-sheen { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(circle at var(--sx, 50%) var(--sy, 30%), #ffffff26, #ffffff08 35%, transparent 60%); }
+.card-slot.tilted .card-sheen { opacity: 1; }
 .card-slot.aiming .card { transform: translateY(-50px) scale(1.15); box-shadow: var(--thick), 0 16px 26px #000a; }
 /* The glow hugs the whole card, thickness included: it's drawn by a layer
    reaching down over the card's edge, not by the face alone (whose glow the

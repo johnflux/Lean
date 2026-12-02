@@ -662,6 +662,7 @@ function renderHand() {
             ? k.art.map((a) => `<span>${artHTML(a)}</span>`).join("")
             : `<span>${artHTML(k.art)}</span>`}</div>
           <div class="card-text">${mathHTML(k.text, [], { tips: true, prose: true })}</div>
+          <i class="card-sheen"></i>
         </div>`;
       el.insertBefore(w, hits);
       // (a card from a pack just opened starts where the pack was, and slides out)
@@ -1303,6 +1304,23 @@ document.addEventListener("keydown", (e) => {
   else return;
   e.preventDefault();
 });
+
+// The focused card leans towards the mouse, a sheen sliding across it the
+// other way, like light on a tilting card (as the home page's cards do).
+const stillCards = matchMedia("(prefers-reduced-motion: reduce)").matches;
+addEventListener("pointermove", (e) => {
+  if (stillCards) return;
+  const w = $("hand").querySelector(".card-slot.selected:not(.aiming):not(.centred)");
+  $("hand").querySelectorAll(".card-slot.tilted").forEach((x) => { if (x !== w) { x.classList.remove("tilted"); x.style.removeProperty("--rx"); x.style.removeProperty("--ry"); } });
+  if (!w || !e.target.closest?.("#hand")) return w?.classList.remove("tilted");
+  const r = w.querySelector(".card").getBoundingClientRect();
+  const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+  w.classList.add("tilted");
+  w.style.setProperty("--ry", `${(x - .5) * 14}deg`);
+  w.style.setProperty("--rx", `${(.5 - y) * 10}deg`);
+  w.style.setProperty("--sx", `${(1 - x) * 100}%`);
+  w.style.setProperty("--sy", `${(1 - y) * 100}%`);
+}, { passive: true });
 
 // Hovering a card focuses it; anywhere else, nothing is focused.
 document.addEventListener("mouseover", (e) => {
