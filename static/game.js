@@ -224,31 +224,38 @@ const moves = () => S.played.map((p) => p.move);
 // then moves that reshape the goal, with the finishers on the right.
 const KIND_ORDER = ["rule", "theorem", "split", "swap", "power", "mirror", "finish"];
 const kindRank = (id) => KIND_ORDER.indexOf(CARDS[id].kind ?? "swap");
-const hand = () => {
+// The hand as it is with every pack closed.
+const handAll = () => {
   const st = playState();
   let cards = S.level.cards.map((id, slot) => ({ id, slot }))
     .filter((c) => c.slot === S.active || !CARDS[c.id].spent?.(st));
-  // A family (FAMILIES in cards.js) is one card where two or more of its
-  // members could be played; with one, that one shows as itself. (The card
-  // being played always shows as itself.)
-  // An open pack (clicked: S.openFamily) is its cards, fanned where it was.
-  const hidden = new Set(), place = new Map();
+  // A family (FAMILIES in cards.js) is one card, a pack, where two or more
+  // of its members could be played; with one, that one shows as itself.
+  // (The card being played always shows as itself.)
+  const hidden = new Set();
   cards = cards.filter((c) => {
     const k = CARDS[c.id];
     if (!k.family) return true;
-    const live = cards.filter((x) => k.members.includes(x.id));
-    if (S.openFamily === c.slot) {
-      live.forEach((x, j) => place.set(x.slot, [kindRank(c.id), c.slot, j]));
-      return false;
-    }
-    const rest = live.filter((x) => x.slot !== S.active);
+    const rest = cards.filter((x) => k.members.includes(x.id) && x.slot !== S.active);
     if (rest.length < 2) return false;
     for (const x of rest) hidden.add(x.slot);
     return true;
   });
-  const key = (c) => place.get(c.slot) ?? [kindRank(c.id), c.slot, 0];
   return cards.filter((c) => !hidden.has(c.slot))
-    .sort((a, b) => { const [p, q] = [key(a), key(b)]; return p[0] - q[0] || p[1] - q[1] || p[2] - q[2]; });
+    .sort((a, b) => kindRank(a.id) - kindRank(b.id) || a.slot - b.slot);
+};
+// The hand you play from: with a pack open (S.openFamily), just its cards —
+// the rest wait in a pile at the side (pile, renderHand).
+const hand = () => {
+  if (S.openFamily == null) return handAll();
+  const members = CARDS[S.level.cards[S.openFamily]].members, st = playState();
+  return S.level.cards.map((id, slot) => ({ id, slot }))
+    .filter((c) => members.includes(c.id) && (c.slot === S.active || !CARDS[c.id].spent?.(st)));
+};
+const pile = () => {
+  if (S.openFamily == null) return [];
+  const open = new Set(hand().map((c) => c.slot));
+  return handAll().filter((c) => c.slot !== S.openFamily && !open.has(c.slot));
 };
 const playState = () => ({ goal: goal(), moves: moves() });
 const goal = () => S.result?.goals?.[0];
@@ -646,8 +653,15 @@ function renderHand() {
   while (hits.children.length < cards.length) hits.appendChild(Object.assign(document.createElement("div"), { className: "hit" }));
   const fanned = cards.filter((c) => c.slot !== S.active);
   const mid = (fanned.length - 1) / 2;
-  // Bigger hands fan tighter so they stay on screen.
-  const step = Math.min(170, (innerWidth * 0.7 - 190) / Math.max(1, fanned.length - 1));
+  // With a pack open, the rest of the hand is a pile at the left, and the
+  // pack's cards fan out over the room to its right; otherwise the hand fans
+  // across the middle. Bigger hands fan tighter so they stay on screen.
+  const piled = pile(), handW = el.clientWidth;
+  // (the pile is smaller — set aside — see .piled)
+  const pileX = -handW / 2 + 110;
+  const roomFrom = piled.length ? pileX + 70 + 60 : -handW * 0.35, roomTo = piled.length ? handW / 2 - 90 : handW * 0.35;
+  const shift = piled.length ? (roomFrom + roomTo) / 2 : 0;
+  const step = Math.min(170, (piled.length ? roomTo - roomFrom - 190 : innerWidth * 0.7 - 190) / Math.max(1, fanned.length - 1));
   const centre = centreOffset();
   const sel = fanned.indexOf(cards[S.sel]);
   // How far the neighbours move: enough to uncover the focused card's sides,
@@ -655,12 +669,12 @@ function renderHand() {
   const push = Math.max(0, Math.min(80, 205 - step));
   // Where a fanned card's middle shows: tilting it about a point 182px below
   // its middle (transform-origin 50% 120%) carries it outwards.
-  const seen = (f) => (f - mid) * step + 182 * Math.sin(((f - mid) * 5 * (step / 170) * Math.PI) / 180);
-  cards.forEach((c, i) => {
-    const fi = fanned.indexOf(c);
+  const seen = (f) => shift + (f - mid) * step + 182 * Math.sin(((f - mid) * 5 * (step / 170) * Math.PI) / 180);
+  const cardEl = (c) => {
     let w = keep.get(String(c.slot));
     keep.delete(String(c.slot));
-    if (!w) {
+    if (w) return w;
+    {
       const k = CARDS[c.id];
       w = document.createElement("div");
       w.className = "card-slot";
@@ -682,6 +696,31 @@ function renderHand() {
         w.getBoundingClientRect();
       }
     }
+    return w;
+  };
+  // The pile: squared up, each card a touch askew, the first on the bottom.
+  piled.forEach((c, j) => {
+    const w = cardEl(c);
+    w.style.setProperty("--x", `${pileX + ((j * 7) % 5 - 2)}px`);
+    w.style.setProperty("--y", `${-j * 1.5}px`);
+    w.style.setProperty("--rot", `${-6 + ((j * 37) % 9 - 4) * 0.7}deg`);
+    w.style.zIndex = 1 + j;
+    w.classList.remove("selected", "aiming", "centred");
+    w.classList.add("piled");
+  });
+  // (clicking the pile puts the pack back: the hand as it was)
+  let back = $("pileHit");
+  if (!back) {
+    back = Object.assign(document.createElement("div"), { id: "pileHit", title: "Back to the whole hand" });
+    back.addEventListener("click", (e) => { e.stopPropagation(); closePack(); });
+    el.appendChild(back);
+  }
+  back.hidden = !piled.length;
+  back.style.left = `calc(50% + ${pileX - 85}px)`;
+  cards.forEach((c, i) => {
+    const fi = fanned.indexOf(c);
+    const w = cardEl(c);
+    w.classList.remove("piled");
     const off = fi < 0 ? 0 : fi - mid;
     // Each card's hit area is an upright strip reaching halfway to its
     // neighbours' resting centres (the end ones out to the card's edge), so
@@ -699,7 +738,7 @@ function renderHand() {
     // so the gaps between them close but never cross, and the rest stay put.
     const d = Math.abs(fi - sel);
     const pushed = sel < 0 || fi < 0 || d === 0 ? 0 : Math.sign(fi - sel) * Math.max(0, push - (d - 1) * step / 2);
-    w.style.setProperty("--x", `${off * step + pushed}px`);
+    w.style.setProperty("--x", `${shift + off * step + pushed}px`);
     // Tighter fans curve less, so the outer cards don't sink off screen.
     const curve = step / 170;
     w.style.setProperty("--rot", `${off * 5 * curve}deg`);
