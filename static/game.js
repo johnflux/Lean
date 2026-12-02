@@ -487,6 +487,36 @@ function splitArgs(text) {
 }
 // (typing a second value into use's box — or a second name into intro's —
 // moves the highlight on to the next variable)
+// Lean's shortcuts, as you type them: \\to (or ->) becomes →, \\and ∧, \\R ℝ …
+// (A \\word is replaced once it's ended — by a space, say — or as soon as no
+// longer one could still be meant; ->, <=, >=, != once a space follows.)
+const ABBREV = { to: "→", r: "→", imp: "→", l: "←", iff: "↔", and: "∧", or: "∨", not: "¬", n: "¬", ne: "≠", le: "≤", ge: "≥",
+  forall: "∀", all: "∀", exists: "∃", ex: "∃", in: "∈", notin: "∉", sub: "⊆", subseteq: "⊆", ss: "⊆", cup: "∪", cap: "∩", un: "∪", i: "∩",
+  mid: "∣", dvd: "∣", equiv: "≡", sqrt: "√", comp: "∘", o: "∘", mapsto: "↦", times: "×", x: "×", inv: "⁻¹", "<": "⟨", ">": "⟩",
+  R: "ℝ", N: "ℕ", Z: "ℤ", Q: "ℚ", C: "ℂ", eps: "ε", e: "ε", d: "δ", a: "α", b: "β", p: "π", pi: "π" };
+const ASCII = { "->": "→", "<->": "↔", "<-": "←", "<=": "≤", ">=": "≥", "!=": "≠", "=>": "↦" };
+// (how to type each key's symbol: its tooltip)
+const TYPED = {};
+for (const [w, c] of Object.entries(ABBREV)) (TYPED[c] ??= []).push(`\\${w}`);
+for (const [w, c] of Object.entries(ASCII)) (TYPED[c] ??= []).push(w);
+function expandTyped(inp) {
+  const at = inp.selectionStart ?? inp.value.length;
+  let before = inp.value.slice(0, at);
+  const after = inp.value.slice(at);
+  // \word ended by what was just typed
+  before = before.replace(/\\([A-Za-z<>]+)([^A-Za-z])$/, (m, w, end) => (ABBREV[w] ? ABBREV[w] + end : m));
+  // \word that nothing longer could still be
+  before = before.replace(/\\([A-Za-z<>]+)$/, (m, w) => (ABBREV[w] && !Object.keys(ABBREV).some((x) => x !== w && x.startsWith(w)) ? ABBREV[w] : m));
+  before = before.replace(/(<->|->|<-|<=|>=|!=|=>) $/, (m, a) => ASCII[a] + " ");
+  if (before + after === inp.value) return;
+  inp.value = before + after;
+  inp.selectionStart = inp.selectionEnd = before.length;
+}
+$("entryInput").addEventListener("input", (e) => {
+  if (!e.isComposing) expandTyped(e.target);
+  drawEntryLists();
+});
+$("entryInput").addEventListener("keyup", (e) => { if (/^Arrow|^Home|^End/.test(e.key)) drawEntryLists(); });
 $("entryInput").addEventListener("input", () => {
   const P = S.picking;
   if (P && CARDS[S.level.cards[P.slot]]?.preview) render();
@@ -970,13 +1000,9 @@ function setupEntry(k, value = "", error = "") {
   const taken = new Set((g?.hyps ?? []).flatMap((h) => h.names));
   let fresh = "";
   if (k.name === "have") for (let i = 1; !fresh; i++) if (!taken.has(`h${i}`)) fresh = `h${i} :`;
-  // (a long list — exact's every theorem — shows its first few, and the
-  // rest on asking)
-  const chips = [...(fresh ? [fresh] : []), ...names, ...nums.filter((n) => !names.includes(n))];
-  const few = chips.length > FEW_CHIPS + 2 && !S.picking?.chipsAll ? chips.slice(0, FEW_CHIPS) : chips;
-  $("entryChips").innerHTML = few.map((n) => `<button type="button" data-insert="${esc(n)}" class="${thms.has(n) ? "thm" : /^\d/.test(n) ? "num" : ""}"
-      title="${esc(doc(n) ? `${doc(n).statement ?? ""}\n${doc(n).doc ?? ""}` : "")}">${esc(n)}</button>`).join("")
-    + (few.length < chips.length ? `<button type="button" class="chips-more">all ${chips.length}…</button>` : "");
+  entryLists.chips = [...(fresh ? [fresh] : []), ...names, ...nums.filter((n) => !names.includes(n))];
+  entryLists.thms = thms;
+  entryLists.doc = doc;
   // Pieces of the goal (and facts), to start from: the goal whole, its sides…
   const disp = (t) => t.replace(/ \* /g, " × ");
   // (statements only: a : ℕ has no pieces)
@@ -995,8 +1021,8 @@ function setupEntry(k, value = "", error = "") {
     const loose = (p) => [...p.matchAll(/(?<![\p{L}\p{N}_'.])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/gu)].some(([v]) => !onBoard.has(v));
     ps = pieces(stated.map(disp), new Set(names), 10, (p) => p !== disp(g.target) && !TERM_NOT.test(p) && !loose(p));
   }
-  $("entryPieces").innerHTML = ps.map((p) => `<button type="button" data-insert="${esc(p)}" data-kind="piece">${piecePretty(p)}</button>`).join("");
-  $("entryPieces").classList.toggle("hidden", !ps.length);
+  entryLists.pieces = ps;
+  drawEntryLists();
   // What goes in, when the goal says: use needs a value for the ∃'s x.
   const need = entryNeed(k, g);
   $("entryNeed").innerHTML = need ? `needs ${need}` : "";
@@ -1038,9 +1064,9 @@ function syncTable() {
   $("bigKind").textContent = k.title ?? "";
   setHTML($("bigText"), mathHTML(k.text ?? "", [], { tips: false, prose: true }));
   // (what you have: the numbers, then the facts — as You shows them)
-  setHTML($("bigYou"), `<div class="chips">${$("vars").innerHTML}</div><div class="chips">${$("facts").innerHTML}</div>`);
+  setHTML($("bigYou"), `<div class="chips">${$("vars").innerHTML}${$("facts").innerHTML}</div>`);
   $("bigGoal").innerHTML = $("goal").innerHTML;
-  $("bigGoal").style.fontSize = $("goal").style.fontSize;
+  $("bigGoal").style.fontSize = `${Math.min(28, parseFloat($("goal").style.fontSize) || 28)}px`;
   if ($("pickEntry").parentElement !== $("bigEntry")) $("bigEntry").appendChild($("pickEntry"));
   if (was) return;
   table.classList.remove("hidden");
@@ -1063,6 +1089,29 @@ $("bigYou").addEventListener("click", (e) => {
   const c = e.target.closest("[data-name]");
   if (c && c.dataset.name !== "proved") insertEntry(c.dataset.name);
 });
+
+// What's offered beside the box — names (yours, the theorems, numbers) and
+// pieces of the statements — narrowed, as you type, to what fits the word
+// you're typing (a few at most: there may be eighty theorems).
+const entryLists = { chips: [], pieces: [], thms: new Set(), doc: () => null };
+const FEW_CHIPS = 8, FEW_PIECES = 8;
+function typingWord() {
+  const inp = $("entryInput");
+  return (inp.value.slice(0, inp.selectionStart ?? inp.value.length).match(/[\p{L}\p{N}_.'₀-₉]+$/u) ?? [""])[0].toLowerCase();
+}
+function drawEntryLists() {
+  const w = typingWord();
+  const fits = (t) => !w || t.toLowerCase().includes(w);
+  // (those starting with the word first)
+  const first = (a, b) => (b.toLowerCase().startsWith(w) - a.toLowerCase().startsWith(w));
+  const { thms, doc } = entryLists;
+  const chips = entryLists.chips.filter(fits).sort(w ? first : () => 0).slice(0, FEW_CHIPS);
+  setHTML($("entryChips"), chips.map((n) => `<button type="button" data-insert="${esc(n)}" class="${thms.has(n) ? "thm" : /^\d/.test(n) ? "num" : ""}"
+      title="${esc(doc(n) ? `${doc(n).statement ?? ""}\n${doc(n).doc ?? ""}` : "")}">${esc(n)}</button>`).join(""));
+  const ps = entryLists.pieces.filter(fits).slice(0, FEW_PIECES);
+  setHTML($("entryPieces"), ps.map((p) => `<button type="button" data-insert="${esc(p)}" data-kind="piece">${piecePretty(p)}</button>`).join(""));
+  $("entryPieces").classList.toggle("hidden", !ps.length);
+}
 
 // A piece, drawn as the goal is (∂ₓ, a b ↦, a²): only drawn so — what
 // goes into the box is Lean's own text.
@@ -1120,12 +1169,11 @@ const REWRITERS = new Set(["rw", "rewrite", "rwa", "nth_rewrite", "nth_rw", "rw_
 function entryKeys(text, { term = false, whole = false, several = false, rewrites = false } = {}) {
   const t = text.replace(/ \* /g, " × ");
   const syms = KEY_SYMS.filter((c) => (!term || KEY_TERM.has(c)) && (KEY_ALWAYS.has(c) || t.includes(c) || (c === "↦" && /fun|λ/.test(t)) || (c === "←" && rewrites)));
-  const key = (label, ins, kind, cls = "") => `<button type="button" class="${cls}" data-insert="${esc(ins)}" data-kind="${kind}">${esc(label)}</button>`;
+  const key = (label, ins, kind, cls = "") => `<button type="button" class="${cls}" data-insert="${esc(ins)}" data-kind="${kind}"${TYPED[label] ? ` title="type ${esc([TYPED[label][0], ...TYPED[label].filter((t) => !t.startsWith("\\"))].slice(0, 2).join(" or "))}"` : ""}>${esc(label)}</button>`;
   return `<div class="row">${[..."1234567890"].map((d) => key(d, d, "digit")).join("")}${whole ? "" : key(".", ".", "digit")}</div>
     <div class="row">${key("(", "(", "open")}${key(")", ")", "close")}${term ? "" : key("⟨", "⟨", "open") + key("⟩", "⟩", "close")}${!term || several ? key(",", ",", "comma") : ""}${term ? "" : key(":", ":", "op")}
-      ${syms.map((c) => key(c, c === "↦" ? "fun x ↦" : c, c === "¬" || c === "∀" || c === "∃" || c === "√" || c === "←" ? "prefix" : c === "⁻¹" ? "close" : "op")).join("")}</div>
-    <div class="row edit"><button type="button" data-edit="left" title="back a character">◀</button><button type="button" data-edit="right" title="forward a character">▶</button>
-      <button type="button" data-edit="back" title="delete the word before">⌫</button><button type="button" data-edit="clear" title="clear">clear</button></div>`;
+      ${syms.map((c) => key(c, c === "↦" ? "fun x ↦" : c, c === "¬" || c === "∀" || c === "∃" || c === "√" || c === "←" ? "prefix" : c === "⁻¹" ? "close" : "op")).join("")}
+      <span class="edit"><button type="button" data-edit="left" title="back a character">◀</button><button type="button" data-edit="right" title="forward a character">▶</button><button type="button" data-edit="back" title="delete the word before">⌫</button><button type="button" data-edit="clear" title="clear">clear</button></span></div>`;
 }
 
 // Drop something into the box at the cursor, spaced as it should be:
@@ -1174,13 +1222,6 @@ function editEntry(what) {
   inp.focus();
 }
 
-const FEW_CHIPS = 8;
-$("entryChips").addEventListener("click", (e) => {
-  if (!e.target.closest(".chips-more") || !S.picking) return;
-  S.picking.chipsAll = true;
-  setupEntry(CARDS[S.level.cards[S.picking.slot]], $("entryInput").value);
-  fitColumns();
-});
 for (const id of ["entryChips", "entryPieces", "entryKeys"]) {
   // (clicking a key keeps the cursor where it is: no blur)
   $(id).addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
@@ -1188,7 +1229,17 @@ for (const id of ["entryChips", "entryPieces", "entryKeys"]) {
     const b = e.target.closest("[data-insert], [data-edit]");
     if (!b) return;
     if (b.dataset.edit) editEntry(b.dataset.edit);
-    else insertEntry(b.dataset.insert, b.dataset.kind);
+    else {
+      // (a suggestion for the word being typed takes its place: vec → VectorCalculus.vector_eq)
+      const w = typingWord(), inp = $("entryInput");
+      if (w && id !== "entryKeys" && b.dataset.insert.toLowerCase().includes(w)) {
+        const at = inp.selectionStart ?? inp.value.length;
+        inp.value = inp.value.slice(0, at - w.length) + inp.value.slice(at);
+        inp.selectionStart = inp.selectionEnd = at - w.length;
+      }
+      insertEntry(b.dataset.insert, b.dataset.kind);
+    }
+    drawEntryLists();
   });
 }
 $("pickEntry").addEventListener("submit", (e) => {
@@ -1213,7 +1264,9 @@ function commit() {
     S.typed = { slot: P.slot, value: typed };
     // (× is how the board writes times; Lean wants *)
     const lean = typed.replace(/\s*×\s*/g, " * ");
-    return resolve(P.slot, { card: id, args: k.input.toArgs ? k.input.toArgs(lean) : lean });
+    const move = { card: id, args: k.input.toArgs ? k.input.toArgs(lean) : lean };
+    if (!$("table").classList.contains("hidden")) return tryOnTable(P.slot, move);
+    return resolve(P.slot, move);
   }
   // Nothing typed, nothing chosen: a card whose arguments are optional
   // plays bare.
@@ -1227,6 +1280,25 @@ function commit() {
     return;
   }
   return resolve(P.slot, P.choices[P.idx].move);
+}
+
+// A term typed on the big card is tried there first: wrong, the card shakes
+// where it is and says what Lean said; right, it's played as any card is
+// (Lean's answer is remembered, so that's no second wait).
+async function tryOnTable(slot, move) {
+  S.busy = true;
+  $("bigCard").classList.add("thinking");
+  const r = await check([...moves(), move]);
+  $("bigCard").classList.remove("thinking");
+  S.busy = false;
+  if (r.ok) return resolve(slot, move);
+  S.typed = null;
+  $("entryError").textContent = r.error ?? "That doesn't work here.";
+  $("entryError").classList.remove("hidden");
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    $("bigCard").animate([{ transform: "none" }, { transform: "translateX(-14px) rotate(-.4deg)" }, { transform: "translateX(11px) rotate(.3deg)" },
+      { transform: "translateX(-6px)" }, { transform: "translateX(3px)" }, { transform: "none" }], { duration: 420, easing: "ease-out" });
+  $("entryInput").focus();
 }
 
 // Does choosing an option play the card at once? Yes, unless the card asks
@@ -1806,7 +1878,7 @@ document.addEventListener("mouseleave", clearSubterm);
 document.addEventListener("click", (e) => {
   // (Containers, not the clicked element: it may have been rebuilt — e.g. a
   // fact that starts glowing — and so no longer be inside anything.)
-  const inside = e.composedPath().some((el) => el.matches?.(".card-slot.centred, #pick, .hit, #facts, #vars, #ref, #refBtn"));
+  const inside = e.composedPath().some((el) => el.matches?.(".card-slot.centred, #pick, #table, .hit, #facts, #vars, #ref, #refBtn"));
   if (S.picking && !S.busy && !inside) unstage();
   else if (!S.picking && !S.busy && !inside) closePack();
 });

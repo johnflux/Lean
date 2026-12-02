@@ -843,13 +843,12 @@ body.tucked .card-slot:not(.centred):not(.selected), body.tucked .hit { translat
 html:has(body.tucked), body.tucked { overflow: hidden; }
 .pick-more { justify-self: start; font: 14px var(--ui, inherit); color: var(--dim); background: none; border: none; padding: 2px 0; cursor: pointer; text-decoration: underline dotted; }
 .pick-more:hover { color: var(--text); }
-.entry-chips .chips-more { color: var(--dim); background: none; border-style: dashed; }
 body.tucked .card-slot.centred.in-place { translate: 0 130px; }
 
 /* The big card (syncTable, game.js): a card you type for, grown to fill the
    table. Its own colour edges it and tints its face; its name runs down two
    corners as a playing card's rank does; the board blurs and dims behind. */
-.table { position: fixed; inset: 0; z-index: 600; display: flex; align-items: center; justify-content: center; padding: 24px;
+.table { position: fixed; inset: 0; z-index: 600; display: flex; align-items: flex-start; justify-content: center; padding: max(24px, 5vh) 24px 24px;
   background: radial-gradient(ellipse at 50% 40%, #0a1424cc, #02050bf0 75%); backdrop-filter: blur(5px); }
 .big-card { --edge: var(--gold); position: relative; box-sizing: border-box; width: min(1100px, 100%); max-height: 100%; overflow-y: auto;
   transform-origin: 0 0; border: 3px solid var(--edge); border-radius: 26px; padding: 18px 54px 20px;
@@ -885,3 +884,12 @@ body.tucked .card-slot.centred.in-place { translate: 0 130px; }
 .big-entry .entry-keys { margin-top: 10px; gap: 5px; }
 .big-entry .entry-keys .row { gap: 6px; }
 .big-entry .entry-keys button { font-size: 19px; min-width: 42px; min-height: 36px; }
+/* The keys: ◀ ▶ ⌫ clear ride at the end of the symbols' row. */
+.entry-keys .row .edit { margin-left: auto; display: flex; gap: inherit; }
+.entry-keys .edit button { color: #8fd0ff; }
+/* The big card's problem area: scrolls, should a big goal need it. */
+.big-board { max-height: 34vh; overflow-y: auto; }
+.big-you .chips { gap: 4px 10px; }
+.big-card.thinking .entry-row button { opacity: .6; pointer-events: none; }
+.big-card.thinking #entryInput { border-color: var(--edge); animation: think 1s ease-in-out infinite; }
+@keyframes think { 50% { box-shadow: 0 0 14px color-mix(in srgb, var(--edge) 60%, transparent); } }
