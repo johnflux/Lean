@@ -314,7 +314,6 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .sym:hover, .lim[data-tip]:hover { text-shadow: 0 0 8px #ffffffaa; }
 .var { font-style: italic; color: var(--var); }
 /* (Hovering one lights up every place it appears: sameVar in game.js.) */
-.chip.num b .var { font-style: normal; }
 #tip { position: fixed; z-index: 2000; max-width: 320px; padding: 9px 12px; border-radius: 9px; pointer-events: none;
   background: #0b1626; border: 1px solid var(--glow); color: var(--text); font: 14px/1.45 Georgia, serif;
   box-shadow: 0 6px 24px #000a; }
