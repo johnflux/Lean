@@ -790,3 +790,7 @@ body:not(.ready) #hand { opacity: 0; }
   border: 2px dashed #ffffff38; background: #ffffff05; display: grid; place-items: center; opacity: 0; transition: opacity .4s; }
 .play-spot.shown { opacity: 1; }
 .play-spot span { color: #ffffff5a; font-size: 14px; letter-spacing: .5px; }
+
+/* Derivatives: ∂ with its variable as a subscript (∂ₓ), d/dt upright. */
+.glyph.deriv::after { content: attr(data-sub); font-size: .62em; font-style: italic; vertical-align: -.35em; margin-left: .02em; }
+.glyph.deriv, .glyph.deriv-op { font-style: normal; margin-right: .12em; }

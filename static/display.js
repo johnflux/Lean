@@ -115,7 +115,7 @@ function prettyPowers(html, table) {
 //   k ∈ [a, b), Icc a b as k ∈ [a, b]; any other ∑ x ∈ S, … or ∑ i, …
 //   gets Σ with what it ranges over underneath
 function prettyGlyphs(html, table) {
-  if (!/=&gt;|!\[|↑|Real\.|∑|SeqLim|TendsTo|∫/.test(html)) return html;
+  if (!/=&gt;|!\[|↑|Real\.|∑|SeqLim|TendsTo|∫|partial[XY]|deriv/.test(html)) return html;
   const box = document.createElement("div");
   box.innerHTML = html;
   const chars = [];
@@ -162,6 +162,18 @@ function prettyGlyphs(html, table) {
     else insert(a1, "n", "glyph seq-n");
     glyph(a1, " = ");
     if (text[l0] === "(" && text[l1 - 1] === ")") { hide(l0); hide(l1 - 1); }
+  }
+  // Derivatives (Vector Calculus): partialX f x y as ∂ₓ f x y (∂ᵧ for
+  // partialY); deriv (fun t => e) a as d/dt (…) a, its variable from the
+  // lambda; deriv f as D f.
+  for (const m of text.matchAll(/(?<![\w.])partial([XY])(?![\w'])/g)) {
+    for (let k = 0; k < 8; k++) hide(m.index + k);
+    insert(m.index, "∂", "glyph deriv");
+    jobs[jobs.length - 1].push(m[1] === "X" ? "x" : "y");
+  }
+  for (const m of text.matchAll(/(?<![\w.])deriv(?![\w'])(?= (\(fun ([\w'₀-₉]+) =>)?)/gu)) {
+    for (let k = 0; k < 5; k++) hide(m.index + k);
+    insert(m.index, m[2] ? `d/d${m[2]}` : "D", "glyph deriv-op");
   }
   for (const m of text.matchAll(/\bfun\b[^=↦]*?(=>)/g)) { const i = m.index + m[0].length - 2; glyph(i, "↦"); hide(i + 1); }
   for (const m of text.matchAll(/!\[/g)) {
@@ -297,7 +309,7 @@ function prettyGlyphs(html, table) {
       const shown = document.createElement("span");
       shown.className = gcls;
       shown.dataset.g = g;
-      if (under) shown.dataset[gcls.includes("dx") ? "v" : "under"] = under;
+      if (under) shown.dataset[gcls.includes("dx") ? "v" : gcls.includes("deriv") ? "sub" : "under"] = under;
       // (lim says what it means on hover, as other symbols do)
       if (gcls.includes("limg") && typeof TIPS !== "undefined") { shown.dataset.tip = TIPS.lim; shown.classList.add("sym"); }
       const r = document.createRange();
