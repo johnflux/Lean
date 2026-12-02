@@ -1343,6 +1343,17 @@ $("facts").addEventListener("click", (e) => {
   render();
 });
 
+// Hovering a variable lights up every place it appears on the board — the
+// goals, You, the card being played — so you can follow it (all variables
+// share one colour). A style rule rather than classes, so it survives a
+// re-render under the mouse.
+const sameVar = document.head.appendChild(document.createElement("style"));
+document.addEventListener("mouseover", (e) => {
+  const v = e.target.closest(".arena .var[data-v]")?.dataset.v;
+  sameVar.textContent = v ? `.arena .var[data-v="${CSS.escape(v)}"] { background: #ffd59e2e;
+    box-shadow: 0 0 0 2px #ffd59e2e; border-radius: 3px; text-shadow: 0 0 8px #ffd59e99; }` : "";
+});
+
 // Numbers: with a number-choosing card up (induction), hovering one previews
 // it and clicking it chooses it — which plays the card.
 $("vars").addEventListener("mouseover", (e) => {

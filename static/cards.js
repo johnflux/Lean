@@ -444,22 +444,10 @@ const TIPS = {
   Empty: "Empty: a type with no elements at all — you can never make one. So having one is like having False: from it, anything follows.\nExample: e : Empty ⊢ 0 = 1\nHaving ⟦e⟧ is impossible, so even this follows.\nExample: Nonempty Empty\nFalse: there's nothing in it.",
 };
 
-// Each variable keeps one colour everywhere — in the goal, the facts, and
-// in You — so you can follow ε from ∀ ε > 0 to the ε you introduced.
-// (All equally bright to the eye — relative luminance 0.65 — so no letter
-// stands out just for its hue.) No greens or teals: those are ∧ and the
-// Split and Finish cards.
-const VAR_COLOURS = { "ε": "#ffcc51", "δ": "#ffcc51", N: "#c6d2ff", n: "#9fdaff", m: "#9fdaff",
-  a: "#ffc1e1", b: "#e0c9ff", c: "#f9c7c7", s: "#ffc7a9", t: "#ead290",
-  x: "#a6d9ff", y: "#ffd59e", z: "#f3c4ff", d: "#e9c6ff", w: "#f3cbb1" };
-const PALETTE = ["#ffc1e1", "#e0c9ff", "#ffc7a9", "#c6d2ff", "#aad8ff", "#ffca84", "#f3c4ff"];
-function varColour(name) {
-  const base = name[0];
-  if (VAR_COLOURS[base]) return VAR_COLOURS[base];
-  let h = 0;
-  for (const ch of base) h = (h * 31 + ch.codePointAt(0)) >>> 0;
-  return PALETTE[h % PALETTE.length];
-}
+// Every variable is one colour (--var in style.css), told apart by its
+// letter as in printed maths: colour is kept for meaning (the goal, ∧, the
+// card kinds). To follow ε from ∀ ε > 0 to the ε you introduced, hover it:
+// each ε on the board lights up (see game.js). data-v names the variable.
 
 // Add hover tips to symbols and colour to variables, in the text parts of
 // some HTML (never inside tags). A variable is a single letter, perhaps
@@ -525,12 +513,12 @@ function decorate(html, tips, prose = false) {
       if (prose && (m === "a" || m === "A" || m === "I")
         && !nextTo.test(whole.slice(Math.max(0, at - 5), at).trimEnd().slice(-4))
         && !nextTo.test(whole.slice(at + m.length).trimStart().slice(0, 4))) return m;
-      // a variable: its own colour, and its type as a tip when Lean's table
+      // a variable: the variable colour, and its type as a tip when Lean's table
       // says (for ε, what ε means too)
       const ty = tips ? typeOfToken?.(m) : null;
       const say = [ty, m === "ε" && tips ? TIPS["ε"] : null].filter(Boolean).join("\n");
       const t = say ? ` data-tip="${attr(say)}"` : "";
-      return `<span class="var${t ? " sym" : ""}" style="color:${varColour(m)}"${t}>${m}</span>`;
+      return `<span class="var${t ? " sym" : ""}" data-v="${attr(m)}"${t}>${m}</span>`;
     });
   }).join("");
 }
