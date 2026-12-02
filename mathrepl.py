@@ -184,7 +184,8 @@ class Repl:
         except (RuntimeError, BrokenPipeError, json.JSONDecodeError):
             if self.gave_up:
                 # (said where it can be seen: which move it was, for whoever runs this)
-                tail = req["cmd"].strip().splitlines()[-1].strip()[:160]
+                lines = [x.strip() for x in req["cmd"].strip().splitlines() if x.strip() and x.strip() != "game_goals"]
+                tail = (lines[-1] if lines else "")[:160]
                 print(f"[mathrepl] gave up ({self.gave_up}) on: {tail}", file=sys.stderr, flush=True)
                 raise GaveUp(self.gave_up)
             raise
