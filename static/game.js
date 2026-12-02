@@ -319,6 +319,11 @@ function render() {
   // induction focused, nothing chosen: every number it could be on
   else if (g && card?.usesVars && !choice) html = decorate(highlightNames(g.target, g.hyps.filter(isThing).flatMap((h) => h.names)), true);
   else if (g && card?.pickTitle === "Where?" && !choice) html = decorate(highlightRanges(g.target, card.choices(g, moves()).map((c) => c.span)), true);
+  // a card that shows what it would do to the goal (use: the ∃ it collapses)
+  else if (g && card?.preview && card.preview(g.target)) {
+    const p = card.preview(g.target);
+    html = decorate(highlightRanges(p.text, p.ranges), true);
+  }
   else if (g) html = mathHTML(g.target, seqs);
   $("goal").dataset.html = html;
   // Every goal gets its own box, kept in the order it first appeared:

@@ -416,6 +416,9 @@ const TIPS = {
   "∨": "∨ means \"or\": at least one is true.\nExample: x = 2 ∨ x = 3.",
   "¬": "¬ means \"not\".\nExample: ¬ (2 = 3) — 2 isn't 3.",
   "↔": "↔ means \"if and only if\": each one gives the other.\nExample: x + 1 = 3 ↔ x = 2.",
+  Nonempty: "Nonempty X: X has at least one element.\nSecretly it's ∃ x : X, True — there is an x, and nothing more to check about it. Example: Nonempty ℕ — 0 is one.",
+  ".Nonempty": "S.Nonempty: the set S has at least one element.\nSecretly it's ∃ x, x ∈ S. Example: {1, 2}.Nonempty — 1 ∈ {1, 2}.",
+  Empty: "Empty: a type with no elements at all — you can never make one.\nSo having one is like having False: from it, anything follows.",
 };
 
 // Each variable keeps one colour everywhere — in the goal, the facts, and
@@ -442,10 +445,11 @@ const attr = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</
 function decorate(html, tips, prose = false) {
   const tip = (sym, key = sym) => tips ? `<span class="sym" data-tip="${attr(TIPS[key])}">${sym}</span>` : sym;
   // One pass over each text part, so nothing already decorated is touched again.
-  const re = /ℕ → ℝ|succ(?=\s)|\b(?:max|min)(?=\s)| → | = |&lt;|&gt;|[∀∃∞≥≤×|∣≡∧∨¬↔≠∈⊆√π∑∫∘⇒⇔⊢↑⌊⌋⌈⌉]|(?<![\p{L}\p{N}_'])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/gu;
+  const re = /(?<![\p{L}\p{N}_'.])Nonempty(?![\p{L}\p{N}_'])|\.Nonempty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Empty(?![\p{L}\p{N}_'])|ℕ → ℝ|succ(?=\s)|\b(?:max|min)(?=\s)| → | = |&lt;|&gt;|[∀∃∞≥≤×|∣≡∧∨¬↔≠∈⊆√π∑∫∘⇒⇔⊢↑⌊⌋⌈⌉]|(?<![\p{L}\p{N}_'])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/gu;
   return html.split(/(<[^>]*>)/).map((part, i) => {
     if (i % 2) return part; // a tag
     return part.replace(re, (m) => {
+      if (m === "Nonempty" || m === ".Nonempty" || m === "Empty") return tip(m);
       if (m === "ℕ → ℝ") return tip(m);
       if (m === "succ") return tip(m);
       if (m === " → ") return ` ${tip("→")} `;
@@ -929,6 +933,27 @@ function conclusion(statement) {
   return splitStatement(statement)[1];
 }
 
+// What `use` would collapse: the goal (unfolded to an ∃ if it's Nonempty)
+// and the range of its "∃ x," binder.
+function usePreview(target) {
+  const binder = (text) => {
+    if (!text.startsWith("∃")) return null;
+    let d = 0;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if ("([{⟨".includes(c)) d++;
+      else if (")]}⟩".includes(c)) d--;
+      else if (c === "," && d === 0) return { text, ranges: [[0, i + 1]] };
+    }
+    return null;
+  };
+  let m = target.match(/^Nonempty (.+)$/);
+  if (m) return binder(`∃ x : ${m[1]}, True`);
+  m = target.match(/^(\S+|\(.+\))\.Nonempty$/);
+  if (m && balanced(m[1])) return binder(`∃ x, x ∈ ${m[1]}`);
+  return binder(target);
+}
+
 function importedCard(t, level) {
   const meta = IMPORTED[t] ?? { title: t, art: t, kind: "power" };
   const argMode = meta.args ?? "optional";
@@ -1169,6 +1194,9 @@ function importedCard(t, level) {
     card.choices = (goal) => facts(goal).flatMap((h) => h.names.map((n) => ({ tag: `at ${n}`, fact: n, label: h.type, move: mv(`at ${n}`) })));
   } else if (t === "use") {
     card.pickTitle = "";
+    // Hovering it shows what it takes away: the ∃ x at the front of the
+    // goal. Nonempty X and S.Nonempty are shown as the ∃ they secretly are.
+    card.preview = usePreview;
     card.input = { placeholder: "the witness, e.g. 4 (or -1, 1 for two)",
       suggest: (goal) => goal.hyps.filter(isThing).flatMap((h) => h.names) };
   } else if (t === "have") {
