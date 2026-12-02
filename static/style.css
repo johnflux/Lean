@@ -794,3 +794,24 @@ body:not(.ready) #hand { opacity: 0; }
 /* Derivatives: ∂ with its variable as a subscript (∂ₓ), d/dt upright. */
 .glyph.deriv::after { content: attr(data-sub); font-size: .62em; font-style: italic; vertical-align: -.35em; margin-left: .02em; }
 .glyph.deriv, .glyph.deriv-op { font-style: normal; margin-right: .12em; }
+
+/* Connectives spaced by how loosely they bind: x = 0 ∧ y = 0 ↔ … */
+.sym.c-iff { margin: 0 .3em; }
+.sym.c-imp { margin: 0 .2em; }
+.sym.c-and, .sym.c-or { margin: 0 .12em; }
+/* A goal on several lines (fitGoal): left-aligned as a block, centred as a
+   whole; each connective leading a line hangs in the margin (--gut), so the
+   statements line up, ↔ drawn ⟺ and given a little more air above. */
+.goal-box .gs.open { display: inline-block; text-align: left; vertical-align: middle; }
+.goal-box .gs.open .gs.open, .goal-box .gs.open > .gs { display: block; }
+.goal-box .groot.open { padding-left: var(--gut); line-height: 1.3; }
+.goal-box .gop.lead { display: inline-block; box-sizing: border-box; width: var(--gut); margin-left: calc(-1 * var(--gut)); padding-right: .4em; text-align: right; }
+.goal-box .gop.lead .sym { margin: 0; }
+.goal-box .gop.lead[data-r="0"], .goal-box .gop.lead[data-r="1"] { margin-top: .3em; }
+.goal-box .gop.lead[data-r="0"] .sym { position: relative; -webkit-text-fill-color: transparent; }
+.goal-box .gop.lead[data-r="0"] .sym::after { content: "⟺"; position: absolute; right: 0; -webkit-text-fill-color: currentColor; }
+.glyph[data-g="↦"] { margin: 0 .1em; }
+/* …or, with no room there (a small screen), where it was in the hand,
+   raised a little higher than a card you're only looking at. */
+.card-slot.centred.in-place { transform: translate(var(--x), 0) rotate(var(--rot)); }
+.card-slot.centred.in-place .card { transform: translateY(-80px) scale(1.15); }

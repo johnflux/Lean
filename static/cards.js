@@ -479,8 +479,10 @@ const stopTypes = () => { typeOfToken = null; };
 // The names of the objects on the board (a : ℕ, xs : List ℕ): set as the
 // board is drawn, so a longer name (xs) is styled as a variable like a is.
 let objectNames = new Set();
+const CONN = { "↔": "c-iff", "→": "c-imp", "∨": "c-or", "∧": "c-and" };
 function decorate(html, tips, prose = false) {
-  const tip = (sym, key = sym) => tips ? `<span class="sym" data-tip="${attr(TIPS[key])}">${sym}</span>` : sym;
+  // (the connectives are spaced by how loosely they bind: ↔ widest)
+  const tip = (sym, key = sym) => tips ? `<span class="sym${CONN[sym] ? ` conn ${CONN[sym]}` : ""}" data-tip="${attr(TIPS[key])}">${sym}</span>` : sym;
   // One pass over each text part, so nothing already decorated is touched again.
   const base = /(?<![\p{L}\p{N}_'.])Nonempty(?![\p{L}\p{N}_'])|\.Nonempty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Empty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Type(?![\p{L}\p{N}_'])|ℕ → ℝ|succ(?=\s)|\b(?:max|min)(?=\s)| → | : | = |&lt;|&gt;|(?<![\p{L}\p{N}_'.])\d+(?:\.\d+)?(?![\p{L}\p{N}_'])|[∀∃∞≥≤|∣≡∧∨¬↔≠∈⊆√π∑∫∘⇒⇔⊢↑⌊⌋⌈⌉]|(?<![\p{L}\p{N}_'])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/gu;
   // (and the board's objects with longer names, xs : List ℕ: variables too)

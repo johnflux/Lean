@@ -107,7 +107,7 @@ function prettyPowers(html, table) {
 // Small notation, drawn as maths (all of Lean's characters stay on the
 // page, hidden or restyled, so hover and highlights line up as before; a
 // replacement glyph is drawn by CSS, so it isn't text):
-//   fun x => e   as  fun x ↦ e  (as Mathlib prints it)
+//   fun x y => e   as  x y ↦ e
 //   ![a, b, c]   as  (a, b, c)
 //   ↑n           with the ↑ faint (a cast: the same number, another type)
 //   Real.cos x   as  cos x, Real.pi as π
@@ -175,7 +175,12 @@ function prettyGlyphs(html, table) {
     for (let k = 0; k < 5; k++) hide(m.index + k);
     insert(m.index, m[2] ? `d/d${m[2]}` : "D", "glyph deriv-op");
   }
-  for (const m of text.matchAll(/\bfun\b[^=↦]*?(=>)/g)) { const i = m.index + m[0].length - 2; glyph(i, "↦"); hide(i + 1); }
+  // (fun a b => e as a b ↦ e: the ↦ says it's a function — curried, so no commas)
+  for (const m of text.matchAll(/\bfun\b[^=↦]*?(=>)/g)) {
+    const i = m.index + m[0].length - 2;
+    glyph(i, "↦"); hide(i + 1);
+    for (let k = 0; k < 4; k++) hide(m.index + k);
+  }
   for (const m of text.matchAll(/!\[/g)) {
     let depth = 0, j = m.index + 1;
     for (; j < text.length; j++) { if (text[j] === "[") depth++; else if (text[j] === "]" && --depth === 0) break; }
@@ -451,7 +456,7 @@ function breakable(html, deep = 0) {
         if (after && tok === "</span>") { sides.push(cur); cur = ""; after = false; }
         return;
       }
-      if (depth === 0 && tokens[k - 1]?.startsWith('<span class="sym"') && ops.includes(tok.trim())) {
+      if (depth === 0 && /^<span class="sym[ "]/.test(tokens[k - 1] ?? "") && ops.includes(tok.trim())) {
         cur += tok; after = true; return;
       }
       tok.split(word).forEach((part, m) => {
@@ -465,6 +470,52 @@ function breakable(html, deep = 0) {
     // (and each side the same way, should it still be too wide)
     // (no progress — a side that's the whole again — and it stops)
     if (sides.length > 1 && !sides.includes(html)) return sides.map((p) => `<span class="seg">${breakable(p, deep + 1)}</span>`).join(" ");
+  }
+  return html;
+}
+
+// The goal, ready to be set on several lines: split at its loosest
+// connective (↔, then →, ∨, ∧ — outside brackets and highlights), each side
+// a span.gs, the connective leading the side after it in a span.gop (data-r:
+// how loose); each side split the same way. fitGoal opens as many as it needs.
+function goalTree(html, deep = 0) {
+  if (deep > 8) return html;
+  const tokens = html.split(/(<[^>]*>)/);
+  const said = (s) => s.replace(/<[^>]*>/g, "").trim();
+  const SYM = /^<span class="sym[ "]/;
+  for (const [rank, ops] of CONNECTIVES.entries()) {
+    const word = new RegExp(`( (?:${ops.join("|")}) )`);
+    const sides = [];
+    // (symAt: where the last symbol's span began; close: the gop ends once
+    // its symbol's span does, and pend: after the space that follows it)
+    let depth = 0, cur = "", symAt = -1, close = false, pend = false;
+    tokens.forEach((tok, k) => {
+      if (k % 2) {
+        if (SYM.test(tok)) symAt = cur.length;
+        cur += tok;
+        if (tok === "<mark>") depth++;
+        else if (tok === "</mark>") depth--;
+        if (close && tok === "</span>") { close = false; pend = true; }
+        return;
+      }
+      if (pend) { const sp = tok.match(/^\s*/)[0]; cur += `${sp}</span>`; tok = tok.slice(sp.length); pend = false; }
+      // (a side's own leading connective, with nothing before it, isn't a break)
+      if (depth === 0 && SYM.test(tokens[k - 1] ?? "") && ops.includes(tok.trim()) && said(cur.slice(0, symAt))) {
+        sides.push(cur.slice(0, symAt));
+        cur = `<span class="gop" data-r="${rank}">${cur.slice(symAt)}${tok}`;
+        close = true;
+        return;
+      }
+      tok.split(word).forEach((part, m) => {
+        if (m % 2 && depth === 0 && said(cur)) { sides.push(cur); cur = `<span class="gop" data-r="${rank}">${part.trimStart()}</span>`; return; }
+        cur += part;
+        if (!(m % 2)) depth += (part.match(/[([{⟨]/g) || []).length - (part.match(/[)\]}⟩]/g) || []).length;
+      });
+    });
+    if (pend) cur += "</span>";
+    if (said(cur)) sides.push(cur);
+    else if (sides.length) sides[sides.length - 1] += cur;
+    if (sides.length > 1) return sides.map((p) => `<span class="gs">${goalTree(p, deep + 1)}</span>`).join("");
   }
   return html;
 }

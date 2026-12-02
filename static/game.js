@@ -381,6 +381,8 @@ function render() {
   }
   else if (g) html = mathHTML(g.target, seqs);
   stopTypes();
+  // (split into lines at its connectives, should it need to be: fitGoal)
+  if (g && !S.result?.solved) html = `<span class="gs groot">${goalTree(html)}</span>`;
   if (g && !S.result?.solved && !unfolded) html = prettyGlyphs(prettyPowers(html, g.table?.target), g.table?.target);
   $("goal").dataset.html = html;
   // Every goal gets its own box, kept in the order it first appeared:
@@ -525,13 +527,41 @@ function fitGoal() {
   el.style.whiteSpace = "nowrap";
   el.innerHTML = el.dataset.html;
   let px = fits();
+  // Too small on one line: onto several, broken at its loosest connective
+  // (A ∧ B ↔ C: before the ↔), the connective leading its line, out in the
+  // margin so the statements line up; then the widest line likewise, while
+  // that's still too small.
+  const root = el.querySelector(".groot");
+  const wide = (n) => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect().width; };
+  while (root && px < GOAL_SPLIT_BELOW_PX) {
+    const lines = root.classList.contains("open") ? [...root.querySelectorAll(".gs.open > .gs:not(.open)")] : [root];
+    const widest = lines.reduce((a, b) => (wide(b) > wide(a) ? b : a));
+    if (!widest.querySelector(":scope > .gs")) break;
+    widest.classList.add("open");
+    hang(root);
+    px = fits();
+  }
   const EQ = ' <span class="eq">=</span> ';
-  if (px < GOAL_SPLIT_BELOW_PX && el.dataset.html.includes(EQ)) {
+  if (px < GOAL_SPLIT_BELOW_PX && !root?.classList.contains("open") && el.dataset.html.includes(EQ)) {
     el.innerHTML = el.dataset.html.replace(EQ, '<br><span class="eq">=</span> ');
     px = fits();
   }
   el.style.fontSize = `${Math.max(GOAL_MIN_PX, px)}px`;
   if (px < GOAL_MIN_PX) el.style.whiteSpace = "normal";
+}
+// Which connectives now start a line (the first thing in a side whose
+// parent is open), and so how wide the margin they hang in must be.
+const GUTTER = [2.1, 1.6, 1.25, 1.25];  // em, for ↔ (drawn ⟺), →, ∨, ∧
+function hang(root) {
+  let gut = 0;
+  for (const op of root.querySelectorAll(".gop")) {
+    let n = op, lead = false;
+    for (let p = n.parentElement; p?.classList.contains("gs") && p.firstElementChild === n; n = p, p = p.parentElement)
+      if (p.parentElement?.classList.contains("open")) { lead = true; break; }
+    op.classList.toggle("lead", lead);
+    if (lead) gut = Math.max(gut, GUTTER[op.dataset.r]);
+  }
+  root.style.setProperty("--gut", `${gut}em`);
 }
 
 // A card whose choices include facts (rw, exact, apply…): the facts in You
@@ -653,7 +683,7 @@ function renderHand() {
   const roomFrom = piled.length ? pileX + 70 + 60 : -handW * 0.35, roomTo = piled.length ? handW / 2 - 90 : handW * 0.35;
   const shift = piled.length ? (roomFrom + roomTo) / 2 : 0;
   const step = Math.min(170, (piled.length ? roomTo - roomFrom - 190 : innerWidth * 0.7 - 190) / Math.max(1, fanned.length - 1));
-  const centre = centreOffset();
+  const roomy = roomToPlay(), centre = centreOffset();
   const sel = fanned.indexOf(cards[S.sel]);
   // How far the neighbours move: enough to uncover the focused card's sides,
   // less when the fan is already loose.
@@ -763,6 +793,7 @@ function renderHand() {
     w.classList.toggle("aiming", !!S.picking && S.picking.slot === c.slot);
     // The card being played leaves the hand for the middle of the board.
     w.classList.toggle("centred", S.active === c.slot);
+    w.classList.toggle("in-place", S.active === c.slot && !roomy);
     w.style.setProperty("--cx", `${centre.x}px`);
     w.style.setProperty("--cy", `${centre.y}px`);
     if (S.active === c.slot) w.style.zIndex = 150;
@@ -780,6 +811,13 @@ function renderHand() {
   }
   placeSpot(fanned.length);
 }
+// Is there room between You and the goal for a card being played (at
+// 1.2×)? On a small screen there isn't: it's played where it is, raised.
+function roomToPlay() {
+  const hand = $("hand").getBoundingClientRect();
+  const l = $("left").getBoundingClientRect(), r = $("right").getBoundingClientRect();
+  return r.left - (l.width ? l.right : hand.left) > 190 * 1.2 + 24;
+}
 // Where a card is played, outlined faintly while none is: the space between
 // You and the goal, where a picked-up card goes. (Not when there's no room.)
 function placeSpot(cards) {
@@ -790,9 +828,8 @@ function placeSpot(cards) {
     document.body.appendChild(spot);
   }
   const hand = $("hand").getBoundingClientRect(), c = centreOffset();
-  const l = $("left").getBoundingClientRect(), r = $("right").getBoundingClientRect();
   const W = 190 * 1.2, H = 260 * 1.2;
-  const roomy = r.left - (l.width ? l.right : hand.left) > W + 24;
+  const roomy = roomToPlay();
   // (and only clear of the hand: a big hand's back row may reach up there)
   const top = hand.bottom - 20 - 130 + c.y - H / 2;
   const cardsTop = Math.min(...[...$("hand").querySelectorAll(".card-slot:not(.centred) .card")].map((x) => x.getBoundingClientRect().top), Infinity);
