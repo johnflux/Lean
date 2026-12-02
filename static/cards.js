@@ -1016,25 +1016,60 @@ function conclusion(statement) {
   return splitStatement(statement)[1];
 }
 
-// What `use` would collapse: the goal (unfolded to an ∃ if it's Nonempty)
-// and the range of its "∃ x," binder.
-function usePreview(target) {
-  const binder = (text) => {
-    if (!text.startsWith("∃")) return null;
-    let d = 0;
-    for (let i = 0; i < text.length; i++) {
-      const c = text[i];
-      if ("([{⟨".includes(c)) d++;
-      else if (")]}⟩".includes(c)) d--;
-      else if (c === "," && d === 0) return { text, ranges: [[0, i + 1]] };
-    }
-    return null;
+// The ∃ at the front of `text`: where its binder ends (just past its
+// comma) and where each of its variables' names is — ∃ x y : ℤ, …,
+// ∃ (n : ℕ) (b : Bool), …, ∃ ε > 0, ….
+function existsBinder(text) {
+  if (!text.startsWith("∃")) return null;
+  let d = 0, end = -1;
+  for (let i = 0; i < text.length && end < 0; i++) {
+    const c = text[i];
+    if ("([{⟨".includes(c)) d++;
+    else if (")]}⟩".includes(c)) d--;
+    else if (c === "," && d === 0) end = i + 1;
+  }
+  if (end < 0) return null;
+  const head = text.slice(1, end - 1);
+  const names = [];
+  const word = (from, part) => {
+    for (const m of part.matchAll(/[^\s()]+/gu)) names.push({ name: m[0], start: 1 + from + m.index, end: 1 + from + m.index + m[0].length });
   };
+  if (/^\s*\(/.test(head)) {
+    // (n : ℕ) (b : Bool): the names before each group's colon
+    for (const g of head.matchAll(/\(([^():]+):/g)) word(g.index + 1, g[1]);
+  } else {
+    // x y : ℕ, or ε > 0: the names before the colon (or the bound)
+    const stop = head.search(/[:∈∉<>≤≥≠⊆]/u);
+    word(0, stop < 0 ? head : head.slice(0, stop));
+  }
+  return { end, head, names };
+}
+
+// What `use` with `n` values would take away (as text and ranges to light
+// up): the ∃s at the front, in order — the whole ∃ a : A, when all its
+// variables get one; just the names when only some do (use 4 on
+// ∃ x y : ℤ, … fills x, and ∃ y : ℤ, … is left). Nonempty X and
+// S.Nonempty are shown as the ∃ they secretly are.
+function usePreview(target, n = 1) {
+  let text = target;
   let m = target.match(/^Nonempty (.+)$/);
-  if (m) return binder(`∃ x : ${m[1]}, True`);
-  m = target.match(/^(\S+|\(.+\))\.Nonempty$/);
-  if (m && balanced(m[1])) return binder(`∃ x, x ∈ ${m[1]}`);
-  return binder(target);
+  if (m) text = `∃ x : ${m[1]}, True`;
+  else if ((m = target.match(/^(\S+|\(.+\))\.Nonempty$/)) && balanced(m[1])) text = `∃ x, x ∈ ${m[1]}`;
+  if (!existsBinder(text)) return null;
+  const ranges = [];
+  let off = 0, rest = text, left = Math.max(1, n);
+  for (let b; left > 0 && (b = existsBinder(rest)); ) {
+    if (left < b.names.length) {
+      for (const nm of b.names.slice(0, left)) ranges.push([off + nm.start, off + nm.end]);
+      break;
+    }
+    ranges.push([off, off + b.end]);
+    left -= b.names.length;
+    const skip = rest.slice(b.end).match(/^\s*/)[0].length;
+    off += b.end + skip;
+    rest = rest.slice(b.end + skip);
+  }
+  return { text, ranges };
 }
 
 // The things `use` can be given here: the variables of the ∃s at the front
@@ -1044,8 +1079,8 @@ function useWitnesses(target) {
   if (!p) return [];
   let text = p.text;
   const out = [];
-  for (let b; (b = usePreview(text)); ) {
-    const head = text.slice(1, b.ranges[0][1] - 1).trim();  // "x y : ℕ", "(n : ℕ) (b : Bool)", "x ∈ S", "ε > 0"
+  for (let b; (b = existsBinder(text)); ) {
+    const head = b.head.trim();  // "x y : ℕ", "(n : ℕ) (b : Bool)", "x ∈ S", "ε > 0"
     // (several groups, each in brackets: (n : ℕ) (i j : Fin n))
     const groups = [...head.matchAll(/\(([^():]+):((?:[^()]|\([^()]*\))+)\)/g)];
     if (head.startsWith("(") && groups.length) {
@@ -1055,7 +1090,7 @@ function useWitnesses(target) {
       const names = (m?.[1] ?? head).trim().split(/\s+/);
       for (const n of names) out.push({ name: n.replace(/[()]/g, ""), type: m?.[2]?.trim() });
     }
-    text = text.slice(b.ranges[0][1]).trim();
+    text = text.slice(b.end).trim();
   }
   return out;
 }

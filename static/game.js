@@ -317,7 +317,13 @@ function render() {
   // The goal: whole thing glows for cards that act on all of it (rfl, symm,
   // exact); otherwise the parts the card would change light up — the chosen
   // one while picking, or every possible spot while a card is just focused.
-  $("goal").classList.toggle("glow", !!g && !!card?.glowGoal);
+  // A card that shows what it would do to the goal (use: the ∃ it takes
+  // away — one variable per value typed in its box so far) lights just
+  // that, not the whole goal.
+  const typed = P && card?.input && !$("pickEntry").classList.contains("hidden") ? $("entryInput").value : "";
+  const values = typed.trim() ? splitArgs(typed).length : 1;
+  const preview = g && !S.result?.solved && card?.preview ? card.preview(g.target, values) : null;
+  $("goal").classList.toggle("glow", !!g && !!card?.glowGoal && !preview);
   let html = "…", unfolded = false;
   if (S.result?.solved) html = `<span class="defeated">✓</span>`;
   // (highlighted goals keep their variable colours and hover help too)
@@ -327,8 +333,8 @@ function render() {
   else if (g && card?.usesVars && !choice) html = decorate(highlightNames(g.target, g.hyps.filter(isThing).flatMap((h) => h.names)), true);
   else if (g && card?.pickTitle === "Where?" && !choice) html = decorate(highlightRanges(g.target, card.choices(g, moves()).map((c) => c.span)), true);
   // a card that shows what it would do to the goal (use: the ∃ it collapses)
-  else if (g && card?.preview && card.preview(g.target)) {
-    const p = card.preview(g.target);
+  else if (preview) {
+    const p = preview;
     html = decorate(highlightRanges(p.text, p.ranges), true);
     unfolded = p.text !== g.target;  // (Nonempty ℕ shown as ∃ x : ℕ, True)
   }
@@ -417,6 +423,24 @@ function animateGoalChanges(count) {
 // one line at full size; one line a bit smaller; split at "=" onto two lines
 // (as big as fits); smaller still; and finally ordinary wrapping.
 const GOAL_MAX_PX = 40, GOAL_SPLIT_BELOW_PX = 30, GOAL_MIN_PX = 18;
+// What's typed in the box, split at its top-level commas: "4, (1, 2)" is two.
+function splitArgs(text) {
+  const out = [];
+  let d = 0, cur = "";
+  for (const c of text) {
+    if ("([{⟨".includes(c)) d++;
+    else if (")]}⟩".includes(c)) d--;
+    if (c === "," && d === 0) { out.push(cur); cur = ""; } else cur += c;
+  }
+  out.push(cur);
+  return out.filter((x) => x.trim());
+}
+// (typing a second value into use's box moves the highlight on to the next variable)
+$("entryInput").addEventListener("input", () => {
+  const P = S.picking;
+  if (P && CARDS[S.level.cards[P.slot]]?.preview) render();
+});
+
 // Cross-fade the goal from how it looked (`before`: its HTML and font size)
 // to how it looks now: a ghost of the old wording lifts and blurs away on
 // top while the goal itself rises into place. (The ghost lives beside the
