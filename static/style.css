@@ -776,3 +776,6 @@ body:not(.ready) #hand { opacity: 0; }
   writing-mode: vertical-rl; white-space: nowrap; pointer-events: none;
   font: bold 12px ui-monospace, Menlo, monospace; letter-spacing: .5px;
   color: color-mix(in srgb, var(--edge) 75%, #fff); text-shadow: 0 0 6px #0009; }
+
+/* (maths in a level's task line, set as the board sets it) */
+.task-math { font-family: var(--math); font-size: 1.08em; }

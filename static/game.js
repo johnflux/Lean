@@ -1752,8 +1752,17 @@ function renderHead() {
   // its sentence, or else what its world is about.)
   const own = /^Level \d+$/.test(L.title) ? "" : L.title;
   const said = L.imported ? L.task : L.learn;
-  $("lhTitle").textContent = h.title ?? (said ? "" : own);
-  $("lhLine1").innerHTML = inline(h.lines?.[0] ?? (said || L.world_line || ""));
+  // (an imported level's own name is its title, big, as ours have theirs)
+  $("lhTitle").textContent = h.title ?? (L.imported || !said ? own : "");
+  // (and in what its authors wrote, code that's maths — `ins a xs` — is set
+  // as maths, like the board; a tactic's or theorem's name stays code)
+  const names = new Set([...(L.cards ?? []), ...Object.keys(L.tactic_docs ?? {}), ...(L.theorems ?? []).map((t) => t.name)]);
+  const unesc = (t) => t.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+  const asMaths = (html) => !L.imported ? html : html.replace(/<code>([^<]*)<\/code>/g, (m, c) => {
+    const t = unesc(c).trim();
+    return names.has(t) || /^[\w.']*_[\w.']*$/.test(t) ? m : `<span class="task-math">${mathHTML(t, [], { tips: false })}</span>`;
+  });
+  $("lhLine1").innerHTML = asMaths(inline(h.lines?.[0] ?? (said || L.world_line || "")));
   $("lhLine2").innerHTML = inline(h.lines?.[1] ?? "");
   $("varsNote").textContent = h.note ?? "";
 }
@@ -2002,6 +2011,9 @@ const loading = (() => {
   S.start = S.result.goals?.[0]?.target;
   S.startHyps = S.result.goals?.[0]?.hyps ?? [];
   render();
+  // (the header again, now the board has said what its objects are: xs in
+  // the task line is a variable, as on the board)
+  PROSE_READY.then(renderHead);
   // (the level's header and panels rise in now they have something in them)
   loading.done();
   flipIn();
