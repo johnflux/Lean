@@ -708,3 +708,6 @@ body:not(.ready) :is(.level-head > *, #you, #enemy) { opacity: 0; }
 /* Leaving a page (page.js): it fades out, the sky last. */
 html.leaving body > * { opacity: 0; transition: opacity .2s ease-in; }
 html.leaving #stars { opacity: .3; }
+
+/* (a card picked up: its places in the goal can be clicked — game.js) */
+#goal.aimable { cursor: pointer; }

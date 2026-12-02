@@ -340,7 +340,9 @@ function render() {
   // (what it's given: what's typed, else the option under the mouse —
   // "intro x y z" — counted as the card counts: names, or values with commas)
   const typed = P && card?.input && !$("pickEntry").classList.contains("hidden") ? $("entryInput").value : "";
-  const given = typed.trim() ? typed : choice?.move?.args ?? choice?.move?.names?.join(" ") ?? "";
+  // (args: what's typed for imported games — a string; our own rule cards' args are a list)
+  const chosen = typeof choice?.move?.args === "string" ? choice.move.args : choice?.move?.names?.join(" ") ?? "";
+  const given = typed.trim() ? typed : chosen;
   const values = !given.trim() ? 1 : card?.countArgs ? card.countArgs(given) : splitArgs(given).length;
   const preview = g && !S.result?.solved && card?.preview ? card.preview(g.target, values) : null;
   $("goal").classList.toggle("glow", !!g && !!card?.glowGoal && !preview);
@@ -1405,7 +1407,8 @@ const tipEl = Object.assign(document.createElement("div"), { id: "tip", hidden: 
 document.body.appendChild(tipEl);
 document.addEventListener("mouseover", (e) => {
   const t = e.target.closest("[data-tip]");
-  if (!t) { tipEl.hidden = true; return; }
+  // (nor tips over the goal while a card is picked up: it's for choosing where)
+  if (!t || (S.picking && t.closest("#goal"))) { tipEl.hidden = true; return; }
   tipEl.innerHTML = tipHTML(t.dataset.tip);
   tipEl.hidden = false;
   const r = t.getBoundingClientRect();
@@ -1443,15 +1446,55 @@ function clearSubterm() {
   subtermMark?.clear();
   if (tipEl.dataset.subterm) { tipEl.hidden = true; delete tipEl.dataset.subterm; }
 }
-document.addEventListener("mousemove", (e) => {
-  if (!subtermMark) return;
-  const hit = tableAt(e.target);
-  if (!hit?.table?.pieces || !hit.el) return clearSubterm();
-  const text = hit.table.text, at = lineUp(hit.el, text);
+// With a card picked up that acts on places in the goal (a rule: succ 0 → 1,
+// 1 → succ 0), the goal itself chooses: hovering a place previews the option
+// that acts there, as hovering the option does, and clicking it picks it.
+function goalChoiceAt(e) {
+  const P = S.picking, g = goal();
+  if (!P?.choices?.length || !g || S.busy) return -1;
+  const under = charUnder($("goal"), g.target, e);
+  if (!under) return -1;
+  // (the smallest place holding the character under the mouse)
+  let best = -1, size = Infinity;
+  P.choices.forEach((ch, i) => {
+    for (const [s0, e0] of ch.span ? [ch.span] : ch.at ? [] : ch.spans ?? []) {
+      if (s0 <= under.c && under.c < e0 && e0 - s0 < size) { best = i; size = e0 - s0; }
+    }
+  });
+  return best;
+}
+$("goal").addEventListener("mousemove", (e) => {
+  const P = S.picking;
+  if (!P) return;
+  const i = goalChoiceAt(e);
+  $("goal").classList.toggle("aimable", i >= 0);
+  const h = i >= 0 ? i : undefined;
+  if (P.hover !== h) { P.hover = h; render(); }
+});
+$("goal").addEventListener("mouseleave", () => {
+  $("goal").classList.remove("aimable");
+  if (S.picking && S.picking.hover !== undefined) { S.picking.hover = undefined; render(); }
+});
+$("goal").addEventListener("click", (e) => {
+  const P = S.picking, i = goalChoiceAt(e);
+  if (!P || i < 0) return;
+  // (picked here: not a click away, which would put the card back)
+  e.stopPropagation();
+  // (as clicking the option does: it plays the card)
+  P.idx = i;
+  P.hover = undefined;
+  $("goal").classList.remove("aimable");
+  commit();
+});
+
+// Which of `text`'s characters (by code point, as Lean counts) the mouse is
+// over, in `el`, which draws that text: { c, at } — at from lineUp — or null.
+function charUnder(el, text, e) {
+  const at = lineUp(el, text);
   const pos = document.caretPositionFromPoint?.(e.clientX, e.clientY)
     ?? ((r) => r && { offsetNode: r.startContainer, offset: r.startOffset })(document.caretRangeFromPoint?.(e.clientX, e.clientY));
-  if (!at || !pos) return clearSubterm();
-  // which of Lean's characters the mouse is over (the one whose box holds it)
+  if (!at || !pos) return null;
+  // (the one whose box holds the mouse)
   const inBox = ([n, k, , len]) => {
     const r = document.createRange();
     r.setStart(n, k); r.setEnd(n, k + (len ?? 1));
@@ -1459,10 +1502,20 @@ document.addEventListener("mousemove", (e) => {
   };
   // (over a symbol drawn by CSS — lim, Σ's = 0 — it has no text: the first
   // of Lean's characters after it stands for it)
-  const drawn = e.target.closest(".glyph");
+  const drawn = e.target.closest?.(".glyph");
   const c = drawn ? at.findIndex((p) => drawn.compareDocumentPosition(p[0]) & Node.DOCUMENT_POSITION_FOLLOWING)
-    : at.findIndex((p, i) => (p[0] === pos.offsetNode && (p[1] === pos.offset || p[1] === pos.offset - 1)) && inBox(p));
-  if (c < 0 || /\s/.test([...text][c])) return clearSubterm();
+    : at.findIndex((p) => p[0] === pos.offsetNode && (p[1] === pos.offset || p[1] === pos.offset - 1) && inBox(p));
+  return c < 0 || /\s/.test([...text][c]) ? null : { c, at };
+}
+document.addEventListener("mousemove", (e) => {
+  if (!subtermMark) return;
+  // (not while a card is picked up: the goal is then for choosing where)
+  if (S.picking) return clearSubterm();
+  const hit = tableAt(e.target);
+  if (!hit?.table?.pieces || !hit.el) return clearSubterm();
+  const text = hit.table.text, under = charUnder(hit.el, text, e);
+  if (!under) return clearSubterm();
+  const { c, at } = under;
   // (the smallest piece with something showing: not SeqLim's hidden name alone)
   const shows = (p) => at.slice(p.s, p.e).some(([n]) => !n.parentElement?.closest(".pw-hide"));
   let best = null;
@@ -1550,7 +1603,7 @@ $("facts").addEventListener("click", (e) => {
 // re-render under the mouse.
 const sameVar = document.head.appendChild(document.createElement("style"));
 document.addEventListener("mouseover", (e) => {
-  const v = e.target.closest(".arena .var[data-v]")?.dataset.v;
+  const v = !S.picking && e.target.closest(".arena .var[data-v]")?.dataset.v;
   sameVar.textContent = v ? `.arena .var[data-v="${CSS.escape(v)}"] { background: #ffd59e2e;
     box-shadow: 0 0 0 2px #ffd59e2e; border-radius: 3px; text-shadow: 0 0 8px #ffd59e99; }` : "";
 });
