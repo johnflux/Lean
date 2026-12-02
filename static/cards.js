@@ -447,11 +447,12 @@ const TIPS = {
 // Each variable keeps one colour everywhere — in the goal, the facts, and
 // in You — so you can follow ε from ∀ ε > 0 to the ε you introduced.
 // (All equally bright to the eye — relative luminance 0.65 — so no letter
-// stands out just for its hue.)
-const VAR_COLOURS = { "ε": "#ffcc51", "δ": "#ffcc51", N: "#92e6a0", n: "#9fdaff", m: "#9fdaff",
-  a: "#ffc1e1", b: "#e0c9ff", c: "#f9c7c7", s: "#ffc7a9", t: "#81e4d5",
-  x: "#a6d9ff", y: "#ffd59e", z: "#91e86a", d: "#e9c6ff", w: "#f3cbb1" };
-const PALETTE = ["#ffc1e1", "#e0c9ff", "#ffc7a9", "#81e4d5", "#aad8ff", "#ffca84", "#91e86a"];
+// stands out just for its hue.) No greens or teals: those are ∧ and the
+// Split and Finish cards.
+const VAR_COLOURS = { "ε": "#ffcc51", "δ": "#ffcc51", N: "#c6d2ff", n: "#9fdaff", m: "#9fdaff",
+  a: "#ffc1e1", b: "#e0c9ff", c: "#f9c7c7", s: "#ffc7a9", t: "#ead290",
+  x: "#a6d9ff", y: "#ffd59e", z: "#f3c4ff", d: "#e9c6ff", w: "#f3cbb1" };
+const PALETTE = ["#ffc1e1", "#e0c9ff", "#ffc7a9", "#c6d2ff", "#aad8ff", "#ffca84", "#f3c4ff"];
 function varColour(name) {
   const base = name[0];
   if (VAR_COLOURS[base]) return VAR_COLOURS[base];

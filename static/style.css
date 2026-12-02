@@ -58,9 +58,9 @@ body {
   border: 1px solid var(--line); background: #1d3352; transition: box-shadow .2s, border-color .2s, background-color .2s, transform .2s; }
 .chip.num { font-size: 26px; }
 .chip.num .type { color: var(--type); opacity: .55; }
-/* A fact's name (h) as its own purple tag. */
-.name { display: inline-block; font: bold 18px/1.3 ui-monospace, Menlo, monospace; color: #f2e9ff;
-  background: #7b3fd1; border: 1px solid #b48cff; border-radius: 6px; padding: 1px 8px; }
+/* A fact's name (h): purple bold text, no box, so it labels the fact
+   without outshining it. */
+.name { display: inline-block; font: bold 18px/1.3 ui-monospace, Menlo, monospace; color: #b993ff; }
 .colon { margin-left: -2px; }
 /* ← h: a slim gap rather than a full monospace space. */
 .name .rev { margin-right: .15em; }
@@ -331,7 +331,7 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .assumed-tag { font: 11px Georgia, serif; color: var(--dim); letter-spacing: 1px; text-transform: uppercase; margin-left: 2px; }
 /* The finished theorem, shown in You once proved. */
 .chip.proved { border-color: #7fbf8f; box-shadow: 0 0 12px #7fbf8f55; }
-.chip.proved .name { background: #2b5a3a; border-color: #7fbf8f; }
+.chip.proved .name { color: var(--good); }
 .proved-tag { font: 11px Georgia, serif; color: var(--good); letter-spacing: 1px; text-transform: uppercase; margin-left: 2px; }
 
 /* Finished goals stay, ticked; waiting goals can be clicked to work on. */
