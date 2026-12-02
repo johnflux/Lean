@@ -1416,7 +1416,7 @@ function prettyPowers(html, table) {
 //   k ∈ [a, b), Icc a b as k ∈ [a, b]; any other ∑ x ∈ S, … or ∑ i, …
 //   gets Σ with what it ranges over underneath
 function prettyGlyphs(html) {
-  if (!/=&gt;|!\[|↑|Real\.|∑/.test(html)) return html;
+  if (!/=&gt;|!\[|↑|Real\.|∑|SeqLim/.test(html)) return html;
   const box = document.createElement("div");
   box.innerHTML = html;
   const chars = [];
@@ -1424,9 +1424,44 @@ function prettyGlyphs(html) {
   for (let n; (n = walker.nextNode());) for (let k = 0; k < n.data.length; k++) chars.push([n, k]);
   const text = chars.map(([n, k]) => n.data[k]).join("");
   const jobs = [];  // [index, class, glyph?] — done last to first, so earlier places stay put
-  const glyph = (i, g) => jobs.push([i, "pw-hide", g]);
-  const hide = (i) => jobs.push([i, "pw-hide"]);
-  const insert = (i, g) => jobs.push([i, null, g]);  // (a glyph before character i, hiding nothing)
+  // (one change per character: the first to claim it — SeqLim's lambda, say,
+  // before the plain fun ↦ rule)
+  const claimed = new Set();
+  const glyph = (i, g) => { if (!claimed.has(i)) { claimed.add(i); jobs.push([i, "pw-hide", g]); } };
+  const hide = (i) => { if (!claimed.has(i)) { claimed.add(i); jobs.push([i, "pw-hide"]); } };
+  const insert = (i, g, cls = "glyph") => jobs.push([i, null, g, cls]);  // (a glyph before character i, hiding nothing)
+  // SeqLim a L (Real Analysis: a converges to L) as lim with n → ∞ under
+  // it, then aₙ = L; SeqLim (fun k => e) L as lim (k → ∞) e = L.
+  const argEnd = (i) => {  // one argument from i: a bracketed group, or a run up to a space or closing bracket
+    if (text[i] === "(") { let d = 0; for (let k = i; k < text.length; k++) { if (text[k] === "(") d++; else if (text[k] === ")" && --d === 0) return k + 1; } return -1; }
+    let k = i;
+    while (k < text.length && !/[\s()]/.test(text[k])) k++;
+    return k > i ? k : -1;
+  };
+  for (const m of text.matchAll(/(?<![\w.])SeqLim (?=\S)/g)) {
+    const a0 = m.index + 7, a1 = argEnd(a0);
+    if (a1 < 0 || text[a1] !== " ") continue;
+    const l0 = a1 + 1, l1 = argEnd(l0);
+    if (l1 < 0) continue;
+    const fn = text.slice(a0, a1).match(/^\(fun ([\w'₀-₉]+) =>\s/u);
+    for (let k = m.index; k < a0; k++) hide(k);  // "SeqLim "
+    insert(m.index, "lim", "glyph limg");
+    jobs[jobs.length - 1].push(`${fn ? fn[1] : "n"} → ∞`);
+    if (fn) {
+      // (a body with an operator at its top keeps its brackets: lim (a k + b k), not lim a k + b k)
+      const body = text.slice(a0 + fn[0].length, a1 - 1);
+      let d = 0, op = false;
+      for (let k = 0; k < body.length; k++) {
+        if ("([{".includes(body[k])) d++; else if (")]}".includes(body[k])) d--;
+        else if (d === 0 && body[k] === " " && /^[+\-−*×/=<>≤≥∧∨•]\s/.test(body.slice(k + 1))) op = true;
+      }
+      for (let k = a0 + (op ? 1 : 0); k < a0 + fn[0].length; k++) hide(k);
+      if (!op) hide(a1 - 1);
+    }
+    else insert(a1, "n", "glyph seq-n");
+    glyph(a1, " = ");
+    if (text[l0] === "(" && text[l1 - 1] === ")") { hide(l0); hide(l1 - 1); }
+  }
   for (const m of text.matchAll(/\bfun\b[^=↦]*?(=>)/g)) { const i = m.index + m[0].length - 2; glyph(i, "↦"); hide(i + 1); }
   for (const m of text.matchAll(/!\[/g)) {
     let depth = 0, j = m.index + 1;
@@ -1495,12 +1530,13 @@ function prettyGlyphs(html) {
     insert(j, b[2] === "Ico" ? ")" : "]");
   }
   jobs.sort((a, b) => b[0] - a[0] || (a[1] ? -1 : 1));
-  for (const [i, cls, g] of jobs) {
+  for (const [i, cls, g, gcls, under] of jobs) {
     const [n, k] = chars[i];
     if (!cls) {  // a glyph alone, before the character
       const shown = document.createElement("span");
-      shown.className = "glyph";
+      shown.className = gcls;
       shown.dataset.g = g;
+      if (under) shown.dataset.under = under;
       const r = document.createRange();
       r.setStart(n, k); r.collapse(true);
       r.insertNode(shown);
@@ -1591,10 +1627,16 @@ document.addEventListener("mousemove", (e) => {
     r.setStart(n, k); r.setEnd(n, k + 1);
     return [...r.getClientRects()].some((b) => e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom);
   };
-  const c = at.findIndex((p, i) => (p[0] === pos.offsetNode && (p[1] === pos.offset || p[1] === pos.offset - 1)) && inBox(p));
+  // (over a symbol drawn by CSS — lim, Σ's = 0 — it has no text: the first
+  // of Lean's characters after it stands for it)
+  const drawn = e.target.closest(".glyph");
+  const c = drawn ? at.findIndex((p) => drawn.compareDocumentPosition(p[0]) & Node.DOCUMENT_POSITION_FOLLOWING)
+    : at.findIndex((p, i) => (p[0] === pos.offsetNode && (p[1] === pos.offset || p[1] === pos.offset - 1)) && inBox(p));
   if (c < 0 || /\s/.test([...text][c])) return clearSubterm();
+  // (the smallest piece with something showing: not SeqLim's hidden name alone)
+  const shows = (p) => at.slice(p.s, p.e).some(([n]) => !n.parentElement?.closest(".pw-hide"));
   let best = null;
-  for (const p of hit.table.pieces) if (p.s <= c && c < p.e && (!best || p.e - p.s < best.e - best.s)) best = p;
+  for (const p of hit.table.pieces) if (p.s <= c && c < p.e && shows(p) && (!best || p.e - p.s < best.e - best.s)) best = p;
   // (a variable alone: the same-variable glow already lights it, and its copies)
   if (!best || (e.target.closest(".var[data-v]") && best.e - best.s === [...e.target.closest(".var").textContent].length)) return clearSubterm();
   // (widened over brackets drawn but not Lean's, till they balance: on our

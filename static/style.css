@@ -202,6 +202,10 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 /* (a glyph drawn in place of hidden characters: ↦ for =>, ( ) for ![ ], π) */
 .glyph::before { content: attr(data-g); }
 .glyph { font-style: normal; }
+/* SeqLim a L: lim with n → ∞ under it (both drawn by CSS), then aₙ = L */
+.limg { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1; margin-right: .2em; }
+.limg::after { content: attr(data-under); font-size: .45em; margin-top: .3em; white-space: nowrap; font-style: italic; }
+.seq-n::before { font-size: .6em; vertical-align: -.35em; font-style: italic; }
 /* ↑, a cast: the same number seen as another type — faint, not maths */
 .cast { opacity: .35; }
 .pw-sup { font-size: .68em; vertical-align: .62em; line-height: 0; margin-left: .06em; }
