@@ -425,8 +425,8 @@ const TIPS = {
   "∨": "∨ means \"or\": at least one is true.\nExample: x = 2 ∨ x = 3\n⟦x⟧ is ⟦2⟧, or ⟦x⟧ is ⟦3⟧.\nExample: n < 0 ∨ n ≥ 0\nAlways true: one of them must be.",
   "¬": "¬ means \"not\".\nExample: ¬ (2 = 3)\n⟦2⟧ isn't ⟦3⟧.\nExample: ¬ (∃ n : ℕ, n < 0)\nThere is no natural number below ⟦0⟧.",
   "↔": "↔ means \"if and only if\": each one gives the other.\nExample: x + 1 = 3 ↔ x = 2\nIf ⟦x + 1 = 3⟧ then ⟦x = 2⟧, and if ⟦x = 2⟧ then ⟦x + 1 = 3⟧.\nExample: ¬¬P ↔ P\n\"Not not ⟦P⟧\" is the same as ⟦P⟧.",
-  Nonempty: "Nonempty X: X has at least one element. Secretly it's ⟦∃ x : X, True⟧ — there is an x, and nothing more to check about it.\nExample: Nonempty ℕ\n⟦0⟧ is one.\nExample: Nonempty ℝ\n⟦π⟧ is one.",
-  ".Nonempty": "S.Nonempty: the set S has at least one element. Secretly it's ⟦∃ x, x ∈ S⟧.\nExample: {1, 2}.Nonempty\n⟦1 ∈ {1, 2}⟧.\nExample: ∅.Nonempty\nFalse: the empty set has nothing in it.",
+  Nonempty: "Nonempty X means X has at least one element.\nEquivalent to: ⟦∃ x : X, True⟧\nExample: Nonempty ℕ\nThere's at least one natural number.\nExample: Nonempty {x : ℝ // 2 < x ∧ x < 5}\nThere's at least one real number between ⟦2⟧ and ⟦5⟧ (⟦3⟧ will do).",
+  ".Nonempty": "S.Nonempty means the set S has at least one element.\nEquivalent to: ⟦∃ x, x ∈ S⟧\nExample: {1, 2}.Nonempty\n⟦1⟧ is in it.\nExample: {x : ℝ | x ^ 2 = 2}.Nonempty\nSome real number squares to ⟦2⟧ (⟦√2⟧ does).",
   Empty: "Empty: a type with no elements at all — you can never make one. So having one is like having False: from it, anything follows.\nExample: e : Empty ⊢ 0 = 1\nHaving ⟦e⟧ is impossible, so even this follows.\nExample: Nonempty Empty\nFalse: there's nothing in it.",
 };
 
