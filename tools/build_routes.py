@@ -31,8 +31,17 @@ def route_key(tactics):
 def pack(results):
     """{tactics key: result} → the file's compact form (see server.py):
     each distinct fact and goal is written once, in a table; positions form
-    a tree, one node per move, so shared steps are written once too."""
+    a tree, one node per move, so shared steps are written once too.
+
+    Lean's tables of a goal's pieces (lean/GameGoals.lean) are written once
+    each too, without their text (it's the goal's or fact's own): "pieces"
+    is a list of them, each [[s, e, path, type, funs?], …] with the path as
+    "1,k,2" (null if conv can't go there) and the type a number into
+    "types"; a goal's 4th entry is its target's, and "fact_pieces" gives a
+    fact's ({fact number: pieces number})."""
     facts, goals, fact_ix, goal_ix = [], [], {}, {}
+    pieces, piece_ix, types, type_ix = [], {}, [], {}
+    fact_pieces = {}
 
     def intern(table, index, item):
         k = json.dumps(item, ensure_ascii=False)
@@ -41,16 +50,32 @@ def pack(results):
             table.append(item)
         return index[k]
 
+    def packed(t):
+        rows = [[p["s"], p["e"], ",".join(p["path"]) if "path" in p else None,
+                 intern(types, type_ix, p["type"]) if "type" in p else None, *([p["funs"]] if p.get("funs") else [])]
+                for p in t["pieces"]]
+        return intern(pieces, piece_ix, rows)
+
+    def fact(h, table):
+        i = intern(facts, fact_ix, [h["type"], *h["names"]])
+        t = next((table["hyps"][n] for n in h["names"] if n in table["hyps"]), None) if table else None
+        if t and str(i) not in fact_pieces:
+            fact_pieces[str(i)] = packed(t)
+        return i
+
     root = {}
     for key, r in sorted(results.items()):
         node = root
         for t in (key.split("\n") if key else []):
             node = node.setdefault("n", {}).setdefault(t, {})
         node["r"] = 0 if not r["ok"] else [
-            intern(goals, goal_ix, [g["case"], g["target"],
-                                    [intern(facts, fact_ix, [h["type"], *h["names"]]) for h in g["hyps"]]])
+            intern(goals, goal_ix, [g["case"], g["target"], [fact(h, g.get("table")) for h in g["hyps"]]]
+                   + ([packed(g["table"]["target"])] if g.get("table") else []))
             for g in r["goals"]]
-    return {"facts": facts, "goals": goals, "tree": root}
+    out = {"facts": facts, "goals": goals, "tree": root}
+    if pieces:
+        out.update({"pieces": pieces, "types": types, "fact_pieces": fact_pieces})
+    return out
 
 
 def solution_moves(level):

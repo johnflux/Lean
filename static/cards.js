@@ -1294,10 +1294,24 @@ function importedCard(t, level) {
       // each change in each place: add_comm 1 x, not also ← add_comm x 1,
       // add_comm and ← add_comm, which all turn 1 + x into x + 1)
       const same = new Set();
+      // (Lean's table of the goal's pieces, when it sent one: see GameGoals)
+      const tableAt = (at) => (at ? goal.table?.hyps?.[at] : goal.table?.target);
       return swaps(goal).filter((c) => c.label !== `${c.from} → ${c.from}`)
-        .map((c) => (c.from && usesBound(textAt(c.at), c.from) ? deepen(c, textAt(c.at)) : c))
+        .map((c) => (c.from && usesBound(textAt(c.at), c.from) ? (exactly(c, textAt(c.at), tableAt(c.at)) ?? deepen(c, textAt(c.at))) : c))
         .filter((c) => !seen.has(c.move.args) && seen.add(c.move.args))
         .filter((c) => { const k = `${c.at ?? ""}|${c.label}`; return !same.has(k) && same.add(k); });
+    };
+    // A swap inside a ∃/∀, of exactly the piece picked, when Lean's table
+    // says how to reach it: conv => enter [1, k, 2]; rw [two_mul] changes
+    // that 2 × k and no other. (The piece: the first in the table whose
+    // text is what the option matched — the board's text, × for *.)
+    const exactly = (c, text, table) => {
+      if (!table?.pieces) return null;
+      const at = text.indexOf(c.from);
+      const piece = table.pieces.filter((p) => p.path && boardText(table.text.slice(p.s, p.e), true) === c.from)
+        .sort((a, b) => a.s - b.s)[0];
+      if (!piece || at < 0) return null;
+      return { ...c, spans: [[at, at + c.from.length]], move: { ...c.move, conv: piece.path, ...(piece.funs ? { funs: piece.funs } : {}) } };
     };
     // A swap inside a ∃/∀ (deep): played with simp only, and with no
     // argument naming the binder's own variable — that name means nothing

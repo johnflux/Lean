@@ -37,6 +37,11 @@ ANALYSIS = open(os.path.join(ROOT, "lean", "Analysis.lean"), encoding="utf-8").r
 # How every game shows ∃: with its variables' types (∃ a : A, …). It needs
 # Lean's own library, so our plain worlds import it.
 QUANTIFIERS = gameimport.QUANTIFIERS
+# The board's view of the goals (lean/GameGoals.lean): text with a table of its
+# pieces — types, and conv paths for swapping exactly one. Mathlib worlds only;
+# added when Lean runs, not to the setup the known routes are stamped with.
+GOALS = open(os.path.join(ROOT, "lean", "GameGoals.lean"), encoding="utf-8").read()
+GOALS_IMPORT = "Mathlib.Tactic.Widget.Conv"
 
 
 def hyp_name(move, key="hyp"):
@@ -128,6 +133,9 @@ _TACTIC_AFTER = re.compile(r"(?:(?<![\w.'])by|;|<;>|·)\s*([^\s()\[\]⟨⟩{},;]
 
 # Our own cards in imported games, and the Lean each plays.
 OUR_CARDS = {"cancel": "simp only"}  # x + 1 = y + 1 → x = y (add_left_inj …)
+# One step of a conv path: an argument number (@n for an implicit one), or the
+# name a binder's variable takes inside it.
+CONV_STEP = re.compile(r"^(?:@?\d{1,3}|[^\W\d][\w'₀-₉]*|_)$")
 
 
 def imported_tactic(level, move):
@@ -148,6 +156,19 @@ def imported_tactic(level, move):
         raise BadMove("unbalanced brackets")
     if card in OUR_CARDS:
         return f"{OUR_CARDS[card]} {args}".strip()
+    # A swap of exactly one piece inside a ∃ or ∀: conv goes to it (the path
+    # Lean gave, see lean/GameGoals.lean), and rw changes just that.
+    conv = move.get("conv")
+    if conv is not None and card in ("rw", "rewrite"):
+        if (not isinstance(conv, list) or len(conv) > 40
+                or not all(isinstance(x, str) and CONV_STEP.match(x) for x in conv)):
+            raise BadMove(f"not a conv path: {conv!r}")
+        funs = move.get("funs", 0)
+        if not isinstance(funs, int) or not 0 <= funs <= 8:
+            raise BadMove(f"not a conv path: funs {funs!r}")
+        rule, _, where = args.partition(" at ")
+        steps = ([f"enter [{', '.join(conv)}]"] if conv else []) + ["fun"] * funs + [f"rw {rule.strip()}"]
+        return f"conv{f' at {where.strip()}' if where else ''} => {'; '.join(steps)}"
     # A swap inside a ∃ or ∀ — of something that mentions its variable, as
     # 2 * k in ∃ k, x = 2 * k — is beyond rw: simp only does the same there.
     if move.get("deep") and card in ("rw", "rewrite"):
@@ -193,9 +214,11 @@ def run_lean(level, tactics):
     Mathlib worlds go to the long-running REPL; the rest run a fresh `lean`."""
     if level.get("imported"):
         g = GAMES[level["game"]]["_game"]
-        return REPL.run_setup(gameimport.level_setup(g, level["_level"]), level_body(level, tactics))
+        setup = gameimport.level_setup(g, level["_level"])
+        setup = {"imports": setup["imports"] + [GOALS_IMPORT], "stages": [setup["stages"][0] + [GOALS], *setup["stages"][1:]]}
+        return REPL.run_setup(setup, level_body(level, tactics) + "  game_goals\n")
     if level.get("mathlib"):
-        return REPL.run(level_header(level), level_body(level, tactics))
+        return REPL.run(f"{GOALS}\n{level_header(level)}", level_body(level, tactics) + "  game_goals\n")
     with tempfile.NamedTemporaryFile("w", suffix=".lean", delete=False, encoding="utf-8") as f:
         f.write(lean_source(level, tactics))
         path = f.name
@@ -266,7 +289,7 @@ def routes_version(level):
 
 def known_routes(level):
     """The level's known positions. Stored compactly: a table of facts
-    ([type, *names]), one of goals ([case, target, [fact, …]]), and a tree
+    ([type, *names]), one of goals ([case, target, [fact, …], table?]), and a tree
     with a node per move, {"r": result, "n": {tactic: node}}, where a result
     is 0 (the move fails) or the list of goals left ([] = solved)."""
     lid = level["id"]
@@ -300,8 +323,28 @@ def known_result(level, tactics):
         return {"ok": False, "error": "That doesn't work here."}
     facts, goals = data["facts"], data["goals"]
     out = [{"case": goals[g][0], "target": goals[g][1],
-            "hyps": [{"type": facts[h][0], "names": facts[h][1:]} for h in goals[g][2]]} for g in r]
+            "hyps": [{"type": facts[h][0], "names": facts[h][1:]} for h in goals[g][2]],
+            **({"table": stored_table(data, goals[g])} if len(goals[g]) > 3 else {})} for g in r]
     return {"ok": True, "solved": not out, "goals": out}
+
+
+def stored_table(data, goal):
+    """A goal's table of pieces, as Lean gave it (see attach_tables), from a
+    routes file's compact form (see tools/build_routes.py: pack)."""
+    types = data.get("types", [])
+
+    def unpack(text, k):
+        rows = data["pieces"][k]
+        return {"text": text, "pieces": [{"s": r[0], "e": r[1], **({"path": r[2].split(",") if r[2] else []} if r[2] is not None else {}),
+                                          **({"type": types[r[3]]} if r[3] is not None else {}),
+                                          **({"funs": r[4]} if len(r) > 4 else {})} for r in rows]}
+    hyps = {}
+    for f in goal[2]:
+        k = data.get("fact_pieces", {}).get(str(f))
+        if k is not None:
+            for n in data["facts"][f][1:]:
+                hyps[n] = unpack(data["facts"][f][0], k)
+    return {"target": unpack(goal[1], goal[3]), "hyps": hyps}
 
 
 # ---------- is Lean here? ----------
@@ -354,14 +397,40 @@ def warm(level_id):
                          daemon=True).start()
 
 
+def attach_tables(goals, messages):
+    """Each goal's table from game_goals (see lean/GameGoals.lean), where its
+    text is the goal's own: goal["table"] = {"target": {text, pieces}, "hyps":
+    {name: {text, pieces}}}. (Text that differs — a goal printed otherwise —
+    gets none: the board then works from the text alone.)"""
+    for m in messages:
+        data = m.get("data", "")
+        if m.get("severity") != "info" or not data.startswith("GAME_GOALS "):
+            continue
+        try:
+            tables = json.loads(data[len("GAME_GOALS "):])
+        except ValueError:
+            return
+        if len(tables) != len(goals):
+            return
+        for g, t in zip(goals, tables):
+            if t["target"]["text"] != g["target"]:
+                continue
+            types = {h["type"] for h in g["hyps"]}
+            g["table"] = {"target": t["target"],
+                          "hyps": {h["name"]: h["type"] for h in t["hyps"] if h["type"]["text"] in types}}
+        return
+
+
 def _check(level, tactics):
-    errors = [m for m in run_lean(level, tactics) if m.get("severity") == "error"]
+    messages = run_lean(level, tactics)
+    errors = [m for m in messages if m.get("severity") == "error"]
     unsolved = [m for m in errors if m["data"].startswith("unsolved goals")]
     other = [m for m in errors if m not in unsolved]
     if other:
         # The last move failed; report Lean's own message.
         return {"ok": False, "error": other[0]["data"], "tactics": tactics}
     goals = parse_goals(unsolved[0]["data"].split("\n", 1)[1]) if unsolved else []
+    attach_tables(goals, messages)
     return {"ok": True, "solved": not goals, "goals": goals, "tactics": tactics}
 
 
