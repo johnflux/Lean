@@ -98,6 +98,26 @@
   <span><button id="undoBtn"><kbd>B</kbd> Undo</button></span>
 </footer>
 
+<!-- A card you type for (use 4, have h : …, exact a term): played, it grows
+     into a big card over the table — the goal and what you have along its
+     top, then the box, the pieces and the keys (#pickEntry, moved in here).
+     syncTable, game.js. -->
+<div id="table" class="table hidden">
+  <div id="bigCard" class="big-card">
+    <div class="big-corner" id="bigCorner" aria-hidden="true"></div>
+    <div class="big-corner end" id="bigCorner2" aria-hidden="true"></div>
+    <header class="big-head">
+      <span id="bigName" class="big-name"></span><span id="bigKind" class="big-kind"></span>
+      <span id="bigText" class="big-text"></span>
+      <button type="button" id="bigClose" class="big-close" title="Put the card back (Esc)">✕</button>
+    </header>
+    <section class="big-board">
+      <div id="bigYou" class="big-you"></div>
+      <div id="bigGoal" class="goal-box big-goal"></div>
+    </section>
+    <div id="bigEntry" class="big-entry"></div>
+  </div>
+</div>
 <!-- The game's own hints for this level, revealed one at a time. -->
 <aside id="hintBox" class="hint-box hidden">
   <div id="hintList" class="hint-list"></div>

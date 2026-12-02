@@ -845,3 +845,43 @@ html:has(body.tucked), body.tucked { overflow: hidden; }
 .pick-more:hover { color: var(--text); }
 .entry-chips .chips-more { color: var(--dim); background: none; border-style: dashed; }
 body.tucked .card-slot.centred.in-place { translate: 0 130px; }
+
+/* The big card (syncTable, game.js): a card you type for, grown to fill the
+   table. Its own colour edges it and tints its face; its name runs down two
+   corners as a playing card's rank does; the board blurs and dims behind. */
+.table { position: fixed; inset: 0; z-index: 600; display: flex; align-items: center; justify-content: center; padding: 24px;
+  background: radial-gradient(ellipse at 50% 40%, #0a1424cc, #02050bf0 75%); backdrop-filter: blur(5px); }
+.big-card { --edge: var(--gold); position: relative; box-sizing: border-box; width: min(1100px, 100%); max-height: 100%; overflow-y: auto;
+  transform-origin: 0 0; border: 3px solid var(--edge); border-radius: 26px; padding: 18px 54px 20px;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--edge) 16%, #1f3556), #101d32 55%, #0c1729);
+  box-shadow: 0 0 0 1px #0008, 0 0 60px color-mix(in srgb, var(--edge) 35%, transparent), 0 30px 80px #000c;
+  display: flex; flex-direction: column; gap: 12px; }
+.big-corner { position: absolute; left: 14px; top: 20px; writing-mode: vertical-rl; white-space: nowrap; pointer-events: none;
+  font: bold 15px ui-monospace, Menlo, monospace; letter-spacing: 1px; color: color-mix(in srgb, var(--edge) 80%, #fff); opacity: .75; }
+.big-corner.end { left: auto; top: auto; right: 14px; bottom: 20px; transform: rotate(180deg); }
+.big-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; }
+.big-name { font: bold 34px ui-monospace, Menlo, monospace; color: #fff; }
+.big-kind { font: 15px Georgia, serif; letter-spacing: 3px; text-transform: uppercase; color: var(--edge); }
+.big-text { flex-basis: 100%; color: var(--dim); font-size: 16px; }
+.big-close { position: absolute; top: 14px; right: 18px; font-size: 20px; line-height: 1; padding: 6px 9px; border-radius: 10px;
+  color: var(--dim); background: none; border: 1px solid transparent; cursor: pointer; }
+.big-close:hover { color: var(--text); border-color: var(--line); }
+/* What you have, then the goal: the problem, along the card's top. */
+.big-board { display: flex; flex-direction: column; gap: 10px; padding: 12px 18px; border-radius: 14px;
+  background: #0a1424aa; border: 1px solid color-mix(in srgb, var(--edge) 30%, var(--line)); }
+.big-you { display: flex; flex-direction: column; gap: 6px; }
+.big-you .chips { min-height: 0; }
+.big-you .chip:not(.num) { cursor: pointer; }
+.big-you .chip:not(.num):hover { border-color: var(--edge); }
+.big-you .chip.num { cursor: pointer; }
+.big-goal { padding: 4px 0 6px; overflow-x: auto; }
+/* The box and its helpers, with room to breathe. */
+.big-entry .pick-entry { margin: 0; }
+.big-entry .entry-row input { font-size: 24px; padding: 10px 14px; }
+.big-entry .entry-tactic { font-size: 24px; }
+.big-entry .entry-row button { font-size: 18px; padding: 10px 20px; }
+.big-entry .entry-chips { margin-top: 12px; gap: 6px; }
+.big-entry .entry-chips button { font-size: 16px; padding: 4px 10px; }
+.big-entry .entry-keys { margin-top: 10px; gap: 5px; }
+.big-entry .entry-keys .row { gap: 6px; }
+.big-entry .entry-keys button { font-size: 19px; min-width: 42px; min-height: 36px; }

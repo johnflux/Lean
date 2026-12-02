@@ -423,6 +423,7 @@ function render() {
   if (before) morphGoal(before);
   renderPick();
   renderHand();
+  syncTable();
   prefetch();
   finishHints();
 }
@@ -844,7 +845,14 @@ const TUCK = 170;  // px: the hand's drop (style.css, body.tucked)
 function fitColumns() {
   const home = innerHeight - document.querySelector(".controls").offsetHeight - 300;  // (.hand's min-height)
   const cols = [$("left"), $("right")];
-  const fit = (drop) => { for (const col of cols) col.style.setProperty("--room", `${Math.max(200, home + drop - col.getBoundingClientRect().top - 10)}px`); };
+  // (the right column may reach down to the cards actually below it: the
+  // fan's ends sit lower than its middle)
+  // (measured where they are now: still slid down, if they were)
+  const r = $("right").getBoundingClientRect(), wasTucked = document.body.classList.contains("tucked");
+  const under = [...$("hand").querySelectorAll(".card-slot:not(.centred):not(.selected) .card")]
+    .map((c) => c.getBoundingClientRect()).filter((b) => b.right > r.left && b.left < r.right).map((b) => b.top - (wasTucked ? TUCK : 0));
+  const floor = { left: home, right: Math.max(home, Math.min(innerHeight - 60, ...under)) };
+  const fit = (drop) => { for (const col of cols) col.style.setProperty("--room", `${Math.max(200, floor[col.id] + drop - col.getBoundingClientRect().top - 10)}px`); };
   // (the board itself ends there, so nothing in it can push the hand down)
   const arena = $("left").parentElement;
   arena.style.height = `${Math.max(200, home - arena.getBoundingClientRect().top)}px`;
@@ -999,12 +1007,61 @@ function setupEntry(k, value = "", error = "") {
       several: ws.length > 1 } : { rewrites: REWRITERS.has(k.name) });
   // Nothing to pick: straight to typing.
   if (!S.picking?.choices?.length) setTimeout(() => inp.focus(), 0);
+  syncTable();
 }
 
 $("entryOpen").addEventListener("click", () => {
   $("entryOpen").classList.add("hidden");
   $("pickEntry").classList.remove("hidden");
+  syncTable();
   $("entryInput").focus();
+});
+
+// A card you type for, played: it grows from where it lies into a big card
+// over the whole table, so the box, its pieces and keys have room — the
+// goal and what you have copied along its top (click one of yours to put
+// its name in the box). Shut, the box goes back to the card panel.
+function syncTable() {
+  const P = S.picking, open = !!P && entryShown();
+  const table = $("table"), was = !table.classList.contains("hidden");
+  if (!open) {
+    if (was) {
+      table.classList.add("hidden");
+      $("pick").appendChild($("pickEntry"));
+    }
+    return;
+  }
+  const k = CARDS[S.level.cards[P.slot]];
+  const big = $("bigCard");
+  big.style.setProperty("--edge", $("pick").style.getPropertyValue("--edge") || "var(--gold)");
+  $("bigName").textContent = $("bigCorner").textContent = $("bigCorner2").textContent = k.name;
+  $("bigKind").textContent = k.title ?? "";
+  setHTML($("bigText"), mathHTML(k.text ?? "", [], { tips: false, prose: true }));
+  // (what you have: the numbers, then the facts — as You shows them)
+  setHTML($("bigYou"), `<div class="chips">${$("vars").innerHTML}</div><div class="chips">${$("facts").innerHTML}</div>`);
+  $("bigGoal").innerHTML = $("goal").innerHTML;
+  $("bigGoal").style.fontSize = $("goal").style.fontSize;
+  if ($("pickEntry").parentElement !== $("bigEntry")) $("bigEntry").appendChild($("pickEntry"));
+  if (was) return;
+  table.classList.remove("hidden");
+  // (it grows out of the card being played)
+  const from = document.querySelector(`#hand .card-slot[data-slot="${P.slot}"] .card`)?.getBoundingClientRect();
+  if (from && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const to = big.getBoundingClientRect();
+    big.animate([
+      { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`, opacity: 0.6, borderRadius: "40px" },
+      { transform: "none", opacity: 1 }],
+    { duration: 380, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" });
+    table.animate([{ backgroundColor: "#04070d00", backdropFilter: "blur(0px)" }, {}], { duration: 380, easing: "ease-out" });
+  }
+  setTimeout(() => $("entryInput").focus(), 0);
+}
+$("bigClose").addEventListener("click", () => unstage());
+// (a click on the table around the card puts it back too)
+$("table").addEventListener("mousedown", (e) => { if (e.target === $("table")) unstage(); });
+$("bigYou").addEventListener("click", (e) => {
+  const c = e.target.closest("[data-name]");
+  if (c && c.dataset.name !== "proved") insertEntry(c.dataset.name);
 });
 
 // The pieces of statements worth starting from: each whole, then its sides
