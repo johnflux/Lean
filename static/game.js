@@ -671,7 +671,7 @@ function setupEntry(k, value = "", error = "") {
   const inp = $("entryInput");
   inp.value = value;
   // (a card may word its box for the goal: use asks for as many as there are)
-  inp.placeholder = (typeof k.input.placeholder === "function" ? g && k.input.placeholder(g) : k.input.placeholder) ?? "";
+  inp.placeholder = inp.dataset.placeholder = (typeof k.input.placeholder === "function" ? g && k.input.placeholder(g) : k.input.placeholder) ?? "";
   $("entryError").textContent = error;
   $("entryError").classList.toggle("hidden", !error);
   const thms = new Set((S.level.theorems ?? []).map((t) => t.name));
@@ -1166,8 +1166,8 @@ $("hand").addEventListener("click", (e) => {
   S.picking = S.active = null;
   stage(+w.dataset.i);
 });
-// Options: clicking one chooses it; double-click (or Play) plays.
-// Clicking an option plays the card with it, straight away.
+// Options: clicking one plays the card with it, straight away — unless the
+// box for typing is open, when it fills the box instead.
 $("pickOptions").addEventListener("click", (e) => {
   const b = e.target.closest(".pick-opt, .pick-where button");
   if (!b || S.busy) return;
@@ -1179,16 +1179,36 @@ $("pickOptions").addEventListener("click", (e) => {
   P.idx = b.matches(".pick-opt") && places.length > 1
     ? P.choices.indexOf(places.find((x) => x.at === cur?.at) ?? places[0]) : +b.dataset.i;
   P.hover = undefined;
+  // With the box open, an option is a way to fill it in: its text goes in
+  // the box, to edit or play — it isn't played.
+  const typed = P.choices[P.idx]?.move?.args;
+  if (entryShown() && typed !== undefined) {
+    const inp = $("entryInput");
+    inp.value = typed;
+    P.idx = -1;  // (what's in the box is what plays, edited or not)
+    inp.placeholder = inp.dataset.placeholder ?? "";
+    render();
+    inp.focus();
+    inp.setSelectionRange(typed.length, typed.length);
+    return;
+  }
   if (b.matches(".pick-opt") && places.length > 1) return render();
   commit();
 });
-// Hovering an option previews it in the goal (without choosing it).
+const entryShown = () => !$("pickEntry").classList.contains("hidden");
+// Hovering an option previews it in the goal (without choosing it) — and,
+// with the box open, shows in the box how you'd type it.
 $("pickOptions").addEventListener("mouseover", (e) => {
   const b = e.target.closest(".pick-opt, .pick-where button");
   const i = b ? +b.dataset.i : undefined;
+  if (S.picking && entryShown()) {
+    const inp = $("entryInput"), typed = i !== undefined && S.picking.choices?.[i]?.move?.args;
+    inp.placeholder = typed || (inp.dataset.placeholder ?? "");
+  }
   if (S.picking && S.picking.hover !== i) { S.picking.hover = i; render(); }
 });
 $("pickOptions").addEventListener("mouseleave", () => {
+  $("entryInput").placeholder = $("entryInput").dataset.placeholder ?? "";
   if (S.picking && S.picking.hover !== undefined) { S.picking.hover = undefined; render(); }
 });
 // A tip (see TIPS in cards.js): what it means; then under one "Examples"

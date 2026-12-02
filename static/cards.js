@@ -998,6 +998,12 @@ function usePlaceholder(target) {
   return `values for ${ws.map((w) => w.name).join(", ")}${eg}`;
 }
 
+// A game's "definitions" are just what it documents. These are built-in
+// types (inductives and classes), not definitions: rw can't unfold them
+// ("rw [Nonempty]" is an error), so no "→ what it means" option for them.
+const NOT_UNFOLDABLE = new Set(["Nonempty", "Inhabited", "IsEmpty", "Subsingleton", "Decidable", "Prop", "Eq", "True", "False",
+  "And", "Or", "Exists", "Iff", "Empty", "Unit", "PUnit", "Bool", "Nat", "Int", "Fin", "Option", "Sum", "Prod", "Subtype", "List"]);
+
 function importedCard(t, level) {
   const meta = IMPORTED[t] ?? { title: t, art: t, kind: "power" };
   const argMode = meta.args ?? "optional";
@@ -1060,7 +1066,7 @@ function importedCard(t, level) {
           move: { ...mv(at(p, r.args)), ...(r.reverse ? { reverse: true } : {}) },
         }))),
         // a definition, where it appears: rw [dot] says what dot means
-        ...(level.definitions ?? []).flatMap((d) => {
+        ...(level.definitions ?? []).filter((d) => !NOT_UNFOLDABLE.has(d.name.replace(/[«»]/g, ""))).flatMap((d) => {
           const short = d.name.split(".").pop();
           return places.filter((p) => mentions(p.text, short))
             .map((p) => ({ tag: d.name, at: p.at, from: short, label: `${short} → what it means`, move: mv(at(p, `[${d.name}]`)) }));
