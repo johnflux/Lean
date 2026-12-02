@@ -126,6 +126,10 @@ FORBIDDEN = re.compile(r"(?<![\w.])(do|macro|elab|syntax|set_option|run_tac|nati
 _TACTIC_AFTER = re.compile(r"(?:(?<![\w.'])by|;|<;>|·)\s*([^\s()\[\]⟨⟩{},;]+)")
 
 
+# Our own cards in imported games, and the Lean each plays.
+OUR_CARDS = {"cancel": "simp only"}  # x + 1 = y + 1 → x = y (add_left_inj …)
+
+
 def imported_tactic(level, move):
     card, args = move.get("card"), move.get("args", "")
     if card not in level["cards"]:
@@ -142,6 +146,14 @@ def imported_tactic(level, move):
             raise BadMove("unbalanced brackets")
     if depth:
         raise BadMove("unbalanced brackets")
+    if card in OUR_CARDS:
+        return f"{OUR_CARDS[card]} {args}".strip()
+    # A swap inside a ∃ or ∀ — of something that mentions its variable, as
+    # 2 * k in ∃ k, x = 2 * k — is beyond rw: simp only does the same there.
+    if move.get("deep") and card in ("rw", "rewrite"):
+        return f"simp only {args}".strip()
+    if move.get("deep") and card == "rwa":
+        return f"simp only {args}; assumption".strip()
     return f"{card} {args}".strip()
 
 

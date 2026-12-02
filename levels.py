@@ -674,7 +674,10 @@ def _register_game(game):
             "world_intro": w["introduction"] if l["number"] == 1 else "",
             # (the world's picture, for its story)
             "world_image": w.get("image"),
-            "cards": [t for t in tactics if t not in disabled],
+            # (plus our own Cancel card where rw is: x + 1 = y + 1 → x = y. Not
+            # in NNG, whose own numbers Mathlib's cancelling doesn't know.)
+            "cards": [t for t in tactics if t not in disabled]
+                     + (["cancel"] if "rw" in tactics and "rw" not in disabled and game["id"] != "nng4" else []),
             "tactic_docs": {t: docs["tactic"].get(t, docs["tactic"].get(f"«{t}»", {})).get("text", "") for t in tactics},
             "theorems": list(theorems), "definitions": list(definitions),
             # what the statement says, in words (the doc comment the game's

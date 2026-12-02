@@ -508,6 +508,8 @@ const IMPORTED = {
   // args: "none" (never takes any), "optional", or "required" (default optional)
   use: { title: "Witness", art: "‹Choose› k ‹for› ∃ k", kind: "power", args: "required" },
   refine: { title: "Fill in", art: "⟨?_, ?_⟩", kind: "power", args: "required" },
+  // (our own card: cancel the same thing on both sides)
+  cancel: { title: "Cancel", art: "x + 1 = y + 1 ‹→› x = y", kind: "mirror", args: "none" },
   rw: { title: "Swap", art: "▲ ⇄ ●", kind: "swap", args: "required" },
   rewrite: { title: "Swap", art: "▲ ⇄ ●", kind: "swap", args: "required" },
   rwa: { title: "Swap & match", art: "▲ ⇄ ● ✓", kind: "swap", args: "required" },
@@ -696,13 +698,20 @@ function matchPattern(side, vars, text, full = false) {
     // (the first place that's really it: in p ∣ p × q, a × b isn't
     // "p ∣ p" × q — so on to the next start; and never half a bracket:
     // 2 * (x + 1, h ∘ k) 3)
-    const ok = (x) => x && whole(order.map((v, i) => x[i + 1])) && balanced(x[0]) && order.every((v, i) => isTerm(x[i + 1]));
+    // (a value with a ∃/∀ of its own runs to the end of its scope: so it
+    // must end the match, and the match its bracket or the text — not
+    // "∃ k : ℕ, x" taken from ∃ k : ℕ, x + 1 = …)
+    const binds = (v) => { let d = 0; for (const c of v) { if ("([{⟨".includes(c)) d++; else if (")]}⟩".includes(c)) d--; else if (!d && /[∃∀∑∏λ]/u.test(c)) return true; } return /(?:^|\s)fun\s/.test(v); };
+    const scoped = (x) => order.every((v, i) => !binds(x[i + 1]) || (x[0].trimEnd().endsWith(x[i + 1].trimEnd())
+      && /^\s*(?:$|\))/.test(t.slice(x.index + x[0].length))));
+    const ok = (x) => x && whole(order.map((v, i) => x[i + 1])) && balanced(x[0]) && order.every((v, i) => isTerm(x[i + 1])) && scoped(x);
     const t = text.trim();
     if (full) { m = new RegExp(`^${w}$`).exec(t); if (!ok(m)) m = null; }
     else {
       // (each start tried with the variables as short as they'll go, then
       // as long: a + b in x + y + z is x + y and z, as Lean groups it)
-      const at = (pat) => new RegExp(`(?:^|(?<=\\()|(?<=(?:^|\\s)(?:${looser})\\s))${pat}(?=$|\\)|\\s(?:${looser})(?:\\s|$))`, "y");
+      // (or just after a ∃'s comma: the x + 1 = … of ∃ k, x + 1 = …)
+      const at = (pat) => new RegExp(`(?:^|(?<=\\()|(?<=,\\s)|(?<=(?:^|\\s)(?:${looser})\\s))${pat}(?=$|\\)|\\s(?:${looser})(?:\\s|$))`, "y");
       const rxs = [at(w), at(w.replaceAll(")+?)", ")+)"))];
       for (let i = 0; i < t.length && !m; i++) for (const rx of rxs) { rx.lastIndex = i; const x = rx.exec(t); if (!m && ok(x)) m = x; }
     }
@@ -1083,6 +1092,33 @@ function usePreview(target, n = 1) {
   return { text, ranges };
 }
 
+// The variables bound around position `pos` of `text`: those of each ∃, ∀,
+// ∑, ∏ or fun whose body `pos` is in (∃ k, x = 2 * k: at 2 * k, k).
+function boundAt(text, pos) {
+  const scopes = [];  // [{ names, depth }]
+  let depth = 0;
+  for (let i = 0; i < pos && i < text.length; i++) {
+    const c = text[i];
+    if ("([{⟨".includes(c)) depth++;
+    else if (")]}⟩".includes(c)) { depth--; while (scopes.length && scopes.at(-1).depth > depth) scopes.pop(); }
+    else if ("∃∀∑∏".includes(c)) {
+      const b = existsBinder(text.slice(i), c);
+      if (b) scopes.push({ names: b.names.map((n) => n.name), depth });
+    } else if (/^(?:fun|λ)\s/.test(text.slice(i, i + 4)) && !/[\w']/.test(text[i - 1] ?? "")) {
+      const m = text.slice(i).match(/^(?:fun|λ)\s+(.+?)\s*(?:=>|↦)/);
+      if (m) scopes.push({ names: m[1].replace(/[():]/g, " ").split(/\s+/).filter((w) => /^[\p{L}_][\p{L}\p{N}_']*$/u.test(w)), depth });
+    }
+  }
+  return scopes.flatMap((sc) => sc.names);
+}
+// Does `piece`, found in `text`, use a variable bound around it there? (rw
+// can't rewrite it then — simp only can.)
+function usesBound(text, piece) {
+  const at = text.indexOf(piece);
+  if (at < 0) return false;
+  return boundAt(text, at).some((n) => new RegExp(`(?<![\\p{L}\\p{N}_'])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}_'])`, "u").test(piece));
+}
+
 // What intro with `n` names would take from the goal (ranges to light
 // up): the ∀s and the "A →"s at the front, in order — a whole ∀ x : T, once
 // every variable has a name, else just the names; ∀ ε > 0, takes two (ε
@@ -1208,7 +1244,24 @@ function importedCard(t, level) {
       return texts.some((x) => matchPattern(l, binderNames(th.statement), x));
     }).map((th) => th.name);
   };
-  if (t === "rw" || t === "rewrite" || t === "rwa") {
+  if (t === "cancel") {
+    // The same thing added on both sides of an equation, cancelled: in the
+    // goal or a fact, inside a ∃ or ∀ too (x + 1 = 2 × k + 1 → x = 2 × k).
+    card.pickTitle = "Cancel where?";
+    const rules = [["b + a = c + a", "b = c", "add_left_inj"], ["a + b = a + c", "b = c", "add_right_inj"]];
+    card.choices = (goal) => {
+      const places = [{ at: null, text: goal.target },
+        ...facts(goal).flatMap((h) => h.names.map((n) => ({ at: n, text: h.type })))];
+      const seen = new Set();
+      return places.flatMap((p) => rules.flatMap(([from, to, name]) => {
+        const m = matchPattern(from, ["a", "b", "c"], p.text);
+        if (!m) return [];
+        const args = p.at ? `[${name}] at ${p.at}` : `[${name}]`;
+        return seen.has(args) ? [] : (seen.add(args), [{ at: p.at, from: m.text, label: `${m.text} → ${m.fill(to)}`, move: mv(args) }]);
+      }));
+    };
+    card.spent = ({ goal }) => !goal || !card.choices(goal).length;
+  } else if (t === "rw" || t === "rewrite" || t === "rwa") {
     card.pickTitle = "Swap with which assumption or theorem?";
     // Each way to swap, in each place it can: the goal, or an assumption
     // (`at h`). A fact's swap goes only where its left side appears, so
@@ -1216,7 +1269,16 @@ function importedCard(t, level) {
     // matched by its text, so it's offered everywhere (the panel asks).
     card.choices = (goal) => {
       const seen = new Set();
-      return swaps(goal).filter((c) => !seen.has(c.move.args) && seen.add(c.move.args));
+      // (one inside a ∃/∀ that touches its variable is played with simp
+      // only, which can rewrite there: move.deep)
+      const textAt = (at) => (at ? goal.hyps.find((h) => h.names.includes(at))?.type ?? "" : goal.target);
+      // (none that changes nothing — add_comm r r on r + r — and one of
+      // each change in each place: add_comm 1 x, not also ← add_comm x 1,
+      // add_comm and ← add_comm, which all turn 1 + x into x + 1)
+      const same = new Set();
+      return swaps(goal).filter((c) => !seen.has(c.move.args) && seen.add(c.move.args) && c.label !== `${c.from} → ${c.from}`)
+        .filter((c) => { const k = `${c.at ?? ""}|${c.label}`; return !same.has(k) && same.add(k); })
+        .map((c) => (c.from && usesBound(textAt(c.at), c.from) ? { ...c, move: { ...c.move, deep: true } } : c));
     };
     const swaps = (goal) => {
       const places = [{ at: null, text: goal.target },
