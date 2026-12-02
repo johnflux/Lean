@@ -719,6 +719,8 @@ function renderHand() {
     w.style.zIndex = piled.length + 2;
     w.classList.remove("selected", "aiming", "centred");
     w.classList.add("piled", "opened");
+    // (its back cover, drawn on the slot, in the pack's own edge colour)
+    w.style.setProperty("--edge", getComputedStyle(w.querySelector(".card")).getPropertyValue("--edge"));
   }
   // (clicking the pile puts the pack back: the hand as it was)
   let back = $("pileHit");
