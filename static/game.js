@@ -622,8 +622,28 @@ function setupEntry(k, value = "", error = "") {
   // (the card's own suggestions, else everything on the board)
   const names = [...new Set(k.input.suggest?.(g) ?? (g?.hyps ?? []).flatMap((h) => h.names))];
   const doc = (n) => (S.level.theorems ?? []).find((t) => t.name === n);
-  $("entryChips").innerHTML = names.map((n) => `<button type="button" data-insert="${esc(n)}" class="${thms.has(n) ? "thm" : ""}"
+  // (and the numbers on the board: 0, 2, 5 …)
+  const texts = [g?.target ?? "", ...(g?.hyps ?? []).map((h) => h.type)];
+  const nums = [...new Set(texts.join(" ").match(/(?<![\w.'₀-₉])\d+(?![\w'])/g) ?? [])].sort((a, b) => a - b);
+  // (have starts with a new name: h1 :, or the next free one)
+  const taken = new Set((g?.hyps ?? []).flatMap((h) => h.names));
+  let fresh = "";
+  if (k.name === "have") for (let i = 1; !fresh; i++) if (!taken.has(`h${i}`)) fresh = `h${i} :`;
+  $("entryChips").innerHTML = [...(fresh ? [fresh] : []), ...names, ...nums.filter((n) => !names.includes(n))].map((n) => `<button type="button" data-insert="${esc(n)}" class="${thms.has(n) ? "thm" : /^\d/.test(n) ? "num" : ""}"
       title="${esc(doc(n) ? `${doc(n).statement ?? ""}\n${doc(n).doc ?? ""}` : "")}">${esc(n)}</button>`).join("");
+  // Pieces of the goal (and facts), to start from: the goal whole, its sides…
+  const disp = (t) => t.replace(/ \* /g, " × ");
+  // (statements only: a : ℕ has no pieces)
+  const said = [g?.target ?? "", ...(g?.hyps ?? []).filter((h) => !isThing(h) && !/^(Type|Sort|Prop)\b/.test(h.type)).map((h) => h.type)];
+  const ps = pieces(said.map(disp), new Set(names));
+  $("entryPieces").innerHTML = ps.map((p) => `<button type="button" data-insert="${esc(p)}" data-kind="piece">${mathHTML(p, [], { tips: false })}</button>`).join("");
+  $("entryPieces").classList.toggle("hidden", !ps.length);
+  // What goes in, when the goal says: use needs a value for the ∃'s x.
+  const need = entryNeed(k, g);
+  $("entryNeed").innerHTML = need ? `needs ${need}` : "";
+  $("entryNeed").classList.toggle("hidden", !need);
+  // The keys: digits, brackets, and the symbols this level uses.
+  $("entryKeys").innerHTML = entryKeys([...texts, S.start ?? "", ...(S.level.theorems ?? []).map((t) => t.statement ?? "")].join(" "));
   // Nothing to pick: straight to typing.
   if (!S.picking?.choices?.length) setTimeout(() => inp.focus(), 0);
 }
@@ -634,17 +654,114 @@ $("entryOpen").addEventListener("click", () => {
   $("entryInput").focus();
 });
 
-$("entryChips").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-insert]");
-  if (!b) return;
+// The pieces of statements worth starting from: each whole, then its sides
+// at =, ≤, ∧ … down to (not including) single names — those are chips.
+const PIECE_OPS = [[" ↔ "], [" → "], [" ∨ ", " or "], [" ∧ ", " and "], [" = ", " ≠ ", " ≤ ", " < ", " ≥ ", " > ", " ∈ ", " ∉ ", " ⊆ ", " ∣ ", " ≡ "],
+  [" + ", " - "], [" × ", " * ", " / "]];
+function pieces(texts, names, max = 10) {
+  const out = [];
+  const walk = (t, d) => {
+    t = unparen(t.trim());
+    const body = t.match(/^[∀∃]\s*[^,]+,\s*(.+)$/) ?? t.match(/^¬\s*(.+)$/);
+    if (body) return walk(body[1], d);
+    if (!t || d > 4 || names.has(t) || /^[\w'.₀-₉]+$/.test(t)) return;
+    if (!out.includes(t)) out.push(t);
+    for (const ops of PIECE_OPS) {
+      const sides = splitTop(t, ops);
+      if (sides) { sides.forEach((x) => walk(x, d + 1)); return; }
+    }
+  };
+  texts.forEach((t) => walk(t, 0));
+  return out.filter((p) => p.length <= 60).slice(0, max);
+}
+
+function entryNeed(k, g) {
+  if (!g) return "";
+  if (k.name === "use") {
+    const m = g.target.match(/^∃\s*([^,:]+?)(?:\s*:\s*([^,]+))?,/);
+    if (!m) return "";
+    const vs = m[1].replace(/[()]/g, "").trim().split(/\s+/);
+    const ty = m[2]?.trim();
+    // (several: use 1, 2, 3 — commas between)
+    return vs.length > 1
+      ? `values for ${vs.map((v) => `<b>${esc(v)}</b>`).join(", ")}${ty ? ` : ${esc(ty)}` : ""}, with commas between`
+      : `a value for <b>${esc(vs[0])}</b>${ty ? ` : ${esc(ty)}` : ""}`;
+  }
+  if (k.name === "have") return "a name, then <b>:</b> and what it says";
+  return "";
+}
+
+// Keys: digits, brackets, and every symbol the level's statements use (the
+// common few always: + = ( ) …), plus editing — a word at a time.
+const KEY_SYMS = ["+", "-", "×", "/", "^", "=", "≠", "<", "≤", ">", "≥", "¬", "∧", "∨", "→", "↔", "∀", "∃", "∈", "∉", "⊆", "∪", "∩", "∣", "|", "≡", "√", "∘", "↦", "←", "⁻¹"];
+const KEY_ALWAYS = new Set(["+", "-", "×", "/", "=", "<", "≤"]);
+function entryKeys(text) {
+  const t = text.replace(/ \* /g, " × ");
+  const syms = KEY_SYMS.filter((c) => KEY_ALWAYS.has(c) || t.includes(c) || (c === "↦" && /fun|λ/.test(t)));
+  const key = (label, ins, kind, cls = "") => `<button type="button" class="${cls}" data-insert="${esc(ins)}" data-kind="${kind}">${esc(label)}</button>`;
+  return `<div class="row">${[..."1234567890"].map((d) => key(d, d, "digit")).join("")}${key(".", ".", "digit")}</div>
+    <div class="row">${key("(", "(", "open")}${key(")", ")", "close")}${key("⟨", "⟨", "open")}${key("⟩", "⟩", "close")}${key(",", ",", "comma")}${key(":", ":", "op")}
+      ${syms.map((c) => key(c, c === "↦" ? "fun x ↦" : c, c === "¬" || c === "∀" || c === "∃" || c === "√" ? "prefix" : c === "⁻¹" ? "close" : "op")).join("")}</div>
+    <div class="row edit"><button type="button" data-edit="left" title="back a character">◀</button><button type="button" data-edit="right" title="forward a character">▶</button>
+      <button type="button" data-edit="back" title="delete the word before">⌫</button><button type="button" data-edit="clear" title="clear">clear</button></div>`;
+}
+
+// Drop something into the box at the cursor, spaced as it should be:
+// names and pieces as words, digits run together (1 then 2 is 12),
+// brackets hug what they hold.
+function insertEntry(text, kind = "word") {
   const inp = $("entryInput");
   const at = inp.selectionStart ?? inp.value.length;
-  const before = inp.value.slice(0, at), after = inp.value.slice(inp.selectionEnd ?? at);
-  const add = (before && !/[\s(⟨\[]$/.test(before) ? " " : "") + b.dataset.insert + (/^\s/.test(after) ? "" : " ");
+  let before = inp.value.slice(0, at), after = inp.value.slice(inp.selectionEnd ?? at);
+  const glued = /[\s(⟨\[]$/.test(before) || !before;
+  let add;
+  if (kind === "digit") add = (/[\d.]$/.test(before) || glued ? "" : " ") + text;
+  else if (kind === "close") { before = before.replace(/\s+$/, ""); add = text; }
+  else if (kind === "comma") { before = before.replace(/\s+$/, ""); add = text + " "; }
+  else if (kind === "open" || kind === "prefix") add = (glued ? "" : " ") + text;
+  else if (kind === "piece") {
+    // (a piece with an operator in it goes in brackets, should it join others)
+    // (after a name — an argument, f (a + b) — or a tighter operator)
+    const t = / /.test(text) && (/[\w'₀-₉)⟩+\-×*/^¬]$/.test(before.trim()) || /^[×*/^]/.test(after.trim())) ? `(${text})` : text;
+    add = (glued ? "" : " ") + t + (/^\s/.test(after) ? "" : " ");
+  }
+  else add = (glued ? "" : " ") + text + (/^[\s)⟩\],]/.test(after) ? "" : " ");
   inp.value = before + add + after;
   inp.focus();
   inp.selectionStart = inp.selectionEnd = before.length + add.length;
-});
+}
+
+function editEntry(what) {
+  const inp = $("entryInput");
+  const at = inp.selectionStart ?? inp.value.length, end = inp.selectionEnd ?? at;
+  if (what === "clear") { inp.value = ""; }
+  else if (what === "left") inp.selectionStart = inp.selectionEnd = Math.max(0, at - 1);
+  else if (what === "right") inp.selectionStart = inp.selectionEnd = Math.min(inp.value.length, end + 1);
+  else if (what === "back") {
+    const after = inp.value.slice(end);
+    let before = inp.value.slice(0, at);
+    if (end === at) {
+      // (a word — h1, 12, add_comm — or one symbol, and the space before it)
+      before = before.replace(/\s+$/, "");
+      before = before.replace(/(?:[\w'.₀-₉]+|.)$/u, "").replace(/\s+$/, "");
+      if (before && after && !/^\s/.test(after)) before += " ";
+    }
+    inp.value = before + after;
+    inp.selectionStart = inp.selectionEnd = before.length;
+  }
+  inp.focus();
+}
+
+for (const id of ["entryChips", "entryPieces", "entryKeys"]) {
+  // (clicking a key keeps the cursor where it is: no blur)
+  $(id).addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
+  $(id).addEventListener("click", (e) => {
+    const b = e.target.closest("[data-insert], [data-edit]");
+    if (!b) return;
+    if (b.dataset.edit) editEntry(b.dataset.edit);
+    else insertEntry(b.dataset.insert, b.dataset.kind);
+  });
+}
 $("pickEntry").addEventListener("submit", (e) => {
   e.preventDefault();
   commit();
@@ -665,7 +782,9 @@ function commit() {
   const typed = k.input && !P.choices[P.idx] ? $("entryInput").value.trim() : "";
   if (typed) {
     S.typed = { slot: P.slot, value: typed };
-    return resolve(P.slot, { card: id, args: k.input.toArgs ? k.input.toArgs(typed) : typed });
+    // (× is how the board writes times; Lean wants *)
+    const lean = typed.replace(/\s*×\s*/g, " * ");
+    return resolve(P.slot, { card: id, args: k.input.toArgs ? k.input.toArgs(lean) : lean });
   }
   // Nothing typed, nothing chosen: a card whose arguments are optional
   // plays bare.

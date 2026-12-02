@@ -540,3 +540,23 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 /* A card that does several things shows a few of them, one per line. */
 .card-art.several { flex-direction: column; justify-content: center; gap: 4px; font-size: 16px; }
 .card-art.several > span { display: block; white-space: nowrap; }
+
+/* The typing box's keys: names and numbers on the board, pieces of the
+   goal, then digits, brackets and the level's symbols. */
+.entry-need { margin-top: 6px; font: 14px var(--math); color: #9fb3c8; }
+.entry-need b { color: var(--gold); font-weight: normal; }
+.entry-chips .num { color: #ffcc51; }
+.entry-chips.pieces button { font-size: 13px; color: #cfe3f5; background: #0f1d31; }
+.entry-chips.pieces .frac { display: inline-flex; flex-direction: column; vertical-align: middle; font-size: 0.8em; line-height: 1; }
+.entry-chips.pieces .frac > span:first-child { border-bottom: 1px solid currentColor; }
+.entry-keys { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.entry-keys .row { display: flex; flex-wrap: wrap; gap: 4px; }
+.entry-keys button { font: 16px var(--math); min-width: 32px; min-height: 30px; padding: 2px 8px; color: var(--text);
+  background: #12233a; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+.entry-keys button:hover { border-color: var(--gold); }
+.entry-keys button:active { transform: translateY(1px); }
+.entry-keys .edit button { color: #8fd0ff; }
+/* While typing, the card's help steps back (it scrolls), so the keys fit
+   on a 1280×800 screen — and should it still not, the column scrolls. */
+.pick:has(.pick-entry:not(.hidden)) .pick-help { max-height: 4.6em; overflow: auto; }
+.left { max-height: calc(100vh - 150px); overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
