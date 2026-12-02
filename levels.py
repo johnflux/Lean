@@ -659,6 +659,10 @@ def _register_game(game):
         only = {t.strip("«»") for t in l.get("OnlyTactic", [])}
         if only:
             disabled |= {t for t in tactics if t not in only}
+        # (rewrite is rw without the rfl after: with rw in the hand too it is
+        # only ever the worse card, and two Rewrite cards confuse — stg4)
+        if "rw" in tactics and "rw" not in disabled:
+            disabled.add("rewrite")
         nxt = flat[k + 1] if k + 1 < len(flat) else None
         LEVELS[ids[k]] = {
             "id": ids[k], "game": game["id"], "imported": True, "mathlib": True,
