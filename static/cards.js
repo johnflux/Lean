@@ -1213,6 +1213,9 @@ function usePlaceholder(target) {
 const NOT_UNFOLDABLE = new Set(["Nonempty", "Inhabited", "IsEmpty", "Subsingleton", "Decidable", "Prop", "Eq", "True", "False",
   "And", "Or", "Exists", "Iff", "Empty", "Unit", "PUnit", "Bool", "Nat", "Int", "Fin", "Option", "Sum", "Prod", "Subtype", "List"]);
 
+// Rules Swap knows in every Mathlib game, unlocked there or not.
+const ALWAYS_RULES = [{ name: "two_mul", doc: "Twice a is a plus a.", statement: "(a : α) : 2 * a = a + a" }];
+
 function importedCard(t, level) {
   const meta = IMPORTED[t] ?? { title: t, art: t, kind: "power" };
   const argMode = meta.args ?? "optional";
@@ -1232,7 +1235,11 @@ function importedCard(t, level) {
   // (The board shows a * b as a × b: what a move copies from it goes back to
   // Lean as *. Theorems are shown the same way, so they match the board.)
   const mv = (args) => ({ card: t, args: args.replace(/ × /g, " * ") });
-  const theorems = (level.theorems ?? []).map((th) => (th.statement ? { ...th, statement: th.statement.replace(/ \* /g, " × ") } : th));
+  // (plus a few basic rules Swap always knows in the Mathlib games — those
+  // with our Cancel card — whether or not the game unlocked them: 2 × k is
+  // k + k)
+  const always = level.cards?.includes("cancel") ? ALWAYS_RULES.filter((r) => !(level.theorems ?? []).some((th) => th.name === r.name)) : [];
+  const theorems = [...(level.theorems ?? []), ...always].map((th) => (th.statement ? { ...th, statement: th.statement.replace(/ \* /g, " × ") } : th));
   // The game's equation theorems whose left side appears on the board.
   const theoremsHere = (goal) => {
     const texts = [goal.target, ...goal.hyps.filter((h) => isStatement(h, goal)).map((h) => h.type)];
@@ -1303,7 +1310,16 @@ function importedCard(t, level) {
         while (parts.at(-1) === "_") parts.pop();
         return `[${rev ?? ""}${[th, ...parts].join(" ")}]`;
       });
-      return { ...c, move: { ...c.move, args, deep: true } };
+      // (simp only changes every place its rule fits, not just this one:
+      // mul_comm 2 turns 2 × k and 2 × r — so all of them light up)
+      let spans;
+      if (c.rule) {
+        const keep = Object.fromEntries(c.rule.given.filter((g) => !named(c.rule.val[g] ?? "")).map((g) => [g, c.rule.val[g]]));
+        const side = fillIn(c.rule.side, keep), open = c.rule.vars.filter((v) => !(v in keep));
+        const texts = [...new Set(matchAll(side, open, text).map((m) => m.text))];
+        spans = texts.flatMap((t) => { const out = []; for (let i = text.indexOf(t); i >= 0; i = text.indexOf(t, i + 1)) out.push([i, i + t.length]); return out; });
+      }
+      return { ...c, ...(spans?.length ? { spans } : {}), move: { ...c.move, args, deep: true } };
     };
     const swaps = (goal) => {
       const places = [{ at: null, text: goal.target },
@@ -1365,6 +1381,7 @@ function importedCard(t, level) {
               if (!terms.every((x) => m.val[x.name] !== undefined)) return [];
               const name = `${th.name} ${terms.map((x) => arg(m.val[x.name])).join(" ")}`;
               return [{ tag: `${rev}${name}`, at: p.at, from: m.text, label: `${m.text} → ${fillIn(b, m.val)}`,
+                rule: { side: a, vars, val: m.val, given: terms.map((x) => x.name) },
                 move: { ...mv(at(p, `[${rev}${name}]`)), ...(rev ? { reverse: true } : {}) } }];
             }))) : [];
           return [...named, ...ways.flatMap(({ val, args }) => {
@@ -1374,6 +1391,7 @@ function importedCard(t, level) {
               const m = matchPattern(fillIn(a, val), open, p.text);
               if (!m) return [];
               return [{ tag: `${rev}${name}`, at: p.at, from: m.text, label: `${m.text} → ${m.fill(fillIn(b, val))}`,
+                rule: { side: fillIn(a, val), vars: open, val: {}, given: [] },
                 move: { ...mv(at(p, `[${rev}${name}]`)), ...(rev ? { reverse: true } : {}) } }];
             }));
           })];
