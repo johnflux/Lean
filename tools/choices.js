@@ -6,13 +6,13 @@
 const fs = require("fs");
 const path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "../static/cards.js"), "utf8");
-const { CARDS, display, lemmaCard, scriptCard, importedCard } =
-  new Function(`${src}; return { CARDS, display, lemmaCard, scriptCard, importedCard };`)();
+const { CARDS, boardText, lemmaCard, scriptCard, importedCard } =
+  new Function(`${src}; return { CARDS, boardText, lemmaCard, scriptCard, importedCard };`)();
 
 const input = JSON.parse(fs.readFileSync(0, "utf8"));
 const out = input.map(({ target, hyps, cards, lemmas, scripts, imported, moves = [] }) => {
   // As the game shows it (imported games: as Lean prints it, but for ×).
-  const disp = imported ? (t) => t.replace(/ \* /g, " × ") : display;
+  const disp = (t) => boardText(t, !!imported);
   const goal = { target: disp(target), hyps: hyps.map((h) => ({ ...h, type: disp(h.type) })) };
   const res = {};
   for (const id of new Set(cards)) {

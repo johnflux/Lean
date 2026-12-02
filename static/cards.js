@@ -81,6 +81,14 @@ function show(n, need = 0) {
 
 // How the game shows a Lean statement: × for *, all brackets visible, and
 // the game's numbers N as ℕ.
+// The board's text for what Lean prints: imported games as Lean writes it
+// (but × for *), ours prettified (display). Either way, a ∀ over one group
+// of variables loses its brackets, like ∃: ∀ (x y : ℕ), … → ∀ x y : ℕ, ….
+const shortForall = (t) => t.replace(/∀ \(([^(){}:]+) : ([^(){}]+?)\),/g, (_, names, ty) => `∀ ${names} : ${ty},`);
+function boardText(t, imported) {
+  return shortForall(imported ? t.replace(/ \* /g, " × ") : display(t));
+}
+
 function display(text) {
   if (text.trim() === "N") return "ℕ";
   const t = text.replace(/ \* /g, " × ");
@@ -1037,10 +1045,16 @@ function useWitnesses(target) {
   let text = p.text;
   const out = [];
   for (let b; (b = usePreview(text)); ) {
-    const head = text.slice(1, b.ranges[0][1] - 1).trim();  // "x y : ℕ", "x ∈ S", "ε > 0"
-    const m = head.match(/^([^:∈<>≤≥≠]+?)\s*(?::\s*(.+))?(?:\s*[∈<>≤≥≠].*)?$/u);
-    const names = (m?.[1] ?? head).trim().split(/\s+/);
-    for (const n of names) out.push({ name: n.replace(/[()]/g, ""), type: m?.[2]?.trim() });
+    const head = text.slice(1, b.ranges[0][1] - 1).trim();  // "x y : ℕ", "(n : ℕ) (b : Bool)", "x ∈ S", "ε > 0"
+    // (several groups, each in brackets: (n : ℕ) (i j : Fin n))
+    const groups = [...head.matchAll(/\(([^():]+):((?:[^()]|\([^()]*\))+)\)/g)];
+    if (head.startsWith("(") && groups.length) {
+      for (const [, names, ty] of groups) for (const n of names.trim().split(/\s+/)) out.push({ name: n, type: ty.trim() });
+    } else {
+      const m = head.match(/^([^:∈<>≤≥≠]+?)\s*(?::\s*(.+))?(?:\s*[∈<>≤≥≠].*)?$/u);
+      const names = (m?.[1] ?? head).trim().split(/\s+/);
+      for (const n of names) out.push({ name: n.replace(/[()]/g, ""), type: m?.[2]?.trim() });
+    }
     text = text.slice(b.ranges[0][1]).trim();
   }
   return out;
@@ -1057,9 +1071,11 @@ function usePlaceholder(target) {
   if (ne) return `any element of ${ne[1]}${eg}`;
   const se = target.match(/^(\S+|\(.+\))\.Nonempty$/);
   if (se) return `any element of ${se[1]}`;
+  // (each with its type, when the goal says: a value for a : A)
+  const named = (w) => (w.type ? `${w.name} : ${w.type}` : w.name);
   if (!ws.length) return `the witness${eg}`;
-  if (ws.length === 1) return `a value for ${ws[0].name}${eg}`;
-  return `values for ${ws.map((w) => w.name).join(", ")}${eg}`;
+  if (ws.length === 1) return `a value for ${named(ws[0])}${eg}`;
+  return `values for ${ws.map(named).join(", ")}${eg}`;
 }
 
 // A game's "definitions" are just what it documents. These are built-in

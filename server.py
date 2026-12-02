@@ -34,6 +34,9 @@ TERM = re.compile(r"^[A-Za-z0-9_' +*()]{1,200}$")
 PRELUDE = open(os.path.join(ROOT, "lean", "Prelude.lean"), encoding="utf-8").read()
 # For Mathlib worlds: their definitions (imports come from the REPL).
 ANALYSIS = open(os.path.join(ROOT, "lean", "Analysis.lean"), encoding="utf-8").read()
+# How every game shows ∃: with its variables' types (∃ a : A, …). It needs
+# Lean's own library, so our plain worlds import it.
+QUANTIFIERS = gameimport.QUANTIFIERS
 
 
 def hyp_name(move, key="hyp"):
@@ -157,7 +160,9 @@ def library(level):
 def level_header(level):
     if level.get("imported"):
         return gameimport.level_header(GAMES[level["game"]]["_game"], level["_level"])
-    return f"{ANALYSIS if level.get('mathlib') else PRELUDE}\n{library(level)}"
+    if level.get("mathlib"):
+        return f"{QUANTIFIERS}\n{ANALYSIS}\n{library(level)}"
+    return f"import Lean\n{QUANTIFIERS}\n{PRELUDE}\n{library(level)}"
 
 
 def level_body(level, tactics):

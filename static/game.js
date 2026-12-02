@@ -154,7 +154,7 @@ async function fetchCheck(moves, prefetch) {
   if ("warm" in r) S.warm = r.warm;
   // Prettify once here so everything shown (and matched for highlights) agrees.
   // (Imported games' statements are left as Lean prints them, but for ×.)
-  const disp = S.level?.imported ? (t) => t.replace(/ \* /g, " × ") : display;
+  const disp = (t) => boardText(t, S.level?.imported);
   for (const g of r.goals || []) {
     g.target = disp(g.target);
     for (const h of g.hyps) h.type = disp(h.type);
@@ -749,14 +749,12 @@ function pieces(texts, names, max = 10, keep = () => true) {
 function entryNeed(k, g) {
   if (!g) return "";
   if (k.name === "use") {
-    const m = g.target.match(/^∃\s*([^,:]+?)(?:\s*:\s*([^,]+))?,/);
-    if (!m) return "";
-    const vs = m[1].replace(/[()]/g, "").trim().split(/\s+/);
-    const ty = m[2]?.trim();
+    // (the ∃s at the front of the goal: ∃ a : A, or ∃ (n : ℕ) (b : Bool), …)
+    const ws = useWitnesses(g.target);
+    if (!ws.length) return "";
+    const one = (w) => `<b>${esc(w.name)}</b>${w.type ? ` : ${esc(w.type)}` : ""}`;
     // (several: use 1, 2, 3 — commas between)
-    return vs.length > 1
-      ? `values for ${vs.map((v) => `<b>${esc(v)}</b>`).join(", ")}${ty ? ` : ${esc(ty)}` : ""}, with commas between`
-      : `a value for <b>${esc(vs[0])}</b>${ty ? ` : ${esc(ty)}` : ""}`;
+    return ws.length > 1 ? `values for ${ws.map(one).join(", ")}, with commas between` : `a value for ${one(ws[0])}`;
   }
   if (k.name === "have") return "a name, then <b>:</b> and what it says";
   return "";

@@ -888,19 +888,30 @@ def scoped(level, cmd):
             + "".join(f"end {n}\n" for n in reversed(ns)) + "end\n")
 
 
+# How ∃ is shown in every game: with its variables' types (∃ a : A, …),
+# not Lean's ∃ a, …. Goes in after the imports, before the game's own Lean.
+QUANTIFIERS = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "lean", "GameQuantifiers.lean"),
+                   encoding="utf-8").read()
+
+
+def game_imports(game):
+    """The game's imports, and Lean's own library (QUANTIFIERS needs it)."""
+    return game["imports"] + ([] if "Lean" in game["imports"] else ["Lean"])
+
+
 def level_header(game, level):
     """The level's setup as one text (what the known routes are keyed on)."""
     prelude = game["prelude"] if level.get("support") is None else "\n".join(prelude_commands(game, level))
-    return ("\n".join(f"import {m}" for m in game["imports"]) + f"\n{prelude}\n\n{library(game, level)}\n"
+    return ("\n".join(f"import {m}" for m in game_imports(game)) + f"\n{QUANTIFIERS}\n{prelude}\n\n{library(game, level)}\n"
             + "\n".join(context_commands(level)))
 
 
 def level_setup(game, level):
     """The level's setup for the REPL: the game's imports, then its own Lean
     and the earlier levels' theorems, command by command (see mathrepl)."""
-    return {"imports": game["imports"],
+    return {"imports": game_imports(game),
             # (the lakefile's options hold in every file of the game)
-            "stages": [[f"set_option {o}" for o in level.get("options", [])] + prelude_commands(game, level),
+            "stages": [[QUANTIFIERS], [f"set_option {o}" for o in level.get("options", [])] + prelude_commands(game, level),
                        library_commands(game, level), context_commands(level)]}
 
 
