@@ -1375,7 +1375,7 @@ document.addEventListener("mousemove", (e) => {
   const key = `${best.s}-${best.e}`;
   if (tipEl.dataset.subterm === key && !tipEl.hidden) return;
   tipEl.dataset.subterm = key;
-  tipEl.innerHTML = `<div class="tip-meaning"><span class="tip-math">${esc([...text].slice(best.s, best.e).join(""))} : ${esc(best.type)}</span></div>`;
+  tipEl.innerHTML = `<div class="tip-meaning"><span class="tip-math">${esc([...text].slice(best.s, best.e).join("").replace(/ \* /g, " × "))} : ${esc(best.type)}</span></div>`;
   tipEl.hidden = false;
   const b = r.getBoundingClientRect(), w = tipEl.getBoundingClientRect().width;
   tipEl.style.left = `${Math.max(10, Math.min(innerWidth - w - 10, b.left + b.width / 2 - w / 2))}px`;
