@@ -309,22 +309,6 @@ def lean_available(level):
     return _MATHLIB_BUILT or not level.get("mathlib")
 
 
-def stored_start(level):
-    """The starting board from the level's routes file, whatever version."""
-    try:
-        with open(os.path.join(ROUTES_DIR, f"{level['id']}.json"), encoding="utf-8") as f:
-            data = json.load(f)
-        r = data["tree"]["r"]
-    except (OSError, ValueError, KeyError):
-        return None
-    if not r:
-        return None
-    facts, goals = data["facts"], data["goals"]
-    out = [{"case": goals[g][0], "target": goals[g][1],
-            "hyps": [{"type": facts[h][0], "names": facts[h][1:]} for h in goals[g][2]]} for g in r]
-    return {"ok": True, "solved": False, "goals": out}
-
-
 def check(level_id, moves):
     level = LEVELS[level_id]
     tactics = [move_to_tactic(level, m) for m in moves]
@@ -334,11 +318,6 @@ def check(level_id, moves):
         result = {**known, "tactics": tactics}
     elif key and key in START_CACHE:
         result = START_CACHE[key]
-    elif key and (old := stored_start(level)):
-        # Known routes made for an earlier setup aren't trusted for moves,
-        # but the opening board hardly ever changes: show it now, without
-        # waiting for Lean to start.
-        result = {**old, "tactics": tactics}
     elif not lean_available(level):
         result = {"ok": False, "offline": True, "error": OFFLINE_ERROR, "tactics": tactics}
     else:
