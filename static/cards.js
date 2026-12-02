@@ -204,7 +204,7 @@ const CARDS = {
         h.names.map((n) => ({ tag: n, fact: n, label: h.type, move: { card: "exact", hyp: n } }))),
   },
   intro: {
-    name: "intro", title: "Take any", art: ["‹Take any› x ‹from› ∀ x", "‹Assume› A ‹in› A → B"], kind: "power", small: true, glowGoal: true,
+    name: "intro", title: "Take any", art: ["‹Take any› x ‹from› ∀ x", "‹Assume› P ‹in› P → Q"], kind: "power", small: true, glowGoal: true,
     // (hovering lights what it takes: the ∀ x : T, or the A →)
     preview: forallPreview, countArgs: countNames,
     text: "For a goal that says \"for every x…\" or \"if… then…\": take one and go on.",
@@ -468,7 +468,8 @@ function decorate(html, tips, prose = false) {
   const re = /(?<![\p{L}\p{N}_'.])Nonempty(?![\p{L}\p{N}_'])|\.Nonempty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Empty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Type(?![\p{L}\p{N}_'])|ℕ → ℝ|succ(?=\s)|\b(?:max|min)(?=\s)| → | : | = |&lt;|&gt;|[∀∃∞≥≤×|∣≡∧∨¬↔≠∈⊆√π∑∫∘⇒⇔⊢↑⌊⌋⌈⌉]|(?<![\p{L}\p{N}_'])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/gu;
   return html.split(/(<[^>]*>)/).map((part, i) => {
     if (i % 2) return part; // a tag
-    return part.replace(re, (m) => {
+    return part.replace(re, (m, ...rest) => {
+      const at = rest[rest.length - 2], whole = rest[rest.length - 1];
       if (m === "Nonempty" || m === ".Nonempty" || m === "Empty" || m === "Type") return tip(m);
       if (m === "ℕ → ℝ") return tip(m);
       if (m === "succ") return tip(m);
@@ -482,7 +483,12 @@ function decorate(html, tips, prose = false) {
       if (m === "⌈" || m === "⌉") return tip(m, "⌈");
       if (m === "max" || m === "min") return tip(m);
       if (m === "ℕ" || m === "ℝ" || m === "ℤ") return tip(m);
-      if (prose && (m === "a" || m === "A" || m === "I")) return m;
+      // ("a", "A" and "I" are words in prose — unless maths is right next
+      // to them: the A in "goals of form A → B" is a variable)
+      const nextTo = /[→↔∧∨¬∀∃=≠<>≤≥∈∉⊆∣:]|&[lg]t;/u;
+      if (prose && (m === "a" || m === "A" || m === "I")
+        && !nextTo.test(whole.slice(Math.max(0, at - 5), at).trimEnd().slice(-4))
+        && !nextTo.test(whole.slice(at + m.length).trimStart().slice(0, 4))) return m;
       // a variable: its own colour (and, for ε, a tip)
       const t = m === "ε" && tips ? ` data-tip="${attr(TIPS["ε"])}"` : "";
       return `<span class="var${t ? " sym" : ""}" style="color:${varColour(m)}"${t}>${m}</span>`;
@@ -532,7 +538,7 @@ const IMPORTED = {
   left: { title: "Left", art: "A ∨ B → A", kind: "split", args: "none" },
   right: { title: "Right", art: "A ∨ B → B", kind: "split", args: "none" },
   exfalso: { title: "Aim for False", art: "⊢ False", kind: "mirror", args: "none" },
-  intro: { title: "Take any", art: ["‹Take any› x ‹from› ∀ x", "‹Assume› A ‹in› A → B"], kind: "power" },
+  intro: { title: "Take any", art: ["‹Take any› x ‹from› ∀ x", "‹Assume› P ‹in› P → Q"], kind: "power" },
   rintro: { title: "Take apart", art: "⟨x, hx⟩", kind: "power" },
   ext: { title: "Point by point", art: "∀ x, x ∈ A ↔ x ∈ B", kind: "mirror" },
   funext: { title: "Point by point", art: "∀ x, f x = g x", kind: "mirror" },
