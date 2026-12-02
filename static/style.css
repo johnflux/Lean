@@ -710,4 +710,6 @@ html.leaving body > * { opacity: 0; transition: opacity .2s ease-in; }
 html.leaving #stars { opacity: .3; }
 
 /* (a card picked up: its places in the goal can be clicked — game.js) */
-#goal.aimable { cursor: pointer; }
+#goal.aimable, #goal.aimable * { cursor: pointer; }
+/* (the option whose place in the goal is under the mouse: lit as if hovered) */
+.pick-opt.aimed { border-color: var(--gold); box-shadow: inset 0 0 10px #eac66e66; }

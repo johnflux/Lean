@@ -565,7 +565,8 @@ function renderPick() {
   const where = cur?.tag ? opts.filter((x) => x.tag === cur.tag) : [];
   const whereRow = where.length > 1 ? `<div class="pick-where">At: ${where.map((x) =>
     `<button class="${x === cur ? "selected" : ""}" data-i="${opts.indexOf(x)}">${x.at ? esc(x.at) : "the goal"}</button>`).join("")}</div>` : "";
-  const option = (c, i) => `<button class="pick-opt ${i === P.idx ? "selected" : ""}" data-i="${i}">
+  // (lit as if hovered when its place in the goal is: P.aim, game.js)
+  const option = (c, i) => `<button class="pick-opt ${i === P.idx ? "selected" : ""} ${i === P.aim ? "aimed" : ""}" data-i="${i}">
         ${c.tag ? `<span class="name">${tag(c.tag)}</span>` : ""}<span>${mathHTML(c.label, [], { tips: false })}</span>${c.at && opts.filter((x) => x.tag === c.tag).length < 2 ? `<span class="in">at ${esc(c.at)}</span>` : ""}</button>`;
   if (factMode(P) || opts.some((c) => c.var)) {
     // The facts in You are the choice: no second list of them here — just
@@ -1469,11 +1470,12 @@ $("goal").addEventListener("mousemove", (e) => {
   const i = goalChoiceAt(e);
   $("goal").classList.toggle("aimable", i >= 0);
   const h = i >= 0 ? i : undefined;
-  if (P.hover !== h) { P.hover = h; render(); }
+  if (P.hover !== h) { P.hover = h; P.aim = h; render(); }
 });
 $("goal").addEventListener("mouseleave", () => {
   $("goal").classList.remove("aimable");
-  if (S.picking && S.picking.hover !== undefined) { S.picking.hover = undefined; render(); }
+  const P = S.picking;
+  if (P && (P.hover !== undefined || P.aim !== undefined)) { P.hover = P.aim = undefined; render(); }
 });
 $("goal").addEventListener("click", (e) => {
   const P = S.picking, i = goalChoiceAt(e);
