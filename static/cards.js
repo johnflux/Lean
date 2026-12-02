@@ -1344,6 +1344,23 @@ function familyCard(f, level, cards) {
   };
 }
 
+// Short texts for cards that are the games' own (or not in IMPORTED): what
+// the card says, in a few words — the game's full doc is under Inspect.
+// (Text only: their choices stay as for any tactic, see importedCard.)
+const SHORT_TEXTS = {
+  push: "Push ¬ past ∀, ∃ and ∧.",
+  match: "Define something case by case.",
+  simp_add: "Rearrange sums until both sides match.",
+  Not: "¬P means P → False.",
+  knight_or_knave: "Split: a knight, or a knave.",
+  knight_interp: "Say it all in terms of knights.",
+  knave_interp: "Say it all in terms of knaves.",
+  ite: "If … then … else.",
+  repeat: "Play a tactic again and again.",
+  all_possibilities: "Try each islander in turn.",
+  case: "Work on one named case.",
+};
+
 function importedCard(t, level) {
   const meta = IMPORTED[t] ?? { title: t, art: t, kind: "power" };
   const argMode = meta.args ?? "optional";
@@ -1351,7 +1368,7 @@ function importedCard(t, level) {
   const facts = (goal) => goal.hyps.filter((h) => !isThing(h) && isStatement(h, goal));
   const card = {
     name: t, title: meta.title, art: meta.art, kind: meta.kind, small: true, smaller: !!meta.smaller, markdown: true,
-    text: meta.text ?? (firstSentence(doc) || `The ${t} tactic.`), help: doc,
+    text: meta.text ?? SHORT_TEXTS[t] ?? (firstSentence(doc) || `The ${t} tactic.`), help: doc,
     glowGoal: meta.kind === "finish" || ["constructor", "use", "left", "right"].includes(t),
     usesFacts: ["rw", "rewrite", "rwa", "exact", "obtain", "apply", "cases", "rcases", "cases'", "subst", "specialize"].includes(t),
     choices: null,
