@@ -1257,10 +1257,21 @@ function importedCard(t, level) {
         const m = matchPattern(from, ["a", "b", "c"], p.text);
         if (!m) return [];
         const args = p.at ? `[${name}] at ${p.at}` : `[${name}]`;
-        return seen.has(args) ? [] : (seen.add(args), [{ at: p.at, from: m.text, label: `${m.text} → ${m.fill(to)}`, move: mv(args) }]);
+        // (what goes: the "+ a" on each side, lit — not the whole equation)
+        // (x + 1 = y + 1: the "+ 1" ending each side; 1 + x = 1 + y: the "1 +" starting each)
+        const at0 = p.text.indexOf(m.text), [l] = splitTop(m.text, [" = "]) ?? [m.text];
+        const lEnd = at0 + l.length, rStart = lEnd + " = ".length, end = at0 + m.text.length;
+        const spans = name === "add_left_inj"
+          ? [[lEnd - `+ ${m.val.a}`.length, lEnd], [end - `+ ${m.val.a}`.length, end]]
+          : [[at0, at0 + `${m.val.a} +`.length], [rStart, rStart + `${m.val.a} +`.length]];
+        return seen.has(args) ? [] : (seen.add(args), [{ at: p.at, spans, label: `${m.text} → ${m.fill(to)}`, move: mv(args) }]);
       }));
     };
     card.spent = ({ goal }) => !goal || !card.choices(goal).length;
+    // (our own card: no game docs to borrow, so it says what it does)
+    card.markdown = false;
+    card.text = "Cancel the same thing added on both sides: x + 1 = y + 1 becomes x = y.";
+    card.help = "When both sides of an equation have the same thing added — x + 1 = y + 1, or 1 + x = 1 + y — it can go: they're equal exactly when what's left is. Works in the goal or a fact, and inside ∃ or ∀ too.";
   } else if (t === "rw" || t === "rewrite" || t === "rwa") {
     card.pickTitle = "Swap with which assumption or theorem?";
     // Each way to swap, in each place it can: the goal, or an assumption

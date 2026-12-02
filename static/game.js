@@ -254,6 +254,7 @@ function render() {
   const stmt = (n, t) => {
     const P = S.picking, c = P && P.choices?.[P.hover ?? P.idx];
     // (a swap *in* this fact — rw [Even] at h too — what it replaces lights up)
+    if (c?.at === n && c.spans) return decorate(highlightRanges(t, c.spans), true);
     if (c?.at === n && c.from) return decorate(highlight(t, c.from), true);
     if (!c || c.fact !== n || !c.from || !t.includes(" = ")) return mathHTML(t, seqs);
     const [l, ...r] = t.split(" = ");
@@ -337,6 +338,8 @@ function render() {
   if (S.result?.solved) html = `<span class="defeated">✓</span>`;
   // (highlighted goals keep their variable colours and hover help too)
   else if (g && choice?.span) html = decorate(highlightRanges(g.target, [choice.span]), true);
+  // (several pieces: Cancel lights the + 1 on each side)
+  else if (g && choice?.spans && !choice.at) html = decorate(highlightRanges(g.target, choice.spans), true);
   else if (g && choice?.from && !choice.at) html = decorate(highlight(g.target, choice.from), true);
   // induction focused, nothing chosen: every number it could be on
   else if (g && card?.usesVars && !choice) html = decorate(highlightNames(g.target, g.hyps.filter(isThing).flatMap((h) => h.names)), true);
