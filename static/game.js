@@ -1412,8 +1412,11 @@ function prettyPowers(html, table) {
 //   ![a, b, c]   as  (a, b, c)
 //   ↑n           with the ↑ faint (a cast: the same number, another type)
 //   Real.cos x   as  cos x, Real.pi as π
+//   ∑ k ∈ range n, f k   as  Σ with "k < n" underneath; Ico a b as
+//   k ∈ [a, b), Icc a b as k ∈ [a, b]; any other ∑ x ∈ S, … or ∑ i, …
+//   gets Σ with what it ranges over underneath
 function prettyGlyphs(html) {
-  if (!/=&gt;|!\[|↑|Real\./.test(html)) return html;
+  if (!/=&gt;|!\[|↑|Real\.|∑/.test(html)) return html;
   const box = document.createElement("div");
   box.innerHTML = html;
   const chars = [];
@@ -1423,6 +1426,7 @@ function prettyGlyphs(html) {
   const jobs = [];  // [index, class, glyph?] — done last to first, so earlier places stay put
   const glyph = (i, g) => jobs.push([i, "pw-hide", g]);
   const hide = (i) => jobs.push([i, "pw-hide"]);
+  const insert = (i, g) => jobs.push([i, null, g]);  // (a glyph before character i, hiding nothing)
   for (const m of text.matchAll(/\bfun\b[^=↦]*?(=>)/g)) { const i = m.index + m[0].length - 2; glyph(i, "↦"); hide(i + 1); }
   for (const m of text.matchAll(/!\[/g)) {
     let depth = 0, j = m.index + 1;
@@ -1435,9 +1439,51 @@ function prettyGlyphs(html) {
     for (let k = 0; k < 5; k++) hide(m.index + k);
     if (m[1] === "pi") { glyph(m.index + 5, "π"); hide(m.index + 6); }
   }
-  jobs.sort((a, b) => b[0] - a[0]);
+  // Sums: the part between ∑ and its comma goes under the Σ (below); here,
+  // what it ranges over is put as maths.
+  const sums = [];
+  for (const m of text.matchAll(/∑(?!')/g)) {
+    let depth = 0, j = m.index + 1;
+    for (; j < text.length; j++) {
+      if ("([{⟨".includes(text[j])) depth++;
+      else if (")]}⟩".includes(text[j])) depth--;
+      else if (text[j] === "," && depth === 0) break;
+    }
+    if (j >= text.length) continue;
+    sums.push([m.index, j]);
+    const bind = text.slice(m.index + 1, j);
+    const b = bind.match(/^\s*[\w'₀-₉]+ (∈) (range|Ico|Icc) (.+)$/u);
+    if (!b) continue;
+    const at = m.index + 1 + bind.indexOf("∈ " + b[2]);  // the ∈
+    const argsAt = at + 2 + b[2].length + 1;
+    // its arguments: split at top-level spaces
+    const args = [];
+    let d = 0, start = argsAt;
+    for (let k = argsAt; k <= j; k++) {
+      const c = k < j ? text[k] : " ";
+      if ("([".includes(c)) d++; else if (")]".includes(c)) d--;
+      else if (c === " " && d === 0) { args.push([start, k]); start = k + 1; }
+    }
+    if (args.length !== (b[2] === "range" ? 1 : 2)) continue;
+    const bare = ([s0, e0]) => { if (text[s0] === "(" && text[e0 - 1] === ")") { hide(s0); hide(e0 - 1); } };
+    for (let k = at + 2; k < argsAt; k++) hide(k);  // "range " / "Ico "
+    if (b[2] === "range") { glyph(at, "<"); bare(args[0]); continue; }
+    insert(args[0][0], "["); bare(args[0]);
+    glyph(args[0][1], ", "); bare(args[1]);
+    insert(j, b[2] === "Ico" ? ")" : "]");
+  }
+  jobs.sort((a, b) => b[0] - a[0] || (a[1] ? -1 : 1));
   for (const [i, cls, g] of jobs) {
     const [n, k] = chars[i];
+    if (!cls) {  // a glyph alone, before the character
+      const shown = document.createElement("span");
+      shown.className = "glyph";
+      shown.dataset.g = g;
+      const r = document.createRange();
+      r.setStart(n, k); r.collapse(true);
+      r.insertNode(shown);
+      continue;
+    }
     const r = document.createRange();
     r.setStart(n, k); r.setEnd(n, k + 1);
     const span = document.createElement("span");
@@ -1450,7 +1496,56 @@ function prettyGlyphs(html) {
       span.before(shown);
     }
   }
+  if (sums.length) bigSums(box);
   return box.innerHTML;
+}
+// Each ∑ with what it ranges over set small underneath it, as lim has its
+// n → ∞; the comma after is hidden. (Moves nodes, but not the order of the
+// text, so Lean's characters still line up.) Last first, so a sum inside
+// another's body is done before the outer one moves it.
+function bigSums(box) {
+  const at = () => {
+    const chars = [];
+    const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    for (let n; (n = w.nextNode());) for (let k = 0; k < n.data.length; k++) chars.push([n, k]);
+    return chars;
+  };
+  let chars = at();
+  const starts = chars.map(([n, k], i) => (n.data[k] === "∑" && n.data[k + 1] !== "'" ? i : -1)).filter((i) => i >= 0);
+  for (const s0 of starts.reverse()) {
+    chars = at();
+    const text = chars.map(([n, k]) => n.data[k]).join("");
+    let depth = 0, j = s0 + 1;
+    for (; j < text.length; j++) {
+      if ("([{⟨".includes(text[j])) depth++;
+      else if (")]}⟩".includes(text[j])) depth--;
+      else if (text[j] === "," && depth === 0) break;
+    }
+    if (j >= text.length) continue;
+    // the comma: hidden
+    const comma = document.createElement("span");
+    comma.className = "pw-hide";
+    let r = document.createRange();
+    r.setStart(chars[j][0], chars[j][1]); r.setEnd(chars[j][0], chars[j][1] + 1);
+    r.surroundContents(comma);
+    // what it ranges over, out from after the ∑ to the comma
+    r = document.createRange();
+    r.setStart(chars[s0][0], chars[s0][1] + 1);
+    r.setEndBefore(comma);
+    const sub = document.createElement("span");
+    sub.className = "sum-sub";
+    sub.append(r.extractContents());
+    // the ∑ itself
+    const sym = document.createElement("span");
+    sym.className = "sum-sym";
+    r = document.createRange();
+    r.setStart(chars[s0][0], chars[s0][1]); r.setEnd(chars[s0][0], chars[s0][1] + 1);
+    r.surroundContents(sym);
+    const big = document.createElement("span");
+    big.className = "bigsum";
+    sym.before(big);
+    big.append(sym, sub);
+  }
 }
 
 function clearSubterm() {
