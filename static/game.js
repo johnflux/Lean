@@ -995,7 +995,7 @@ function setupEntry(k, value = "", error = "") {
     const loose = (p) => [...p.matchAll(/(?<![\p{L}\p{N}_'.])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/gu)].some(([v]) => !onBoard.has(v));
     ps = pieces(stated.map(disp), new Set(names), 10, (p) => p !== disp(g.target) && !TERM_NOT.test(p) && !loose(p));
   }
-  $("entryPieces").innerHTML = ps.map((p) => `<button type="button" data-insert="${esc(p)}" data-kind="piece">${mathHTML(p, [], { tips: false })}</button>`).join("");
+  $("entryPieces").innerHTML = ps.map((p) => `<button type="button" data-insert="${esc(p)}" data-kind="piece">${piecePretty(p)}</button>`).join("");
   $("entryPieces").classList.toggle("hidden", !ps.length);
   // What goes in, when the goal says: use needs a value for the ∃'s x.
   const need = entryNeed(k, g);
@@ -1063,6 +1063,11 @@ $("bigYou").addEventListener("click", (e) => {
   const c = e.target.closest("[data-name]");
   if (c && c.dataset.name !== "proved") insertEntry(c.dataset.name);
 });
+
+// A piece, drawn as the goal is (∂ₓ, a b ↦, a²): only drawn so — what
+// goes into the box is Lean's own text.
+const piecePretty = (p) => prettyGlyphs(mathHTML(p, [], { tips: false }))
+  .replace(/ \^ (?:<[^>]*>)*(\d+|[a-z])(?:<\/[^>]*>)*/g, "<sup>$1</sup>");
 
 // The pieces of statements worth starting from: each whole, then its sides
 // at =, ≤, ∧ … down to (not including) single names — those are chips.
