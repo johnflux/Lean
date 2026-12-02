@@ -105,16 +105,25 @@ body {
 .kind-finish .card-title, .kind-finish .card-art { color: #9be3a9; }
 .kind-split { --edge: #4fc1b5; background: linear-gradient(#173f44, #0c2427); }
 .kind-split .card-title, .kind-split .card-art { color: #9ee6dc; }
-/* Rules (the definitions) are bronze; theorems are blue; taking things
+/* Rules (the definitions) are bronze; theorems gold (below); taking things
    apart (intro, induction, cases…) is orange. */
 .kind-rule { --edge: #c8915a; background: linear-gradient(#3a2a1c, #20160e); }
 .kind-rule .card-title, .kind-rule .card-art { color: #f0c79a; }
-.kind-theorem { --edge: #6fa8dc; background: linear-gradient(#1d3a5c, #0f2238); }
-.kind-theorem .card-title, .kind-theorem .card-art { color: #a8cdf0; }
 .kind-power { --edge: #f0a04b; background: linear-gradient(#45301a, #241809); }
 .kind-power .card-title, .kind-power .card-art { color: #ffc985; }
 .kind-mirror { --edge: #e08bd0; background: linear-gradient(#3d2347, #1f1226); }
 .kind-mirror .card-title, .kind-mirror .card-art { color: #f0b5e4; }
+/* Theorems are gold, with a sheen passing over them now and then. */
+.kind-theorem { --edge: #e6c158;
+  background: linear-gradient(135deg, #4d3a12, #2a1f09 38%, #5c4616 55%, #2a1f09 75%, #3d2e0e); }
+.kind-theorem .card-title, .kind-theorem .card-art { color: #ffe08a; }
+.kind-theorem > * { position: relative; }
+.kind-theorem > .card-side { position: absolute; }
+.kind-theorem::before { content: ""; position: absolute; inset: 0; border-radius: 11px; pointer-events: none;
+  background: linear-gradient(110deg, transparent 38%, #fff3c240 46%, #fff6d488 50%, #fff3c240 54%, transparent 62%) no-repeat;
+  background-size: 300% 100%; animation: sheen 5s ease-in-out infinite; }
+@keyframes sheen { 0%, 55% { background-position: 150% 0; } 100% { background-position: -50% 0; } }
+@media (prefers-reduced-motion: reduce) { .kind-theorem::before { animation: none; } }
 /* The focused card comes straight out, keeping its angle: no sideways drift. */
 .card-slot.selected { transform: translate(var(--x), 0) rotate(var(--rot)); }
 /* Focused cards glow in their own border colour. */
@@ -141,7 +150,7 @@ body {
 /* The card being played sits in the middle of the board. */
 .card-slot.centred { transform: translate(var(--cx), var(--cy)) rotate(0deg); transition-duration: .2s; }
 .card-slot.centred .card { transform: scale(1.2); box-shadow: var(--thick), 0 18px 30px #000a; }
-/* Where the card comes from (Tactic, Theorem, Definition), written up the
+/* Where the card comes from (Theorem, Definition; tactics have none), written up the
    left edge from the top corner: the part of a card that still shows in the
    fan. (Turned to read bottom-up, so its end sits at the top.) */
 .card-side { position: absolute; left: 2px; top: 12px; bottom: 12px; writing-mode: vertical-rl; transform: rotate(180deg);

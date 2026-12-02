@@ -529,7 +529,7 @@ function renderHand() {
       w.className = "card-slot";
       w.dataset.slot = c.slot;
       w.innerHTML = `<div class="card card-${esc(c.id)} kind-${k.kind}">
-          <div class="card-side">${esc(k.source ?? "Tactic")}</div>
+          ${k.source ? `<div class="card-side">${esc(k.source)}</div>` : ""}
           <div class="card-name ${k.name.length > 5 ? "long" : ""}">${esc(k.name)}</div>
           <div class="card-title">${esc(k.title)}</div>
           <div class="card-art ${k.small ? "small" : ""} ${Array.isArray(k.art) ? "several" : ""}">${Array.isArray(k.art)

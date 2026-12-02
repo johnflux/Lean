@@ -314,8 +314,7 @@ function scriptCard(id, info) {
   return {
     name: info.name ?? id, title: info.title, art: info.art ?? "", text: info.text, help: info.help,
     kind: info.kind ?? "power", small: true, glowGoal: true, usesFacts: !!info.usesFacts,
-    // (a scripted card named after a theorem, not a tactic, is a theorem)
-    source: info.kind === "theorem" && !((info.name ?? id) in IMPORTED) ? "Theorem" : "Tactic",
+    source: info.kind === "theorem" ? "Theorem" : undefined,
     pickTitle: info.pickTitle ?? "Which?", options: info.options, flies: !!info.flies,
     spent: ({ goal, moves }) => {
       if (!info.reuse && info.once !== "option" && used(moves).size) return true;
