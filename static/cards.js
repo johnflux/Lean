@@ -599,17 +599,55 @@ function binderNames(statement) {
 function needsProof(statement) {
   return explicitArgs(statement).some((a) => a.proof);
 }
+// A theorem's brackets are optional when matching (d ∣ (a * b) is shown
+// d ∣ a * b) — except a function's argument: f (g x) is not f g x. Those
+// are marked (\u0001 … \u0002) so they're kept.
+function markApplied(s) {
+  const out = [...s], stack = [];
+  for (let i = 0; i < out.length; i++) {
+    if (out[i] === "(") stack.push(/[\wα-ωₐ-ₜ'.)]\s*$/.test(out.slice(0, i).join("")) ? i : -1);
+    else if (out[i] === ")") { const j = stack.pop(); if (j !== undefined && j >= 0) { out[j] = "\u0001"; out[i] = "\u0002"; } }
+  }
+  return out.join("");
+}
+const keepApplied = (re) => re.replace(/\u0001/g, "\\(").replace(/\u0002/g, "\\)");
+// One term, for a variable to match: a word, or something in brackets (two
+// deep: ↑(#({i ∈ I | Even i}))), perhaps with ↑ or ¬ in front.
+const ONE_TERM = "([↑¬]*(?:\\((?:[^()]|\\([^()]*\\))*\\)|\\{[^{}]*\\}|[^\\s(){}]+))";
+// What a variable can stand for: a whole term — not a bare symbol (¬, ∃),
+// not half a bracket, and not a fragment of a binder ("f, Surjective",
+// "∃ f", "x =>"). Whole ones are fine: ∃ f, Surjective f; ∏ a ∈ A, a.
+function isTerm(v) {
+  const t = v.trim();
+  if (!/[\p{L}\p{N}]/u.test(t) || !balanced(t)) return false;
+  let depth = 0, top = "";
+  for (const c of t) {
+    if ("([{⟨".includes(c)) { if (!depth) top += "□"; depth++; }
+    else if (")]}⟩".includes(c)) depth--;
+    else if (!depth) top += c;
+  }
+  // (| is fine: |x| is a term; ∣ is "divides")
+  if (/^\s*(?:[,=<>≤≥≠+×*/^∧∨→↔∣∈∉⊆:;.]|=>)/u.test(top)) return false;
+  if (/(?:[,=<>≤≥≠+\-×*/^∧∨→↔∣∈∉⊆:¬∃∀∑∏λ]|=>)\s*$/u.test(top)) return false;
+  // each binder at the top has its comma (or =>) after it, and each comma a binder before it
+  const binder = /∃!?|∀|∑|∏|λ|\bfun\b/gu;
+  const firstBinder = top.search(binder), firstComma = top.search(/,|=>/);
+  if (firstComma >= 0 && (firstBinder < 0 || firstBinder > firstComma)) return false;
+  if (firstBinder >= 0 && firstComma < firstBinder) return false;
+  return true;
+}
+
 // Where `side` (a theorem's side, its variables standing for anything)
 // appears in `text`: { text: what it matched, fill(other side) }, or null.
 function matchPattern(side, vars, text, full = false) {
-  const s = unparen(side);
+  const s = markApplied(unparen(side));
   if (vars.includes(s)) return null;  // (a lone variable matches anything)
   const build = (any) => {
     const order = [];
     const re = s.split(/([\wα-ωₐ-ₜ'.]+)/).map((tok) => {
       // (a theorem's own brackets may not be on the board: d ∣ (a * b) is
       // shown d ∣ a * b — so they're optional)
-      if (!vars.includes(tok)) return tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*").replace(/\\([()])/g, "\\$1?");
+      if (!vars.includes(tok)) return keepApplied(tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*").replace(/\\([()])/g, "\\$1?"));
       if (order.includes(tok)) return `\\${order.indexOf(tok) + 1}`;
       order.push(tok);
       return any;
@@ -622,20 +660,41 @@ function matchPattern(side, vars, text, full = false) {
   // (a variable is a whole term at its place: in 0 ≤ b, b isn't
   // "y ∧ y ≤ x" — ∧ binds less tightly than ≤)
   const op = topOp(s);
-  const whole = (vals) => !op || !vals.some((v) => { const o = unparen(v) === v.trim() ? topOp(v) : null; return o && PREC[o] <= PREC[op]; });
+  // (what's inside a ∑ or ∃ — ∑ x ∈ Icc 0 d, ↑x — is the binder's own)
+  const before = (v) => { let d = 0, i = 0; for (const c of v) { if ("([{⟨".includes(c)) d++; else if (")]}⟩".includes(c)) d--; else if (!d && /[∑∏∃∀λ]/u.test(c)) break; i += c.length; } return v.slice(0, i); };
+  const whole = (vals) => !op || !vals.some((v) => { const o = unparen(v) === v.trim() ? topOp(before(v)) : null; return o && PREC[o] <= PREC[op]; });
+  // Where a whole match may start and end: the ends, inside brackets, or
+  // next to an operator that binds less tightly (succ (a + b) in
+  // "succ (a + b) = c"; a + b in "a + b ≤ c").
+  const looser = Object.keys(PREC).filter((o) => !op || PREC[o] < PREC[op]).map((o) => o.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
   let m = null, order;
   try {
-    const [w, o1] = build("(\\([^()]*\\)|\\{[^{}]*\\}|[^(){}]+?)");
-    m = new RegExp(full ? `^${w}$` : `(?:^|(?<=\\())${w}(?=$|\\))`).exec(text.trim());
+    // (a run of words and bracketed groups: surfaceNormal (fun s t => …) u v)
+    // (a binder up to its comma is one piece: ∑ x ∈ Icc 0 d, — so a match
+    // never stops halfway, at ∑ x)
+    const [w, o1] = build("((?:\\((?:[^()]|\\([^()]*\\))*\\)|\\{[^{}]*\\}|[∑∏∃∀](?:[^,()]|\\([^()]*\\))*,|[^(){}∑∏∃∀])+?)");
     order = o1;
-    if (m && !whole(order.map((v, i) => m[i + 1]))) m = null;
+    // (the first place that's really it: in p ∣ p × q, a × b isn't
+    // "p ∣ p" × q — so on to the next start; and never half a bracket:
+    // 2 * (x + 1, h ∘ k) 3)
+    const ok = (x) => x && whole(order.map((v, i) => x[i + 1])) && balanced(x[0]) && order.every((v, i) => isTerm(x[i + 1]));
+    const t = text.trim();
+    if (full) { m = new RegExp(`^${w}$`).exec(t); if (!ok(m)) m = null; }
+    else {
+      // (each start tried with the variables as short as they'll go, then
+      // as long: a + b in x + y + z is x + y and z, as Lean groups it)
+      const at = (pat) => new RegExp(`(?:^|(?<=\\()|(?<=(?:^|\\s)(?:${looser})\\s))${pat}(?=$|\\)|\\s(?:${looser})(?:\\s|$))`, "y");
+      const rxs = [at(w), at(w.replaceAll(")+?)", ")+)"))];
+      for (let i = 0; i < t.length && !m; i++) for (const rx of rxs) { rx.lastIndex = i; const x = rx.exec(t); if (!m && ok(x)) m = x; }
+    }
     if (!m && !full) {
-      const [part, o2] = build("(\\([^()]*\\)|\\{[^{}]*\\}|[^\\s(){}]+)");
+      const [part, o2] = build(ONE_TERM);
       m = new RegExp(`(?<![\\w'])${part}(?![\\w'])`).exec(text);
       order = o2;
+      if (m && !balanced(m[0])) m = null;
     }
   } catch { return null; }
-  if (!m) return null;
+  if (!m || !order.every((v, i) => isTerm(m[i + 1]))) return null;
   const val = Object.fromEntries(order.map((v, i) => [v, m[i + 1]]));
   return { text: m[0], val, fill: (other) => fillIn(other, val) };
 }
@@ -657,12 +716,13 @@ function topOp(t) {
 function matchAll(side, vars, text) {
   let s = unparen(side);
   if (vars.includes(s)) return [];
+  s = markApplied(s);
   const order = [];
   const re = s.split(/([\wα-ωₐ-ₜ'.]+)/).map((tok) => {
-    if (!vars.includes(tok)) return tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*").replace(/\\([()])/g, "\\$1?");
+    if (!vars.includes(tok)) return keepApplied(tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*").replace(/\\([()])/g, "\\$1?"));
     if (order.includes(tok)) return `\\${order.indexOf(tok) + 1}`;
     order.push(tok);
-    return "(\\([^()]*\\)|[^\\s()]+)";
+    return ONE_TERM;
   }).join("");
   let rx;
   try { rx = new RegExp(re, "y"); } catch { return []; }
@@ -682,6 +742,7 @@ function matchAll(side, vars, text) {
       const okAfter = tail(after) || (after in PREC && (PREC[after] < PREC[op] || (PREC[after] === PREC[op] && !RIGHT.has(op))));
       if (!okBefore || !okAfter) continue;
     }
+    if (!balanced(m[0]) || !order.every((v, k) => isTerm(m[k + 1]))) continue;
     out.push({ text: m[0], val: Object.fromEntries(order.map((v, k) => [v, m[k + 1]])) });
   }
   return out;
@@ -725,6 +786,9 @@ function isStatement(h, goal) {
   };
   return !isType(h.type);
 }
+// A theorem's two sides, split at its top-level ↔ (else =): not the one
+// inside the brackets of ¬(a ↔ b) ↔ (¬a ↔ b).
+const sidesOf = (says) => splitTop(says, [" ↔ "]) ?? splitTop(says, [" = "]);
 // Split at the loosest top-level occurrence of one of `ops` (right-nested:
 // A ∧ B ∧ C → A, B ∧ C). null if there's none.
 function splitTop(t, ops) {
@@ -1030,7 +1094,8 @@ function importedCard(t, level) {
     return theorems.filter((th) => th.statement && !needsProof(th.statement)).filter((th) => {
       const says = conclusion(th.statement);
       if (!/ = | ↔ /.test(says)) return false;
-      const l = says.split(says.includes(" ↔ ") ? " ↔ " : " = ")[0];
+      const l = sidesOf(says)?.[0];
+      if (!l) return false;
       return texts.some((x) => matchPattern(l, binderNames(th.statement), x));
     }).map((th) => th.name);
   };
@@ -1080,7 +1145,9 @@ function importedCard(t, level) {
         ...theorems.filter((th) => th.statement).flatMap((th) => {
           const says = conclusion(th.statement);
           if (!/ = | ↔ /.test(says)) return [];
-          const [l, r] = says.split(says.includes(" ↔ ") ? " ↔ " : " = ");
+          const sides = sidesOf(says);
+          if (!sides) return [];
+          const [l, r] = sides;
           const vars = binderNames(th.statement);
           const given = explicitArgs(th.statement);
           const ways = [];  // [{ val, args }]: how to fill it in
