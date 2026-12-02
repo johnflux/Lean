@@ -425,7 +425,7 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
    its card is the front cover, swung open on a hinge at its left edge, and
    behind it the inside of the back cover shows, black. (Both
    scaled as the pile is, from the same corner, so they stay together.) */
-.card-slot.piled.opened .card { filter: none; transform-origin: 0% 97%; --thick: 0;
+.card-slot.piled.opened .card { filter: brightness(.85); transform-origin: 0% 97%; --thick: 0;
   transform: scale(.707) perspective(1600px) rotateY(-40deg); }
 .card-slot.opened::before { content: ""; position: absolute; inset: 0; border-radius: 14px; transform-origin: 0 100%; transform: scale(.72);
   border: 3px solid var(--edge, #7fbf8f); box-shadow: 0 10px 18px #0009;
