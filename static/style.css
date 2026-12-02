@@ -521,7 +521,12 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .entry-chips button:hover { border-color: var(--gold); }
 .entry-chips .thm { color: #c9a8ff; }
 .ref { position: fixed; top: 44px; right: 0; bottom: 0; width: min(440px, 100vw); z-index: 900; display: flex; flex-direction: column;
-  background: #0f1b2e; border-left: 1px solid var(--gold); box-shadow: -10px 0 30px #0008; }
+  background: #0f1b2edd; border-left: 1px solid #eac66e99; box-shadow: -10px 0 30px #0008;
+  backdrop-filter: blur(12px) saturate(1.15); -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  animation: ref-in .32s cubic-bezier(.2, .8, .2, 1); }
+/* (frosted, so the board shows faintly through; it slides in from the side) */
+@keyframes ref-in { from { transform: translateX(48px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ref { animation: none; } }
 .ref.hidden { display: none; }
 .ref-tabs { display: flex; gap: 4px; padding: 10px 12px 0; border-bottom: 1px solid var(--line); }
 .ref-tabs button { font: inherit; color: var(--dim); background: none; border: 0; border-bottom: 2px solid transparent; padding: 6px 10px; cursor: pointer; }
@@ -530,7 +535,8 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .ref-body { flex: 1; overflow: auto; padding: 8px 16px 20px; max-width: none; }
 .ref-body details { border-bottom: 1px solid #ffffff10; padding: 6px 0; }
 .ref-body summary { cursor: pointer; }
-.ref-body summary code { color: #c9a8ff; }
+/* (a name, as names are on the board: purple bold, no box) */
+.ref-body summary code { color: #b993ff; font-weight: bold; background: none; padding: 0; }
 .ref-stmt { font-family: var(--math); font-size: 15px; margin-left: 4px; }
 #refBtn kbd { font-size: 10px; opacity: .7; }
 .tile.broken { opacity: .4; }
