@@ -517,7 +517,7 @@ const IMPORTED = {
   change: { title: "Restate", art: "⊢ A ≡ A'", kind: "mirror", args: "required" },
   let: { title: "Name it", art: "x := …", kind: "split", args: "required" },
   set: { title: "Name it", art: "x := …", kind: "split", args: "required" },
-  specialize: { title: "Plug in", art: "‹Plug› 3 ‹into› ∀ x", kind: "power", args: "required" },
+  specialize: { title: "Plug in", art: "‹Plug› x ‹into› ∀ x", kind: "power", args: "required" },
   by_cases: { title: "Either way", art: "P ∨ ¬P", kind: "power", args: "required" },
   by_contra: { title: "Suppose not", art: "¬P ⊢ False", kind: "power" },
   contrapose: { title: "Contrapose", art: "¬B → ¬A", kind: "mirror" },
