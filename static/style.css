@@ -40,7 +40,8 @@ body {
    middle of the board stays clear for the card being played. */
 .left { flex: 0 1 auto; display: flex; flex-direction: column; gap: 12px; min-width: 260px; max-width: min(440px, 36vw); }
 .you h2 { color: var(--good); }
-.enemy { flex: 0 1 520px; min-width: 0; border-color: var(--enemy); }
+.right { flex: 0 1 520px; min-width: 0; margin-left: auto; display: flex; flex-direction: column; gap: 16px; }
+.enemy { border-color: var(--enemy); }
 .enemy h2 { color: var(--enemy); }
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; min-height: 36px; }
@@ -569,4 +570,7 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 /* While typing, the card's help steps back (it scrolls), so the keys fit
    on a 1280×800 screen — and should it still not, the column scrolls. */
 .pick:has(.pick-entry:not(.hidden)) .pick-help { max-height: 4.6em; overflow: auto; }
-.left { max-height: calc(100vh - 150px); overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
+/* Nothing in it (no You, the picked-up card on the right): no column at all,
+   so the card being played has the room. */
+.left:not(:has(> :not(.hidden))) { display: none; }
+.left, .right { max-height: calc(100vh - 150px); overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }

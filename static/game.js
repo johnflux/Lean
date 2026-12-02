@@ -447,6 +447,12 @@ function renderPick() {
   $("pick").classList.toggle("hidden", !P);
   if (!P) return;
   const k = CARDS[S.level.cards[P.slot]];
+  // It sits by what you pick from: under You when the choice is one of your
+  // facts or numbers (rw h, exact h, induction n), else under the goal it
+  // changes (use 4, intro, constructor …). (Only moved when that changes:
+  // moving it takes the cursor out of the box.)
+  const home = $(P.choices?.some(onBoard) ? "left" : "right");
+  if ($("pick").parentElement !== home) home.appendChild($("pick"));
   // (its rule takes the colour of the card being played)
   const cardEl = $("hand").querySelector(`[data-slot="${P.slot}"] .card`);
   if (cardEl) {
@@ -488,17 +494,23 @@ function renderPick() {
 }
 
 // Where a played card goes, relative to a card's home spot at the bottom
-// centre of the hand: centred across the screen, and centred vertically in
-// the playing area — from the top of the panels down to the tops of the
-// resting hand cards.
+// centre of the hand: across, in the middle of the gap between the left
+// column (You) and the right one (the goal) — so it never sits on the
+// picked-up card's panel, whichever side that's on — and vertically in the
+// middle of the playing area, from the top of the panels down to the tops
+// of the resting hand cards.
 function centreOffset() {
   const hand = $("hand").getBoundingClientRect();
-  const arena = $("you").parentElement.getBoundingClientRect();
+  const arena = $("left").parentElement.getBoundingClientRect();
   const handTop = hand.bottom - 20 - 260; // .card-slot: bottom 20px, height 260px
   const homeY = handTop + 130;
   // Keep the (1.2× scaled, 312px tall) card from poking above the panels.
   const y = Math.max((arena.top + handTop) / 2, arena.top + 156);
-  return { x: 0, y: y - homeY };
+  // (an empty left column has no width: the gap starts at the arena's edge)
+  const l = $("left").getBoundingClientRect(), r = $("right").getBoundingClientRect();
+  const from = l.width ? l.right : arena.left + parseFloat(getComputedStyle($("left").parentElement).paddingLeft), to = r.left;
+  const x = (from + to) / 2 - (hand.left + hand.width / 2);
+  return { x, y: y - homeY };
 }
 addEventListener("resize", () => { if (S.level) { fitGoal(); renderHand(); } });
 
