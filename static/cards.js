@@ -1241,6 +1241,66 @@ const NOT_UNFOLDABLE = new Set(["Nonempty", "Inhabited", "IsEmpty", "Subsingleto
 // Rules Rewrite knows in every Mathlib game, unlocked there or not.
 const ALWAYS_RULES = [{ name: "two_mul", doc: "Twice a is a plus a.", statement: "(a : α) : 2 * a = a + a" }];
 
+// Cards that plainly can't be played on a goal, from its shape alone: its
+// top-level form (∀, ∃, ¬, ∧, ∨, =, …) and what's among its assumptions.
+// Only where it's certain, or as near as makes no difference in the games —
+// so intro is kept for anything that might unfold to a ∀ (SeqLim a L,
+// s ⊆ t), constructor for ∨ and =, and nothing is guessed about finishers
+// (simp, linarith, …). With 34 cards in a hand, this is what keeps it near 15.
+function headOf(t) {
+  t = unparen(t);
+  if (t === "False" || t === "True") return t;
+  const m = t.match(/^(∀|∃!?|¬)/u);
+  if (m && m[1] !== "¬") return m[1].startsWith("∃") ? "∃" : "∀";
+  // (what's at the top: up to the first binder outside brackets — ∀, ∃,
+  // fun — which takes everything after it: the → in A ∧ ∀ x, P → Q is the ∀'s)
+  let depth = 0, cut = t.length;
+  for (let i = m ? 1 : 0; i < t.length; i++) {
+    const c = t[i];
+    if ("([{⟨".includes(c)) depth++;
+    else if (")]}⟩".includes(c)) depth--;
+    else if (depth === 0 && (i === 0 || /[\s(]/.test(t[i - 1])) && /^(∀|∃|fun\b|λ)/u.test(t.slice(i))) { cut = i; break; }
+  }
+  const op = topOp(t.slice(0, cut));
+  const norm = { and: "∧", or: "∨" }[op] ?? op;
+  // (¬ takes what binds tighter than ∧: ¬A ∧ B is (¬A) ∧ B, ¬a = b is ¬(a = b))
+  if (m) return ["∧", "∨", "→", "↔"].includes(norm) ? norm : "¬";
+  return norm ?? "atom";
+}
+const goalFacts = (goal) => goal.hyps.filter((h) => !isThing(h) && isStatement(h, goal));
+const anywhere = (goal, re) => [goal.target, ...goalFacts(goal).map((h) => h.type)].some((x) => re.test(x));
+const headIn = (goal, ops) => ops.includes(headOf(goal.target));
+const CANT = {
+  // (two choices: an or)
+  left: (g) => headIn(g, ["=", "≠", "∧", "↔", "∃", "∀", "→", "¬", "True", "False"]),
+  right: (g) => headIn(g, ["=", "≠", "∧", "↔", "∃", "∀", "→", "¬", "True", "False"]),
+  constructor: (g) => headIn(g, ["∀", "→", "¬", "False"]),
+  split_ands: (g) => !headIn(g, ["∧"]),
+  use: (g) => headIn(g, ["∀", "→", "¬", "∨", "=", "≠", "False"]),
+  intro: (g) => headIn(g, ["=", "∧", "∨", "↔", "∃", "True", "False"]),
+  rintro: (g) => headIn(g, ["=", "∧", "∨", "↔", "∃", "True", "False"]),
+  rfl: (g) => headIn(g, ["∧", "∨", "∃", "∀", "→", "¬", "<", ">", "≠", "True", "False"]),
+  funext: (g) => !headIn(g, ["="]),
+  trans: (g) => headIn(g, ["∀", "∃", "∧", "∨", "¬", "True", "False"]),
+  symm: (g) => !anywhere(g, /=|≠|↔/),
+  // (they need an assumption to work with)
+  // (any assumption at all: h : False counts, and isn't a "fact" here)
+  contradiction: (g) => !g.hyps.length,
+  assumption: (g) => !g.hyps.length,
+  revert: (g) => !g.hyps.length,
+  specialize: (g) => !goalFacts(g).some((h) => /∀|→/.test(h.type)),
+  choose: (g) => !goalFacts(g).some((h) => /∃/.test(h.type)),
+  // (they need something particular on the board)
+  push_neg: (g) => !anywhere(g, /¬/),
+  push_cast: (g) => !anywhere(g, /↑/),
+  norm_cast: (g) => !anywhere(g, /↑/),
+  exact_mod_cast: (g) => !anywhere(g, /↑/),
+  field_simp: (g) => !anywhere(g, /\/|⁻¹/),
+  split_ifs: (g) => !anywhere(g, /\bif\b/),
+  contrapose: (g) => !headIn(g, ["→"]) && !goalFacts(g).length,
+  subst: (g) => !g.hyps.some((h) => / = /.test(h.type)),
+};
+
 function importedCard(t, level) {
   const meta = IMPORTED[t] ?? { title: t, art: t, kind: "power" };
   const argMode = meta.args ?? "optional";
@@ -1711,6 +1771,10 @@ function importedCard(t, level) {
       return { label: `induction on ${n}`, var: n, from: n, move: mv(`${n} with ${n} ${ih}`) };
     }));
   }
+  // A card that can't do anything here leaves the hand (and comes back when
+  // it can) — judged from the goal's shape: see CANT.
+  const cant = CANT[t];
+  if (cant && !card.spent) card.spent = ({ goal }) => !!goal && cant(goal);
   return card;
 }
 
