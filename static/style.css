@@ -933,6 +933,7 @@ body.pad input.pad-on { outline-offset: 0; }
   line-height: 0; color: var(--dim); opacity: .55; transition: opacity .15s, color .15s; }
 .lean-raw svg { height: 12px; width: auto; display: block; overflow: hidden; }
 .lean-raw:hover { opacity: 1; color: var(--enemy); }
+.lean-raw:focus { outline: none; }  /* (no box left round it after a click) */
 .lean-raw.on { opacity: 1; color: var(--enemy); }
 .goal-raw { position: absolute; left: 10px; right: 10px; z-index: 5; margin: 0; padding: 10px 12px; box-sizing: border-box;
   background: var(--panel); color: var(--text); font: 14px/1.45 ui-monospace, Menlo, monospace;

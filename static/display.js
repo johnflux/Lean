@@ -63,7 +63,13 @@ function prettyPowers(html, table) {
     if (c !== "^" || text[i - 1] !== " " || text[i + 1] !== " ") return;
     let p = null;  // the power: the smallest piece holding its ^
     for (const q of table.pieces) if (q.s < i && i < q.e && (!p || q.e - q.s < p.e - p.s)) p = q;
-    if (p) powers.push({ at: i, s: i + 2, e: p.e });
+    if (!p) return;
+    // (a piece may take in the brackets round it — Lean's (s ^ 2) — whose
+    // ) isn't the exponent's: unmatched ones off its end)
+    let e = p.e;
+    const open = (k) => text.slice(i + 2, k).filter((c) => c === "(").length - text.slice(i + 2, k).filter((c) => c === ")").length;
+    while (e > i + 2 && text[e - 1] === ")" && open(e) < 0) e--;
+    powers.push({ at: i, s: i + 2, e });
   });
   for (const w of powers) {
     const exp = text.slice(w.s, w.e).join("");

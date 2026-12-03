@@ -102,6 +102,11 @@ for (const g of DATA) {
       // with the one drawn next to it)
       r.copied = bare(lean).includes(bare(copied)) && bare(copied).includes(bare(want));
       if (!r.copied) r.copy = [want.slice(0, 160), copied.slice(0, 160)];
+      // (a raised exponent with brackets that don't balance: one of its
+      // base's raised with it — (s ^ 2) ^ 2 drawn s^{2)})
+      const bal = (t) => [...t].reduce((d, c) => (d < 0 ? d : d + (c === "(" ? 1 : c === ")" ? -1 : 0)), 0) === 0;
+      const odd = [...box.querySelectorAll(".pw-sup")].find((e) => !bal(e.textContent));
+      if (odd) r.oddsup = lean.slice(0, 120);
       r.layers = {
         sup: box.querySelectorAll(".pw-sup").length, sum: box.querySelectorAll(".bigsum").length,
         int: box.querySelectorAll(".bigint").length, lim: box.querySelectorAll(".limg").length,
@@ -191,7 +196,7 @@ def main():
 
     total = collections.Counter()
     causes, games, layers, errors = collections.defaultdict(list), collections.Counter(), collections.Counter(), []
-    miscopied = []
+    miscopied, oddsup = [], []
     for it, res in zip(items, results):
         for r in res:
             kind = f"{r['part']}{'' if r['table'] else ' (no table)'}"
@@ -199,6 +204,8 @@ def main():
             if r.get("error"):
                 errors.append((it["lid"], r["error"]))
                 continue
+            if r.get("oddsup"):
+                oddsup.append((it["lid"], r["oddsup"]))
             if not r["copied"]:
                 miscopied.append((it["lid"], *r["copy"]))
             for name, n in r["layers"].items():
@@ -217,6 +224,9 @@ def main():
           f"{sum(total[k] for k in total if not k.endswith('✗'))}")
     for lid, lean, copied in miscopied[:args.show * 5]:
         print(f"  {lid}:\n    Lean:   {lean}\n    copied: {copied}")
+    print(f"\nexponents with unbalanced brackets: {len(oddsup)}")
+    for lid, lean in oddsup[:args.show * 3]:
+        print(f"  {lid}: {lean}")
     print("\nlayers drawn (items):", ", ".join(f"{k} {n}" for k, n in layers.most_common()))
     if errors:
         print(f"\n{len(errors)} errors, e.g.:")
@@ -232,7 +242,7 @@ def main():
     if args.json:
         with open(args.json, "w", encoding="utf-8") as f:
             json.dump({f"{w}|{g}": ex for (w, g), ex in causes.items()}, f, ensure_ascii=False, indent=1)
-    return 1 if errors or causes or miscopied else 0
+    return 1 if errors or causes or miscopied or oddsup else 0
 
 
 if __name__ == "__main__":
