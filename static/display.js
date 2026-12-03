@@ -115,7 +115,7 @@ function prettyPowers(html, table) {
 //   k ∈ [a, b), Icc a b as k ∈ [a, b]; any other ∑ x ∈ S, … or ∑ i, …
 //   gets Σ with what it ranges over underneath
 function prettyGlyphs(html, table) {
-  if (!/=&gt;|!\[|↑|Real\.|∑|SeqLim|TendsTo|∫|partial[XY]|deriv|dot|cross|divergence|curl|gradient|length|var vec|Vec|Fin 3/.test(html)) return html;
+  if (!/=&gt;|!\[|↑|Real\.|∑|SeqLim|TendsTo|∫|partial[XY]|deriv|dot|cross|divergence|curl|gradient|length|var vec|Vec|Fin 3|class="def/.test(html)) return html;
   // (worked on in a document of its own, thrown away after: the Ranges used
   // here would otherwise live on in the page's, each one updated on every
   // change to the page until it's collected — slower and slower)
@@ -142,6 +142,34 @@ function prettyGlyphs(html, table) {
     let k = i;
     while (k < text.length && !/[\s()]/.test(text[k])) k++;
     return k > i ? k : -1;
+  };
+  // The arguments a function is given, from just after its name: each a
+  // space and then something that can be one (a name, a number, a bracket).
+  const calls = (k) => {
+    const out = [];
+    while (text[k] === " " && /[\p{L}\p{N}_(!?⟨↑]/u.test(text[k + 1] ?? "")) {
+      const e = argEnd(k + 1);
+      if (e < 0) break;
+      out.push([k + 1, e]);
+      k = e;
+    }
+    return out;
+  };
+  // …each in brackets of its own: f(x)(y). One glyph at each boundary —
+  // ")(" between two, so their order can't come out wrong — set before the
+  // hidden space, outside the argument (a variable's colour isn't the
+  // bracket's). pre: a ")" closing something before them, (∇·F)(p).
+  const notHead = new Set();
+  const bracket = (k, pre = "") => {
+    const args = calls(k);
+    if (!args.length) return;
+    const own = args.map(([a, e]) => text[a] === "(" && text[e - 1] === ")");
+    args.forEach(([a, e], i) => {
+      hide(a - 1);
+      const g = (i ? (own[i - 1] ? "" : ")") : pre) + (own[i] ? "" : "(");
+      if (g) insert(a - 1, g);
+    });
+    if (!own[own.length - 1]) insert(args[args.length - 1][1], ")");
   };
   // (our Limits world's TendsTo a s, the same)
   for (const m of text.matchAll(/(?<![\w.])(?:SeqLim|TendsTo) (?=\S)/g)) {
@@ -205,8 +233,24 @@ function prettyGlyphs(html, table) {
       insert(a1, name === "lengthSq" ? "‖²" : "‖", "glyph vbar");
       continue;
     }
-    insert(m.index, { divergence: "∇·", curl: "∇×", gradient: "∇" }[name], "glyph nabla");
+    // (applied further — divergence F p — bracketed: (∇·F)(p))
+    const more = calls(a1).length;
+    insert(m.index, (more ? "(" : "") + { divergence: "∇·", curl: "∇×", gradient: "∇" }[name], "glyph nabla");
+    if (more) notHead.add(a0);
+    bracket(a1, more ? ")" : "");
   }
+  // The game's functions applied — directional f p u — as f(x)(y)(z): a
+  // bracket for each argument, so it's plain where each one ends, and that
+  // it's curried (one at a time) isn't hidden. A bracketed argument keeps
+  // its own. (Not a function given to ∇·, ∇×, ∇: that's (∇·F)(p) above.)
+  if (typeof defDocs !== "undefined" && defDocs.size) {
+    const names = [...defDocs.keys()].filter((n) => !/^(?:VectorCalculus\.)?(?:Vec|Field|dot|cross|divergence|curl|gradient|lengthSq|length)$/.test(n))
+      .sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    if (names.length) for (const m of text.matchAll(new RegExp(`(?<![\\p{L}\\p{N}_'.])(?:${names.join("|")})(?![\\p{L}\\p{N}_'.])`, "gu"))) {
+      if (!notHead.has(m.index)) bracket(m.index + m[0].length);
+    }
+  }
+  // (fun a b => e as a b ↦ e
   // The game's Vec — Fin 3 → ℝ, three real coordinates — as ℝ³, its usual name.
   for (const m of text.matchAll(/(?<![\w.'])(?:VectorCalculus\.)?Vec(?![\w'.])|(?<![\w.'])Fin 3 → ℝ(?![\w'³ ]| →)/g)) {
     glyph(m.index, "ℝ³");
@@ -418,7 +462,7 @@ function components(box) {
 function tipGlyph(el, g, gcls) {
   if (typeof TIPS === "undefined") return;
   const key = gcls.includes("limg") ? "lim" : gcls.includes("deriv-op") ? (g === "D" ? "D" : "d/dt")
-    : gcls.includes("dx") ? "dx" : gcls.includes("vbar") ? "‖" : g === " × " ? "cross" : g.trim();
+    : gcls.includes("dx") ? "dx" : gcls.includes("vbar") ? "‖" : g === " × " ? "cross" : g.trim().replace(/^\(/, "");
   if (!TIPS[key]) return;
   el.dataset.tip = TIPS[key];
   el.classList.add("sym");

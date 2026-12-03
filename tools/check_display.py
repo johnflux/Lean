@@ -39,6 +39,8 @@ CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 CHECK_JS = r"""
 const out = [];
 for (const g of DATA) {
+  defDocs.clear();
+  for (const n of DEFS[g.lid] ?? []) defDocs.set(n, { name: n, doc: "" });
   const disp = (t) => boardText(t, g.imported);
   const hyps = g.hyps.map((h) => ({ ...h, type: disp(h.type) }));
   const seqs = hyps.filter((h) => h.type === "ℕ → ℝ").flatMap((h) => h.names);
@@ -122,6 +124,11 @@ def goals(only_game=None, limit=None):
 def run_chrome(batch, tmp):
     with open(os.path.join(tmp, "data.js"), "w", encoding="utf-8") as f:
         f.write("const DATA = " + json.dumps(batch, ensure_ascii=False) + ";\n")
+        # each level's definitions (by the names the maths shows), as the board has them
+        defs = {lid: sorted({n for d in LEVELS[lid].get("definitions") or [] if (d.get("doc") or "").strip()
+                             for n in (d["name"], d.get("display")) if n})
+                for lid in {it["lid"] for it in batch}}
+        f.write("const DEFS = " + json.dumps(defs, ensure_ascii=False) + ";\n")
     with open(os.path.join(tmp, "check.js"), "w", encoding="utf-8") as f:
         f.write(CHECK_JS)
     page = os.path.join(tmp, "check.html")
