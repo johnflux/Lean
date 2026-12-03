@@ -974,3 +974,6 @@ body.pad input.pad-on { outline-offset: 0; }
 .comp { font-size: .62em; vertical-align: -.32em; font-style: normal; margin-left: .03em; }
 /* ∂_x in a tip: a subscript, as ∂ₓ is drawn on the board */
 .tip-sub { font-size: .7em; vertical-align: -.3em; line-height: 0; font-style: italic; }
+/* The game's functions (directional, radial, span): smaller and quieter
+   than the maths they apply to — the arguments carry the line. */
+.def { font-size: .8em; letter-spacing: -.015em; color: color-mix(in srgb, currentColor 78%, transparent); }
