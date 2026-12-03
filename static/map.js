@@ -280,9 +280,7 @@ function drawMap({ centre = false } = {}) {
     });
   }
   showWorld(SELECTED, { centre, smooth: !centre });
-  POS = pos;
 }
-let POS = {};
 
 // The selected world: its node lit, the bar along the bottom saying what it
 // is, and the map turned to it.

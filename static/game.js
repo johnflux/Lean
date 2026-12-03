@@ -168,8 +168,8 @@ const highlight = (text, needle) => highlightNames(text, needle ? [needle] : [])
 // … of any of `names`.
 function highlightNames(text, names) {
   if (!names.length) return esc(text);
-  const alt = names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
-  const re = new RegExp(`(?<![\\w'])(?:${alt})(?![\\w'])`, "g");
+  // (x₁ is a name of its own: x doesn't light up inside it)
+  const re = new RegExp(`(?<![\\w'₀-₉])(?:${names.map(reEsc).join("|")})(?![\\w'₀-₉])`, "g");
   let out = "", last = 0;
   for (const m of text.matchAll(re)) {
     out += esc(text.slice(last, m.index)) + `<mark>${esc(m[0])}</mark>`;

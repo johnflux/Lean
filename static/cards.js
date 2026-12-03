@@ -10,6 +10,9 @@
 //
 // Rule and theorem cards are built from their statements (see lemmaCard).
 
+// (text to match as itself in a RegExp)
+const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 const isEquality = (h) => h.type.includes(" = ");
 // A hypothesis that is just a thing (a number, a sequence), not a fact about one.
 const isThing = (h) => /^(ℕ|ℝ|ℤ|ℚ|ℕ → ℝ|Prop)$/.test(h.type.trim());
@@ -440,6 +443,8 @@ const TIPS = {
   min: "min a b is the smaller of a and b.\nExample: min 3 7 = 3\nExample: min (−1) 4 = −1",
   "∣": "a ∣ b means \"a divides b\": b is a times some whole number k (b = a × k), which may be negative.\nExample: 3 ∣ 12\nBecause ⟦12 = 3 × 4⟧.\nExample: 5 ∣ −15\nBecause ⟦−15 = 5 × (−3)⟧.\nExample: 5 ∤ 12\nNo whole number times ⟦5⟧ is ⟦12⟧.",
   "≡": "≡ means \"is exactly the same as\".\nExample: ■ ≡ h\nOn a card: the goal is exactly the assumption ⟦h⟧.\nExample: 17 ≡ 2 (mod 5)\n⟦17⟧ and ⟦2⟧ leave the same remainder on dividing by ⟦5⟧.",
+  "ℚ": "ℚ: the rational numbers — fractions of whole numbers.\nExample: 1/2, −3/4, 5\nExample: q : ℚ\n⟦q⟧ is a fraction a/b of integers (b ≠ 0).",
+  "ℂ": "ℂ: the complex numbers — a + bi, where i × i = −1.\nExample: 2 + 3i\nExample: z : ℂ\n⟦z⟧ has a real part and an imaginary part.",
   "ℤ": "ℤ: the integers — whole numbers, negative ones too.\nExample: …, −2, −1, 0, 1, 2, …\nExample: n : ℤ\n⟦n⟧ is a whole number, maybe negative.",
   "∧": "∧ means \"and\": both are true.\nExample: 2 < 3 ∧ 3 < 4\n⟦2 < 3⟧, and ⟦3 < 4⟧.\nExample: x > 0 ∧ x < 1\n⟦x⟧ is between ⟦0⟧ and ⟦1⟧.",
   "∨": "∨ means \"or\": at least one is true.\nExample: x = 2 ∨ x = 3\n⟦x⟧ is ⟦2⟧, or ⟦x⟧ is ⟦3⟧.\nExample: n < 0 ∨ n ≥ 0\nAlways true: one of them must be.",
@@ -517,9 +522,8 @@ function decorate(html, tips, prose = false) {
   // One pass over each text part, so nothing already decorated is touched again.
   const base = /(?<![\p{L}\p{N}_'.])Nonempty(?![\p{L}\p{N}_'])|\.Nonempty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Empty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Type(?![\p{L}\p{N}_'])|ℕ → ℝ|succ(?=\s)|\b(?:max|min)(?=\s)| → | : | = |&lt;|&gt;|(?<![\p{L}\p{N}_'.])\d+(?:\.\d+)?(?![\p{L}\p{N}_'])|[∀∃∞≥≤|∣≡∧∨¬↔≠∈∉⊆√π∑∫∘•⇒⇔⊢↑⌊⌋⌈⌉]|(?<![\p{L}\p{N}_'])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/gu;
   // (and the board's objects with longer names, xs : List ℕ: variables too)
-  const longer = [...objectNames].filter((n) => n.length > 1).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
-  const quote = (n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const defs = tips && !prose ? [...defDocs.keys()].sort((a, b) => b.length - a.length).map(quote).join("|") : "";
+  const longer = [...objectNames].filter((n) => n.length > 1).map(reEsc).join("|");
+  const defs = tips && !prose ? [...defDocs.keys()].sort((a, b) => b.length - a.length).map(reEsc).join("|") : "";
   const re = longer || defs ? new RegExp((defs ? `(?<![\\p{L}\\p{N}_'.])(?:${defs})(?![\\p{L}\\p{N}_'.])|` : "")
     + (longer ? `(?<![\\p{L}\\p{N}_'.])(?:${longer})(?![\\p{L}\\p{N}_'])|` : "") + base.source, "gu") : base;
   return html.split(/(<[^>]*>)/).map((part, i) => {
@@ -546,7 +550,7 @@ function decorate(html, tips, prose = false) {
       if (m === "⌊" || m === "⌋") return tip(m, "⌊");
       if (m === "⌈" || m === "⌉") return tip(m, "⌈");
       if (m === "max" || m === "min") return tip(m);
-      if (m === "ℕ" || m === "ℝ" || m === "ℤ") return tip(m);
+      if ("ℕℝℤℚℂ".includes(m)) return tip(m);
       // ("a", "A" and "I" are words in prose — unless maths is right next
       // to them: the A in "goals of form A → B" is a variable)
       const nextTo = /[→↔∧∨¬∀∃=≠<>≤≥∈∉⊆∣:]|&[lg]t;/u;
@@ -735,7 +739,7 @@ function matchPattern(side, vars, text, full = false) {
     const re = s.split(/([\wα-ωₐ-ₜ'.]+)/).map((tok) => {
       // (a theorem's own brackets may not be on the board: d ∣ (a * b) is
       // shown d ∣ a * b — so they're optional)
-      if (!vars.includes(tok)) return keepApplied(tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*").replace(/\\([()])/g, "\\$1?"));
+      if (!vars.includes(tok)) return keepApplied(reEsc(tok).replace(/\s+/g, "\\s*").replace(/\\([()])/g, "\\$1?"));
       if (order.includes(tok)) return `\\${order.indexOf(tok) + 1}`;
       order.push(tok);
       return any;
@@ -754,7 +758,7 @@ function matchPattern(side, vars, text, full = false) {
   // Where a whole match may start and end: the ends, inside brackets, or
   // next to an operator that binds less tightly (succ (a + b) in
   // "succ (a + b) = c"; a + b in "a + b ≤ c").
-  const looser = Object.keys(PREC).filter((o) => !op || PREC[o] < PREC[op]).map((o) => o.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+  const looser = Object.keys(PREC).filter((o) => !op || PREC[o] < PREC[op]).map(reEsc).join("|");
   let m = null, order;
   try {
     // (a run of words and bracketed groups: surfaceNormal (fun s t => …) u v)
@@ -814,7 +818,7 @@ function matchAll(side, vars, text) {
   s = markApplied(s);
   const order = [];
   const re = s.split(/([\wα-ωₐ-ₜ'.]+)/).map((tok) => {
-    if (!vars.includes(tok)) return keepApplied(tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*").replace(/\\([()])/g, "\\$1?"));
+    if (!vars.includes(tok)) return keepApplied(reEsc(tok).replace(/\s+/g, "\\s*").replace(/\\([()])/g, "\\$1?"));
     if (order.includes(tok)) return `\\${order.indexOf(tok) + 1}`;
     order.push(tok);
     return ONE_TERM;
@@ -1025,7 +1029,7 @@ function proofs(type, hyps, depth = 2) {
     if (ex) {
       const things = hyps.filter((h) => !h.names.some((n) => n.startsWith("inst"))).flatMap((h) => h.names);
       for (const v of things) {
-        const body = ex[2].replace(new RegExp(`(?<![\\w'.])${ex[1].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w'])`, "g"), v);
+        const body = ex[2].replace(new RegExp(`(?<![\\w'.])${reEsc(ex[1])}(?![\\w'])`, "g"), v);
         const pf = proofs(body, hyps, depth - 1)[0];
         if (pf) { add(`⟨${v}, ${pf.startsWith("⟨") ? pf.slice(1, -1) : pf}⟩`); break; }
       }
@@ -1183,7 +1187,7 @@ function boundAt(text, pos) {
 function usesBound(text, piece) {
   const at = text.indexOf(piece);
   if (at < 0) return false;
-  return boundAt(text, at).some((n) => new RegExp(`(?<![\\p{L}\\p{N}_'])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}_'])`, "u").test(piece));
+  return boundAt(text, at).some((n) => new RegExp(`(?<![\\p{L}\\p{N}_'])${reEsc(n)}(?![\\p{L}\\p{N}_'])`, "u").test(piece));
 }
 
 // What intro with `n` names would take from the goal (ranges to light
@@ -1409,7 +1413,7 @@ function importedCard(t, level) {
   const meta = IMPORTED[t] ?? { title: t, art: t, kind: "power" };
   const argMode = meta.args ?? "optional";
   const doc = level.tactic_docs?.[t] ?? "";
-  const facts = (goal) => goal.hyps.filter((h) => !isThing(h) && isStatement(h, goal));
+  const facts = goalFacts;
   const card = {
     name: t, title: meta.title, art: meta.art, kind: meta.kind, small: true, smaller: !!meta.smaller, markdown: true,
     text: meta.text ?? SHORT_TEXTS[t] ?? (firstSentence(doc) || `The ${t} tactic.`), help: doc,
@@ -1507,7 +1511,7 @@ function importedCard(t, level) {
     // outside it (mul_comm 2 k → mul_comm 2; one in the middle → _).
     const deepen = (c, text) => {
       const bound = boundAt(text, Math.max(0, text.indexOf(c.from)));
-      const named = (a) => bound.some((n) => new RegExp(`(?<![\\p{L}\\p{N}_'])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}_'])`, "u").test(a));
+      const named = (a) => bound.some((n) => new RegExp(`(?<![\\p{L}\\p{N}_'])${reEsc(n)}(?![\\p{L}\\p{N}_'])`, "u").test(a));
       const args = c.move.args.replace(/^\[(←\s*)?([^\s\]]+)((?:\s+(?:\([^()]*\)|[^\s\]]+))*)\]/, (all, rev, th, rest) => {
         const parts = [...rest.matchAll(/\([^()]*\)|[^\s]+/g)].map((x) => (named(x[0]) ? "_" : x[0]));
         while (parts.at(-1) === "_") parts.pop();
@@ -1837,7 +1841,7 @@ function importedCard(t, level) {
           .flatMap((g) => g.names), ...numbers];
         const rest = more.trim() ? `∀ ${more.trim()}, ${body}` : body;
         return things.flatMap((v) => {
-          const sub = (s) => s.replace(new RegExp(`(?<![\\w'])${x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w'])`, "g"), v);
+          const sub = (s) => s.replace(new RegExp(`(?<![\\w'])${reEsc(x)}(?![\\w'])`, "g"), v);
           if (!rel) return [{ tag: `${n} ${v}`, fact: n, label: sub(rest), move: mv(`${n} ${v}`) }];
           const guard = `${v} ${rel} ${bound.trim()}`;
           // (n ≥ N is also written N ≤ n)
@@ -1855,7 +1859,7 @@ function importedCard(t, level) {
     card.choices = (goal) => facts(goal).filter((h) => /∧|∨|∃|↔|∣/.test(h.type)).flatMap((h) => h.names.map((n) => {
       const [a, b] = freshNames(goal, [`${n}a`, `${n}b`]);
       const pat = topConnective(h.type) === "∨" ? `${a} | ${b}` : `⟨${a}, ${b}⟩`;
-      const args = t === "rcases" ? `${n} with ${pat}` : t === "cases'" ? `${n} with ${a} ${b}` : `${n} with ${a} ${b}`;
+      const args = t === "rcases" ? `${n} with ${pat}` : `${n} with ${a} ${b}`;
       return { tag: n, fact: n, label: `${h.type}  ⟶  ${a}, ${b}`, move: mv(args) };
     }));
     // …or a thing that comes in kinds (a Bool, a number, A ⊕ B): one case each
