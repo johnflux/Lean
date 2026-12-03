@@ -1908,7 +1908,8 @@ function showLore(t) {
   // (a definition's name always — squareCirculation is long; a symbol's only
   // when it is one, not a whole stretch of maths)
   $("loreName").textContent = def || name.length <= 14 ? name : "";
-  $("loreKind").textContent = def ? "Definition" : "What it means";
+  // (∇·, ∇×, ∇: they take a function and give one back)
+  $("loreKind").textContent = def ? "Definition" : t.classList.contains("nabla") ? "Function operator" : "What it means";
   // (a symbol drawn for one of the game's definitions — ∇· for divergence —
   // and the game's own words on it after)
   const own = !def && t.parentElement?.closest(".def");
