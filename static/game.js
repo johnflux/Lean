@@ -143,9 +143,10 @@ async function fetchCheck(moves, prefetch) {
   // Prettify once here so everything shown (and matched for highlights) agrees.
   // (Imported games' statements are left as Lean prints them, but for ×.)
   const disp = (t) => boardText(t, S.level?.imported);
+  // (Lean's own text kept too: the Lean button shows it, raw)
   for (const g of r.goals || []) {
-    g.target = disp(g.target);
-    for (const h of g.hyps) h.type = disp(h.type);
+    g.lean = g.target; g.target = disp(g.target);
+    for (const h of g.hyps) { h.lean = h.type; h.type = disp(h.type); }
   }
   return r;
 }
@@ -1204,6 +1205,33 @@ function syncTable() {
 }
 $("bigClose").addEventListener("click", () => unstage());
 // (a click on the table around the card puts it back too)
+// The Lean button (top right of Prove this): hovered, the goal as Lean
+// printed it — its assumptions, then ⊢ the goal, as in Lean's infoview —
+// over the board's drawing; clicked, that copied. Mostly for debugging.
+function rawGoal() {
+  const g = goal();
+  if (!g || S.result?.solved) return "";
+  const hyps = g.hyps.map((h) => `${h.names.join(" ")} : ${h.lean ?? h.type}`);
+  return [...(g.case ? [`case ${g.case}`] : []), ...hyps, `⊢ ${g.lean ?? g.target}`].join("\n");
+}
+$("leanRaw").addEventListener("mouseenter", () => {
+  const raw = rawGoal();
+  if (!raw) return;
+  const box = $("goalRaw"), goals = $("goals");
+  box.textContent = raw;
+  box.style.top = `${goals.offsetTop}px`;
+  box.style.minHeight = `${goals.offsetHeight}px`;
+  box.hidden = false;
+});
+$("leanRaw").addEventListener("mouseleave", () => { $("goalRaw").hidden = true; });
+$("leanRaw").addEventListener("click", () => {
+  const raw = rawGoal();
+  if (!raw) return;
+  navigator.clipboard.writeText(raw).then(() => {
+    $("leanRaw").classList.add("copied");
+    setTimeout(() => $("leanRaw").classList.remove("copied"), 1200);
+  });
+});
 // Copying maths gives Lean: what's hidden comes back, what's only drawn
 // goes (display.js, leanCopy: from Lean's own text where the statement
 // has it, data-lean). (Prose copies as it is.)
