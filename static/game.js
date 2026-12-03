@@ -1851,11 +1851,13 @@ function tableAt(target) {
 
 // (on the big card, the piece lit is the one a click puts in the box)
 let litPiece = null;
-// The piece lit is drawn as a soft rounded lens around it — one per line it
-// spans — that glides from piece to piece as the mouse moves. (A CSS
-// highlight can only colour text: no rounding, no room around it.)
+// The piece lit is marked as a book would: a brace under it — one per line
+// it spans — with its type set beneath (x + 1 : ℝ), and nothing boxed in.
+// It glides from piece to piece as the mouse moves. (A CSS highlight can
+// only colour text.)
 const lenses = [];
-function showLens(range) {
+const lensType = document.body.appendChild(Object.assign(document.createElement("div"), { className: "lens-type" }));
+function showLens(range, type = "") {
   // (the range's boxes, merged a line at a time)
   const lines = [];
   for (const b of range.getClientRects()) {
@@ -1864,20 +1866,27 @@ function showLens(range) {
     if (l) { l.left = Math.min(l.left, b.left); l.right = Math.max(l.right, b.right); l.top = Math.min(l.top, b.top); l.bottom = Math.max(l.bottom, b.bottom); }
     else lines.push({ left: b.left, right: b.right, top: b.top, bottom: b.bottom });
   }
+  // (the brace sits a little under the letters, scaled to their size)
+  const size = parseFloat(getComputedStyle(range.startContainer.parentElement).fontSize) || 20;
   while (lenses.length < lines.length) lenses.push(document.body.appendChild(Object.assign(document.createElement("div"), { className: "lens" })));
+  const place = (el, on, box) => {
+    // (appearing from nothing, it doesn't glide in from where it last was)
+    if (on && !el.classList.contains("on")) { el.style.transition = "none"; Object.assign(el.style, box); void el.offsetWidth; el.style.transition = ""; }
+    else if (on) Object.assign(el.style, box);
+    el.classList.toggle("on", on);
+  };
+  const gap = Math.round(size * 0.08), tall = Math.max(5, Math.round(size * 0.28));
   lenses.forEach((el, i) => {
     const b = lines[i];
-    // (a lens appearing from nothing doesn't glide in from where it last was)
-    const fresh = !el.classList.contains("on");
-    if (b) {
-      if (fresh) el.style.transition = "none";
-      Object.assign(el.style, { left: `${b.left - 5}px`, top: `${b.top - 1}px`, width: `${b.right - b.left + 10}px`, height: `${b.bottom - b.top + 2}px` });
-      if (fresh) { void el.offsetWidth; el.style.transition = ""; }
-    }
-    el.classList.toggle("on", !!b);
+    place(el, !!b, b && { left: `${b.left - 2}px`, top: `${b.bottom + gap}px`, width: `${b.right - b.left + 4}px`, height: `${tall}px`, borderWidth: `0 ${size > 24 ? 3 : 2}px ${size > 24 ? 3 : 2}px` });
   });
+  const last = lines.at(-1);
+  if (last && type && lensType.innerHTML !== type) lensType.innerHTML = type;
+  lensType.style.fontSize = `${Math.max(15, Math.round(size * 0.8))}px`;
+  const w = lensType.offsetWidth;
+  place(lensType, !!(last && type), last && { left: `${Math.max(6, Math.min(innerWidth - w - 6, (last.left + last.right) / 2 - w / 2))}px`, top: `${last.bottom + gap + tall - 3}px` });
 }
-const hideLens = () => lenses.forEach((el) => el.classList.remove("on"));
+const hideLens = () => [...lenses, lensType].forEach((el) => el.classList.remove("on"));
 addEventListener("scroll", hideLens, { capture: true, passive: true });
 
 function clearSubterm() {
@@ -1977,22 +1986,12 @@ document.addEventListener("mousemove", (e) => {
   r.setStart(at.chars[i0][0], at.chars[i0][1]); r.setEnd(at.chars[i1][0], at.chars[i1][1] + at.chars[i1][3]);
   subtermMark.clear();
   subtermMark.add(r);
-  showLens(r);
   litPiece = onBig ? [...text].slice(best.s, best.e).join("") : null;
-  // the tip: what it is and its type — unless what's under the mouse has
-  // its own (a variable's, ∀'s), or the piece is the whole line
-  if (e.target.closest("[data-tip]") || !best.type || best.e - best.s === [...text].length) {
-    if (tipEl.dataset.subterm) { tipEl.hidden = true; delete tipEl.dataset.subterm; }
-    return;
-  }
-  const key = `${best.s}-${best.e}`;
-  if (tipEl.dataset.subterm === key && !tipEl.hidden) return;
-  tipEl.dataset.subterm = key;
-  tipEl.innerHTML = `<div class="tip-meaning"><span class="tip-math">${esc(r.toString().replace(/\s+/g, " "))} : ${esc(S.level.imported ? best.type : display(best.type))}</span></div>`;
-  tipEl.hidden = false;
-  const b = r.getBoundingClientRect(), w = tipEl.getBoundingClientRect().width;
-  tipEl.style.left = `${Math.max(10, Math.min(innerWidth - w - 10, b.left + b.width / 2 - w / 2))}px`;
-  tipEl.style.top = `${b.bottom + 10}px`;
+  // Under it, its type (: ℝ) — unless what's under the mouse has a tip of
+  // its own (a variable's, ∀'s), or the piece is the whole line.
+  const own = e.target.closest("[data-tip]") || !best.type || best.e - best.s === [...text].length;
+  if (tipEl.dataset.subterm) { tipEl.hidden = true; delete tipEl.dataset.subterm; }
+  showLens(r, own ? "" : `<span class="colon">:</span> ${mathHTML(S.level.imported ? best.type : display(best.type), [], { tips: false })}`);
 });
 document.addEventListener("mouseleave", clearSubterm);
 
