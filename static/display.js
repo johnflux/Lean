@@ -275,7 +275,9 @@ function prettyGlyphs(html, table) {
   // it's curried (one at a time) isn't hidden. A bracketed argument keeps
   // its own. (Not a function given to ∇·, ∇×, ∇: that's (∇·F)(p) above.)
   if (typeof defDocs !== "undefined" && defDocs.size) {
-    const names = [...defDocs.keys()].filter((n) => !/^(?:VectorCalculus\.)?(?:Vec|Field|dot|cross|divergence|curl|gradient|lengthSq|length)$/.test(n))
+    // (names that are words: not notation the game documents, like + — a + b
+    // isn't + applied to b)
+    const names = [...defDocs.keys()].filter((n) => /^[\p{L}_]/u.test(n) && !/^(?:VectorCalculus\.)?(?:Vec|Field|dot|cross|divergence|curl|gradient|lengthSq|length)$/.test(n))
       .sort((a, b) => b.length - a.length).map(reEsc);
     if (names.length) for (const m of text.matchAll(new RegExp(`(?<![\\p{L}\\p{N}_'.])(?:${names.join("|")})(?![\\p{L}\\p{N}_'.])`, "gu"))) {
       if (!notHead.has(m.index)) bracket(m.index + m[0].length, "", m.index);

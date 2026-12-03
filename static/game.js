@@ -675,6 +675,58 @@ const onBoard = (c) => c.fact || c.var;
 // are Markdown with LaTeX.)
 const cardHelp = (k) => k.markdown ? sectioned(withTips(proseHTML(k.help || k.text))) : mathHTML(k.help || k.text, [], { tips: true, prose: true });
 
+// Our own story text (stories/<game>.json, docs/stories.md): Markdown whose
+// $maths$ is the board's (drawn as the board draws it, with its tips), with
+// :::hint / :::example Title blocks folded shut, and [[refreshers]] that show
+// where a fact was proved (its recap) when hovered.
+function storyHTML(md, refs = {}) {
+  const keep = [];
+  const hold = (html) => `@@KEEP${keep.push(html) - 1}@@`;
+  const text = String(md ?? "")
+    .replace(/^:::(hint|example)[ \t]*(.*)\n([\s\S]*?)^:::[ \t]*$/gm, (_, kind, title, body) =>
+      `\n\n${hold(`<details class="fold fold-${kind}"><summary>${esc(title.trim() || (kind === "hint" ? "Hint" : "Example"))}</summary>${storyHTML(body, refs)}</details>`)}\n\n`)
+    .replace(/\[\[[^\]]+\]\]/g, (m) => {
+      const r = refs[m], name = m.slice(2, -2).split("|")[0].trim();
+      return hold(r ? `<code class="refresher" tabindex="0" data-ref="${esc(m)}">${esc(name)}</code>` : `<code>${esc(name)}</code>`);
+    })
+    .replace(/\$([^$\n]+?)\$/g, (_, t) => hold(`<span class="task-math">${mathHTML(t, [], { tips: true })}</span>`));
+  let html = window.marked ? marked.parse(text) : text.trim().split(/\n\s*\n/).map((p) => `<p>${esc(p)}</p>`).join("");
+  // (a block alone in its paragraph stands without one)
+  html = html.replace(/<p>\s*(@@KEEP\d+@@)\s*<\/p>/g, "$1");
+  for (let i = keep.length; i--;) html = html.split(`@@KEEP${i}@@`).join(keep[i]);
+  return html;
+}
+
+// A refresher, hovered or focused: the level that proved it, its recap, and
+// a way there. (It stays while the mouse is over it, so the button's
+// reachable.)
+const refPop = Object.assign(document.createElement("div"), { className: "ref-pop hidden" });
+document.body.appendChild(refPop);
+let refHide = 0;
+function showRefresher(el) {
+  const r = S.level?.story_refs?.[el.dataset.ref];
+  if (!r) return;
+  clearTimeout(refHide);
+  refPop.innerHTML = `<div class="ref-where">${esc(r.world)}, level ${r.number}: ${esc(r.title)}</div>`
+    + (r.recap ? `<div class="ref-recap">${storyHTML(r.recap)}</div>` : "")
+    + `<button class="ref-go">Go to that level →</button>`;
+  refPop.querySelector(".ref-go").onclick = () => goToLevel(r.level);
+  refPop.classList.remove("hidden");
+  const b = el.getBoundingClientRect();
+  refPop.style.left = `${Math.min(b.left, innerWidth - refPop.offsetWidth - 8)}px`;
+  refPop.style.top = `${b.bottom + 6 + refPop.offsetHeight > innerHeight ? b.top - refPop.offsetHeight - 6 : b.bottom + 6}px`;
+}
+const hideRefresher = () => { clearTimeout(refHide); refHide = setTimeout(() => refPop.classList.add("hidden"), 250); };
+document.addEventListener("mouseover", (e) => {
+  const el = e.target.closest?.(".refresher");
+  if (el) showRefresher(el);
+  else if (e.target.closest?.(".ref-pop")) clearTimeout(refHide);
+});
+document.addEventListener("mouseout", (e) => {
+  if (e.target.closest?.(".refresher, .ref-pop") && !e.relatedTarget?.closest?.(".refresher, .ref-pop")) hideRefresher();
+});
+document.addEventListener("focusin", (e) => { const el = e.target.closest?.(".refresher"); if (el) showRefresher(el); });
+
 // Before a card is picked up, the left column explains the focused card —
 // the one under the mouse, or chosen with the arrows or a controller — and,
 // with none focused, tells the level's story.
@@ -683,7 +735,8 @@ function renderPeek() {
   const el = $("peek"), P = S.picking;
   const c = !P && !S.result?.solved && S.sel >= 0 ? hand()[S.sel] : null;
   const k = c && CARDS[c.id], L = S.level;
-  const story = L && (L.introduction?.trim() || L.world_intro?.trim() || "");
+  // (our own story where it's written; else the game's)
+  const story = L && (L.story?.trim() || L.introduction?.trim() || L.world_intro?.trim() || "");
   const key = P ? "" : k ? `card:${c.id}` : story ? `story:${L.id}` : "";
   el.classList.toggle("hidden", !key);
   if (el.dataset.key === key) return;
@@ -699,7 +752,7 @@ function renderPeek() {
     el.style.removeProperty("--edge");
     $("peekName").textContent = "";
     $("peekKind").textContent = "The story";
-    setHTML($("peekHelp"), withTips(proseHTML(story)));
+    setHTML($("peekHelp"), L.story?.trim() ? storyHTML(story, L.story_refs) : withTips(proseHTML(story)));
   }
   el.scrollTop = 0;
   $("left").scrollTop = 0;
@@ -1537,7 +1590,7 @@ async function resolve(slot, move) {
     await sleep(700);
     showWin({ world: S.level.world_end, script: r.tactics.join("\n"),
       unlock: S.level.theorem ? `${S.level.imported ? "New theorem" : "New card"}: ${S.level.theorem}` : "",
-      text: S.level.conclusion ? proseHTML(S.level.conclusion) : "" });
+      text: S.level.recap ? storyHTML(S.level.recap) : S.level.conclusion ? proseHTML(S.level.conclusion) : "" });
   }
 }
 // The level won: what proved it, what it unlocks, and on to the next.
@@ -2379,7 +2432,8 @@ function inspect() {
 // then the story, a paragraph at a time. A click shows the rest at once.
 function showStory() {
   const L = S.level;
-  const text = [L.world_intro, L.introduction].filter((t) => t?.trim()).join("\n\n---\n\n");
+  // (the level's flavour: our own popup text where written, else the game's)
+  const text = [L.world_intro, L.popup ?? L.introduction].filter((t) => t?.trim()).join("\n\n---\n\n");
   if (!text && !L.world_image) return;
   $("storyText").innerHTML = proseHTML(text);
   $("storyPic").classList.toggle("hidden", !L.world_image);
@@ -2573,7 +2627,7 @@ const loading = (() => {
     // (A level's introduction doesn't pop up — the header says what's
     // needed, and Story has the rest — but a world's opening plays once,
     // the first time you're there.)
-    $("storyBtn").classList.toggle("hidden", !(S.level.introduction || S.level.world_intro || S.level.world_image));
+    $("storyBtn").classList.toggle("hidden", !((S.level.popup ?? S.level.introduction) || S.level.world_intro || S.level.world_image));
     let seen = true;
     try { seen = !!localStorage.getItem(`leancards.story.${LEVEL_ID}`); localStorage.setItem(`leancards.story.${LEVEL_ID}`, "1"); } catch { /* shown every time */ seen = false; }
     if (S.level.number === 1 && (S.level.world_intro || S.level.world_image) && !seen) setTimeout(showStory, 0);

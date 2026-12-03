@@ -763,6 +763,35 @@ for _lid, _h in _TEXT.get("levels", {}).items():
             LEVELS[_lid]["title"] = _h["title"]
 
 
+# Our own story (sidebar), recap (win) and popup per level: stories/<game>.json
+# (see docs/stories.md). A story's refreshers, [[name]] or [[name|level-id]],
+# are resolved here to the level that proved it — its place and recap, for
+# the tooltip.
+_STORY_DIR = os.path.join(gameimport.ROOT, "stories")
+for _f in sorted(os.listdir(_STORY_DIR)) if os.path.isdir(_STORY_DIR) else []:
+    if _f.endswith(".json"):
+        for _lid, _s in gameimport.read_json(os.path.join(_STORY_DIR, _f)).items():
+            if _lid in LEVELS:
+                LEVELS[_lid].update({k: _s[k] for k in ("story", "recap", "popup") if k in _s})
+_PROVES = {}
+for _lid, _l in LEVELS.items():
+    if _l.get("theorem"):
+        _PROVES.setdefault((_l.get("game"), _l["theorem"]), _lid)
+for _lid, _l in LEVELS.items():
+    _refs = {}
+    for _m in re.finditer(r"\[\[([^\]|]+)(?:\|([^\]]+))?\]\]", _l.get("story", "")):
+        _name, _at = _m.group(1).strip(), (_m.group(2) or "").strip()
+        _at = _at or _PROVES.get((_l.get("game"), _name))
+        if _at in LEVELS:
+            _t = LEVELS[_at]
+            _refs[_m.group(0)] = {"name": _name, "level": _at, "world": _t["world"], "number": _t["number"],
+                                  "title": _t["title"], "recap": _t.get("recap", "")}
+        else:
+            print(f"story {_lid}: no level for {_m.group(0)}")
+    if _refs:
+        _l["story_refs"] = _refs
+
+
 def game_map(game_id):
     """A game's worlds and levels, for the map page."""
     if game_id == "leancards":
