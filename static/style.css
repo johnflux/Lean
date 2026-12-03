@@ -243,8 +243,8 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .lens-type { color: var(--type-ink); font-family: var(--math); white-space: nowrap; line-height: 1;
   /* (legible over whatever is below, without a box: a halo of the board's colour) */
   /* (solid behind the type itself, fading out only in the margin round it) */
-  padding: .4em 1.2em; background: #1b2438;
-  -webkit-mask: linear-gradient(to right, transparent, #000 1.1em, #000 calc(100% - 1.1em), transparent),
+  padding: .6em 2em; background: #1b2438;
+  -webkit-mask: linear-gradient(to right, transparent, #000 1.3em, #000 calc(100% - 1.3em), transparent),
     linear-gradient(transparent, #000 .35em, #000 calc(100% - .35em), transparent);
   -webkit-mask-composite: source-in; mask-composite: intersect; }
 .lens-type .colon { opacity: .8; margin-right: .1em; }

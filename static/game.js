@@ -1890,7 +1890,7 @@ function showLens(range, type = "") {
   if (last && type && lensType.innerHTML !== type) lensType.innerHTML = type;
   lensType.style.fontSize = `${Math.max(12, Math.round(size * 0.65))}px`;
   const w = lensType.offsetWidth;
-  place(lensType, !!(last && type), last && { left: `${Math.max(6, Math.min(innerWidth - w - 6, (last.left + last.right) / 2 - w / 2))}px`, top: `${last.bottom + gap + tall - 0.4 * Math.max(12, size * 0.65) + 2}px` });
+  place(lensType, !!(last && type), last && { left: `${Math.max(6, Math.min(innerWidth - w - 6, (last.left + last.right) / 2 - w / 2))}px`, top: `${last.bottom + gap + tall - 0.6 * Math.max(12, size * 0.65) + 2}px` });
 }
 // (put away only after a moment: crossing the space between two pieces, or
 // a variable — which has its own tip — the brace glides on rather than
