@@ -285,7 +285,7 @@ function render() {
   };
   // ih is the induction hypothesis: assumed, not proved — say so.
   // (its variables and numbers say their types on hover, from Lean's table)
-  const said = (n, t) => { startTypes(g?.table?.hyps?.[n], hyps); const out = breakable(stmt(n, t)); stopTypes(); return groupBrackets(prettyGlyphs(prettyPowers(out, g?.table?.hyps?.[n]), g?.table?.hyps?.[n])); };
+  const said = (n, t) => { startTypes(g?.table?.hyps?.[n], hyps); const out = breakable(stmt(n, t)); stopTypes(); return prettyGlyphs(prettyPowers(out, g?.table?.hyps?.[n]), g?.table?.hyps?.[n]); };
   const chip = (n, t, cls = "") => n === "ih"
     ? `<span class="chip assumed ${cls}" data-name="ih"><span class="name sym" data-tip="${esc(IH_TIP)}">ih</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span class="stmt">${said(n, t)}</span><span class="assumed-tag">assumed</span></span>`
     : `<span class="chip ${cls}" data-name="${esc(n)}"><span class="name">${esc(n)}</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span class="stmt">${said(n, t)}</span></span>`;
@@ -327,7 +327,6 @@ function render() {
   setHTML($("facts"), hyps.filter((h) => !isObject(h)).flatMap((h) => h.names.map((n) => chip(n, h.type))).join("")
     + (solved ? `<span class="chip proved" data-name="proved"><span class="name">${esc(L.theorem ?? "✓")}</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span>`
       + `<span>${mathHTML(S.start ?? "", seqs)}</span><span class="proved-tag">proved</span></span>` : ""));
-  loosenGroups($("facts"));
   if (solved) $("factsTitle").classList.remove("hidden");
   // Nothing to show (no numbers, no facts, nothing proved yet): no You box.
   $("you").classList.toggle("hidden", !hyps.length && !solved);
@@ -393,8 +392,6 @@ function render() {
   // (split into lines at its connectives, should it need to be: fitGoal)
   if (g && !S.result?.solved) html = `<span class="gs groot">${goalTree(html)}</span>`;
   if (g && !S.result?.solved && !unfolded) html = prettyGlyphs(prettyPowers(html, g.table?.target), g.table?.target);
-  // (a bracket group kept whole when it wraps: groupBrackets)
-  if (g && !S.result?.solved) html = groupBrackets(html);
   $("goal").dataset.html = html;
   // Every goal gets its own box, kept in the order it first appeared:
   // finished ones (ticked), the active one (framed), the ones waiting (click
@@ -602,29 +599,11 @@ function fitGoal() {
     const col = $("right"), floor = Math.max(GOAL_MIN_PX, px);
     for (let f = GOAL_SPLIT_BELOW_PX; ; f -= 2) {
       el.style.fontSize = `${Math.max(f, floor)}px`;
-      loosenGroups(el);
       if (f <= floor || col.scrollHeight <= col.clientHeight + 1) break;
     }
     return;
   }
   el.style.fontSize = `${px}px`;
-}
-// A bracket group is kept on one line (groupBrackets, display.js) — unless
-// that line can't hold it: then it wraps like the rest ("loose"), the
-// outermost first, until nothing runs past the edge.
-function loosenGroups(el) {
-  el.querySelectorAll(".bgroup.loose").forEach((g) => g.classList.remove("loose"));
-  const box = el.getBoundingClientRect(), pad = getComputedStyle(el);
-  const edge = box.left + el.clientWidth - parseFloat(pad.paddingRight) + 1;
-  const room = el.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight) + 1;
-  // (only what is wider than a whole line opens up; a narrower group moves
-  // down to a line of its own, whole — (0, 2 × p₀, 0) never split)
-  [...el.querySelectorAll(".bgroup")].filter((g) => g.getBoundingClientRect().width > room).forEach((g) => g.classList.add("loose"));
-  for (let n = 0; n < 60; n++) {
-    const over = [...el.querySelectorAll(".bgroup:not(.loose)")].find((g) => g.getBoundingClientRect().right > edge);
-    if (!over) break;
-    over.classList.add("loose");
-  }
 }
 // Which connectives now start a line (the first thing in a side whose
 // parent is open), and so how wide the margin they hang in must be.
@@ -1900,7 +1879,7 @@ function unfolding(name) {
   let eq = defDocs.get(name)?.unfolds;
   if (!eq) return "";
   for (const [full, d] of defDocs) if (d.name !== full && full.includes(".")) eq = eq.split(full).join(d.name);
-  return `<div class="tip-head">Unfolds to</div><div class="lore-eq">${groupBrackets(prettyGlyphs(mathHTML(eq, [], { tips: false })))}</div>`;
+  return `<div class="tip-head">Unfolds to</div><div class="lore-eq">${prettyGlyphs(mathHTML(eq, [], { tips: false }))}</div>`;
 }
 function hideLore() {
   if (!loreFor) return;

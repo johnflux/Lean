@@ -63,7 +63,7 @@ for (const g of DATA) {
       // (a fact may wrap after its main connective, as the board draws it)
       if (it.part === "fact") html = breakable(html);
       else html = `<span class="gs groot">${goalTree(html)}</span>`;
-      html = groupBrackets(prettyGlyphs(prettyPowers(html, it.table), it.table));
+      html = prettyGlyphs(prettyPowers(html, it.table), it.table);
       const box = document.createElement("div");
       box.innerHTML = html;
       document.body.appendChild(box);
