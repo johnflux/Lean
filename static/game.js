@@ -2040,6 +2040,13 @@ document.addEventListener("mousemove", (e) => {
   let best = null;
   for (const p of hit.table.pieces) if (p.s <= c && c < p.e && shows(p) && (!best || p.e - p.s < best.e - best.s)) best = p;
   if (!best) return clearSubterm();
+  // (q₀ — Lean's q 0 — is one thing: its tip says what, the brace under all of it its type)
+  const comp = e.target.closest?.(".compof");
+  if (comp) {
+    const inIt = at.map((p, i) => comp.contains(p[0]) ? i : -1).filter((i) => i >= 0);
+    const lo = Math.min(...inIt), hi = Math.max(...inIt);
+    best = hit.table.pieces.filter((p) => p.s <= lo && hi < p.e).reduce((a, p) => (!a || p.e - p.s < a.e - a.s ? p : a), null) ?? best;
+  }
   // (widened over brackets drawn but not Lean's, till they balance: on our
   // own levels Lean's x + 1 + (x + 1) is drawn (x + 1) + (x + 1))
   const ch = (i) => at.chars[i][0].data[at.chars[i][1]];
@@ -2057,7 +2064,7 @@ document.addEventListener("mousemove", (e) => {
   // Under it, its type (: ℝ) — a variable's too — unless what's under the
   // mouse explains itself in a tip (∀, ε), or the piece is the whole line.
   const tipped = e.target.closest("[data-tip]");
-  const own = (tipped && !typeTipOnly(tipped)) || !best.type || best.e - best.s === [...text].length;
+  const own = (tipped && !typeTipOnly(tipped) && !comp) || !best.type || best.e - best.s === [...text].length;
   if (tipEl.dataset.subterm) { tipEl.hidden = true; delete tipEl.dataset.subterm; }
   // (symbols drawn in place of Lean's text — ∂ₓ for partialDeriv, ∫'s bounds —
   // belong to the piece whose characters they stand for: the next of Lean's

@@ -398,6 +398,14 @@ function components(box) {
     gap.append(n);
     digit.classList.add("comp");
     v.classList.add("of");
+    // (one thing to hover, explained once: not q : Vec and 0 : Fin 3 apart)
+    const whole = doc.createElement("span");
+    whole.className = "compof sym";
+    v.before(whole);
+    whole.append(v, gap, digit);
+    for (const el of [v, digit]) { delete el.dataset.tip; el.classList.remove("sym"); }
+    const name = v.textContent, i = digit.textContent, axis = "xyz"[i];
+    whole.dataset.tip = `⟦${name}${"₀₁₂₃₄₅₆₇₈₉"[i]}⟧ is coordinate ${i} of ⟦${name}⟧${axis ? ` (its ${axis})` : ""} — in Lean, ⟦${name} ${i}⟧`;
   }
 }
 // A drawn symbol says what it means on hover, as the others do: lim, ∂ₓ,
