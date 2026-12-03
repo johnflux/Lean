@@ -834,6 +834,10 @@ body:not(.ready) #hand { opacity: 0; }
 .goal-box .groot.open { padding-left: var(--gut); line-height: 1.3; }
 .goal-box .gop.lead { display: inline-block; box-sizing: border-box; width: var(--gut); margin-left: calc(-1 * var(--gut)); padding-right: .4em; text-align: right; }
 .goal-box .gop.lead .sym { margin: 0; }
+/* (a statement too long even for its own line wraps, indented under itself,
+   so what follows doesn't read as a statement of its own) */
+.goal-box .gs.open > .gs:not(.open) { padding-left: 1em; text-indent: -1em; }
+.goal-box .gs.open > .gs:not(.open) * { text-indent: 0; }
 .goal-box .gop.lead[data-r="0"], .goal-box .gop.lead[data-r="1"] { margin-top: .3em; }
 .goal-box .gop.lead[data-r="0"] .sym { position: relative; -webkit-text-fill-color: transparent; }
 .goal-box .gop.lead[data-r="0"] .sym::after { content: "⟺"; position: absolute; right: 0; -webkit-text-fill-color: currentColor; }

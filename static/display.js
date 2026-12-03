@@ -478,7 +478,7 @@ function breakable(html, deep = 0) {
 // connective (↔, then →, ∨, ∧ — outside brackets and highlights), each side
 // a span.gs, the connective leading the side after it in a span.gop (data-r:
 // how loose); each side split the same way. fitGoal opens as many as it needs.
-function goalTree(html, deep = 0) {
+function goalTree(html, deep = 0, lift = 0) {
   if (deep > 8) return html;
   const tokens = html.split(/(<[^>]*>)/);
   const said = (s) => s.replace(/<[^>]*>/g, "").trim();
@@ -488,7 +488,7 @@ function goalTree(html, deep = 0) {
     const sides = [];
     // (symAt: where the last symbol's span began; close: the gop ends once
     // its symbol's span does, and pend: after the space that follows it)
-    let depth = 0, cur = "", symAt = -1, close = false, pend = false;
+    let depth = -lift, cur = "", symAt = -1, close = false, pend = false;
     tokens.forEach((tok, k) => {
       if (k % 2) {
         if (SYM.test(tok)) symAt = cur.length;
@@ -516,6 +516,19 @@ function goalTree(html, deep = 0) {
     if (said(cur)) sides.push(cur);
     else if (sides.length) sides[sides.length - 1] += cur;
     if (sides.length > 1) return sides.map((p) => `<span class="gs">${goalTree(p, deep + 1)}</span>`).join("");
+  }
+  // A side that is one bracketed whole — (A ∧ B), after its own leading
+  // connective if it has one — may break inside its brackets: split as if
+  // they weren't there, "(" staying with the first part, ")" with the last.
+  if (!lift) {
+    const t = said(html).replace(/^(?:↔|→|∨|∧|or|and)\s*/, "");
+    let d = 0, whole = t.startsWith("(") && t.endsWith(")");
+    for (let k = 0; whole && k < t.length; k++) {
+      d += "([{⟨".includes(t[k]) ? 1 : ")]}⟩".includes(t[k]) ? -1 : 0;
+      if (d === 0 && k < t.length - 1) whole = false;
+    }
+    const inner = whole ? goalTree(html, deep + 1, 1) : "";
+    if (inner.startsWith('<span class="gs">')) return inner;
   }
   return html;
 }

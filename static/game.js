@@ -477,6 +477,9 @@ function animateGoalChanges(count) {
 // one line at full size; one line a bit smaller; split at "=" onto two lines
 // (as big as fits); smaller still; and finally ordinary wrapping.
 const GOAL_MAX_PX = 40, GOAL_SPLIT_BELOW_PX = 30, GOAL_MIN_PX = 18;
+// (split as far as it goes and still under this, its lines wrap instead —
+// at a larger size, the box growing downwards)
+const GOAL_WRAP_BELOW_PX = 20;
 // The maths in a card's Markdown help — its `code` spans: A → B, ∀ x, P x —
 // gets the same hover tips (and variable colours) as the goal.
 const withTips = (html) => html.replace(/<code>([^<]*)<\/code>/g, (_, c) => `<code>${decorate(c, true)}</code>`);
@@ -586,8 +589,19 @@ function fitGoal() {
     el.innerHTML = el.dataset.html.replace(EQ, '<br><span class="eq">=</span> ');
     px = fits();
   }
-  el.style.fontSize = `${Math.max(GOAL_MIN_PX, px)}px`;
-  if (px < GOAL_MIN_PX) el.style.whiteSpace = "normal";
+  // Still too small (no more places to split — inside brackets, say): the
+  // box grows downwards instead. Lines wrap, at the largest size the right
+  // column has the height for — not shrunk to fit the width.
+  if (px < GOAL_WRAP_BELOW_PX) {
+    el.style.whiteSpace = "normal";
+    const col = $("right"), floor = Math.max(GOAL_MIN_PX, px);
+    for (let f = GOAL_SPLIT_BELOW_PX; ; f -= 2) {
+      el.style.fontSize = `${Math.max(f, floor)}px`;
+      if (f <= floor || col.scrollHeight <= col.clientHeight + 1) break;
+    }
+    return;
+  }
+  el.style.fontSize = `${px}px`;
 }
 // Which connectives now start a line (the first thing in a side whose
 // parent is open), and so how wide the margin they hang in must be.
