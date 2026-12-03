@@ -1006,7 +1006,9 @@ function placeSpot(cards) {
   const roomy = roomToPlay();
   // (and only clear of the hand: a big hand's back row may reach up there)
   const top = hand.bottom - 20 - 130 + c.y - H / 2;
-  const cardsTop = Math.min(...[...$("hand").querySelectorAll(".card-slot:not(.centred) .card")].map((x) => x.getBoundingClientRect().top), Infinity);
+  // (where they rest, untransformed: not a hovered card lifted toward it, or
+  // one mid-way — measured so, the outline came and went card by card)
+  const cardsTop = Math.min(...[...$("hand").querySelectorAll(".card-slot:not(.centred)")].map((x) => x.offsetParent.getBoundingClientRect().top + x.offsetTop), Infinity);
   const clear = top + H + 12 < cardsTop;
   const show = roomy && clear && cards > 0 && !S.picking && !S.busy && !S.result?.solved && S.openFamily == null && document.body.classList.contains("ready");
   spot.classList.toggle("shown", show);
