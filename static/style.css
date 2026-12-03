@@ -970,3 +970,5 @@ body.pad input.pad-on { outline-offset: 0; }
 /* p 0 as p₀: a vector's coordinate (display.js, components) — not bold */
 .var.vec.of { font-weight: inherit; }
 .comp { font-size: .62em; vertical-align: -.32em; font-style: normal; margin-left: .03em; }
+/* ∂_x in a tip: a subscript, as ∂ₓ is drawn on the board */
+.tip-sub { font-size: .7em; vertical-align: -.3em; line-height: 0; font-style: italic; }

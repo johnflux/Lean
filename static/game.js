@@ -1811,7 +1811,9 @@ $("pickOptions").addEventListener("mouseleave", () => {
 // heading, each example indented — the maths, and just under it the same in
 // words (⟦maths⟧ in yellow) — with a little space between examples.
 function tipHTML(tip) {
-  const maths = (s) => esc(s).replace(/⟦([^⟧]*)⟧/g, '<span class="tip-math">$1</span>');
+  // (∂_z: a subscript, as the board draws ∂ₓ — Unicode has no subscript z)
+  const sub = (s) => s.replace(/(?<=\S)_([A-Za-z0-9])/g, '<sub class="tip-sub">$1</sub>');
+  const maths = (s) => sub(esc(s)).replace(/⟦([^⟧]*)⟧/g, '<span class="tip-math">$1</span>');
   const plain = (s) => s.replace(/‹([^›]*)›/g, '<span class="tip-plain">$1</span>');
   const [meaning, ...examples] = tip.split(/\nExample: /);
   let html = `<div class="tip-meaning">${maths(meaning)}</div>`;
@@ -1819,7 +1821,7 @@ function tipHTML(tip) {
   html += `<div class="tip-head">${examples.length > 1 ? "Examples" : "Example"}</div>`;
   for (const ex of examples) {
     const [example, ...words] = ex.split("\n");
-    html += `<div class="tip-example"><div class="tip-math">${plain(esc(example))}</div>`
+    html += `<div class="tip-example"><div class="tip-math">${plain(sub(esc(example)))}</div>`
       + (words.length ? `<div class="tip-words">${maths(words.join("\n"))}</div>` : "") + `</div>`;
   }
   return html;
