@@ -5,6 +5,7 @@
   --bg: #0d1524;      /* background */
   --panel: #172438;   /* panels */
   --line: #30445e;    /* borders */
+  --type-ink: #9fc3e0;  /* a type (: ℝ), wherever it's said */
   --gold: #eac66e;    /* active, gold */
   --text: #e8edf5;    /* text */
   --dim: #93a7c0;     /* secondary text */
@@ -65,13 +66,13 @@ body {
 /* Numbers (x : ℝ): no box, one line, the type a quiet light blue. (The
    border stays, invisible, to light up when a card wants a number.) */
 .chip.num { font-size: 22px; line-height: 1.15; padding: 0 6px; background: transparent; border-color: transparent; }
-.chip.num .type { color: #9fd3ff; opacity: .75; }
+.chip.num .type { color: var(--type-ink); }
 /* "s t : Finset V": the names of one group sit together, the type said once */
 .vgroup { display: inline-flex; flex-wrap: nowrap; gap: 7px; }
 .chip.num.grouped { padding-right: 0; }
 .vgroup .chip.num + .chip.num { padding-left: 0; }
 /* instances Lean finds by itself (Field K): only what they say, quietly */
-.chip.num.inst { font-size: 17px; color: #9fd3ff; opacity: .55; align-self: center; cursor: default; }
+.chip.num.inst { font-size: 17px; color: var(--type-ink); opacity: .6; align-self: center; cursor: default; }
 #vars { gap: 2px 10px; min-height: 0; margin-left: -6px; }
 /* A fact's name (h): purple bold text, no box, so it labels the fact
    without outshining it. */
@@ -239,7 +240,7 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .lens, .lens-type { position: fixed; z-index: 700; pointer-events: none; opacity: 0;
   transition: left .18s cubic-bezier(.2, .8, .2, 1), top .18s cubic-bezier(.2, .8, .2, 1), width .18s cubic-bezier(.2, .8, .2, 1), opacity .15s; }
 .lens { z-index: 701; box-sizing: border-box; border: 0 solid #7fa9cc; border-radius: 0 0 9px 9px; }
-.lens-type { color: #9fc3e0; font-family: var(--math); white-space: nowrap; line-height: 1;
+.lens-type { color: var(--type-ink); font-family: var(--math); white-space: nowrap; line-height: 1;
   /* (legible over whatever is below, without a box: a halo of the board's colour) */
   /* (solid behind the type itself, fading out only in the margin round it) */
   padding: .4em 1.2em; background: #1b2438;
