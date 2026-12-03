@@ -10,6 +10,7 @@ lim, Σ, ∫) — in headless Chrome, and checked:
     every one of them, in order, hidden or restyled): that's what hover and a
     card's highlights rely on. Against Lean's table of pieces where the goal
     has one, else against Lean's text;
+  - copying it (display.js, leanText) gives Lean's text back;
   - how often each display layer fires.
 
 Failures are grouped by what didn't line up (Lean's character / the page's),
@@ -76,6 +77,31 @@ for (const g of DATA) {
         r.want = why.want; r.got = why.got;
         r.ctx = cps.slice(Math.max(0, why.at - 12), why.at).join("") + "⟪" + (cps[why.at] ?? "") + "⟫" + cps.slice(why.at + 1, why.at + 12).join("");
       } else if (why.left) { r.want = "(end)"; r.got = why.left.slice(0, 8); r.ctx = lean.slice(-24); }
+      // (copying it gives Lean's text back: the same, up to spaces and the
+      // brackets our display may add or drop — ∀ x : ℝ, for ∀ (x : ℝ),)
+      // With Lean's text (data-lean, as the board sets it), a selection
+      // from the third character to the third from last gives those
+      // characters; without, all of it read back from the drawing does.
+      const bare = (t) => t.replace(/[\s()]/g, "");
+      let copied, want = lean;
+      if (it.table && at) {
+        const cps = [...lean];
+        if (cps.length > 6) {
+          const rg = document.createRange(), a = at[2], z = at[cps.length - 3];
+          rg.setStart(a[0], a[1]); rg.setEnd(z[0], z[1] + z[3]);
+          box.dataset.lean = lean;
+          copied = leanCopy(rg); want = cps.slice(2, -2).join("");
+        } else copied = lean;
+      } else {
+        const rg = document.createRange();
+        rg.selectNodeContents(box);
+        copied = leanCopy(rg);
+      }
+      // (a piece of Lean's text, covering what's selected: a character
+      // Lean has but the page doesn't draw — a fraction's /, a space — goes
+      // with the one drawn next to it)
+      r.copied = bare(lean).includes(bare(copied)) && bare(copied).includes(bare(want));
+      if (!r.copied) r.copy = [want.slice(0, 160), copied.slice(0, 160)];
       r.layers = {
         sup: box.querySelectorAll(".pw-sup").length, sum: box.querySelectorAll(".bigsum").length,
         int: box.querySelectorAll(".bigint").length, lim: box.querySelectorAll(".limg").length,
@@ -165,6 +191,7 @@ def main():
 
     total = collections.Counter()
     causes, games, layers, errors = collections.defaultdict(list), collections.Counter(), collections.Counter(), []
+    miscopied = []
     for it, res in zip(items, results):
         for r in res:
             kind = f"{r['part']}{'' if r['table'] else ' (no table)'}"
@@ -172,6 +199,8 @@ def main():
             if r.get("error"):
                 errors.append((it["lid"], r["error"]))
                 continue
+            if not r["copied"]:
+                miscopied.append((it["lid"], *r["copy"]))
             for name, n in r["layers"].items():
                 if n:
                     layers[name] += 1
@@ -184,6 +213,10 @@ def main():
     for kind in sorted(k for k in total if not k.endswith("✗")):
         bad = total[kind + " ✗"]
         print(f"  {kind:22} {total[kind] - bad:6} / {total[kind]:6}  ({100 * (total[kind] - bad) / max(1, total[kind]):5.1f}%)")
+    print(f"\ncopied back as Lean: {sum(total[k] for k in total if not k.endswith('✗')) - len(miscopied)} / "
+          f"{sum(total[k] for k in total if not k.endswith('✗'))}")
+    for lid, lean, copied in miscopied[:args.show * 5]:
+        print(f"  {lid}:\n    Lean:   {lean}\n    copied: {copied}")
     print("\nlayers drawn (items):", ", ".join(f"{k} {n}" for k, n in layers.most_common()))
     if errors:
         print(f"\n{len(errors)} errors, e.g.:")
@@ -199,7 +232,7 @@ def main():
     if args.json:
         with open(args.json, "w", encoding="utf-8") as f:
             json.dump({f"{w}|{g}": ex for (w, g), ex in causes.items()}, f, ensure_ascii=False, indent=1)
-    return 1 if errors or causes else 0
+    return 1 if errors or causes or miscopied else 0
 
 
 if __name__ == "__main__":

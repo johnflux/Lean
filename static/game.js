@@ -279,9 +279,11 @@ function render() {
   // ih is the induction hypothesis: assumed, not proved — say so.
   // (its variables and numbers say their types on hover, from Lean's table)
   const said = (n, t) => { startTypes(g?.table?.hyps?.[n], hyps); const out = breakable(stmt(n, t)); stopTypes(); return prettyGlyphs(prettyPowers(out, g?.table?.hyps?.[n]), g?.table?.hyps?.[n]); };
+  // (Lean's own text of a fact, for copying: data-lean)
+  const leanAttr = (n) => (g?.table?.hyps?.[n]?.text ? ` data-lean="${esc(g.table.hyps[n].text)}"` : "");
   const chip = (n, t, cls = "") => n === "ih"
-    ? `<span class="chip assumed ${cls}" data-name="ih"><span class="name sym" data-tip="${esc(IH_TIP)}">ih</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span class="stmt">${said(n, t)}</span><span class="assumed-tag">assumed</span></span>`
-    : `<span class="chip ${cls}" data-name="${esc(n)}"><span class="name">${esc(n)}</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span class="stmt">${said(n, t)}</span></span>`;
+    ? `<span class="chip assumed ${cls}" data-name="ih"><span class="name sym" data-tip="${esc(IH_TIP)}">ih</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span class="stmt"${leanAttr(n)}>${said(n, t)}</span><span class="assumed-tag">assumed</span></span>`
+    : `<span class="chip ${cls}" data-name="${esc(n)}"><span class="name">${esc(n)}</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span class="stmt"${leanAttr(n)}>${said(n, t)}</span></span>`;
   // Numbers: the name (in its colour), with a fainter blue ": ℕ".
   const num = (n, t) => `<span class="chip num${t == null ? " grouped" : ""}" data-name="${esc(n)}"><b>${mathHTML(n)}</b>${t == null ? "" : `<span class="type"> : ${prettyGlyphs(mathHTML(t))}</span>`}</span>`;
   // The header names the whole statement, as maths: "Prove lim 1/n = 0".
@@ -385,6 +387,8 @@ function render() {
   if (g && !S.result?.solved) html = `<span class="gs groot">${goalTree(html)}</span>`;
   if (g && !S.result?.solved && !unfolded) html = prettyGlyphs(prettyPowers(html, g.table?.target), g.table?.target);
   $("goal").dataset.html = html;
+  const goalLean = g && !S.result?.solved && !unfolded ? g.table?.target?.text : null;
+  if (goalLean) $("goal").dataset.lean = goalLean; else delete $("goal").dataset.lean;
   // Every goal gets its own box, kept in the order it first appeared:
   // finished ones (ticked), the active one (framed), the ones waiting (click
   // to work on). Lean always works on the first goal of its list, so making
@@ -409,7 +413,7 @@ function render() {
   setHTML($("queue"), goals.slice(1).map((q, i) => `
       <div class="next-goal" data-goal="${i + 2}" title="Work on this goal now" style="order:${rank(q.case)}">
         <div class="goal-case">${caseLabel(q, placeOf(q.case), total)}</div>
-        <div class="goal-box next">${prettyGlyphs(prettyPowers(mathHTML(q.target, seqs), q.table?.target), q.table?.target)}</div>
+        <div class="goal-box next"${q.table?.target?.text ? ` data-lean="${esc(q.table.target.text)}"` : ""}>${prettyGlyphs(prettyPowers(mathHTML(q.target, seqs), q.table?.target), q.table?.target)}</div>
       </div>`).join(""));
   animateGoalChanges(goals.length);
   // (a waiting goal too long for its two lines fades where it's cut)
@@ -1181,6 +1185,7 @@ function syncTable() {
   // (what you have: the numbers, then the facts — as You shows them)
   setHTML($("bigYou"), `<div class="chips">${$("vars").innerHTML}${$("facts").innerHTML}</div>`);
   $("bigGoal").innerHTML = $("goal").innerHTML;
+  if ($("goal").dataset.lean) $("bigGoal").dataset.lean = $("goal").dataset.lean; else delete $("bigGoal").dataset.lean;
   $("bigGoal").style.fontSize = `${Math.min(28, parseFloat($("goal").style.fontSize) || 28)}px`;
   if ($("pickEntry").parentElement !== $("bigEntry")) { $("bigEntry").appendChild($("pickEntry")); drawEntryLists(); }
   if (was) return;
@@ -1199,6 +1204,20 @@ function syncTable() {
 }
 $("bigClose").addEventListener("click", () => unstage());
 // (a click on the table around the card puts it back too)
+// Copying maths gives Lean: what's hidden comes back, what's only drawn
+// goes (display.js, leanCopy: from Lean's own text where the statement
+// has it, data-lean). (Prose copies as it is.)
+const MATHS = ".goal-box, .stmt, .chip .type, .title-stmt, .done-stmt, .lore-sig, .lore-eq";
+document.addEventListener("copy", (e) => {
+  const sel = getSelection();
+  if (!sel.rangeCount || sel.isCollapsed) return;
+  const r = sel.getRangeAt(0), anc = r.commonAncestorContainer;
+  const box = document.createElement("div");
+  box.append(r.cloneContents());
+  if (!(anc.nodeType === 1 ? anc : anc.parentElement).closest(MATHS) && !box.querySelector(MATHS)) return;
+  e.clipboardData.setData("text/plain", leanCopy(r));
+  e.preventDefault();
+});
 $("table").addEventListener("mousedown", (e) => { if (e.target === $("table")) unstage(); });
 // A click on the problem: the piece lit under the mouse (x = 0, a ^ 2 + b ^ 2)
 // goes in the box — or, on a fact's or number's name, the name.

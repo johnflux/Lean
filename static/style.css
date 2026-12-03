@@ -220,9 +220,14 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 /* Powers as maths (prettyPowers in game.js): the ^ and the brackets round a
    short exponent hidden, the exponent raised. */
 .pw-hide { display: none; }
-/* (a glyph drawn in place of hidden characters: ↦ for =>, ( ) for ![ ], π) */
+/* (a glyph drawn in place of hidden characters: ↦ for =>, π) */
 .glyph::before { content: attr(data-g); }
 .glyph { font-style: normal; }
+/* The square brackets round a function given to ∇·, ∇×, ∇ — ∇·[F](p) — ours,
+   not Lean's: a light hairline, so they read as grouping, not maths */
+.opbr { font-weight: 200; opacity: .4; }
+/* The maths can be selected and copied — as Lean (game.js, the copy handler) */
+.goal-box, .stmt, .chip .type, .title-stmt, .done-stmt, .lore-sig, .lore-eq { user-select: text; }
 /* SeqLim a L: lim with n → ∞ under it (both drawn by CSS), then aₙ = L */
 /* (on the baseline: "lim" sits in the line like any word, n → ∞ hangs below) */
 .limg { display: inline-flex; flex-direction: column; align-items: center; vertical-align: baseline; line-height: 1; margin-right: .2em; }

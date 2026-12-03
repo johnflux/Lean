@@ -108,7 +108,6 @@ function prettyPowers(html, table) {
 // page, hidden or restyled, so hover and highlights line up as before; a
 // replacement glyph is drawn by CSS, so it isn't text):
 //   fun x y => e   as  x y ↦ e
-//   ![a, b, c]   as  (a, b, c)
 //   ↑n           with the ↑ faint (a cast: the same number, another type)
 //   Real.cos x   as  cos x, Real.pi as π
 //   ∑ k ∈ range n, f k   as  Σ with "k < n" underneath; Ico a b as
@@ -130,7 +129,7 @@ function prettyGlyphs(html, table) {
   // (one change per character: the first to claim it — SeqLim's lambda, say,
   // before the plain fun ↦ rule)
   const claimed = new Set();
-  const glyph = (i, g) => { if (!claimed.has(i)) { claimed.add(i); jobs.push([i, "pw-hide", g]); } };
+  const glyph = (i, g, gcls = "glyph") => { if (!claimed.has(i)) { claimed.add(i); jobs.push([i, "pw-hide", g, gcls]); } };
   const hide = (i) => { if (!claimed.has(i)) { claimed.add(i); jobs.push([i, "pw-hide"]); } };
   const insert = (i, g, cls = "glyph") => jobs.push([i, null, g, cls]);  // (a glyph before character i, hiding nothing)
   // SeqLim a L (Real Analysis: a converges to L) as lim with n → ∞ under
@@ -161,7 +160,7 @@ function prettyGlyphs(html, table) {
   // …each in brackets of its own: f(x)(y). One glyph at each boundary —
   // ")(" between two, so their order can't come out wrong — set before the
   // hidden space, outside the argument (a variable's colour isn't the
-  // bracket's). pre: a ")" closing something before them, (∇·F)(p).
+  // bracket's). pre: a "]" closing something before them, ∇·[F](p).
   const notHead = new Set();
   const bracket = (k, pre = "", head = -1) => {
     const args = calls(k);
@@ -173,8 +172,10 @@ function prettyGlyphs(html, table) {
     args.forEach(([a, e], i) => {
       hide(a - 1);
       notHead.add(a);  // (a function given as an argument — patch — takes none itself)
-      const g = (i ? (own[i - 1] ? "" : ")") : pre) + (own[i] ? "" : "(");
+      // (pre a glyph of its own, styled as it is: ∇·[F](p)'s ])
+      const g = (i && !own[i - 1] ? ")" : "") + (own[i] ? "" : "(");
       if (g) { insert(a - 1, g); late(); }
+      if (!i && pre) { insert(a - 1, pre, "glyph opbr"); late(); }
     });
     if (!own[own.length - 1]) { insert(args[args.length - 1][1], ")"); late(); }
     // (Lean's brackets round a call ending in an unbracketed lambda —
@@ -253,11 +254,13 @@ function prettyGlyphs(html, table) {
     const more = calls(a1).length;
     if (text[a0] === "(" && text[a1 - 1] === ")") {
       insert(m.index, op, "glyph nabla");
-      glyph(a0, "["); glyph(a1 - 1, "]");
+      glyph(a0, "[", "glyph opbr"); glyph(a1 - 1, "]", "glyph opbr");
       bracket(a1);
     } else {
-      insert(m.index, op + "[", "glyph nabla");
-      if (more) bracket(a1, "]"); else insert(a1, "]");
+      // (the [ made first: each glyph made at a place lands before the last)
+      insert(m.index, "[", "glyph opbr");
+      insert(m.index, op, "glyph nabla");
+      if (more) bracket(a1, "]"); else insert(a1, "]", "glyph opbr");
     }
   }
   // The game's functions applied — directional f p u — as f(x)(y)(z): a
@@ -282,12 +285,6 @@ function prettyGlyphs(html, table) {
     const i = m.index + m[0].length - 2;
     glyph(i, "↦"); hide(i + 1);
     for (let k = 0; k < 4; k++) hide(m.index + k);
-  }
-  for (const m of text.matchAll(/!\[/g)) {
-    let depth = 0, j = m.index + 1;
-    for (; j < text.length; j++) { if (text[j] === "[") depth++; else if (text[j] === "]" && --depth === 0) break; }
-    if (j >= text.length) continue;
-    hide(m.index); glyph(m.index + 1, "("); glyph(j, ")");
   }
   for (const m of text.matchAll(/↑/g)) jobs.push([m.index, "cast"]);
   for (const m of text.matchAll(/(?<![\w.])Real\.(pi\b|sin|cos|tan|exp|log|sinh|cosh|arctan|arcsin|arccos)\b/g)) {
@@ -437,9 +434,9 @@ function prettyGlyphs(html, table) {
     r.surroundContents(span);
     if (g) {
       const shown = doc.createElement("span");
-      shown.className = "glyph";
+      shown.className = gcls;
       shown.dataset.g = g;
-      tipGlyph(shown, g, "");
+      tipGlyph(shown, g, gcls);
       span.before(shown);
     }
   }
@@ -447,6 +444,74 @@ function prettyGlyphs(html, table) {
   if (sums.length) bigSums(box, sums);
   if (ints.length) bigInts(box, ints);
   return box.innerHTML;
+}
+// The maths drawn back as Lean, for copying: every character of Lean's
+// that's hidden comes back, what's only drawn (glyphs, ours by CSS) goes,
+// and what's drawn in place of Lean's is undone — a stacked fraction as
+// a / b, a sequence's aₙ as a n, × as *, − as -.
+const NUMBER_SETS = "ℕℤℚℝℂ";
+// (a binder, (x : A), just before end — brackets inside it and all)
+function binderBefore(t, end) {
+  if (t[end - 1] !== ")") return false;
+  let d = 0, k = end - 1;
+  for (; k >= 0; k--) { if (t[k] === ")") d++; else if (t[k] === "(" && --d === 0) break; }
+  return k >= 0 && /^\([\p{L}_][\p{L}\p{N}_'₀-₉]* : /u.test(t.slice(k, end));
+}
+function leanText(node) {
+  const of = (n) => {
+    let out = "";
+    for (const c of n.childNodes) {
+      if (c.nodeType === 3) { out += c.data; continue; }
+      if (c.nodeType !== 1 || c.matches(".glyph, .dir")) continue;  // (drawn, not Lean's)
+      if (c.matches(".colon")) { out += " : "; continue; }  // (a fact's h : …, spaced by CSS)
+      if (c.matches(".assumed-tag")) continue;
+      if (c.matches(".frac") && c.children.length === 2) {
+        // (each side as mathBody found it: a name, or a bracketed group — its brackets dropped)
+        const side = (t) => (t = t.trim(), /\s/.test(t) ? `(${t})` : t);
+        out += `${side(of(c.children[0]))} / ${side(of(c.children[1]))}`;
+      } else if (c.tagName === "SUB") out += " " + of(c);
+      else out += of(c);
+      if (c.matches(".chip")) out += "\n";  // (facts, one a line)
+    }
+    return out;
+  };
+  return of(node).replace(/\u200b/g, "").split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n").replace(/−/g, "-")
+    // (× is the board's *; Lean's own × — a product of types, ℝ × ℝ, or a
+    // dependent pair, (x : A) × B x — stays)
+    .replace(/(\S+) × (?=(\S+))/g, (all, a, b, at, t) => (NUMBER_SETS.includes(a.at(-1)) || NUMBER_SETS.includes(b[0])
+      || binderBefore(t, at + a.length) ? all : `${a} * `));
+}
+// What range r selects of el — a statement drawn from Lean's text lean —
+// as Lean's own text: all of it, or the characters drawn inside r (lined
+// up with the page). Null if they don't line up.
+function leanSlice(el, lean, r) {
+  if (r.comparePoint(el, 0) === 0 && r.comparePoint(el, el.childNodes.length) === 0) return lean;
+  const at = lineUp(el, lean);
+  if (!at) return null;
+  let lo = -1, hi = -1;
+  at.forEach(([n, k, , len], i) => {
+    if (r.comparePoint(n, k) === 0 && r.comparePoint(n, k + len) === 0) { if (lo < 0) lo = i; hi = i; }
+  });
+  return lo < 0 ? "" : [...lean].slice(lo, hi + 1).join("").trim();
+}
+// A selection of the page as Lean: each statement that knows its Lean text
+// (data-lean, set where it's drawn) gives the part of it selected; anything
+// else is read back from the drawing (leanText).
+function leanCopy(r) {
+  const anc = r.commonAncestorContainer;
+  const inside = (anc.nodeType === 1 ? anc : anc.parentElement).closest("[data-lean]");
+  if (inside) return leanSlice(inside, inside.dataset.lean, r) ?? (() => { const b = document.createElement("div"); b.append(r.cloneContents()); return leanText(b); })();
+  const box = document.createElement("div");
+  box.append(r.cloneContents());
+  const live = [...(anc.nodeType === 1 ? anc : anc.parentElement).querySelectorAll("[data-lean]")].filter((el) => r.intersectsNode(el));
+  const copies = box.querySelectorAll("[data-lean]");
+  if (live.length === copies.length) {
+    copies.forEach((c, i) => {
+      const t = leanSlice(live[i], live[i].dataset.lean, r);
+      if (t != null) c.replaceChildren(document.createTextNode(t));
+    });
+  }
+  return leanText(box);
 }
 // A vector's coordinate, p 0 (Lean: a vector is a function from its index),
 // as p₀: the space hidden, the index set small below. Not bold — a
