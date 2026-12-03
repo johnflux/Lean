@@ -390,7 +390,9 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .sym:hover, .lim[data-tip]:hover { text-shadow: 0 0 8px #ffffffaa; }
 .var { font-style: italic; color: var(--var); }
 /* a vector, bold as in print (v, F): cards.js, isVecType */
-.var.vec { font-weight: 700; }
+.var.vec { position: relative; }
+.var.vec:not(.of)::after { content: "→"; position: absolute; left: 50%; top: -.42em; transform: translateX(-38%);
+  font: normal .62em/1 var(--math); pointer-events: none; }
 /* (Hovering one lights up every place it appears: sameVar in game.js.) */
 #tip { position: fixed; z-index: 2000; max-width: 320px; padding: 9px 12px; border-radius: 9px; pointer-events: none;
   background: #0b1626; border: 1px solid var(--glow); color: var(--text); font: 14px/1.45 Georgia, serif;
