@@ -642,6 +642,14 @@ def _register_game(game):
     # What each world unlocks, in order — a level gets what the worlds it
     # builds on unlocked, plus what its own world has unlocked so far.
     unlocks = {w["id"]: {"tactics": [], "theorems": [], "definitions": []} for w in game["worlds"]}
+    # The game's names for function types (Field := Vec → Vec), every one,
+    # unlocked or not: a signature spells them out — what ∇· takes is a
+    # function. (Not Vec := Fin 3 → ℝ: that's shown as ℝ³.)
+    function_types = {}
+    for d, eq in _UNFOLDS.get(game["id"], {}).items():
+        m = re.match(r"^\S+ = \((.+→.+)\)$", eq or "")
+        if m and _SIGNATURES.get(game["id"], {}).get(d) == ": Type" and not m[1].startswith("Fin "):
+            function_types[docs["definition"].get(d, {}).get("display") or d.split(".")[-1]] = m[1]
     seen_th = {}  # theorem name -> its entry
 
     def add(lst, x):
@@ -703,6 +711,7 @@ def _register_game(game):
                      + (["cancel"] if "rw" in tactics and "rw" not in disabled and game["id"] != "nng4" else []),
             "tactic_docs": {t: docs["tactic"].get(t, docs["tactic"].get(f"«{t}»", {})).get("text", "") for t in tactics},
             "theorems": list(theorems), "definitions": list(definitions),
+            "function_types": function_types,
             # what the statement says, in words (the doc comment the game's
             # authors put on it), when they wrote one
             "task": l["doc"] or "",

@@ -1869,7 +1869,9 @@ function setHover(i, aim = false) {
 function tipHTML(tip) {
   // (∂_z: a subscript, as the board draws ∂ₓ — Unicode has no subscript z)
   const sub = (s) => s.replace(/(?<=\S)_([A-Za-z0-9])/g, '<sub class="tip-sub">$1</sub>');
-  const maths = (s) => sub(esc(s)).replace(/⟦([^⟧]*)⟧/g, '<span class="tip-math">$1</span>');
+  // (the board's faint [ ] round what ∇·, ∇×, ∇ act on, faint here too)
+  const opbr = (h) => h.replace(/(∇[·×]?)\[(.*?)\](?=\(|$| )/g, '$1<span class="opbr">[</span>$2<span class="opbr">]</span>');
+  const maths = (s) => sub(esc(s)).replace(/⟦([^⟧]*)⟧/g, (_, m) => `<span class="tip-math">${opbr(m)}</span>`);
   const plain = (s) => s.replace(/‹([^›]*)›/g, '<span class="tip-plain">$1</span>');
   const [meaning, ...examples] = tip.split(/\nExample: /);
   let html = `<div class="tip-meaning">${maths(meaning)}</div>`;
@@ -1877,8 +1879,6 @@ function tipHTML(tip) {
   html += `<div class="tip-head">${examples.length > 1 ? "Examples" : "Example"}</div>`;
   for (const ex of examples) {
     const [example, ...words] = ex.split("\n");
-    // (the board's faint [ ] round what ∇·, ∇×, ∇ act on, faint here too)
-    const opbr = (h) => h.replace(/(∇[·×]?)\[(.*?)\](?=\(|$| )/g, '$1<span class="opbr">[</span>$2<span class="opbr">]</span>');
     html += `<div class="tip-example"><div class="tip-math">${opbr(plain(sub(esc(example))))}</div>`
       + (words.length ? `<div class="tip-words">${maths(words.join("\n"))}</div>` : "") + `</div>`;
   }
@@ -1912,7 +1912,8 @@ function showLore(t) {
   // (a symbol drawn for one of the game's definitions — ∇· for divergence —
   // and the game's own words on it after)
   const own = !def && t.parentElement?.closest(".def");
-  $("loreHelp").innerHTML = (def ? signature(t.dataset.def) : "") + tipHTML(t.dataset.tip) + (def ? unfolding(t.dataset.def) : "")
+  // (with the operator's signature, as a definition's: what it takes, what it gives)
+  $("loreHelp").innerHTML = (def ? signature(t.dataset.def) : own ? signature(own.dataset.def, true) : "") + tipHTML(t.dataset.tip) + (def ? unfolding(t.dataset.def) : "")
     + (own ? `<div class="tip-head">In this game: ${esc(own.dataset.def)}</div><div class="tip-meaning">${tipHTML(own.dataset.tip)}</div>` : "");
   $("lore").classList.remove("hidden");
   $("left").classList.add("lore-on");
@@ -1922,10 +1923,16 @@ function showLore(t) {
 // it gives: squareCirculation (F : Field) : ℝ. Only what's passed: Lean's
 // implicit {α : Type} and instance [Field K] arguments left out; the game's
 // names as it shows them (Field, not VectorCalculus.Field; Vec as ℝ³).
-function signature(name) {
+// unfold: the game's own names for function types spelt out — Field as
+// ℝ³ → ℝ³ — so it's plain a function is what's taken (∇·, ∇×, ∇).
+function signature(name, unfold = false) {
   const sig = defDocs.get(name)?.sig;
   if (!sig) return "";
   let s = sig;
+  if (unfold) for (const [n, t] of Object.entries(S.level.function_types ?? {})) {
+    const re = new RegExp(`(?<![\\w.])(?:\\w+\\.)*${reEsc(n)}(?![\\w.'])`, "g");
+    s = s.replace(re, (m, at, all) => (all.slice(at - 2, at) === ": " && all[at + m.length] === ")" ? t : `(${t})`));
+  }
   for (let old; old !== s;) { old = s; s = s.replace(/^\s*(?:\{[^{}]*\}|\[[^\[\]]*\]|⦃[^⦃⦄]*⦄)\s*/, ""); }
   s = niceType(shortNames(s).replace(/^:\s*/, ": "));
   return `<div class="lore-sig">${prettyGlyphs(mathHTML(`${name} ${s}`, [], { tips: false }))}</div>`;
