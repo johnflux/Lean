@@ -2075,7 +2075,7 @@ document.addEventListener("mousemove", (e) => {
     const i = at.findIndex((p) => gl.compareDocumentPosition(p[0]) & Node.DOCUMENT_POSITION_FOLLOWING);
     return i >= best.s && i < best.e;
   });
-  showLens(r, own ? "" : `<span class="colon">:</span> ${prettyGlyphs(mathHTML(S.level.imported ? best.type : display(best.type), [], { tips: false }))}`, drawn);
+  showLens(r, own ? "" : `<span class="colon">:</span> ${prettyGlyphs(mathHTML(niceType(S.level.imported ? best.type : display(best.type)), [], { tips: false }))}`, drawn);
 });
 document.addEventListener("mouseleave", clearSubterm);
 

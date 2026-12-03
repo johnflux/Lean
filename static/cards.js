@@ -500,7 +500,12 @@ let objectNames = new Set();
 let vecNames = new Set(), vecTypes = new Set();
 const VEC_TYPE = /^(?:(?:VectorCalculus\.)?(?:Vec|Field)|ℝ³|Fin \d+ → ℝ|EuclideanSpace ℝ \(Fin \d+\)|.+ → (?:(?:VectorCalculus\.)?Vec|ℝ³))$/;
 // (a type said in words — a tip, the brace's label — with Vec as ℝ³, as drawn)
-const niceType = (t) => t.replace(/(?<![\w.'])(?:VectorCalculus\.)?Vec(?![\w'.])/g, "ℝ³").replace(/^Fin 3 → ℝ$/, "ℝ³");
+// (Lean's Fin (Nat.succ 2) — how ![x, y, z] counts its entries, one more
+// than 2 — is Fin 3; and Fin 3 → ℝ, three real coordinates, is ℝ³)
+const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+const niceType = (t) => t.replace(/Fin \(Nat\.succ (\d+)\)/g, (_, n) => `Fin ${+n + 1}`)
+  .replace(/(?<![\w.'])(?:VectorCalculus\.)?Vec(?![\w'.])/g, "ℝ³")
+  .replace(/^Fin (\d+) → ℝ$|\(Fin (\d+) → ℝ\)/g, (_, a, b) => "ℝ" + [...(a ?? b)].map((d) => SUP[d]).join(""));
 const isVecType = (ty) => VEC_TYPE.test(ty.trim()) || vecTypes.has(ty.trim());
 // The game's definitions, by the name the maths shows (dot, Real.cos):
 // what each is, as a tip on its name. Set by game.js when a level loads.
