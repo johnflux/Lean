@@ -136,6 +136,9 @@ function prettyGlyphs(html, table) {
   // SeqLim a L (Real Analysis: a converges to L) as lim with n → ∞ under
   // it, then aₙ = L; SeqLim (fun k => e) L as lim (k → ∞) e = L.
   const argEnd = (i) => {  // one argument from i: a bracketed group, or a run up to a space or closing bracket
+    // (a lambda unbracketed — f fun p => e, as Lean prints a last argument —
+    // runs to the end of what it's in: the first closing bracket unmatched)
+    if (text.startsWith("fun ", i)) { let d = 0; for (let k = i; k < text.length; k++) { if ("([{⟨".includes(text[k])) d++; else if (")]}⟩".includes(text[k]) && --d < 0) return k; } return text.length; }
     if (text[i] === "(") { let d = 0; for (let k = i; k < text.length; k++) { if (text[k] === "(") d++; else if (text[k] === ")" && --d === 0) return k + 1; } return -1; }
     // (a vector, ![a, b, c]: to its closing bracket)
     if (text.startsWith("![", i)) { let d = 0; for (let k = i + 1; k < text.length; k++) { if (text[k] === "[") d++; else if (text[k] === "]" && --d === 0) return k + 1; } return -1; }
@@ -164,12 +167,16 @@ function prettyGlyphs(html, table) {
     const args = calls(k);
     if (!args.length) return;
     const own = args.map(([a, e]) => text[a] === "(" && text[e - 1] === ")");
+    // (a bracket goes before anything else drawn at its place: the dx after
+    // an integrand ending in f(2) comes after the ")")
+    const late = () => { jobs[jobs.length - 1].late = true; };
     args.forEach(([a, e], i) => {
       hide(a - 1);
+      notHead.add(a);  // (a function given as an argument — patch — takes none itself)
       const g = (i ? (own[i - 1] ? "" : ")") : pre) + (own[i] ? "" : "(");
-      if (g) insert(a - 1, g);
+      if (g) { insert(a - 1, g); late(); }
     });
-    if (!own[own.length - 1]) insert(args[args.length - 1][1], ")");
+    if (!own[own.length - 1]) { insert(args[args.length - 1][1], ")"); late(); }
   };
   // (our Limits world's TendsTo a s, the same)
   for (const m of text.matchAll(/(?<![\w.])(?:SeqLim|TendsTo) (?=\S)/g)) {
@@ -384,7 +391,12 @@ function prettyGlyphs(html, table) {
     for (const v of vars) { insert(end, "d", "glyph dx var"); jobs[jobs.length - 1].push(v); }
     ints.push({ s: m.index, lo: [a0, dots], hi: [dots + 2, j] });
   }
-  jobs.sort((a, b) => b[0] - a[0] || (a[1] ? -1 : 1));
+  // (last to first; at one place: what hides or restyles Lean's character
+  // first, then the glyphs inserted before it, in the order they were made —
+  // each lands before the one made before it (dz dy dx) — brackets last, so
+  // leftmost)
+  jobs.forEach((j, n) => { j.seq = n; });
+  jobs.sort((a, b) => b[0] - a[0] || (a[1] ? 0 : 1) - (b[1] ? 0 : 1) || (a.late ? 1 : 0) - (b.late ? 1 : 0) || a.seq - b.seq);
   for (const [i, cls, g, gcls, under] of jobs) {
     // (a glyph at the very end goes after the last character)
     const [n, k] = i < chars.length ? chars[i] : [chars[chars.length - 1][0], chars[chars.length - 1][1] + 1];
@@ -671,4 +683,63 @@ function goalTree(html, deep = 0, lift = 0) {
     if (inner.startsWith('<span class="gs">')) return inner;
   }
   return html;
+}
+
+// Each bracket group — (x, y, z), [a, b], ⟨u, v⟩ — as one unit for wrapping
+// (CSS: .bgroup, inline-block): a group that fits is never split, it moves
+// to the next line whole; one wider than the line still wraps, inside
+// itself. Only what's shown counts: the brackets drawn (a glyph standing
+// for a single bracket) and Lean's own, not hidden ones. Wraps nodes; the
+// text and its order are untouched (Lean's characters still line up).
+const OPENS = "([⟨", CLOSES = ")]⟩";
+function groupBrackets(html) {
+  if (!/[([⟨]/.test(html)) return html;
+  const doc = document.implementation.createHTMLDocument("");
+  const box = doc.createElement("div");
+  box.innerHTML = html;
+  // every bracket shown, as an element of its own (a character in a span)
+  const marks = [];
+  const w = doc.createTreeWalker(box, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  const found = [];
+  for (let n; (n = w.nextNode());) {
+    if (n.nodeType === 1) {
+      // (a drawn one may hold several, "](" or ")(": each counts, the glyph
+      // going with whichever group takes it first)
+      if (n.classList.contains("glyph")) for (const ch of n.dataset.g ?? "") if ((OPENS + CLOSES).includes(ch)) found.push([n, undefined, ch]);
+      continue;
+    }
+    if (n.parentElement.closest(".pw-hide, .glyph")) continue;
+    for (let k = 0; k < n.data.length; k++) if ((OPENS + CLOSES).includes(n.data[k])) found.push([n, k]);
+  }
+  // (split out last first, so the earlier places stay right)
+  for (let i = found.length - 1; i >= 0; i--) {
+    const [n, k, ch] = found[i];
+    if (k === undefined) { marks[i] = { el: n, ch }; continue; }
+    const r = doc.createRange();
+    r.setStart(n, k); r.setEnd(n, k + 1);
+    const s = doc.createElement("span");
+    s.className = "br";
+    r.surroundContents(s);
+    marks[i] = { el: s, ch: s.textContent };
+  }
+  // matched pairs, wrapped: from just before the opening one to just after
+  // the closing one, at the level where both are (whole elements only)
+  const stack = [];
+  for (const m of marks) {
+    if (OPENS.includes(m.ch)) { stack.push(m); continue; }
+    // (a closing one without its match — ∇·['s ] — is passed over)
+    if (!stack.length || OPENS.indexOf(stack[stack.length - 1].ch) !== CLOSES.indexOf(m.ch)) continue;
+    const o = stack.pop();
+    const r = doc.createRange();
+    r.setStartBefore(o.el); r.setEndAfter(m.el);
+    const top = r.commonAncestorContainer;
+    let a = o.el, b = m.el;
+    while (a.parentNode !== top) a = a.parentNode;
+    while (b.parentNode !== top) b = b.parentNode;
+    r.setStartBefore(a); r.setEndAfter(b);
+    const g = doc.createElement("span");
+    g.className = "bgroup";
+    try { r.surroundContents(g); } catch { /* not cleanly nested: left alone */ }
+  }
+  return box.innerHTML;
 }

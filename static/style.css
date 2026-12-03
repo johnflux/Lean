@@ -978,3 +978,7 @@ body.pad input.pad-on { outline-offset: 0; }
    declared by KaTeX's stylesheet, which prose.js adds to every page from
    the CDN; offline, Times New Roman / a serif stands in. */
 .def, .def.sym:not(.name) { font-family: KaTeX_Main, "Times New Roman", serif; font-style: normal; }
+/* A bracket group, kept whole when the maths wraps: moved to the next line
+   rather than split, unless it's wider than a line itself (display.js,
+   groupBrackets) */
+.bgroup { display: inline-block; max-width: 100%; text-indent: 0; }

@@ -285,7 +285,7 @@ function render() {
   };
   // ih is the induction hypothesis: assumed, not proved — say so.
   // (its variables and numbers say their types on hover, from Lean's table)
-  const said = (n, t) => { startTypes(g?.table?.hyps?.[n], hyps); const out = breakable(stmt(n, t)); stopTypes(); return prettyGlyphs(prettyPowers(out, g?.table?.hyps?.[n]), g?.table?.hyps?.[n]); };
+  const said = (n, t) => { startTypes(g?.table?.hyps?.[n], hyps); const out = breakable(stmt(n, t)); stopTypes(); return groupBrackets(prettyGlyphs(prettyPowers(out, g?.table?.hyps?.[n]), g?.table?.hyps?.[n])); };
   const chip = (n, t, cls = "") => n === "ih"
     ? `<span class="chip assumed ${cls}" data-name="ih"><span class="name sym" data-tip="${esc(IH_TIP)}">ih</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span class="stmt">${said(n, t)}</span><span class="assumed-tag">assumed</span></span>`
     : `<span class="chip ${cls}" data-name="${esc(n)}"><span class="name">${esc(n)}</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span class="stmt">${said(n, t)}</span></span>`;
@@ -392,6 +392,8 @@ function render() {
   // (split into lines at its connectives, should it need to be: fitGoal)
   if (g && !S.result?.solved) html = `<span class="gs groot">${goalTree(html)}</span>`;
   if (g && !S.result?.solved && !unfolded) html = prettyGlyphs(prettyPowers(html, g.table?.target), g.table?.target);
+  // (a bracket group kept whole when it wraps: groupBrackets)
+  if (g && !S.result?.solved) html = groupBrackets(html);
   $("goal").dataset.html = html;
   // Every goal gets its own box, kept in the order it first appeared:
   // finished ones (ticked), the active one (framed), the ones waiting (click
