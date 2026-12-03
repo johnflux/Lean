@@ -925,13 +925,15 @@ body.pad input.pad-on { outline-offset: 0; }
 /* what a definition unfolds to (game.js, unfolding): its equation */
 .lore-eq { font: 19px/1.45 var(--math); color: var(--text); margin-top: 4px; white-space: normal; }
 
-/* The Lean button, top right of Prove this (game.js): faint till hovered;
-   hovered, the goal as Lean printed it over the drawing (goal-raw) */
+/* The Lean button, top right of Prove this (game.js): faint till hovered
+   or on; hovered, the goal as Lean printed it over the drawing (goal-raw);
+   clicked, it stays (and can be selected) */
 #enemy { position: relative; }
 .lean-raw { position: absolute; top: 8px; right: 12px; background: none; border: 0; padding: 2px 4px; cursor: pointer;
   font: 600 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .08em; color: var(--dim); opacity: .55; transition: opacity .15s, color .15s; }
 .lean-raw:hover { opacity: 1; color: var(--enemy); }
-.lean-raw.copied::after { content: " copied"; font-weight: normal; letter-spacing: 0; }
+.lean-raw.on { opacity: 1; color: var(--enemy); }
 .goal-raw { position: absolute; left: 10px; right: 10px; z-index: 5; margin: 0; padding: 10px 12px; box-sizing: border-box;
   background: var(--panel); color: var(--text); font: 14px/1.45 ui-monospace, Menlo, monospace;
   white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; pointer-events: none; }
+.goal-raw.stuck { pointer-events: auto; }

@@ -427,6 +427,7 @@ function render() {
   const before = morph && { html: $("goal").innerHTML, size: $("goal").style.fontSize };
   S.goalShape = shape;
   fitGoal();
+  if (rawStuck) showRaw(true);
   if (before) morphGoal(before);
   renderPick();
   renderHand();
@@ -1205,33 +1206,31 @@ function syncTable() {
 }
 $("bigClose").addEventListener("click", () => unstage());
 // (a click on the table around the card puts it back too)
-// The Lean button (top right of Prove this): hovered, the goal as Lean
-// printed it — its assumptions, then ⊢ the goal, as in Lean's infoview —
-// over the board's drawing; clicked, that copied. Mostly for debugging.
+// The Lean button (top right of Prove this): the goal as Lean printed it —
+// its assumptions, then ⊢ the goal, as in Lean's infoview — over the
+// board's drawing. Mostly for debugging.
 function rawGoal() {
   const g = goal();
   if (!g || S.result?.solved) return "";
   const hyps = g.hyps.map((h) => `${h.names.join(" ")} : ${h.lean ?? h.type}`);
   return [...(g.case ? [`case ${g.case}`] : []), ...hyps, `⊢ ${g.lean ?? g.target}`].join("\n");
 }
-$("leanRaw").addEventListener("mouseenter", () => {
-  const raw = rawGoal();
+// (hovered: a preview; clicked: it stays — kept up to date by render — till
+// clicked again. Stuck, it can be selected and copied.)
+let rawStuck = false;
+function showRaw(on) {
+  const box = $("goalRaw"), raw = on && rawGoal();
+  box.hidden = !raw;
+  box.classList.toggle("stuck", rawStuck);
+  $("leanRaw").classList.toggle("on", rawStuck);
   if (!raw) return;
-  const box = $("goalRaw"), goals = $("goals");
   box.textContent = raw;
-  box.style.top = `${goals.offsetTop}px`;
-  box.style.minHeight = `${goals.offsetHeight}px`;
-  box.hidden = false;
-});
-$("leanRaw").addEventListener("mouseleave", () => { $("goalRaw").hidden = true; });
-$("leanRaw").addEventListener("click", () => {
-  const raw = rawGoal();
-  if (!raw) return;
-  navigator.clipboard.writeText(raw).then(() => {
-    $("leanRaw").classList.add("copied");
-    setTimeout(() => $("leanRaw").classList.remove("copied"), 1200);
-  });
-});
+  box.style.top = `${$("goals").offsetTop}px`;
+  box.style.minHeight = `${$("goals").offsetHeight}px`;
+}
+$("leanRaw").addEventListener("mouseenter", () => showRaw(true));
+$("leanRaw").addEventListener("mouseleave", () => showRaw(rawStuck));
+$("leanRaw").addEventListener("click", () => { rawStuck = !rawStuck; showRaw(true); });
 // Copying maths gives Lean: what's hidden comes back, what's only drawn
 // goes (display.js, leanCopy: from Lean's own text where the statement
 // has it, data-lean). (Prose copies as it is.)
