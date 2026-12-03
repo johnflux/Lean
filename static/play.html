@@ -39,6 +39,14 @@
 <main class="arena">
   <div class="left" id="left">
 
+  <!-- Before a card is picked up: the card under the mouse (or chosen with
+       the arrows / a controller), explained — or, with none, the level's
+       story. -->
+  <div id="peek" class="pick peek hidden">
+    <div class="pick-head"><span id="peekName" class="pick-name"></span><span id="peekKind" class="pick-kind"></span></div>
+    <div id="peekHelp" class="pick-help"></div>
+  </div>
+
   <!-- The card you've picked up, explained, with its options: the left
        column is all its own. -->
   <div id="pick" class="pick hidden">
@@ -160,5 +168,6 @@
 <script src="cards.js"></script>
 <script src="display.js"></script>
 <script src="game.js"></script>
+<script src="gamepad.js"></script>
 </body>
 </html>

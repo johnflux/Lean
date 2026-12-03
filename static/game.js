@@ -636,7 +636,7 @@ function sectioned(html) {
   }
   return out.innerHTML;
 }
-$("pickHelp").addEventListener("toggle", (e) => {
+for (const id of ["pickHelp", "peekHelp"]) $(id).addEventListener("toggle", (e) => {
   const d = e.target;
   try { localStorage.setItem(SHUT + d.dataset.part, d.open ? "open" : "shut"); } catch { /* not remembered */ }
 }, true);
@@ -652,9 +652,48 @@ const onBoard = (c) => c.fact || c.var;
 
 // The card you've picked up: its name, what it does in plain words, its
 // options (if it has any), and Play.
+// What a card does, as its panel says it. (An imported game's tactic docs
+// are Markdown with LaTeX.)
+const cardHelp = (k) => k.markdown ? sectioned(withTips(proseHTML(k.help || k.text))) : mathHTML(k.help || k.text, [], { tips: true, prose: true });
+
+// Before a card is picked up, the left column explains the focused card —
+// the one under the mouse, or chosen with the arrows or a controller — and,
+// with none focused, tells the level's story.
+// (Redrawn only when what it shows changes: it's read, and scrolled.)
+function renderPeek() {
+  const el = $("peek"), P = S.picking;
+  const c = !P && !S.result?.solved && S.sel >= 0 ? hand()[S.sel] : null;
+  const k = c && CARDS[c.id], L = S.level;
+  const story = L && (L.introduction?.trim() || L.world_intro?.trim() || "");
+  const key = P ? "" : k ? `card:${c.id}` : story ? `story:${L.id}` : "";
+  el.classList.toggle("hidden", !key);
+  if (el.dataset.key === key) return;
+  el.dataset.key = key;
+  el.classList.toggle("story", !k);
+  if (k) {
+    const cardEl = $("hand").querySelector(`[data-slot="${c.slot}"] .card`);
+    el.style.setProperty("--edge", cardEl ? getComputedStyle(cardEl).getPropertyValue("--edge") : "var(--gold)");
+    $("peekName").textContent = k.name;
+    $("peekKind").textContent = k.title ?? "";
+    setHTML($("peekHelp"), cardHelp(k));
+    $("peekHelp").classList.toggle("long", !!k.markdown);
+  } else if (key) {
+    el.style.removeProperty("--edge");
+    $("peekName").textContent = "";
+    $("peekKind").textContent = "The story";
+    setHTML($("peekHelp"), withTips(proseHTML(story)));
+    $("peekHelp").classList.add("long");
+  }
+  el.scrollTop = 0;
+  $("left").scrollTop = 0;
+}
+// (the Markdown reader arrives after the first draw: the story again, read)
+PROSE_READY.then(() => { if ($("peek").dataset.key) { $("peek").dataset.key = ""; renderPeek(); } });
+
 function renderPick() {
   const P = S.picking;
   $("pick").classList.toggle("hidden", !P);
+  renderPeek();
   if (!P) return;
   const k = CARDS[S.level.cards[P.slot]];
   // It sits by what you pick from: under You when the choice is one of your
@@ -671,8 +710,7 @@ function renderPick() {
   }
   $("pickName").textContent = k.name;
   $("pickKind").textContent = k.title;
-  // (An imported game's tactic docs are Markdown with LaTeX.)
-  setHTML($("pickHelp"), k.markdown ? sectioned(withTips(proseHTML(k.help || k.text))) : mathHTML(k.help || k.text, [], { tips: true, prose: true }));
+  setHTML($("pickHelp"), cardHelp(k));
   $("pickHelp").classList.toggle("long", !!k.markdown);
   const tag = (t) => t.startsWith("← ") ? `<span class="rev">←</span>${esc(t.slice(2))}` : esc(t);
   const opts = P.choices ?? [];
@@ -915,7 +953,8 @@ function fitColumns() {
   fit(0);
   // (at rest too: a level with many facts slides the hand down rather than
   // squeeze You to a few lines; the card under the mouse still rises whole)
-  const tuck = [...cols, $("you")].some((c) => c.scrollHeight > c.clientHeight + 2);
+  // (what the left column says before a card is picked up just scrolls)
+  const tuck = [S.picking ? $("left") : null, $("right"), $("you")].some((c) => c && c.scrollHeight > c.clientHeight + 2);
   document.body.classList.toggle("tucked", tuck);
   if (tuck) fit(TUCK);
   // A card played in place (no room in the middle) rises only as far as it
@@ -1692,6 +1731,8 @@ addEventListener("pointermove", (e) => {
 // Hovering a card focuses it; anywhere else, nothing is focused.
 document.addEventListener("mouseover", (e) => {
   S.mouse = true;
+  // (the mouse going over to read the focused card's panel keeps it focused)
+  if (e.target.closest?.("#left")) return;
   const w = e.target.closest(".hit");
   select(w ? +w.dataset.i : -1);
 });
@@ -2333,3 +2374,52 @@ const loading = (() => {
   // (where cards are played: outlined once the deal has landed)
   setTimeout(() => placeSpot(hand().length), 60 + hand().length * 90 + 900);
 })().catch((e) => { loading.done(); throw e; });  // (failed: show what there is)
+
+// ---------- controllers (Steam Deck) ----------
+// The pad's buttons are the keys the footer already names: ← → choose a
+// card (or an option, once one is picked up), A plays, X inspects, B undoes
+// or puts the card back. Y opens the reference (or, with a card picked up
+// that takes typing, its box); View shows the story, LT a hint, Menu goes
+// back to the map. (gamepad.js reads the pad; this says what its buttons do.)
+// (the facts and numbers on the big card are clicked to put their names in)
+window.padExtra = "#bigYou [data-name]";
+window.padButton = (name) => {
+  const key = (k) => { document.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true })); return true; };
+  // The big card, for typing: the highlight moves between its keys, names
+  // and pieces (gamepad.js), A presses one; Y plays what's typed, B closes.
+  if (!$("table").classList.contains("hidden")) {
+    if (name === "B") { unstage(); return true; }
+    if (name === "Y" || name === "MENU") { $("pickEntry").requestSubmit(); return true; }
+    if (name === "LB" || name === "RB") { $("entryInput").focus(); return true; }
+    return false;
+  }
+  // (the reference drawer: moved through like any page; B or Y closes it)
+  if (!$("ref").classList.contains("hidden")) {
+    if (name === "B" || name === "Y") { toggleRef(false); return true; }
+    return false;
+  }
+  if (!$("story").classList.contains("hidden") || !$("win").classList.contains("hidden")) {
+    // (A: the button the highlight is on, if it's been moved to one; else Next)
+    if (name === "A") return document.querySelector("#win .pad-on, #story .pad-on") ? false : key("Enter");
+    if (name === "B" && !$("story").classList.contains("hidden")) return key("Escape");
+    return false;
+  }
+  if (debugOpen()) return name === "B" ? key("Escape") : false;
+  switch (name) {
+    case "LEFT": case "LB": return key("ArrowLeft");
+    case "RIGHT": case "RB": return key("ArrowRight");
+    case "UP": return key(S.picking ? "ArrowUp" : "Enter");
+    case "DOWN": return S.picking ? key("ArrowDown") : true;
+    case "A": return key("Enter");
+    case "B": return key("b");
+    case "X": return key("x");
+    case "Y":
+      if (S.picking && !$("entryOpen").classList.contains("hidden")) { $("entryOpen").click(); return true; }
+      if (S.level?.imported) toggleRef(true);
+      return true;
+    case "VIEW": if (!$("storyBtn").classList.contains("hidden")) showStory(); return true;
+    case "LT": if (!$("hintsBtn").classList.contains("hidden")) $("hintsBtn").click(); return true;
+    case "MENU": $("world").click(); return true;
+  }
+  return true;
+};

@@ -925,3 +925,12 @@ html:has(body.tucked), body.tucked { overflow: hidden; }
   .lh-line { display: none; }
   .arena { padding-top: 4px; }
 }
+/* The left column before a card is picked up: the focused card's panel, or
+   the level's story (quieter, its rule faint). */
+.peek.story { --edge: #ffffff26; }
+.peek.story .pick-kind { color: var(--dim); }
+.peek.story .pick-help { color: color-mix(in srgb, var(--text) 85%, transparent); }
+.peek.story .pick-help img { max-width: 100%; border-radius: 8px; }
+/* With a controller, what A would press is ringed in gold. */
+body.pad .pad-on { outline: 3px solid var(--gold, #e8c170); outline-offset: 2px; border-radius: 6px; }
+body.pad input.pad-on { outline-offset: 0; }
