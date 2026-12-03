@@ -233,11 +233,20 @@ function prettyGlyphs(html, table) {
       insert(a1, name === "lengthSq" ? "‖²" : "‖", "glyph vbar");
       continue;
     }
-    // (applied further — divergence F p — bracketed: (∇·F)(p))
+    // The function it's given in square brackets — ∇·[F] — and then what
+    // that's applied to, as any function's: ∇·[radial](p). (A bracketed
+    // function trades its round brackets for the square ones.)
+    const op = { divergence: "∇·", curl: "∇×", gradient: "∇" }[name];
+    notHead.add(a0);
     const more = calls(a1).length;
-    insert(m.index, (more ? "(" : "") + { divergence: "∇·", curl: "∇×", gradient: "∇" }[name], "glyph nabla");
-    if (more) notHead.add(a0);
-    bracket(a1, more ? ")" : "");
+    if (text[a0] === "(" && text[a1 - 1] === ")") {
+      insert(m.index, op, "glyph nabla");
+      glyph(a0, "["); glyph(a1 - 1, "]");
+      bracket(a1);
+    } else {
+      insert(m.index, op + "[", "glyph nabla");
+      if (more) bracket(a1, "]"); else insert(a1, "]");
+    }
   }
   // The game's functions applied — directional f p u — as f(x)(y)(z): a
   // bracket for each argument, so it's plain where each one ends, and that
@@ -462,7 +471,7 @@ function components(box) {
 function tipGlyph(el, g, gcls) {
   if (typeof TIPS === "undefined") return;
   const key = gcls.includes("limg") ? "lim" : gcls.includes("deriv-op") ? (g === "D" ? "D" : "d/dt")
-    : gcls.includes("dx") ? "dx" : gcls.includes("vbar") ? "‖" : g === " × " ? "cross" : g.trim().replace(/^\(/, "");
+    : gcls.includes("dx") ? "dx" : gcls.includes("vbar") ? "‖" : g === " × " ? "cross" : g.trim().replace(/^\(|\[$/g, "");
   if (!TIPS[key]) return;
   el.dataset.tip = TIPS[key];
   el.classList.add("sym");
