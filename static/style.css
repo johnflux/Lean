@@ -237,7 +237,7 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 /* The piece under the mouse: a brace beneath it, its ends turned up, and
    its type set under that (game.js, showLens) — nothing boxed in. */
 .lens, .lens-type { position: fixed; z-index: 700; pointer-events: none; opacity: 0;
-  transition: left .12s ease-out, top .12s ease-out, width .12s ease-out, opacity .15s; }
+  transition: left .18s cubic-bezier(.2, .8, .2, 1), top .18s cubic-bezier(.2, .8, .2, 1), width .18s cubic-bezier(.2, .8, .2, 1), opacity .15s; }
 .lens { z-index: 701; box-sizing: border-box; border: 0 solid #7fa9cc; border-radius: 0 0 9px 9px; }
 .lens-type { color: #9fc3e0; font-family: var(--math); white-space: nowrap; line-height: 1;
   /* (legible over whatever is below, without a box: a halo of the board's colour) */

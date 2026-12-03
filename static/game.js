@@ -1858,6 +1858,7 @@ let litPiece = null;
 const lenses = [];
 const lensType = document.body.appendChild(Object.assign(document.createElement("div"), { className: "lens-type" }));
 function showLens(range, type = "") {
+  clearTimeout(lensAway); lensAway = 0;
   // (the range's boxes, merged a line at a time)
   const lines = [];
   for (const b of range.getClientRects()) {
@@ -1886,8 +1887,13 @@ function showLens(range, type = "") {
   const w = lensType.offsetWidth;
   place(lensType, !!(last && type), last && { left: `${Math.max(6, Math.min(innerWidth - w - 6, (last.left + last.right) / 2 - w / 2))}px`, top: `${last.bottom + gap + tall - 0.4 * Math.max(12, size * 0.65) + 2}px` });
 }
-const hideLens = () => [...lenses, lensType].forEach((el) => el.classList.remove("on"));
-addEventListener("scroll", hideLens, { capture: true, passive: true });
+// (put away only after a moment: crossing the space between two pieces, or
+// a variable — which has its own tip — the brace glides on rather than
+// vanishing and reappearing)
+let lensAway = 0;
+const hideLensNow = () => { clearTimeout(lensAway); lensAway = 0; [...lenses, lensType].forEach((el) => el.classList.remove("on")); };
+const hideLens = () => { if (!lensAway) lensAway = setTimeout(hideLensNow, 160); };
+addEventListener("scroll", hideLensNow, { capture: true, passive: true });
 
 function clearSubterm() {
   litPiece = null;
