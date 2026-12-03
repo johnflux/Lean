@@ -596,10 +596,15 @@ function fitGoal() {
   // column has the height for — not shrunk to fit the width.
   if (px < GOAL_WRAP_BELOW_PX) {
     el.style.whiteSpace = "normal";
+    // (the height the column has with the hand where it rests, not slid
+    // down: sized to the extra room the tuck gives, the goal kept the hand
+    // tucked — one state or the other, by chance)
     const col = $("right"), floor = Math.max(GOAL_MIN_PX, px);
+    const cs = getComputedStyle(col), room = parseFloat(col.style.getPropertyValue("--room")) - (document.body.classList.contains("tucked") ? +col.dataset.tuckRoom || 0 : 0);
+    const height = !isFinite(room) ? col.clientHeight : cs.boxSizing === "border-box" ? room - parseFloat(cs.borderTopWidth) - parseFloat(cs.borderBottomWidth) : room + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
     for (let f = GOAL_SPLIT_BELOW_PX; ; f -= 2) {
       el.style.fontSize = `${Math.max(f, floor)}px`;
-      if (f <= floor || col.scrollHeight <= col.clientHeight + 1) break;
+      if (f <= floor || col.scrollHeight <= height + 1) break;
     }
     return;
   }
@@ -958,15 +963,26 @@ function fitColumns() {
   // (the right column may reach down to the cards actually below it: the
   // fan's ends sit lower than its middle)
   // (measured where they are now: still slid down, if they were)
-  const r = $("right").getBoundingClientRect(), wasTucked = document.body.classList.contains("tucked");
-  const under = [...$("hand").querySelectorAll(".card-slot:not(.centred):not(.selected) .card")]
-    .map((c) => c.getBoundingClientRect()).filter((b) => b.right > r.left && b.left < r.right).map((b) => b.top - (wasTucked ? TUCK : 0));
+  const r = $("right").getBoundingClientRect();
+  const under = [...$("hand").querySelectorAll(".card-slot:not(.centred)")]
+    .map(restRect).filter((b) => b.right > r.left && b.left < r.right).map((b) => b.top);
   const floor = { left: home, right: Math.max(home, Math.min(innerHeight - 60, ...under)) };
-  const fit = (drop) => { for (const col of cols) col.style.setProperty("--room", `${Math.max(200, floor[col.id] + drop - col.getBoundingClientRect().top - 10)}px`); };
+  const fit = (drop) => {
+    for (const col of cols) {
+      const room = Math.max(200, floor[col.id] + drop - col.getBoundingClientRect().top - 10);
+      col.style.setProperty("--room", `${room}px`);
+      // (how much of it is the hand's tuck: fitGoal sizes the goal without)
+      col.dataset.tuckRoom = room - Math.max(200, floor[col.id] - col.getBoundingClientRect().top - 10);
+    }
+  };
   // (the board itself ends there, so nothing in it can push the hand down)
   const arena = $("left").parentElement;
   arena.style.height = `${Math.max(100, home - arena.getBoundingClientRect().top)}px`;
   fit(0);
+  // (the goal is sized to the right column's room: when that has changed —
+  // the first time, say — sized again, before the hand decides to tuck)
+  const room0 = $("right").style.getPropertyValue("--room");
+  if (room0 !== fitColumns.room0) { fitColumns.room0 = room0; fitGoal(); }
   // (at rest too: a level with many facts slides the hand down rather than
   // squeeze You to a few lines; the card under the mouse still rises whole)
   // (what the left column says before a card is picked up just scrolls)
@@ -984,6 +1000,21 @@ function fitColumns() {
     const want = Math.max(...above, 0) + 8 + 0.075 * 260 - natural;
     ip.style.setProperty("--lift", `${Math.min(Math.max(-80, want), innerHeight - 150 - natural)}px`);
   }
+}
+// Where a card in the hand sits at rest in the fan — not lifted by the
+// mouse, not slid down (tucked), not part-way through either: worked out
+// from its place in the fan, so what's sized against it doesn't depend on
+// the moment it's measured.
+function restRect(slot) {
+  const box = slot.offsetParent.getBoundingClientRect(), cs = getComputedStyle(slot);
+  const x = parseFloat(cs.getPropertyValue("--x")) || 0, y = parseFloat(cs.getPropertyValue("--y")) || 0;
+  const a = (parseFloat(cs.getPropertyValue("--rot")) || 0) * Math.PI / 180;
+  const L = box.left + slot.offsetLeft, T = box.top + slot.offsetTop, W = slot.offsetWidth, H = slot.offsetHeight;
+  const ox = L + W / 2, oy = T + H * 1.2;  // (transform-origin: 50% 120%)
+  const pts = [[L, T], [L + W, T], [L, T + H], [L + W, T + H]].map(([px, py]) => [
+    ox + x + (px - ox) * Math.cos(a) - (py - oy) * Math.sin(a),
+    oy + y + (px - ox) * Math.sin(a) + (py - oy) * Math.cos(a)]);
+  return { left: Math.min(...pts.map((p) => p[0])), right: Math.max(...pts.map((p) => p[0])), top: Math.min(...pts.map((p) => p[1])) };
 }
 // Is there room between You and the goal for a card being played (at
 // 1.2×)? On a small screen there isn't: it's played where it is, raised.
@@ -1008,7 +1039,7 @@ function placeSpot(cards) {
   const top = hand.bottom - 20 - 130 + c.y - H / 2;
   // (where they rest, untransformed: not a hovered card lifted toward it, or
   // one mid-way — measured so, the outline came and went card by card)
-  const cardsTop = Math.min(...[...$("hand").querySelectorAll(".card-slot:not(.centred)")].map((x) => x.offsetParent.getBoundingClientRect().top + x.offsetTop), Infinity);
+  const cardsTop = Math.min(...[...$("hand").querySelectorAll(".card-slot:not(.centred)")].map((x) => restRect(x).top), Infinity);
   const clear = top + H + 12 < cardsTop;
   const show = roomy && clear && cards > 0 && !S.picking && !S.busy && !S.result?.solved && S.openFamily == null && document.body.classList.contains("ready");
   spot.classList.toggle("shown", show);
