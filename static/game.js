@@ -42,13 +42,8 @@ function check(moves, { prefetch = false } = {}) {
   if (!prefetch && debug.slowNext) {
     const ms = debug.slowNext;
     debug.slowNext = 0;
-    let shown = false;
-    const note = setTimeout(() => { shown = true; slowChecks++; $("status").classList.remove("hidden"); }, 900);
     const answer = check(moves);
-    return sleep(ms).then(() => answer).finally(() => {
-      clearTimeout(note);
-      if (shown && --slowChecks === 0) $("status").classList.add("hidden");
-    });
+    return sleep(ms).then(() => answer).finally(slowNote());
   }
   const key = JSON.stringify(moves);
   if (!checks.has(key)) {
@@ -123,19 +118,27 @@ function finishHints() {
 // Mathlib worlds share a Lean process that sleeps when idle; waking it takes
 // a few seconds, so say so if a check is slow.
 let slowChecks = 0;
-async function fetchCheck(moves, prefetch) {
-  // Only a real play shows the waking-up note; look-aheads are silent. Each
-  // request only takes down a note it put up itself.
+// The note, should what's asked take a while: returns its taking-down. (Each
+// request only takes down a note it put up itself.)
+function slowNote(on = true) {
   let shown = false;
-  const slow = prefetch || S.level?.lean === false ? null : setTimeout(() => { shown = true; slowChecks++; $("status").classList.remove("hidden"); }, 900);
+  const t = on ? setTimeout(() => { shown = true; slowChecks++; $("status").classList.remove("hidden"); }, 900) : null;
+  return () => {
+    clearTimeout(t);
+    if (shown && --slowChecks === 0) $("status").classList.add("hidden");
+  };
+}
+async function fetchCheck(moves, prefetch) {
+  // Only a real play shows the waking-up note; look-aheads are silent.
+  // (The server unreachable, or failing: no answer — a look-ahead forgets
+  // it, a play says so — rather than a rejection that leaves the board busy.)
   const r = await fetch("/api/check", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ level: LEVEL_ID, moves, prefetch }),
-  }).then((res) => res.json()).finally(() => {
-    clearTimeout(slow);
-    if (shown && --slowChecks === 0) $("status").classList.add("hidden");
-  });
+  }).then((res) => res.json())
+    .catch(() => ({ ok: false, skipped: true, error: "Couldn't reach the server — try again." }))
+    .finally(slowNote(!prefetch && S.level?.lean !== false));
   if ("warm" in r) S.warm = r.warm;
   // Prettify once here so everything shown (and matched for highlights) agrees.
   // (Imported games' statements are left as Lean prints them, but for ×.)
@@ -161,18 +164,8 @@ function artHTML(a) {
 // HTML for `text` with every occurrence of `needle` wrapped in a highlight.
 // Plain text matching, not Lean's: good enough to show what a swap will hit.
 // Names only match whole, so `y` doesn't light up inside `y'` or `xy`.
-function highlight(text, needle) {
-  if (!needle) return esc(text);
-  const re = new RegExp(`(?<![\\w'])${needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w'])`, "g");
-  let out = "", last = 0;
-  for (const m of text.matchAll(re)) {
-    out += esc(text.slice(last, m.index)) + `<mark>${esc(m[0])}</mark>`;
-    last = m.index + m[0].length;
-  }
-  return out + esc(text.slice(last));
-}
-
-// HTML for `text` with every whole-word occurrence of any of `names` marked.
+const highlight = (text, needle) => highlightNames(text, needle ? [needle] : []);
+// … of any of `names`.
 function highlightNames(text, names) {
   if (!names.length) return esc(text);
   const alt = names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
@@ -297,7 +290,6 @@ function render() {
   // the goal shown just below it.)
   const say = L.imported && (L.task || (S.start ?? "").length > 40);
   $("enemyTitle").innerHTML = say || !S.start ? "Prove this" : `Prove <span class="title-stmt">${prettyGlyphs(mathHTML(S.start, seqs, { tips: false }))}</span>`;
-  setHTML($("enemyTask"), "");
   $("enemyTitle").title = L.theorem ? `Proving this unlocks the card ${L.theorem}` : "";
   $("varsTitle").classList.toggle("hidden", !hyps.some(isObject));
   // (named for what's there: numbers, statements, or a mixture — or, with
@@ -453,8 +445,8 @@ function noteOrigins() {
 
 // What each box is: "Goal 1 of 2 · the 0 case". Induction names its cases
 // zero and succ.
-function caseLabel(g, k, total, { finished = false } = {}) {
-  const name = { zero: "the 0 case", succ: finished ? "the next-number case" : "the next-number case — you may assume it for n (ih)" }[g.case]
+function caseLabel(g, k, total) {
+  const name = { zero: "the 0 case", succ: "the next-number case — you may assume it for n (ih)" }[g.case]
     ?? (g.case ? `case ${esc(g.case)}` : "");
   if (total === 1) return name ? name.charAt(0).toUpperCase() + name.slice(1) : "";
   return `<span class="goal-num">Goal ${k} of ${total}</span>${name ? ` · ${name}` : ""}`;
@@ -697,13 +689,11 @@ function renderPeek() {
     $("peekName").textContent = k.name;
     $("peekKind").textContent = k.title ?? "";
     setHTML($("peekHelp"), cardHelp(k));
-    $("peekHelp").classList.toggle("long", !!k.markdown);
   } else if (key) {
     el.style.removeProperty("--edge");
     $("peekName").textContent = "";
     $("peekKind").textContent = "The story";
     setHTML($("peekHelp"), withTips(proseHTML(story)));
-    $("peekHelp").classList.add("long");
   }
   el.scrollTop = 0;
   $("left").scrollTop = 0;
@@ -732,7 +722,6 @@ function renderPick() {
   $("pickName").textContent = k.name;
   $("pickKind").textContent = k.title;
   setHTML($("pickHelp"), cardHelp(k));
-  $("pickHelp").classList.toggle("long", !!k.markdown);
   const tag = (t) => t.startsWith("← ") ? `<span class="rev">←</span>${esc(t.slice(2))}` : esc(t);
   const opts = P.choices ?? [];
   // A rule that fits in several places (rw: the goal, or an assumption) is
@@ -1084,14 +1073,13 @@ function closePack() {
 // Pick up the card in this slot (from the hand, or chosen from a family).
 function pickUp(slot) {
   const k = CARDS[S.level.cards[slot]];
-  const c = { slot };
   // Nothing chosen to start with (idx -1): you pick.
   // (A card you type for starts with nothing to choose — just the box.)
   const choices = k.choices ? k.choices(goal(), moves()) : k.input ? [] : null;
   // (one option and nothing to type — Cancel's one place — is chosen
   // already: the goal shows what it does, and the card plays it)
-  S.picking = { slot: c.slot, choices, idx: choices?.length === 1 && !k.input ? 0 : -1 };
-  S.active = c.slot;
+  S.picking = { slot, choices, idx: choices?.length === 1 && !k.input ? 0 : -1 };
+  S.active = slot;
   S.sel = Math.max(0, hand().findIndex((x) => x.slot === slot));
   render();
   setupEntry(k);
@@ -1501,15 +1489,21 @@ async function resolve(slot, move) {
   if (r.solved) {
     markSolved(LEVEL_ID);
     await sleep(700);
-    $("winScript").textContent = r.tactics.join("\n");
-    $("nextBtn").classList.toggle("hidden", !S.level.next);
-    $("nextBtn").textContent = S.level.world_end ? "Next world →" : "Next level →";
-    $("winTitle").textContent = S.level.world_end ? "World complete!" : "Proved it!";
-    $("winUnlock").textContent = S.level.theorem ? `${S.level.imported ? "New theorem" : "New card"}: ${S.level.theorem}` : "";
-    $("winText").innerHTML = S.level.conclusion ? proseHTML(S.level.conclusion) : "";
-    $("win").classList.remove("hidden");
-    celebrate(S.level.world_end ? 70 : 34);
+    showWin({ world: S.level.world_end, script: r.tactics.join("\n"),
+      unlock: S.level.theorem ? `${S.level.imported ? "New theorem" : "New card"}: ${S.level.theorem}` : "",
+      text: S.level.conclusion ? proseHTML(S.level.conclusion) : "" });
   }
+}
+// The level won: what proved it, what it unlocks, and on to the next.
+function showWin({ world, script, unlock = "", text = "" }) {
+  $("winTitle").textContent = world ? "World complete!" : "Proved it!";
+  $("winScript").textContent = script;
+  $("winUnlock").textContent = unlock;
+  $("winText").innerHTML = text;
+  $("nextBtn").classList.toggle("hidden", !S.level.next);
+  $("nextBtn").textContent = world ? "Next world →" : "Next level →";
+  $("win").classList.remove("hidden");
+  celebrate(world ? 70 : 34);
 }
 
 // Gold sparks burst out from behind the win box (more for a world done).
@@ -1739,8 +1733,9 @@ document.addEventListener("keydown", (e) => {
   if (P) {
     // Options are one per row: ↑/↓ (or ←/→) move between them.
     const n = P.choices?.length ?? 0;
-    if (n && (k === "arrowup" || k === "arrowleft")) P.idx = P.idx < 0 ? n - 1 : (P.idx + n - 1) % n;
-    else if (n && (k === "arrowdown" || k === "arrowright")) P.idx = P.idx < 0 ? 0 : (P.idx + 1) % n;
+    // (the keys take over from the mouse: what it rests on stops previewing)
+    if (n && (k === "arrowup" || k === "arrowleft")) { P.idx = P.idx < 0 ? n - 1 : (P.idx + n - 1) % n; P.hover = P.aim = undefined; }
+    else if (n && (k === "arrowdown" || k === "arrowright")) { P.idx = P.idx < 0 ? 0 : (P.idx + 1) % n; P.hover = P.aim = undefined; }
     else if (k === "enter" || k === "a" || k === " ") { e.preventDefault(); return commit(); }
     else if (k === "escape" || k === "b" || k === "backspace") S.picking = S.active = null;
     else return;
@@ -1834,12 +1829,21 @@ $("pickOptions").addEventListener("mouseover", (e) => {
     const inp = $("entryInput"), typed = i !== undefined && S.picking.choices?.[i]?.move?.args;
     inp.placeholder = typed || (inp.dataset.placeholder ?? "");
   }
-  if (S.picking && S.picking.hover !== i) { S.picking.hover = i; render(); }
+  setHover(i);
 });
 $("pickOptions").addEventListener("mouseleave", () => {
   $("entryInput").placeholder = $("entryInput").dataset.placeholder ?? "";
-  if (S.picking && S.picking.hover !== undefined) { S.picking.hover = undefined; render(); }
+  setHover(undefined);
 });
+// The option under the mouse (P.hover), previewed on the board — and, for a
+// place in the goal, aimed at (P.aim) — redrawn only when it changes.
+function setHover(i, aim = false) {
+  const P = S.picking;
+  if (!P || (P.hover === i && (!aim || P.aim === i))) return;
+  P.hover = i;
+  if (aim) P.aim = i;
+  render();
+}
 // A tip (see TIPS in cards.js): what it means; then under one "Examples"
 // heading, each example indented — the maths, and just under it the same in
 // words (⟦maths⟧ in yellow) — with a little space between examples.
@@ -1902,16 +1906,19 @@ function signature(name) {
   if (!sig) return "";
   let s = sig;
   for (let old; old !== s;) { old = s; s = s.replace(/^\s*(?:\{[^{}]*\}|\[[^\[\]]*\]|⦃[^⦃⦄]*⦄)\s*/, ""); }
-  for (const [full, d] of defDocs) if (d.name !== full && full.includes(".")) s = s.split(full).join(d.name);
-  s = niceType(s.replace(/^:\s*/, ": "));
+  s = niceType(shortNames(s).replace(/^:\s*/, ": "));
   return `<div class="lore-sig">${prettyGlyphs(mathHTML(`${name} ${s}`, [], { tips: false }))}</div>`;
+}
+// (the game's names as it shows them: Field, not VectorCalculus.Field)
+function shortNames(s) {
+  for (const [full, d] of defDocs) if (d.name !== full && full.includes(".")) s = s.split(full).join(d.name);
+  return s;
 }
 // What a definition unfolds to — its defining equation, from Lean:
 // patch u v = (u, v, 0) — drawn as the board draws maths.
 function unfolding(name) {
-  let eq = defDocs.get(name)?.unfolds;
+  const eq = shortNames(defDocs.get(name)?.unfolds ?? "");
   if (!eq) return "";
-  for (const [full, d] of defDocs) if (d.name !== full && full.includes(".")) eq = eq.split(full).join(d.name);
   return `<div class="tip-head">Unfolds to</div><div class="lore-eq">${prettyGlyphs(mathHTML(eq, [], { tips: false }))}</div>`;
 }
 function hideLore() {
@@ -2043,13 +2050,11 @@ $("goal").addEventListener("mousemove", (e) => {
   if (!P) return;
   const i = goalChoiceAt(e);
   $("goal").classList.toggle("aimable", i >= 0);
-  const h = i >= 0 ? i : undefined;
-  if (P.hover !== h) { P.hover = h; P.aim = h; render(); }
+  setHover(i >= 0 ? i : undefined, true);
 });
 $("goal").addEventListener("mouseleave", () => {
   $("goal").classList.remove("aimable");
-  const P = S.picking;
-  if (P && (P.hover !== undefined || P.aim !== undefined)) { P.hover = P.aim = undefined; render(); }
+  setHover(undefined, true);
 });
 $("goal").addEventListener("click", (e) => {
   const P = S.picking, i = goalChoiceAt(e);
@@ -2139,10 +2144,12 @@ document.addEventListener("mouseleave", clearSubterm);
 // card puts the picked-up card back.
 // (The path is taken as it was at the click: choosing an option redraws the
 // list, so by now the clicked button may no longer be in the page.)
+// (Did a click land in any of these?)
+const clickedIn = (e, sel) => e.composedPath().some((el) => el.matches?.(sel));
 document.addEventListener("click", (e) => {
   // (Containers, not the clicked element: it may have been rebuilt — e.g. a
   // fact that starts glowing — and so no longer be inside anything.)
-  const inside = e.composedPath().some((el) => el.matches?.(".card-slot.centred, #pick, #table, .hit, #facts, #vars, #ref, #refBtn"));
+  const inside = clickedIn(e, ".card-slot.centred, #pick, #table, .hit, #facts, #vars, #ref, #refBtn");
   if (S.picking && !S.busy && !inside) unstage();
   else if (!S.picking && !S.busy && !inside) closePack();
 });
@@ -2198,12 +2205,9 @@ $("vars").addEventListener("mouseover", (e) => {
   if (!P?.choices?.some((c) => c.var)) return;
   const name = e.target.closest(".chip[data-name]")?.dataset.name;
   const i = P.choices.findIndex((c) => c.var === name);
-  const h = i < 0 ? undefined : i;
-  if (P.hover !== h) { P.hover = h; render(); }
+  setHover(i < 0 ? undefined : i);
 });
-$("vars").addEventListener("mouseleave", () => {
-  if (S.picking && S.picking.hover !== undefined) { S.picking.hover = undefined; render(); }
-});
+$("vars").addEventListener("mouseleave", () => setHover(undefined));
 $("vars").addEventListener("click", (e) => {
   const P = S.picking;
   const name = e.target.closest(".chip[data-name]")?.dataset.name;
@@ -2222,11 +2226,9 @@ $("facts").addEventListener("mouseover", (e) => {
   const cur = P.choices[P.idx];
   const c = cur?.fact === name ? cur : P.choices.find((x) => x.fact === name);
   const i = c ? P.choices.indexOf(c) : undefined;
-  if (P.hover !== i) { P.hover = i; render(); }
+  setHover(i);
 });
-$("facts").addEventListener("mouseleave", () => {
-  if (S.picking && S.picking.hover !== undefined) { S.picking.hover = undefined; render(); }
-});
+$("facts").addEventListener("mouseleave", () => setHover(undefined));
 
 // Clicking a waiting goal makes it the one your cards act on. It's a real
 // Lean move (the goals rotate), so Undo takes it back like any other.
@@ -2247,9 +2249,6 @@ $("queue").addEventListener("click", async (e) => {
     { duration: 300, easing: "cubic-bezier(.3,.7,.3,1)" });
 });
 
-$("quest").addEventListener("click", (e) => {
-  if (e.target.closest("#hintBtn")) { S.hintShown = true; render(); }
-});
 $("undoBtn").onclick = undo;
 $("prevLevel").onclick = () => goToLevel(S.level.prev);
 $("nextLevel").onclick = () => goToLevel(S.level.next);
@@ -2294,7 +2293,7 @@ function renderHead() {
 // Inspect (X): what the focused card does — the game's own docs for it in
 // the reference, or, for our cards, picked up to show its explanation.
 function inspect() {
-  const c = hand()[S.sel < 0 ? 0 : S.sel];
+  const i = S.sel < 0 ? 0 : S.sel, c = hand()[i];
   if (!c) return;
   if (S.level.imported) {
     refTab = "Tactics";
@@ -2303,7 +2302,7 @@ function inspect() {
       for (const d of $("refBody").querySelectorAll("details")) d.open = d.querySelector("summary code")?.textContent === c.id;
       $("refBody").querySelector("details[open]")?.scrollIntoView({ block: "nearest" });
     });
-  } else stage(hand().indexOf(c));
+  } else stage(i);
 }
 
 // An imported level's story: the world's introduction at its first level,
@@ -2388,7 +2387,7 @@ $("hintsBtn").onclick = () => {
 $("moreHint").onclick = () => { hintsShown++; renderHints(); };
 document.addEventListener("click", (e) => {
   if ($("hintBox").classList.contains("hidden")) return;
-  if (!e.composedPath().some((el) => el.matches?.("#hintBox, #hintsBtn"))) $("hintBox").classList.add("hidden");
+  if (!clickedIn(e, "#hintBox, #hintsBtn")) $("hintBox").classList.add("hidden");
 });
 $("refTabs").addEventListener("click", (e) => {
   const b = e.target.closest("[data-tab]");
@@ -2402,7 +2401,7 @@ $("story").addEventListener("click", (e) => {
 // Likewise the reference drawer: a click elsewhere puts it away.
 document.addEventListener("click", (e) => {
   if ($("ref").classList.contains("hidden")) return;
-  if (!e.composedPath().some((el) => el.matches?.("#ref, #refBtn"))) toggleRef(false);
+  if (!clickedIn(e, "#ref, #refBtn")) toggleRef(false);
 });
 
 // ---------- the debug screen (Esc with nothing else open) ----------
@@ -2444,15 +2443,7 @@ function toggleDebug(show = !debugOpen()) {
   }
   d.classList.toggle("hidden", !show);
 }
-function debugWin(world) {
-  $("winTitle").textContent = world ? "World complete!" : "Proved it!";
-  $("winScript").textContent = S.played.map((p) => JSON.stringify(p.move)).join("\n") || "(the moves played)";
-  $("winUnlock").textContent = "";
-  $("winText").innerHTML = "";
-  $("nextBtn").classList.toggle("hidden", !S.level.next);
-  $("win").classList.remove("hidden");
-  celebrate(world ? 70 : 34);
-}
+const debugWin = (world) => showWin({ world, script: S.played.map((p) => JSON.stringify(p.move)).join("\n") || "(the moves played)" });
 
 // While the level loads: if it takes more than half a second, a deck
 // shuffles in the middle of the board, saying what's happening; it fades as
@@ -2487,6 +2478,7 @@ const loading = (() => {
 })();
 
 (async function init() {
+  if (!LEVEL_ID) return;  // (on its way to the map)
   loading.start();
   S.level = await fetch(`/api/level/${LEVEL_ID}`).then((r) => r.json());
   // (so the front page can offer to carry on from here)
