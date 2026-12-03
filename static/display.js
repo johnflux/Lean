@@ -157,8 +157,7 @@ function prettyGlyphs(html, table) {
     }
     return out;
   };
-  // …each in brackets of its own: f(x)(y). One glyph at each boundary —
-  // ")(" between two, so their order can't come out wrong — set before the
+  // …each in brackets of its own: f(x)(y). A glyph for each bracket, set before the
   // hidden space, outside the argument (a variable's colour isn't the
   // bracket's). pre: a "]" closing something before them, ∇·[F](p).
   const notHead = new Set();
@@ -173,8 +172,10 @@ function prettyGlyphs(html, table) {
       hide(a - 1);
       notHead.add(a);  // (a function given as an argument — patch — takes none itself)
       // (pre a glyph of its own, styled as it is: ∇·[F](p)'s ])
-      const g = (i && !own[i - 1] ? ")" : "") + (own[i] ? "" : "(");
-      if (g) { insert(a - 1, g); late(); }
+      // (")" and "(" glyphs of their own, each braced with its argument on
+      // hover; made "(" first: each made at a place lands before the last)
+      if (!own[i]) { insert(a - 1, "("); late(); }
+      if (i && !own[i - 1]) { insert(a - 1, ")"); late(); }
       if (!i && pre) { insert(a - 1, pre, "glyph opbr"); late(); }
     });
     if (!own[own.length - 1]) { insert(args[args.length - 1][1], ")"); late(); }

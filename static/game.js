@@ -2169,8 +2169,12 @@ document.addEventListener("mousemove", (e) => {
   // (symbols drawn in place of Lean's text — ∂ₓ for partialDeriv, ∫'s bounds —
   // belong to the piece whose characters they stand for: the next of Lean's
   // characters after them)
+  // (a closing bracket drawn — f(x)'s ) — the piece before it: the last of
+  // Lean's characters before it)
   const drawn = [...hit.el.querySelectorAll(".glyph")].filter((gl) => {
-    const i = at.findIndex((p) => gl.compareDocumentPosition(p[0]) & Node.DOCUMENT_POSITION_FOLLOWING);
+    let i = at.findIndex((p) => gl.compareDocumentPosition(p[0]) & Node.DOCUMENT_POSITION_FOLLOWING);
+    if (i < 0) i = at.length;
+    if (/^[)\]]/.test(gl.dataset.g ?? "")) i--;
     return i >= best.s && i < best.e;
   });
   showLens(r, own ? "" : `<span class="colon">:</span> ${prettyGlyphs(mathHTML(niceType(type), [], { tips: false }))}`, drawn);
