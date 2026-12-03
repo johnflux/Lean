@@ -405,6 +405,7 @@ const TIPS = {
   "|": "|x| is the size of x, ignoring its sign.\nExample: |5 − 7| = 2\n⟦5⟧ and ⟦7⟧ are ⟦2⟧ apart.\nExample: |−3| = 3\nThe sign is dropped.",
   "∞": "∞ (infinity): n → ∞ means \"as n grows without end\".\nExample: n = 1, 10, 100, 1000, …\nAnd on forever.\nExample: 1/n → 0 as n → ∞\nAs ⟦n⟧ grows, ⟦1/n⟧ shrinks towards ⟦0⟧.",
   "ℕ": "ℕ: the whole numbers.\nExample: 0, 1, 2, 3, …\nExample: n : ℕ\n⟦n⟧ is a whole number: never negative, never a fraction.",
+  "ℝ³": "ℝ³: points (or arrows) in 3D space — three real coordinates, x, y and z. In this game Lean calls it Vec.\nExample: (1, 2, 3) : ℝ³\nThe point ⟦1⟧ along, ⟦2⟧ across, ⟦3⟧ up.\nExample: p₀\nThe first coordinate of ⟦p⟧: its ⟦x⟧.",
   "ℝ": "ℝ: the real numbers — any point on the number line.\nExample: 1/2, −3, π, √2\nExample: x : ℝ\n⟦x⟧ can be any point on the number line.",
   succ: "succ n: the number after n.\nExample: succ 2 = 3\nThe number after ⟦2⟧ is ⟦3⟧.\nExample: succ 0 = 1",
   "×": "× means times.\nExample: 2 × 3 = 6\nExample: x × 1 = x\nTimes ⟦1⟧ changes nothing.",
@@ -484,7 +485,7 @@ function startTypes(table, hyps) {
     const list = byToken[tok];
     if (!list) return null;
     const ty = list[Math.min((seen[tok] = (seen[tok] ?? -1) + 1), list.length - 1)];
-    return `⟦${tok} : ${ty}⟧` + (known[ty] ? `\n⟦${ty} : ${known[ty]}⟧` : "");
+    return `⟦${tok} : ${niceType(ty)}⟧` + (known[ty] ? `\n⟦${ty} : ${known[ty]}⟧` : "");
   };
 }
 const stopTypes = () => { typeOfToken = null; };
@@ -497,7 +498,9 @@ let objectNames = new Set();
 // a type with a VectorSpace / Module on it (v : V). Set by game.js as the
 // board is drawn; a bound one (∀ p : Vec) is known from Lean's table.
 let vecNames = new Set(), vecTypes = new Set();
-const VEC_TYPE = /^(?:(?:VectorCalculus\.)?(?:Vec|Field)|Fin \d+ → ℝ|EuclideanSpace ℝ \(Fin \d+\)|.+ → (?:VectorCalculus\.)?Vec)$/;
+const VEC_TYPE = /^(?:(?:VectorCalculus\.)?(?:Vec|Field)|ℝ³|Fin \d+ → ℝ|EuclideanSpace ℝ \(Fin \d+\)|.+ → (?:(?:VectorCalculus\.)?Vec|ℝ³))$/;
+// (a type said in words — a tip, the brace's label — with Vec as ℝ³, as drawn)
+const niceType = (t) => t.replace(/(?<![\w.'])(?:VectorCalculus\.)?Vec(?![\w'.])/g, "ℝ³").replace(/^Fin 3 → ℝ$/, "ℝ³");
 const isVecType = (ty) => VEC_TYPE.test(ty.trim()) || vecTypes.has(ty.trim());
 // The game's definitions, by the name the maths shows (dot, Real.cos):
 // what each is, as a tip on its name. Set by game.js when a level loads.

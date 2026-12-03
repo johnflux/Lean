@@ -290,7 +290,7 @@ function render() {
     ? `<span class="chip assumed ${cls}" data-name="ih"><span class="name sym" data-tip="${esc(IH_TIP)}">ih</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span class="stmt">${said(n, t)}</span><span class="assumed-tag">assumed</span></span>`
     : `<span class="chip ${cls}" data-name="${esc(n)}"><span class="name">${esc(n)}</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span class="stmt">${said(n, t)}</span></span>`;
   // Numbers: the name (in its colour), with a fainter blue ": ℕ".
-  const num = (n, t) => `<span class="chip num${t == null ? " grouped" : ""}" data-name="${esc(n)}"><b>${mathHTML(n)}</b>${t == null ? "" : `<span class="type"> : ${mathHTML(t)}</span>`}</span>`;
+  const num = (n, t) => `<span class="chip num${t == null ? " grouped" : ""}" data-name="${esc(n)}"><b>${mathHTML(n)}</b>${t == null ? "" : `<span class="type"> : ${prettyGlyphs(mathHTML(t))}</span>`}</span>`;
   // The header names the whole statement, as maths: "Prove lim 1/n = 0".
   // (An imported level says in words what to prove, when its authors wrote
   // that; then — or if the statement is long — the header doesn't repeat
@@ -2073,7 +2073,7 @@ document.addEventListener("mousemove", (e) => {
     const i = at.findIndex((p) => gl.compareDocumentPosition(p[0]) & Node.DOCUMENT_POSITION_FOLLOWING);
     return i >= best.s && i < best.e;
   });
-  showLens(r, own ? "" : `<span class="colon">:</span> ${mathHTML(S.level.imported ? best.type : display(best.type), [], { tips: false })}`, drawn);
+  showLens(r, own ? "" : `<span class="colon">:</span> ${prettyGlyphs(mathHTML(S.level.imported ? best.type : display(best.type), [], { tips: false }))}`, drawn);
 });
 document.addEventListener("mouseleave", clearSubterm);
 

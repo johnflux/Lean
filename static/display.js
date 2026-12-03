@@ -115,7 +115,7 @@ function prettyPowers(html, table) {
 //   k ∈ [a, b), Icc a b as k ∈ [a, b]; any other ∑ x ∈ S, … or ∑ i, …
 //   gets Σ with what it ranges over underneath
 function prettyGlyphs(html, table) {
-  if (!/=&gt;|!\[|↑|Real\.|∑|SeqLim|TendsTo|∫|partial[XY]|deriv|dot|cross|divergence|curl|gradient|length|var vec/.test(html)) return html;
+  if (!/=&gt;|!\[|↑|Real\.|∑|SeqLim|TendsTo|∫|partial[XY]|deriv|dot|cross|divergence|curl|gradient|length|var vec|Vec|Fin 3/.test(html)) return html;
   // (worked on in a document of its own, thrown away after: the Ranges used
   // here would otherwise live on in the page's, each one updated on every
   // change to the page until it's collected — slower and slower)
@@ -206,6 +206,11 @@ function prettyGlyphs(html, table) {
       continue;
     }
     insert(m.index, { divergence: "∇·", curl: "∇×", gradient: "∇" }[name], "glyph nabla");
+  }
+  // The game's Vec — Fin 3 → ℝ, three real coordinates — as ℝ³, its usual name.
+  for (const m of text.matchAll(/(?<![\w.'])(?:VectorCalculus\.)?Vec(?![\w'.])|(?<![\w.'])Fin 3 → ℝ(?![\w'³ ]| →)/g)) {
+    glyph(m.index, "ℝ³");
+    for (let k = 1; k < m[0].length; k++) hide(m.index + k);
   }
   // (fun a b => e as a b ↦ e: the ↦ says it's a function — curried, so no commas)
   for (const m of text.matchAll(/\bfun\b[^=↦]*?(=>)/g)) {
