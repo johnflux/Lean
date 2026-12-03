@@ -44,6 +44,8 @@ for (const g of DATA) {
   const seqs = hyps.filter((h) => h.type === "ℕ → ℝ").flatMap((h) => h.names);
   // (as the board's render sets it: the objects' names, styled as variables)
   objectNames = new Set(hyps.filter((h) => isThing(h) || !isStatement(h, { hyps })).flatMap((h) => h.names));
+  vecTypes = new Set(hyps.flatMap((h) => h.type.match(/^(?:VectorSpace|Module) \S+ (\S+)$/)?.[1] ?? []));
+  vecNames = new Set(hyps.filter((h) => isVecType(h.type)).flatMap((h) => h.names));
   const items = [{ part: "goal", lean: g.target, table: g.table?.target }];
   for (const h of g.hyps) {
     const hh = { ...h, type: disp(h.type) };

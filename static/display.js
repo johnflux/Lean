@@ -115,7 +115,7 @@ function prettyPowers(html, table) {
 //   k ∈ [a, b), Icc a b as k ∈ [a, b]; any other ∑ x ∈ S, … or ∑ i, …
 //   gets Σ with what it ranges over underneath
 function prettyGlyphs(html, table) {
-  if (!/=&gt;|!\[|↑|Real\.|∑|SeqLim|TendsTo|∫|partial[XY]|deriv|dot|cross|divergence|curl|gradient|length/.test(html)) return html;
+  if (!/=&gt;|!\[|↑|Real\.|∑|SeqLim|TendsTo|∫|partial[XY]|deriv|dot|cross|divergence|curl|gradient|length|var vec/.test(html)) return html;
   // (worked on in a document of its own, thrown away after: the Ranges used
   // here would otherwise live on in the page's, each one updated on every
   // change to the page until it's collected — slower and slower)
@@ -368,9 +368,37 @@ function prettyGlyphs(html, table) {
       span.before(shown);
     }
   }
+  components(box);
   if (sums.length) bigSums(box, sums);
   if (ints.length) bigInts(box, ints);
   return box.innerHTML;
+}
+// A vector's coordinate, p 0 (Lean: a vector is a function from its index),
+// as p₀: the space hidden, the index set small below. Not bold — a
+// coordinate is a number, as in print.
+function components(box) {
+  const doc = box.ownerDocument;
+  for (const v of box.querySelectorAll(".var.vec")) {
+    const n = v.nextSibling;
+    if (n?.nodeType !== 3) continue;
+    let digit = null;
+    const m = n.data.match(/^ (\d)(?![\w.'₀-₉])/u);
+    if (m) {  // " 0 …": split off the space and the index
+      const rest = n.splitText(2);
+      digit = doc.createElement("span");
+      digit.append(doc.createTextNode(m[1]));
+      rest.before(digit);
+    } else if (n.data === " " && /^\d$/.test(n.nextSibling?.textContent ?? "")
+      && !/^[\w.'₀-₉]/u.test(n.nextSibling.nextSibling?.textContent ?? "")) digit = n.nextSibling;  // (an index with its own tip: 0 : Fin 3)
+    if (!digit) continue;
+    n.data = n.data.slice(0, 1);
+    const gap = doc.createElement("span");
+    gap.className = "pw-hide";
+    n.before(gap);
+    gap.append(n);
+    digit.classList.add("comp");
+    v.classList.add("of");
+  }
 }
 // A drawn symbol says what it means on hover, as the others do: lim, ∂ₓ,
 // d/dt, ↦, ∇·, ·, ‖v‖, dx … (TIPS, cards.js: not in the display check).

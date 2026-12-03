@@ -492,6 +492,13 @@ const stopTypes = () => { typeOfToken = null; };
 // The names of the objects on the board (a : ℕ, xs : List ℕ): set as the
 // board is drawn, so a longer name (xs) is styled as a variable like a is.
 let objectNames = new Set();
+// Vectors are bold, as in print (v, F): a name whose type is a vector —
+// Vec, Fin 3 → ℝ, a field (Vec → Vec), a curve (ℝ → Vec) — or an element of
+// a type with a VectorSpace / Module on it (v : V). Set by game.js as the
+// board is drawn; a bound one (∀ p : Vec) is known from Lean's table.
+let vecNames = new Set(), vecTypes = new Set();
+const VEC_TYPE = /^(?:(?:VectorCalculus\.)?(?:Vec|Field)|Fin \d+ → ℝ|EuclideanSpace ℝ \(Fin \d+\)|.+ → (?:VectorCalculus\.)?Vec)$/;
+const isVecType = (ty) => VEC_TYPE.test(ty.trim()) || vecTypes.has(ty.trim());
 // The game's definitions, by the name the maths shows (dot, Real.cos):
 // what each is, as a tip on its name. Set by game.js when a level loads.
 const defDocs = new Map();
@@ -543,7 +550,9 @@ function decorate(html, tips, prose = false) {
       const ty = tips ? typeOfToken?.(m) : null;
       const say = [ty, m === "ε" && tips ? TIPS["ε"] : null].filter(Boolean).join("\n");
       const t = say ? ` data-tip="${attr(say)}"` : "";
-      return `<span class="var${t ? " sym" : ""}" data-v="${attr(m)}"${t}>${m}</span>`;
+      const tyIs = ty?.match(/^⟦[^⟧]*? : ([^⟧]*)⟧/)?.[1];
+      const vec = tyIs ? isVecType(tyIs) : vecNames.has(m);
+      return `<span class="var${vec ? " vec" : ""}${t ? " sym" : ""}" data-v="${attr(m)}"${t}>${m}</span>`;
     });
   }).join("");
 }

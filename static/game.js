@@ -266,6 +266,8 @@ function render() {
   // are the assumptions. (Display only: the cards keep their own isThing.)
   const isObject = (h) => isThing(h) || !isStatement(h, { hyps });
   objectNames = new Set(hyps.filter(isObject).flatMap((h) => h.names));
+  vecTypes = new Set(hyps.flatMap((h) => h.type.match(/^(?:VectorSpace|Module) \S+ (\S+)$/)?.[1] ?? []));
+  vecNames = new Set(hyps.filter((h) => isVecType(h.type)).flatMap((h) => h.names));
   // Facts: purple name tag, then the statement.
   // Sequences (ℕ → ℝ) print with subscripts: a n → aₙ.
   const seqs = hyps.filter((h) => h.type === "ℕ → ℝ").flatMap((h) => h.names);
