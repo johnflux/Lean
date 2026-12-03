@@ -1875,16 +1875,16 @@ function showLens(range, type = "") {
     else if (on) Object.assign(el.style, box);
     el.classList.toggle("on", on);
   };
-  const gap = Math.round(size * 0.08), tall = Math.max(5, Math.round(size * 0.28));
+  const gap = Math.round(size * 0.08), tall = Math.max(5, Math.round(size * 0.28)), line = (size > 24 ? 3 : 2) * 0.6;
   lenses.forEach((el, i) => {
     const b = lines[i];
-    place(el, !!b, b && { left: `${b.left - 2}px`, top: `${b.bottom + gap}px`, width: `${b.right - b.left + 4}px`, height: `${tall}px`, borderWidth: `0 ${size > 24 ? 3 : 2}px ${size > 24 ? 3 : 2}px` });
+    place(el, !!b, b && { left: `${b.left - 2}px`, top: `${b.bottom + gap}px`, width: `${b.right - b.left + 4}px`, height: `${tall}px`, borderWidth: `0 ${line}px ${line}px` });
   });
   const last = lines.at(-1);
   if (last && type && lensType.innerHTML !== type) lensType.innerHTML = type;
-  lensType.style.fontSize = `${Math.max(15, Math.round(size * 0.8))}px`;
+  lensType.style.fontSize = `${Math.max(12, Math.round(size * 0.65))}px`;
   const w = lensType.offsetWidth;
-  place(lensType, !!(last && type), last && { left: `${Math.max(6, Math.min(innerWidth - w - 6, (last.left + last.right) / 2 - w / 2))}px`, top: `${last.bottom + gap + tall - 3}px` });
+  place(lensType, !!(last && type), last && { left: `${Math.max(6, Math.min(innerWidth - w - 6, (last.left + last.right) / 2 - w / 2))}px`, top: `${last.bottom + gap + tall - 0.4 * Math.max(12, size * 0.65) + 2}px` });
 }
 const hideLens = () => [...lenses, lensType].forEach((el) => el.classList.remove("on"));
 addEventListener("scroll", hideLens, { capture: true, passive: true });

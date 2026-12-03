@@ -238,12 +238,14 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
    its type set under that (game.js, showLens) — nothing boxed in. */
 .lens, .lens-type { position: fixed; z-index: 700; pointer-events: none; opacity: 0;
   transition: left .12s ease-out, top .12s ease-out, width .12s ease-out, opacity .15s; }
-.lens { box-sizing: border-box; border: 0 solid #7fa9cc; border-radius: 0 0 9px 9px; }
+.lens { z-index: 701; box-sizing: border-box; border: 0 solid #7fa9cc; border-radius: 0 0 9px 9px; }
 .lens-type { color: #9fc3e0; font-family: var(--math); white-space: nowrap; line-height: 1;
   /* (legible over whatever is below, without a box: a halo of the board's colour) */
-  padding: .25em .7em .35em;
-  background: radial-gradient(closest-side, #1b2438 55%, #1b2438cc 75%, transparent);
-  text-shadow: 0 0 4px #1b2438, 0 0 8px #1b2438; }
+  /* (solid behind the type itself, fading out only in the margin round it) */
+  padding: .4em 1.2em; background: #1b2438;
+  -webkit-mask: linear-gradient(to right, transparent, #000 1.1em, #000 calc(100% - 1.1em), transparent),
+    linear-gradient(transparent, #000 .35em, #000 calc(100% - .35em), transparent);
+  -webkit-mask-composite: source-in; mask-composite: intersect; }
 .lens-type .colon { opacity: .8; margin-right: .1em; }
 .lens.on, .lens-type.on { opacity: 1; }
 .goal-box { border-radius: 10px; transition: box-shadow .2s, background .2s; }
