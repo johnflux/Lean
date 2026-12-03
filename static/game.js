@@ -1812,10 +1812,15 @@ function tipHTML(tip) {
 // Hover help: anything with a data-tip (∀, ε, lim, …) explains itself.
 const tipEl = Object.assign(document.createElement("div"), { id: "tip", hidden: true });
 document.body.appendChild(tipEl);
+// A variable's or number's tip only says its type (x : ℝ): where Lean's
+// table is to hand — the goal, the facts — the brace underneath says that
+// instead, as it does for every other piece, so it's not said twice.
+const typeTipOnly = (t) => !!t && (t.classList.contains("var") || /^\d/.test(t.textContent)) && !t.dataset.tip.includes("\n");
+const bracedHere = (t) => !!tableAt(t)?.table?.pieces;
 document.addEventListener("mouseover", (e) => {
   const t = e.target.closest("[data-tip]");
   // (nor tips over the goal while a card is picked up: it's for choosing where)
-  if (!t || (S.picking && t.closest("#goal"))) { tipEl.hidden = true; return; }
+  if (!t || (S.picking && t.closest("#goal")) || (typeTipOnly(t) && bracedHere(t))) { tipEl.hidden = true; return; }
   tipEl.innerHTML = tipHTML(t.dataset.tip);
   tipEl.hidden = false;
   const r = t.getBoundingClientRect();
@@ -1977,8 +1982,7 @@ document.addEventListener("mousemove", (e) => {
   const shows = (p) => at.slice(p.s, p.e).some(([n]) => !n.parentElement?.closest(".pw-hide"));
   let best = null;
   for (const p of hit.table.pieces) if (p.s <= c && c < p.e && shows(p) && (!best || p.e - p.s < best.e - best.s)) best = p;
-  // (a variable alone: the same-variable glow already lights it, and its copies)
-  if (!best || (!onBig && e.target.closest(".var[data-v]") && best.e - best.s === [...e.target.closest(".var").textContent].length)) return clearSubterm();
+  if (!best) return clearSubterm();
   // (widened over brackets drawn but not Lean's, till they balance: on our
   // own levels Lean's x + 1 + (x + 1) is drawn (x + 1) + (x + 1))
   const ch = (i) => at.chars[i][0].data[at.chars[i][1]];
@@ -1993,9 +1997,10 @@ document.addEventListener("mousemove", (e) => {
   subtermMark.clear();
   subtermMark.add(r);
   litPiece = onBig ? [...text].slice(best.s, best.e).join("") : null;
-  // Under it, its type (: ℝ) — unless what's under the mouse has a tip of
-  // its own (a variable's, ∀'s), or the piece is the whole line.
-  const own = e.target.closest("[data-tip]") || !best.type || best.e - best.s === [...text].length;
+  // Under it, its type (: ℝ) — a variable's too — unless what's under the
+  // mouse explains itself in a tip (∀, ε), or the piece is the whole line.
+  const tipped = e.target.closest("[data-tip]");
+  const own = (tipped && !typeTipOnly(tipped)) || !best.type || best.e - best.s === [...text].length;
   if (tipEl.dataset.subterm) { tipEl.hidden = true; delete tipEl.dataset.subterm; }
   showLens(r, own ? "" : `<span class="colon">:</span> ${mathHTML(S.level.imported ? best.type : display(best.type), [], { tips: false })}`);
 });
