@@ -1902,7 +1902,7 @@ function showLore(t) {
   if (loreFor === t) return;
   loreFor = t;
   const def = t.classList.contains("def");
-  const name = def ? t.dataset.def : (t.dataset.g ?? t.closest(".bigint, .bigsum")?.querySelector(".int-sym, .sum-sym")?.textContent ?? t.textContent).trim();
+  const name = def ? t.dataset.def : (t.dataset.sym ?? t.dataset.g ?? t.closest(".bigint, .bigsum")?.querySelector(".int-sym, .sum-sym")?.textContent ?? t.textContent).trim();
   // (a definition's name always — squareCirculation is long; a symbol's only
   // when it is one, not a whole stretch of maths)
   $("loreName").textContent = def || name.length <= 14 ? name : "";

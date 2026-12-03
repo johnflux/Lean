@@ -287,6 +287,13 @@ function prettyGlyphs(html, table) {
     for (let k = 0; k < 4; k++) hide(m.index + k);
   }
   for (const m of text.matchAll(/↑/g)) jobs.push([m.index, "cast"]);
+  // A vector, ![a, b, c]: its ![ and ] say what they are on hover (vecbr, tipped below)
+  for (const m of text.matchAll(/!\[/g)) {
+    let depth = 0, j = m.index + 1;
+    for (; j < text.length; j++) { if (text[j] === "[") depth++; else if (text[j] === "]" && --depth === 0) break; }
+    if (j >= text.length) continue;
+    for (const k of [m.index, m.index + 1, j]) jobs.push([k, "vecbr"]);
+  }
   for (const m of text.matchAll(/(?<![\w.])Real\.(pi\b|sin|cos|tan|exp|log|sinh|cosh|arctan|arcsin|arccos)\b/g)) {
     for (let k = 0; k < 5; k++) hide(m.index + k);
     if (m[1] === "pi") { glyph(m.index + 5, "π"); hide(m.index + 6); }
@@ -440,6 +447,7 @@ function prettyGlyphs(html, table) {
       span.before(shown);
     }
   }
+  if (typeof TIPS !== "undefined") for (const v of box.querySelectorAll(".vecbr")) { v.dataset.tip = TIPS["!["]; v.dataset.sym = "![ ]"; v.classList.add("sym"); }
   components(box);
   if (sums.length) bigSums(box, sums);
   if (ints.length) bigInts(box, ints);
@@ -553,9 +561,10 @@ function components(box) {
 function tipGlyph(el, g, gcls) {
   if (typeof TIPS === "undefined") return;
   const key = gcls.includes("limg") ? "lim" : gcls.includes("deriv-op") ? (g === "D" ? "D" : "d/dt")
-    : gcls.includes("dx") ? "dx" : gcls.includes("vbar") ? "‖" : g === " × " ? "cross" : g.trim().replace(/^\(|\[$/g, "");
+    : gcls.includes("dx") ? "dx" : gcls.includes("opbr") ? "[ ]" : gcls.includes("vbar") ? "‖" : g === " × " ? "cross" : g.trim().replace(/^\(|\[$/g, "");
   if (!TIPS[key]) return;
   el.dataset.tip = TIPS[key];
+  if (key === "[ ]") el.dataset.sym = key;  // (its name in the tip's heading: both brackets)
   el.classList.add("sym");
 }
 // A range about to be moved, widened to whole elements it covers all the
