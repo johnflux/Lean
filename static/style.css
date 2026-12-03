@@ -234,7 +234,14 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 /* ↑, a cast: the same number seen as another type — faint, not maths */
 .cast { opacity: .35; }
 .pw-sup { font-size: .68em; vertical-align: .62em; line-height: 0; margin-left: .06em; }
-::highlight(subterm) { background-color: #7cc4f538; }
+/* The piece under the mouse: a soft rounded lens around it (game.js,
+   showLens) that glides between pieces; its colours stay its own. */
+.lens { position: fixed; z-index: 700; pointer-events: none; border-radius: 9px; opacity: 0;
+  background: radial-gradient(120% 140% at 50% 50%, #7cc4f522, #7cc4f50d 70%);
+  box-shadow: inset 0 0 0 1px #7cc4f566, 0 0 14px #7cc4f533;
+  mix-blend-mode: screen;
+  transition: left .12s ease-out, top .12s ease-out, width .12s ease-out, height .12s ease-out, opacity .15s; }
+.lens.on { opacity: 1; }
 .goal-box { border-radius: 10px; transition: box-shadow .2s, background .2s; }
 /* rfl, symm, exact act on the whole equation: rather than a box, the
    equation glows softly and its = grows and shines. */

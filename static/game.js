@@ -1851,8 +1851,38 @@ function tableAt(target) {
 
 // (on the big card, the piece lit is the one a click puts in the box)
 let litPiece = null;
+// The piece lit is drawn as a soft rounded lens around it — one per line it
+// spans — that glides from piece to piece as the mouse moves. (A CSS
+// highlight can only colour text: no rounding, no room around it.)
+const lenses = [];
+function showLens(range) {
+  // (the range's boxes, merged a line at a time)
+  const lines = [];
+  for (const b of range.getClientRects()) {
+    if (!b.width) continue;
+    const l = lines.find((x) => b.top < x.bottom - 2 && b.bottom > x.top + 2);
+    if (l) { l.left = Math.min(l.left, b.left); l.right = Math.max(l.right, b.right); l.top = Math.min(l.top, b.top); l.bottom = Math.max(l.bottom, b.bottom); }
+    else lines.push({ left: b.left, right: b.right, top: b.top, bottom: b.bottom });
+  }
+  while (lenses.length < lines.length) lenses.push(document.body.appendChild(Object.assign(document.createElement("div"), { className: "lens" })));
+  lenses.forEach((el, i) => {
+    const b = lines[i];
+    // (a lens appearing from nothing doesn't glide in from where it last was)
+    const fresh = !el.classList.contains("on");
+    if (b) {
+      if (fresh) el.style.transition = "none";
+      Object.assign(el.style, { left: `${b.left - 5}px`, top: `${b.top - 1}px`, width: `${b.right - b.left + 10}px`, height: `${b.bottom - b.top + 2}px` });
+      if (fresh) { void el.offsetWidth; el.style.transition = ""; }
+    }
+    el.classList.toggle("on", !!b);
+  });
+}
+const hideLens = () => lenses.forEach((el) => el.classList.remove("on"));
+addEventListener("scroll", hideLens, { capture: true, passive: true });
+
 function clearSubterm() {
   litPiece = null;
+  hideLens();
   subtermMark?.clear();
   if (tipEl.dataset.subterm) { tipEl.hidden = true; delete tipEl.dataset.subterm; }
 }
@@ -1947,6 +1977,7 @@ document.addEventListener("mousemove", (e) => {
   r.setStart(at.chars[i0][0], at.chars[i0][1]); r.setEnd(at.chars[i1][0], at.chars[i1][1] + at.chars[i1][3]);
   subtermMark.clear();
   subtermMark.add(r);
+  showLens(r);
   litPiece = onBig ? [...text].slice(best.s, best.e).join("") : null;
   // the tip: what it is and its type — unless what's under the mouse has
   // its own (a variable's, ∀'s), or the piece is the whole line
