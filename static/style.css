@@ -930,7 +930,8 @@ body.pad input.pad-on { outline-offset: 0; }
    clicked, it stays (and can be selected) */
 #enemy { position: relative; }
 .lean-raw { position: absolute; top: 8px; right: 12px; background: none; border: 0; padding: 2px 4px; cursor: pointer;
-  font: 600 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .08em; color: var(--dim); opacity: .55; transition: opacity .15s, color .15s; }
+  line-height: 0; color: var(--dim); opacity: .55; transition: opacity .15s, color .15s; }
+.lean-raw svg { height: 12px; width: auto; display: block; overflow: hidden; }
 .lean-raw:hover { opacity: 1; color: var(--enemy); }
 .lean-raw.on { opacity: 1; color: var(--enemy); }
 .goal-raw { position: absolute; left: 10px; right: 10px; z-index: 5; margin: 0; padding: 10px 12px; box-sizing: border-box;
