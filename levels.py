@@ -626,6 +626,12 @@ try:
         _SIGNATURES = json.load(_f)
 except (OSError, ValueError):
     _SIGNATURES = {}
+# (and what each unfolds to, its defining equation: the same tool)
+try:
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "definition_unfolds.json"), encoding="utf-8") as _f:
+        _UNFOLDS = json.load(_f)
+except (OSError, ValueError):
+    _UNFOLDS = {}
 
 
 def _register_game(game):
@@ -665,7 +671,8 @@ def _register_game(game):
         theorems = [seen_th[t] for t in theorem_names if t in seen_th]
         definitions = [{"name": d, "doc": docs["definition"].get(d, {}).get("text", ""),
                         "display": docs["definition"].get(d, {}).get("display", d),
-                        "signature": _SIGNATURES.get(game["id"], {}).get(d)} for d in def_names]
+                        "signature": _SIGNATURES.get(game["id"], {}).get(d),
+                        "unfolds": _UNFOLDS.get(game["id"], {}).get(d)} for d in def_names]
         disabled = {t.strip("«»") for t in l["DisabledTactic"]}
         # (OnlyTactic: this level allows just these — say rw, for practice)
         only = {t.strip("«»") for t in l.get("OnlyTactic", [])}

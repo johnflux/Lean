@@ -983,3 +983,7 @@ body.pad input.pad-on { outline-offset: 0; }
 .bgroup { white-space: nowrap; }
 /* a definition's signature, under its name in the left column */
 .lore-sig { font: 19px/1.35 var(--math); color: var(--text); margin: 0 0 10px; white-space: normal; }
+/* what a definition unfolds to (game.js, unfolding): its equation */
+.lore-eq { font: 19px/1.45 var(--math); color: var(--text); margin-top: 4px; white-space: normal; }
+/* (one its line can't hold: wraps like the rest — game.js, loosenGroups) */
+.bgroup.loose { white-space: normal; }

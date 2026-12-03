@@ -327,6 +327,7 @@ function render() {
   setHTML($("facts"), hyps.filter((h) => !isObject(h)).flatMap((h) => h.names.map((n) => chip(n, h.type))).join("")
     + (solved ? `<span class="chip proved" data-name="proved"><span class="name">${esc(L.theorem ?? "✓")}</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span>`
       + `<span>${mathHTML(S.start ?? "", seqs)}</span><span class="proved-tag">proved</span></span>` : ""));
+  loosenGroups($("facts"));
   if (solved) $("factsTitle").classList.remove("hidden");
   // Nothing to show (no numbers, no facts, nothing proved yet): no You box.
   $("you").classList.toggle("hidden", !hyps.length && !solved);
@@ -601,11 +602,29 @@ function fitGoal() {
     const col = $("right"), floor = Math.max(GOAL_MIN_PX, px);
     for (let f = GOAL_SPLIT_BELOW_PX; ; f -= 2) {
       el.style.fontSize = `${Math.max(f, floor)}px`;
+      loosenGroups(el);
       if (f <= floor || col.scrollHeight <= col.clientHeight + 1) break;
     }
     return;
   }
   el.style.fontSize = `${px}px`;
+}
+// A bracket group is kept on one line (groupBrackets, display.js) — unless
+// that line can't hold it: then it wraps like the rest ("loose"), the
+// outermost first, until nothing runs past the edge.
+function loosenGroups(el) {
+  el.querySelectorAll(".bgroup.loose").forEach((g) => g.classList.remove("loose"));
+  const box = el.getBoundingClientRect(), pad = getComputedStyle(el);
+  const edge = box.left + el.clientWidth - parseFloat(pad.paddingRight) + 1;
+  const room = el.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight) + 1;
+  // (only what is wider than a whole line opens up; a narrower group moves
+  // down to a line of its own, whole — (0, 2 × p₀, 0) never split)
+  [...el.querySelectorAll(".bgroup")].filter((g) => g.getBoundingClientRect().width > room).forEach((g) => g.classList.add("loose"));
+  for (let n = 0; n < 60; n++) {
+    const over = [...el.querySelectorAll(".bgroup:not(.loose)")].find((g) => g.getBoundingClientRect().right > edge);
+    if (!over) break;
+    over.classList.add("loose");
+  }
 }
 // Which connectives now start a line (the first thing in a side whose
 // parent is open), and so how wide the margin they hang in must be.
@@ -1856,7 +1875,7 @@ function showLore(t) {
   // (a symbol drawn for one of the game's definitions — ∇· for divergence —
   // and the game's own words on it after)
   const own = !def && t.parentElement?.closest(".def");
-  $("loreHelp").innerHTML = (def ? signature(t.dataset.def) : "") + tipHTML(t.dataset.tip)
+  $("loreHelp").innerHTML = (def ? signature(t.dataset.def) : "") + tipHTML(t.dataset.tip) + (def ? unfolding(t.dataset.def) : "")
     + (own ? `<div class="tip-head">In this game: ${esc(own.dataset.def)}</div><div class="tip-meaning">${tipHTML(own.dataset.tip)}</div>` : "");
   $("lore").classList.remove("hidden");
   $("left").classList.add("lore-on");
@@ -1874,6 +1893,14 @@ function signature(name) {
   for (const [full, d] of defDocs) if (d.name !== full && full.includes(".")) s = s.split(full).join(d.name);
   s = niceType(s.replace(/^:\s*/, ": "));
   return `<div class="lore-sig">${prettyGlyphs(mathHTML(`${name} ${s}`, [], { tips: false }))}</div>`;
+}
+// What a definition unfolds to — its defining equation, from Lean:
+// patch u v = (u, v, 0) — drawn as the board draws maths.
+function unfolding(name) {
+  let eq = defDocs.get(name)?.unfolds;
+  if (!eq) return "";
+  for (const [full, d] of defDocs) if (d.name !== full && full.includes(".")) eq = eq.split(full).join(d.name);
+  return `<div class="tip-head">Unfolds to</div><div class="lore-eq">${groupBrackets(prettyGlyphs(mathHTML(eq, [], { tips: false })))}</div>`;
 }
 function hideLore() {
   if (!loreFor) return;
@@ -2454,7 +2481,7 @@ const loading = (() => {
   try { localStorage.setItem("leancards.lastLevel", LEVEL_ID); } catch { /* not remembered */ }
   // The game's definitions (divergence, dot, …): their docs, on hover in the maths.
   for (const d of S.level.definitions ?? []) if (d.doc?.trim()) {
-    const say = { name: d.display || d.name, doc: d.doc.trim(), sig: d.signature };
+    const say = { name: d.display || d.name, doc: d.doc.trim(), sig: d.signature, unfolds: d.unfolds };
     defDocs.set(d.name, say);
     if (d.display) defDocs.set(d.display, say);
   }
