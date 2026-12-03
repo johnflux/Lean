@@ -1877,7 +1877,9 @@ function tipHTML(tip) {
   html += `<div class="tip-head">${examples.length > 1 ? "Examples" : "Example"}</div>`;
   for (const ex of examples) {
     const [example, ...words] = ex.split("\n");
-    html += `<div class="tip-example"><div class="tip-math">${plain(sub(esc(example)))}</div>`
+    // (the board's faint [ ] round what ∇·, ∇×, ∇ act on, faint here too)
+    const opbr = (h) => h.replace(/(∇[·×]?)\[(.*?)\](?=\(|$| )/g, '$1<span class="opbr">[</span>$2<span class="opbr">]</span>');
+    html += `<div class="tip-example"><div class="tip-math">${opbr(plain(sub(esc(example))))}</div>`
       + (words.length ? `<div class="tip-words">${maths(words.join("\n"))}</div>` : "") + `</div>`;
   }
   return html;
