@@ -21,15 +21,7 @@ OUT = os.path.join(os.path.dirname(__file__), "..", "definition_signatures.json"
 OUT_EQ = os.path.join(os.path.dirname(__file__), "..", "definition_unfolds.json")
 
 
-def load(path):
-    try:
-        with open(path, encoding="utf-8") as f:
-            return json.load(f)
-    except (OSError, ValueError):
-        return {}
-
-
-known, known_eq = load(OUT), load(OUT_EQ)
+known, known_eq = gi.read_json(OUT), gi.read_json(OUT_EQ)
 
 
 def after_binders(s):

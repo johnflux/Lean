@@ -14,12 +14,22 @@ what it needs to check a move:
 
 Games live in games/<id>/ (a clone of the game's repository; not committed).
 """
+import json
 import os
 import re
 import textwrap
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 GAMES_DIR = os.path.join(ROOT, "games")
+
+
+def read_json(path, default=None):
+    """A JSON file's contents — or `default` ({}), if it's missing or unreadable."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {} if default is None else default
 
 # Every GameServer command (anything else at the top of a level file is
 # real Lean, and is kept).
@@ -828,7 +838,6 @@ def load_game(game_id):
     cover = re.search(r'^CoverImage\s+"([^"]+)"', main, re.M)
     return {
         "id": game_id,
-        "dir": game_dir,
         "title": command_string(main, "Title") or game_id,
         "introduction": command_string(main, "Introduction") or "",
         "info": command_string(main, "Info") or "",
@@ -960,8 +969,15 @@ def library_stages(game, level):
     return out
 
 
-def library_commands(game, level):
-    return [c for stage in library_stages(game, level) for c in stage]
+def reference_body(level):
+    """The level's own reference proof, as the game wrote it, as an example."""
+    lines = level["proof"].split("\n")
+    if level.get("preamble"):  # (run first, at the proof's indentation)
+        code = [x for x in strip_comments_and_strings(level["proof"]).split("\n") if x.strip()]
+        lines.insert(0, " " * min((len(x) - len(x.lstrip()) for x in code), default=0) + level["preamble"])
+    proof = "\n".join("  " + x for x in lines)
+    opts = "".join(f"set_option {o} in " for o in level.get("options", []))
+    return f"{opts}example {level['binders']} : {level['statement']} := by\n{proof}\n"
 
 
 def level_body(level, tactics):

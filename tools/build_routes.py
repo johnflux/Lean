@@ -18,10 +18,24 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+import gameimport  # noqa: E402
 import server  # noqa: E402
-from levels import LEVELS, lemma_info, script_info  # noqa: E402
+from levels import GAMES, LEVELS, card_infos, public_level  # noqa: E402
+from mathrepl import errors  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def choices(level, positions):
+    """For each (goal, moves played) position: what each of the level's cards
+    offers there — the browser's own code (cards.js), run by tools/choices.js."""
+    lemmas, scripts = card_infos(level)
+    public = public_level(level) if level.get("imported") else None
+    req = [{"target": goal["target"], "hyps": goal["hyps"], "cards": level["cards"], "lemmas": lemmas,
+            "scripts": scripts, "imported": public, "moves": moves} for goal, moves in positions]
+    out = subprocess.run(["node", os.path.join(HERE, "choices.js")], input=json.dumps(req),
+                         capture_output=True, text=True, check=True).stdout
+    return json.loads(out)
 
 
 def route_key(tactics):
@@ -115,18 +129,8 @@ def solution_moves(level):
 
 def offered(level, states):
     """For each (moves, goals) state: every move the game offers there."""
-    public = None
-    if level.get("imported"):
-        public = {k: v for k, v in level.items() if not k.startswith("_") and k not in ("solution", "solution_text")}
-    lemmas = {c: lemma_info(c, level) for c in level["cards"] if lemma_info(c, level)}
-    scripts = {c: {**script_info(c, level), "options": [o["label"] for o in script_info(c, level)["options"]]}
-               for c in level["cards"] if script_info(c, level)}
-    req = [{"target": goals[0]["target"], "hyps": goals[0]["hyps"], "cards": level["cards"], "lemmas": lemmas,
-            "scripts": scripts, "imported": public, "moves": moves} for moves, goals in states]
-    out = subprocess.run(["node", os.path.join(HERE, "choices.js")], input=json.dumps(req),
-                         capture_output=True, text=True, check=True).stdout
     result = []
-    for (moves, goals), cards in zip(states, json.loads(out)):
+    for (moves, goals), cards in zip(states, choices(level, [(goals[0], moves) for moves, goals in states])):
         ms = [m for card, choices in cards.items()
               for m in ([{"card": card}] if choices is None else choices)]
         # Clicking a waiting goal to work on it is a move too.
@@ -137,28 +141,21 @@ def offered(level, states):
 
 def proof_checks(level):
     """Does an imported level's own proof, as written, check on our Lean?"""
-    import gameimport as gi
-    game = server.GAMES[level["game"]]["_game"]
     lvl = level["_level"]
-    lines = lvl["proof"].split("\n")
-    if lvl.get("preamble"):  # (run first, at the proof's indentation)
-        lines.insert(0, " " * min(len(x) - len(x.lstrip()) for x in gi.strip_comments_and_strings(lvl["proof"]).split("\n") if x.strip()) + lvl["preamble"])
-    proof = "\n".join("  " + x for x in lines)
-    opts = "".join(f"set_option {o} in " for o in lvl.get("options", []))
-    body = f"{opts}example {lvl['binders']} : {lvl['statement']} := by\n{proof}\n"
-    msgs = server.REPL.run_setup(gi.level_setup(game, lvl), body)
-    return not any(m.get("severity") == "error" for m in msgs)
+    msgs = server.REPL.run_setup(gameimport.level_setup(GAMES[level["game"]]["_game"], lvl), gameimport.reference_body(lvl))
+    return not errors(msgs)
 
 
 def build(level_id, depth, pool):
     level = LEVELS[level_id]
     results = {}  # tactics key -> result
+    why = {}  # tactics key -> Lean's error, for saying why the route fails
 
     def run(moves):
         try:
             tactics = [server.move_to_tactic(level, m) for m in moves]
-        except server.BadMove:
-            return None, None
+        except server.BadMove as e:
+            return None, {"ok": False, "error": f"not a move the game can make: {e}"}
         key = route_key(tactics)
         if key not in results:
             r = server._check(level, tactics)
@@ -166,17 +163,18 @@ def build(level_id, depth, pool):
             # Why a card doesn't fit isn't shown (that's the puzzle), and
             # every move typed here is a correct one: failures are just that.
             if not r["ok"]:
+                why[key] = r.get("error")
                 r = {"ok": False}
             results[key] = r
-        return key, results[key]
+        return key, {**results[key], "error": why[key]} if key in why else results[key]
 
     route = solution_moves(level)
     # The correct route: every prefix.
     frontier = []
     for k in range(len(route) + 1):
         key, r = run(route[:k])
-        if r is None or not r["ok"] or (k == len(route) and not r["solved"]):
-            problem = (f"the correct route fails at step {k}: {r and r.get('error')}" if r is None or not r["ok"]
+        if not r["ok"] or (k == len(route) and not r["solved"]):
+            problem = (f"the correct route fails at step {k}: {r.get('error')}" if not r["ok"]
                        else "the correct route doesn't finish the proof")
             if not level.get("imported"):
                 return level_id, None, problem
@@ -197,7 +195,7 @@ def build(level_id, depth, pool):
         todo = [moves + [m] for (moves, _, _), ms in zip(frontier, nexts) for m in ms]
         checked = list(pool.map(run, todo))
         frontier = [(moves, r["goals"], None) for moves, (key, r) in zip(todo, checked)
-                    if r and r["ok"] and not r["solved"] and key not in on_route]
+                    if key and r["ok"] and not r["solved"] and key not in on_route]
     return level_id, {"version": server.routes_version(level), "positions": len(results), **pack(results)}, None
 
 

@@ -6,11 +6,11 @@ alone (except the level that teaches rfl). Since each level's solution is
 also the library proof of its theorem, this checks the whole library too.
 Run: python3 test_levels.py [level-id ...]
 """
-import json
 import os
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
+from gameimport import read_json
 from levels import LEVELS, lemma_info, script_info, TACTICS
 import server
 from server import BadMove, check
@@ -50,12 +50,7 @@ if __name__ == "__main__":
     # The known routes must match the levels as they are now.
     stale = []
     for lid, level in LEVELS.items():
-        try:
-            with open(os.path.join(server.ROUTES_DIR, f"{lid}.json"), encoding="utf-8") as f:
-                ok = json.load(f).get("version") == server.routes_version(level)
-        except (OSError, ValueError):
-            ok = False
-        if not ok:
+        if read_json(os.path.join(server.ROUTES_DIR, f"{lid}.json")).get("version") != server.routes_version(level):
             stale.append(lid)
     if stale:
         print(f"FAIL known routes out of date for {len(stale)} level(s), e.g. {stale[0]}: "

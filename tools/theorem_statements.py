@@ -14,11 +14,7 @@ import gameimport as gi  # noqa: E402
 from mathrepl import REPL  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "theorem_statements.json")
-try:
-    with open(OUT, encoding="utf-8") as f:
-        known = json.load(f)
-except (OSError, ValueError):
-    known = {}
+known = gi.read_json(OUT)
 
 for gid in sys.argv[1:] or gi.available_games():
     game = gi.load_game(gid)

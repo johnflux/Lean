@@ -9,26 +9,17 @@ Usage: python3 tools/check_choices.py [level-id ...]
 """
 import json
 import os
-import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from levels import LEVELS, lemma_info, script_info  # noqa: E402
+from build_routes import choices  # noqa: E402
+from levels import LEVELS  # noqa: E402
 from server import check  # noqa: E402
-
-HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def offered(goal, level):
-    lemmas = {c: lemma_info(c, level) for c in level["cards"] if lemma_info(c, level)}
-    scripts = {c: {**script_info(c, level), "options": [o["label"] for o in script_info(c, level)["options"]]}
-               for c in level["cards"] if script_info(c, level)}
-    req = [{"target": goal["target"], "hyps": goal["hyps"], "cards": level["cards"], "lemmas": lemmas,
-            "scripts": scripts}]
-    out = subprocess.run(["node", os.path.join(HERE, "choices.js")], input=json.dumps(req),
-                         capture_output=True, text=True, check=True).stdout
-    return json.loads(out)[0]
+    return choices(level, [(goal, [])])[0]
 
 
 def norm(m):

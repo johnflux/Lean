@@ -14,10 +14,11 @@ import subprocess
 import tempfile
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, unquote, urlsplit
 
-from levels import GAMES, LEVELS, game_map, lemma_info, script_info, world_map
+from levels import GAMES, LEVELS, card_infos, game_map, lemma_info, public_level, script_info, world_map
 import gameimport
-from mathrepl import REPL
+from mathrepl import REPL, errors
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PORT = int(os.environ.get("PORT", 8765))
@@ -243,7 +244,7 @@ def run_lean(level, tactics):
     finally:
         os.unlink(path)
     messages = [json.loads(l) for l in proc.stdout.splitlines() if l.startswith("{")]
-    if proc.returncode != 0 and not any(m.get("severity") == "error" for m in messages):
+    if proc.returncode != 0 and not errors(messages):
         messages.append({"severity": "error", "data": proc.stderr or proc.stdout or "Lean failed"})
     return messages
 
@@ -280,11 +281,7 @@ def parse_goals(text):
 # editing a level invalidates its entry.
 START_CACHE_PATH = os.path.join(ROOT, ".cache", "starts.json")
 _start_lock = threading.Lock()
-try:
-    with open(START_CACHE_PATH, encoding="utf-8") as f:
-        START_CACHE = json.load(f)
-except (OSError, ValueError):
-    START_CACHE = {}
+START_CACHE = gameimport.read_json(START_CACHE_PATH)
 
 
 # ---------- known routes (routes/<level>.json, in git) ----------
@@ -440,13 +437,13 @@ def attach_tables(goals, messages):
 
 def _check(level, tactics):
     messages = run_lean(level, tactics)
-    errors = [m for m in messages if m.get("severity") == "error"]
-    unsolved = [m for m in errors if m["data"].startswith("unsolved goals")]
-    other = [m for m in errors if m not in unsolved]
+    errs = errors(messages)
+    unsolved = [m for m in errs if m["data"].startswith("unsolved goals")]
+    other = [m for m in errs if m not in unsolved]
     if other:
         # The last move failed; report Lean's own message.
         return {"ok": False, "error": other[0]["data"], "tactics": tactics}
-    goals = parse_goals(unsolved[0]["data"].split("\n", 1)[1]) if unsolved else []
+    goals = parse_goals(unsolved[0]["data"].partition("\n")[2]) if unsolved else []
     attach_tables(goals, messages)
     return {"ok": True, "solved": not goals, "goals": goals, "tactics": tactics}
 
@@ -465,16 +462,20 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
 
-    def _json(self, obj, status=200):
-        data = json.dumps(obj, ensure_ascii=False).encode()
+    def _send(self, data, ctype, status=200):
         self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
 
+    def _json(self, obj, status=200):
+        self._send(json.dumps(obj, ensure_ascii=False).encode(), "application/json; charset=utf-8", status)
+
     def do_GET(self):
-        if self.path == "/api/games":
+        url = urlsplit(self.path)
+        path, query = unquote(url.path), parse_qs(url.query)
+        if path == "/api/games":
             # (with each game's level ids, so the page can show your progress)
             # (in the order the lean4game website lists them, ours first;
             # any others after)
@@ -484,8 +485,8 @@ class Handler(SimpleHTTPRequestHandler):
                                 "levels": [lid for lid, l in LEVELS.items() if l.get("game", "leancards") == g["id"]],
                                 "worlds": len(g["_game"]["worlds"]) if "_game" in g else len(world_map())}
                                for g in games])
-        if self.path.startswith("/api/levels"):
-            gid = self.path.split("game=", 1)[1] if "game=" in self.path else "leancards"
+        if path == "/api/levels":
+            gid = query.get("game", ["leancards"])[0]
             if gid not in GAMES:
                 return self._json({"error": "no such game"}, 404)
             gm = game_map(gid)
@@ -493,29 +494,23 @@ class Handler(SimpleHTTPRequestHandler):
                 for l in w["levels"]:
                     l["broken"] = broken(LEVELS[l["id"]])
             return self._json(gm)
-        if self.path.startswith("/game-assets/"):
-            return self._game_asset()
-        if self.path.startswith("/api/level/"):
-            lid = self.path.rsplit("/", 1)[1]
+        if path.startswith("/game-assets/"):
+            return self._game_asset(path)
+        if path.startswith("/api/level/"):
+            lid = path.rsplit("/", 1)[1]
             if lid not in LEVELS:
                 return self._json({"error": "no such level"}, 404)
             level = LEVELS[lid]
             # The client gets everything but the solution, plus what each
             # rule/theorem card says.
-            public = {k: v for k, v in level.items()
-                      if k not in ("solution", "solution_text") and not k.startswith("_")}
-            lemmas = {c: lemma_info(c, level) for c in level["cards"] if lemma_info(c, level)}
-            scripts = {c: script_info(c, level) for c in level["cards"] if script_info(c, level)}
-            # Scripted cards show their options' labels, not their Lean.
-            scripts = {c: {**i, "options": [o["label"] for o in i["options"]]} for c, i in scripts.items()}
-            return self._json({"id": lid, **public, "lemmas": lemmas, "scripts": scripts,
+            lemmas, scripts = card_infos(level)
+            return self._json({"id": lid, **public_level(level), "lemmas": lemmas, "scripts": scripts,
                                "lean": lean_available(level), "broken": broken(level)})
         return super().do_GET()
 
-    def _game_asset(self):
+    def _game_asset(self, path):
         """A file from an imported game's images/ folder, and nothing else."""
-        from urllib.parse import unquote
-        parts = unquote(self.path.split("?")[0]).split("/")[2:]  # game id, then path in the game
+        parts = path.split("/")[2:]  # game id, then path in the game
         gid, rel = parts[0], "/".join(parts[1:])
         if gid not in GAMES or gid == "leancards" or not rel.startswith("images/"):
             return self._json({"error": "not found"}, 404)
@@ -523,19 +518,15 @@ class Handler(SimpleHTTPRequestHandler):
         path = os.path.realpath(os.path.join(gameimport.GAMES_DIR, gid, rel))
         if not path.startswith(base + os.sep) or not os.path.isfile(path):
             return self._json({"error": "not found"}, 404)
-        data = open(path, "rb").read()
-        self.send_response(200)
-        self.send_header("Content-Type", self.guess_type(path))
-        self.send_header("Content-Length", str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
+        with open(path, "rb") as f:
+            self._send(f.read(), self.guess_type(path))
 
     def do_POST(self):
         if self.path not in ("/api/check", "/api/warm"):
             return self._json({"error": "not found"}, 404)
         try:
             req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
-            if req.get("level") not in LEVELS:
+            if not isinstance(req, dict) or req.get("level") not in LEVELS:
                 return self._json({"error": "no such level"}, 404)
             level = LEVELS[req["level"]]
             if self.path == "/api/warm":
@@ -552,6 +543,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(check(req["level"], req.get("moves", [])))
         except BadMove as e:
             return self._json({"ok": False, "error": str(e)}, 400)
+        except Exception as e:  # (Lean crashed, timed out, …: say so, don't hang up)
+            return self._json({"ok": False, "error": f"Lean failed: {type(e).__name__}: {e}"}, 500)
 
 
 if __name__ == "__main__":

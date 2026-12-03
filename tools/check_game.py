@@ -7,7 +7,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import gameimport as gi  # noqa: E402
-from mathrepl import REPL  # noqa: E402
+from mathrepl import REPL, errors  # noqa: E402
 
 game = gi.load_game(sys.argv[1])
 only = set(sys.argv[2:])
@@ -16,14 +16,7 @@ for w in game["worlds"]:
     if only and w["id"] not in only:
         continue
     for l in w["levels"]:
-        lines = l["proof"].split("\n")
-        if l.get("preamble"):  # (run first, at the proof's indentation)
-            lines.insert(0, " " * min(len(x) - len(x.lstrip()) for x in gi.strip_comments_and_strings(l["proof"]).split("\n") if x.strip()) + l["preamble"])
-        proof = "\n".join("  " + x for x in lines)
-        opts = "".join(f"set_option {o} in " for o in l.get("options", []))
-        body = f"{opts}example {l['binders']} : {l['statement']} := by\n{proof}\n"
-        msgs = REPL.run_setup(gi.level_setup(game, l), body)
-        errs = [m for m in msgs if m.get("severity") == "error"]
+        errs = errors(REPL.run_setup(gi.level_setup(game, l), gi.reference_body(l)))
         tag = f"{w['id']} {l['number']}: {l['title']}"
         if errs:
             bad += 1

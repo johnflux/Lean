@@ -39,6 +39,11 @@ class GaveUp(RuntimeError):
     """Lean was stopped on a move: too long, or too much memory."""
 
 
+def errors(msgs):
+    """Lean's error messages among these."""
+    return [m for m in msgs if m.get("severity") == "error"]
+
+
 def footprint_mb(pid):
     """A process's physical memory in MB, swapped and compressed pages too."""
     try:
@@ -244,7 +249,7 @@ class Repl:
                 done = []  # (command, env before it) of those that went in
                 for cmd in stage:
                     r = self._send({"cmd": cmd, "env": env})
-                    errs = [m for m in r.get("messages", []) if m.get("severity") == "error"]
+                    errs = errors(r.get("messages", []))
                     if errs or "env" not in r:
                         # A theorem whose proof doesn't go through here (another
                         # Lean, another Mathlib): its statement still stands —
@@ -252,7 +257,7 @@ class Repl:
                         stated = _sorry_proof(cmd)
                         if stated:
                             r2 = self._send({"cmd": stated, "env": env})
-                            if "env" in r2 and not any(m.get("severity") == "error" for m in r2.get("messages", [])):
+                            if "env" in r2 and not errors(r2.get("messages", [])):
                                 done.append((stated, env))
                                 env = r2["env"]
                                 continue
@@ -283,7 +288,7 @@ class Repl:
                 skipped.append((cmd, "its implementation didn't compile here"))
                 for c, _ in rest:
                     r = self._send({"cmd": c, "env": env})
-                    if "env" in r and not any(x.get("severity") == "error" for x in r.get("messages", [])):
+                    if "env" in r and not errors(r.get("messages", [])):
                         done.append((c, env))
                         env = r["env"]
                 return env
@@ -323,7 +328,7 @@ class Repl:
                         self._start()
                     if header not in self.level_envs:
                         r = self._send({"cmd": header, "env": self.base_env})
-                        errs = [m for m in r.get("messages", []) if m.get("severity") == "error"]
+                        errs = errors(r.get("messages", []))
                         if errs:
                             raise SetupError(errs[0]["data"])
                         self.level_envs[header] = r["env"]

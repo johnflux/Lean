@@ -502,7 +502,6 @@ for _k, (_world, _i, _lvl, _total) in enumerate(_ALL):
         THEOREMS[_lvl["theorem"]] = {"binders": _lvl["binders"], "statement": _lvl["statement"],
                                      "position": _k, "level": _lvl["id"]}
 
-FIRST = _ALL[0][2]["id"]
 
 
 def binder_names(binders):
@@ -513,6 +512,19 @@ def binder_names(binders):
 def script_info(name, level):
     """A scripted card: the level's own, or a shared one from SCRIPTS."""
     return level.get("scripts", {}).get(name) or SCRIPTS.get(name)
+
+
+def public_level(level):
+    """What the client gets of a level: everything but the solution."""
+    return {k: v for k, v in level.items() if k not in ("solution", "solution_text") and not k.startswith("_")}
+
+
+def card_infos(level):
+    """What each rule/theorem card says, and each scripted card — its options
+    by their labels, not their Lean."""
+    lemmas = {c: i for c in level["cards"] if (i := lemma_info(c, level))}
+    scripts = {c: {**i, "options": [o["label"] for o in i["options"]]} for c in level["cards"] if (i := script_info(c, level))}
+    return lemmas, scripts
 
 
 def proved_where(level_id):
@@ -615,23 +627,11 @@ def _world_graph(game):
     return anc
 
 
-try:
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "theorem_statements.json"), encoding="utf-8") as _f:
-        _STATEMENTS = json.load(_f)
-except (OSError, ValueError):
-    _STATEMENTS = {}
+_STATEMENTS = gameimport.read_json(os.path.join(gameimport.ROOT, "theorem_statements.json"))
 # (and what each definition takes and gives: tools/definition_signatures.py)
-try:
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "definition_signatures.json"), encoding="utf-8") as _f:
-        _SIGNATURES = json.load(_f)
-except (OSError, ValueError):
-    _SIGNATURES = {}
+_SIGNATURES = gameimport.read_json(os.path.join(gameimport.ROOT, "definition_signatures.json"))
 # (and what each unfolds to, its defining equation: the same tool)
-try:
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "definition_unfolds.json"), encoding="utf-8") as _f:
-        _UNFOLDS = json.load(_f)
-except (OSError, ValueError):
-    _UNFOLDS = {}
+_UNFOLDS = gameimport.read_json(os.path.join(gameimport.ROOT, "definition_unfolds.json"))
 
 
 def _register_game(game):
@@ -731,17 +731,11 @@ for _gid in gameimport.available_games():
 
 # Our own short text for each game's page (game_text.json): what it is, and
 # what to know first — in place of the game's long introduction.
-try:
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "game_text.json"), encoding="utf-8") as _f:
-        _TEXT = json.load(_f)
-except (OSError, ValueError):
-    _TEXT = {}
+_TEXT = gameimport.read_json(os.path.join(gameimport.ROOT, "game_text.json"))
 for _gid, _g in GAMES.items():
-    _g["summary"] = _TEXT.get(_gid, {}).get("intro", "")
-    _g["before"] = _TEXT.get(_gid, {}).get("before", "")
-    _g["prereq"] = _TEXT.get(_gid, {}).get("prereq", "")
-    _g["emblem"] = _TEXT.get(_gid, {}).get("emblem")
-    _g["world_meta"] = _TEXT.get(_gid, {}).get("worlds", {})
+    _t = _TEXT.get(_gid, {})
+    _g["summary"], _g["before"], _g["prereq"] = _t.get("intro", ""), _t.get("before", ""), _t.get("prereq", "")
+    _g["emblem"], _g["world_meta"] = _t.get("emblem"), _t.get("worlds", {})
 # Each imported level knows its world's one-liner (a header falls back on it).
 for _lid, _l in LEVELS.items():
     if _l.get("imported"):
