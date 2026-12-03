@@ -1841,11 +1841,17 @@ document.addEventListener("mouseover", (e) => {
   // (centred on its own width: a short tip, x : ℝ, is narrow)
   const w = tipEl.getBoundingClientRect().width;
   tipEl.style.left = `${Math.max(10, Math.min(innerWidth - w - 10, r.left + r.width / 2 - w / 2))}px`;
-  tipEl.style.top = `${r.bottom + 10}px`;
-  // Above the symbol instead, if it would run off the bottom.
-  const h = tipEl.getBoundingClientRect().height;
-  if (r.bottom + 10 + h > innerHeight - 10) tipEl.style.top = `${r.top - h - 10}px`;
+  tipEl.anchor = r;
+  placeTip();
 });
+// Under its symbol — and under the brace and its type too, when the piece
+// round the symbol is lit — or, with no room below, above the symbol.
+function placeTip(below = 0) {
+  const r = tipEl.anchor;
+  if (!r || tipEl.hidden) return;
+  const h = tipEl.getBoundingClientRect().height, top = Math.max(r.bottom + 10, below + 8);
+  tipEl.style.top = `${top + h > innerHeight - 10 ? r.top - h - 10 : top}px`;
+}
 
 // Hovering a goal or an assumption lights up the piece of it under the
 // mouse — the smallest whole part, as Lean's infoview does: over the first
@@ -1876,11 +1882,12 @@ let litPiece = null;
 // only colour text.)
 const lenses = [];
 const lensType = document.body.appendChild(Object.assign(document.createElement("div"), { className: "lens-type" }));
-function showLens(range, type = "") {
+function showLens(range, type = "", drawn = []) {
   clearTimeout(lensAway); lensAway = 0;
-  // (the range's boxes, merged a line at a time)
+  // (the range's boxes — and the symbols drawn for its hidden text: ∂ₓ, ∫ —
+  // merged a line at a time)
   const lines = [];
-  for (const b of range.getClientRects()) {
+  for (const b of [...range.getClientRects(), ...drawn.flatMap((d) => [...d.getClientRects()])]) {
     if (!b.width) continue;
     const l = lines.find((x) => b.top < x.bottom - 2 && b.bottom > x.top + 2);
     if (l) { l.left = Math.min(l.left, b.left); l.right = Math.max(l.right, b.right); l.top = Math.min(l.top, b.top); l.bottom = Math.max(l.bottom, b.bottom); }
@@ -1902,8 +1909,11 @@ function showLens(range, type = "") {
   });
   const last = lines.at(-1);
   if (last && type && lensType.innerHTML !== type) lensType.innerHTML = type;
+  // (where the brace — and its type — end: a symbol's tip goes below that)
+  const ends = last ? last.bottom + gap + tall + (type ? 0.9 * Math.max(12, size * 0.65) : 0) : 0;
   lensType.style.fontSize = `${Math.max(12, Math.round(size * 0.65))}px`;
   const w = lensType.offsetWidth;
+  if (!tipEl.dataset.subterm) placeTip(ends);
   place(lensType, !!(last && type), last && { left: `${Math.max(6, Math.min(innerWidth - w - 6, (last.left + last.right) / 2 - w / 2))}px`, top: `${last.bottom + gap + tall - 0.6 * Math.max(12, size * 0.65) + 2}px` });
 }
 // (put away only after a moment: crossing the space between two pieces, or
@@ -2016,7 +2026,14 @@ document.addEventListener("mousemove", (e) => {
   const tipped = e.target.closest("[data-tip]");
   const own = (tipped && !typeTipOnly(tipped)) || !best.type || best.e - best.s === [...text].length;
   if (tipEl.dataset.subterm) { tipEl.hidden = true; delete tipEl.dataset.subterm; }
-  showLens(r, own ? "" : `<span class="colon">:</span> ${mathHTML(S.level.imported ? best.type : display(best.type), [], { tips: false })}`);
+  // (symbols drawn in place of Lean's text — ∂ₓ for partialDeriv, ∫'s bounds —
+  // belong to the piece whose characters they stand for: the next of Lean's
+  // characters after them)
+  const drawn = [...hit.el.querySelectorAll(".glyph")].filter((gl) => {
+    const i = at.findIndex((p) => gl.compareDocumentPosition(p[0]) & Node.DOCUMENT_POSITION_FOLLOWING);
+    return i >= best.s && i < best.e;
+  });
+  showLens(r, own ? "" : `<span class="colon">:</span> ${mathHTML(S.level.imported ? best.type : display(best.type), [], { tips: false })}`, drawn);
 });
 document.addEventListener("mouseleave", clearSubterm);
 

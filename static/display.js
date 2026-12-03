@@ -300,8 +300,9 @@ function prettyGlyphs(html, table) {
     const [n, k] = i < chars.length ? chars[i] : [chars[chars.length - 1][0], chars[chars.length - 1][1] + 1];
     if (!cls && gcls === "intcopy") {  // another ∫ of a nested integral, with its bounds
       const big = document.createElement("span");
-      big.className = "bigint";
       const [lo, hi] = (under || "|").split("|");
+      // (bounds too long to repeat: a bare ∫, spaced as one, not crowding the next)
+      big.className = lo || hi ? "bigint" : "bigint bare";
       big.innerHTML = `<span class="int-sym glyph" data-g="∫"></span><span class="int-lims"><span class="int-sup glyph"></span><span class="int-sub glyph"></span></span>`;
       big.querySelector(".int-sup").dataset.g = hi;
       big.querySelector(".int-sub").dataset.g = lo;
