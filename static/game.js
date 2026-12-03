@@ -1927,6 +1927,11 @@ function showLore(t) {
 // unfold: the game's own names for function types spelt out — Field as
 // ℝ³ → ℝ³ — so it's plain a function is what's taken (∇·, ∇×, ∇).
 function signature(name, unfold = false) {
+  const s = sigText(name, unfold);
+  return s ? `<div class="lore-sig">${prettyGlyphs(mathHTML(`${name} ${s}`, [], { tips: false }))}</div>` : "";
+}
+// (its text: (F : ℝ³ → ℝ³) (p : ℝ³) : ℝ)
+function sigText(name, unfold = false) {
   const sig = defDocs.get(name)?.sig;
   if (!sig) return "";
   let s = sig;
@@ -1935,8 +1940,7 @@ function signature(name, unfold = false) {
     s = s.replace(re, (m, at, all) => (all.slice(at - 2, at) === ": " && all[at + m.length] === ")" ? t : `(${t})`));
   }
   for (let old; old !== s;) { old = s; s = s.replace(/^\s*(?:\{[^{}]*\}|\[[^\[\]]*\]|⦃[^⦃⦄]*⦄)\s*/, ""); }
-  s = niceType(shortNames(s).replace(/^:\s*/, ": "));
-  return `<div class="lore-sig">${prettyGlyphs(mathHTML(`${name} ${s}`, [], { tips: false }))}</div>`;
+  return niceType(shortNames(s).replace(/^:\s*/, ": "));
 }
 // (the game's names as it shows them: Field, not VectorCalculus.Field)
 function shortNames(s) {
@@ -2154,9 +2158,13 @@ document.addEventListener("mousemove", (e) => {
   subtermMark.add(r);
   litPiece = onBig ? [...text].slice(best.s, best.e).join("") : null;
   // Under it, its type (: ℝ) — a variable's too — unless what's under the
-  // mouse explains itself in a tip (∀, ε), or the piece is the whole line.
+  // mouse explains itself in a tip just there (ε), or the piece is the whole
+  // line. (A symbol whose tip is told in the left column — ∇, ↦, ![, = —
+  // has the type of what it makes under it, the whole line's too: Prop.)
   const tipped = e.target.closest("[data-tip]");
-  const own = (tipped && !typeTipOnly(tipped) && !comp) || !best.type || best.e - best.s === [...text].length;
+  const aside = !!tipped && (longTip(tipped.dataset.tip) || tipped.classList.contains("def")) && loreHere(tipped);
+  const own = (tipped && !typeTipOnly(tipped) && !comp && !aside) || !best.type;
+  const type = S.level.imported ? best.type : display(best.type);
   if (tipEl.dataset.subterm) { tipEl.hidden = true; delete tipEl.dataset.subterm; }
   // (symbols drawn in place of Lean's text — ∂ₓ for partialDeriv, ∫'s bounds —
   // belong to the piece whose characters they stand for: the next of Lean's
@@ -2165,7 +2173,7 @@ document.addEventListener("mousemove", (e) => {
     const i = at.findIndex((p) => gl.compareDocumentPosition(p[0]) & Node.DOCUMENT_POSITION_FOLLOWING);
     return i >= best.s && i < best.e;
   });
-  showLens(r, own ? "" : `<span class="colon">:</span> ${prettyGlyphs(mathHTML(niceType(S.level.imported ? best.type : display(best.type)), [], { tips: false }))}`, drawn);
+  showLens(r, own ? "" : `<span class="colon">:</span> ${prettyGlyphs(mathHTML(niceType(type), [], { tips: false }))}`, drawn);
 });
 document.addEventListener("mouseleave", clearSubterm);
 
