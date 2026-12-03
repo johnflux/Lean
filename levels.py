@@ -620,6 +620,12 @@ try:
         _STATEMENTS = json.load(_f)
 except (OSError, ValueError):
     _STATEMENTS = {}
+# (and what each definition takes and gives: tools/definition_signatures.py)
+try:
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "definition_signatures.json"), encoding="utf-8") as _f:
+        _SIGNATURES = json.load(_f)
+except (OSError, ValueError):
+    _SIGNATURES = {}
 
 
 def _register_game(game):
@@ -658,7 +664,8 @@ def _register_game(game):
                 add(def_names, d)
         theorems = [seen_th[t] for t in theorem_names if t in seen_th]
         definitions = [{"name": d, "doc": docs["definition"].get(d, {}).get("text", ""),
-                        "display": docs["definition"].get(d, {}).get("display", d)} for d in def_names]
+                        "display": docs["definition"].get(d, {}).get("display", d),
+                        "signature": _SIGNATURES.get(game["id"], {}).get(d)} for d in def_names]
         disabled = {t.strip("«»") for t in l["DisabledTactic"]}
         # (OnlyTactic: this level allows just these — say rw, for practice)
         only = {t.strip("«»") for t in l.get("OnlyTactic", [])}

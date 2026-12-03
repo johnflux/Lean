@@ -163,7 +163,7 @@ function prettyGlyphs(html, table) {
   // hidden space, outside the argument (a variable's colour isn't the
   // bracket's). pre: a ")" closing something before them, (∇·F)(p).
   const notHead = new Set();
-  const bracket = (k, pre = "") => {
+  const bracket = (k, pre = "", head = -1) => {
     const args = calls(k);
     if (!args.length) return;
     const own = args.map(([a, e]) => text[a] === "(" && text[e - 1] === ")");
@@ -177,6 +177,11 @@ function prettyGlyphs(html, table) {
       if (g) { insert(a - 1, g); late(); }
     });
     if (!own[own.length - 1]) { insert(args[args.length - 1][1], ")"); late(); }
+    // (Lean's brackets round a call ending in an unbracketed lambda —
+    // (f fun p => e) = …, or the = … would be in the lambda — have no work
+    // to do once the lambda has brackets of its own: hidden)
+    const [la, le] = args[args.length - 1];
+    if (text.startsWith("fun ", la) && text[le] === ")" && head > 0 && text[head - 1] === "(") { hide(head - 1); hide(le); }
   };
   // (our Limits world's TendsTo a s, the same)
   for (const m of text.matchAll(/(?<![\w.])(?:SeqLim|TendsTo) (?=\S)/g)) {
@@ -263,7 +268,7 @@ function prettyGlyphs(html, table) {
     const names = [...defDocs.keys()].filter((n) => !/^(?:VectorCalculus\.)?(?:Vec|Field|dot|cross|divergence|curl|gradient|lengthSq|length)$/.test(n))
       .sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
     if (names.length) for (const m of text.matchAll(new RegExp(`(?<![\\p{L}\\p{N}_'.])(?:${names.join("|")})(?![\\p{L}\\p{N}_'.])`, "gu"))) {
-      if (!notHead.has(m.index)) bracket(m.index + m[0].length);
+      if (!notHead.has(m.index)) bracket(m.index + m[0].length, "", m.index);
     }
   }
   // (fun a b => e as a b ↦ e
@@ -685,13 +690,14 @@ function goalTree(html, deep = 0, lift = 0) {
   return html;
 }
 
-// Each bracket group — (x, y, z), [a, b], ⟨u, v⟩ — as one unit for wrapping
-// (CSS: .bgroup, inline-block): a group that fits is never split, it moves
-// to the next line whole; one wider than the line still wraps, inside
-// itself. Only what's shown counts: the brackets drawn (a glyph standing
+// Each short bracket group — (x, y, z), [a, b], ⟨u, v⟩ — kept on one line
+// when the maths wraps (CSS: .bgroup, nowrap): it moves to the next line
+// whole rather than split. A longer one (a long list) wraps as before, at
+// its spaces. (Not inline-block: Chrome would break either side of one —
+// a lone ")" on a line.) Only what's shown counts: the brackets drawn (a glyph standing
 // for a single bracket) and Lean's own, not hidden ones. Wraps nodes; the
 // text and its order are untouched (Lean's characters still line up).
-const OPENS = "([⟨", CLOSES = ")]⟩";
+const OPENS = "([⟨", CLOSES = ")]⟩", GROUP_MAX = 32;
 function groupBrackets(html) {
   if (!/[([⟨]/.test(html)) return html;
   const doc = document.implementation.createHTMLDocument("");
@@ -739,6 +745,9 @@ function groupBrackets(html) {
     r.setStartBefore(a); r.setEndAfter(b);
     const g = doc.createElement("span");
     g.className = "bgroup";
+    // (short: kept on one line; longer — a long list — wraps as before)
+    const shown = (() => { let t = ""; const tw = doc.createTreeWalker(r.cloneContents(), NodeFilter.SHOW_TEXT); for (let x; (x = tw.nextNode());) if (!x.parentElement?.closest(".pw-hide")) t += x.data; return t; })();
+    if (shown.length > GROUP_MAX) continue;
     try { r.surroundContents(g); } catch { /* not cleanly nested: left alone */ }
   }
   return box.innerHTML;

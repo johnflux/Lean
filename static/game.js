@@ -1849,16 +1849,31 @@ function showLore(t) {
   loreFor = t;
   const def = t.classList.contains("def");
   const name = def ? t.dataset.def : (t.dataset.g ?? t.closest(".bigint, .bigsum")?.querySelector(".int-sym, .sum-sym")?.textContent ?? t.textContent).trim();
-  $("loreName").textContent = name.length > 14 ? "" : name;
+  // (a definition's name always — squareCirculation is long; a symbol's only
+  // when it is one, not a whole stretch of maths)
+  $("loreName").textContent = def || name.length <= 14 ? name : "";
   $("loreKind").textContent = def ? "Definition" : "What it means";
   // (a symbol drawn for one of the game's definitions — ∇· for divergence —
   // and the game's own words on it after)
   const own = !def && t.parentElement?.closest(".def");
-  $("loreHelp").innerHTML = tipHTML(t.dataset.tip)
+  $("loreHelp").innerHTML = (def ? signature(t.dataset.def) : "") + tipHTML(t.dataset.tip)
     + (own ? `<div class="tip-head">In this game: ${esc(own.dataset.def)}</div><div class="tip-meaning">${tipHTML(own.dataset.tip)}</div>` : "");
   $("lore").classList.remove("hidden");
   $("left").classList.add("lore-on");
   $("left").scrollTop = 0;
+}
+// A definition's signature, as you'd use it — the name, what it takes, what
+// it gives: squareCirculation (F : Field) : ℝ. Only what's passed: Lean's
+// implicit {α : Type} and instance [Field K] arguments left out; the game's
+// names as it shows them (Field, not VectorCalculus.Field; Vec as ℝ³).
+function signature(name) {
+  const sig = defDocs.get(name)?.sig;
+  if (!sig) return "";
+  let s = sig;
+  for (let old; old !== s;) { old = s; s = s.replace(/^\s*(?:\{[^{}]*\}|\[[^\[\]]*\]|⦃[^⦃⦄]*⦄)\s*/, ""); }
+  for (const [full, d] of defDocs) if (d.name !== full && full.includes(".")) s = s.split(full).join(d.name);
+  s = niceType(s.replace(/^:\s*/, ": "));
+  return `<div class="lore-sig">${prettyGlyphs(mathHTML(`${name} ${s}`, [], { tips: false }))}</div>`;
 }
 function hideLore() {
   if (!loreFor) return;
@@ -2439,7 +2454,7 @@ const loading = (() => {
   try { localStorage.setItem("leancards.lastLevel", LEVEL_ID); } catch { /* not remembered */ }
   // The game's definitions (divergence, dot, …): their docs, on hover in the maths.
   for (const d of S.level.definitions ?? []) if (d.doc?.trim()) {
-    const say = { name: d.display || d.name, doc: d.doc.trim() };
+    const say = { name: d.display || d.name, doc: d.doc.trim(), sig: d.signature };
     defDocs.set(d.name, say);
     if (d.display) defDocs.set(d.display, say);
   }

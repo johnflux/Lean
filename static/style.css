@@ -964,7 +964,7 @@ body.pad input.pad-on { outline-offset: 0; }
    hovered (game.js, showLore): in the story's place, for the moment. */
 #left.lore-on > :not(#lore) { display: none; }
 .lore { --edge: var(--glow); animation: none; }
-.lore .pick-name { font: 26px var(--math); }
+.lore .pick-name { font: 26px var(--math); overflow-wrap: anywhere; }
 .lore .pick-kind { color: var(--dim); }
 #loreHelp { font: 16px/1.5 Georgia, serif; }
 #loreHelp .tip-words { font-size: 14px; }
@@ -978,7 +978,8 @@ body.pad input.pad-on { outline-offset: 0; }
    declared by KaTeX's stylesheet, which prose.js adds to every page from
    the CDN; offline, Times New Roman / a serif stands in. */
 .def, .def.sym:not(.name) { font-family: KaTeX_Main, "Times New Roman", serif; font-style: normal; }
-/* A bracket group, kept whole when the maths wraps: moved to the next line
-   rather than split, unless it's wider than a line itself (display.js,
-   groupBrackets) */
-.bgroup { display: inline-block; max-width: 100%; text-indent: 0; }
+/* A short bracket group, kept whole when the maths wraps: moved to the next
+   line rather than split (display.js, groupBrackets) */
+.bgroup { white-space: nowrap; }
+/* a definition's signature, under its name in the left column */
+.lore-sig { font: 19px/1.35 var(--math); color: var(--text); margin: 0 0 10px; white-space: normal; }
