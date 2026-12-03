@@ -13,7 +13,8 @@
 // (text to match as itself in a RegExp)
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const isEquality = (h) => h.type.includes(" = ");
+// A fact rw can use: one that says, at the top, that two things are equal.
+const isEquality = (h) => !!rewriteSides(h.type);
 // A hypothesis that is just a thing (a number, a sequence), not a fact about one.
 const isThing = (h) => /^(ℕ|ℝ|ℤ|ℚ|ℕ → ℝ|Prop)$/.test(h.type.trim());
 
@@ -184,7 +185,7 @@ const CARDS = {
     // Every equality fact, both ways round.
     choices: (goal) =>
       goal.hyps.filter(isEquality).flatMap((h) => {
-        const [lhs, rhs] = h.type.split(" = ");
+        const [lhs, rhs] = rewriteSides(h.type);
         return h.names.flatMap((n) => [
           { tag: n, fact: n, from: lhs, label: `${lhs} → ${rhs}`, move: { card: "rw", hyp: n } },
           { tag: `← ${n}`, fact: n, from: rhs, label: `${rhs} → ${lhs}`, move: { card: "rw", hyp: n, reverse: true } },
@@ -808,7 +809,7 @@ function topOp(t) {
   for (const tok of t.split(/(\s+|[()[\]{}⟨⟩])/)) {
     if ("([{⟨".includes(tok) && tok) depth++;
     else if (")]}⟩".includes(tok) && tok) depth--;
-    else if (depth === 0 && tok in PREC && (best === null || PREC[tok] < PREC[best])) best = tok;
+    else if (depth === 0 && Object.hasOwn(PREC, tok) && (best === null || PREC[tok] < PREC[best])) best = tok;
   }
   return best;
 }
@@ -837,8 +838,8 @@ function matchAll(side, vars, text) {
     if (op) {
       const lead = (t) => !t || /^[([{⟨,]$/.test(t.slice(-1));
       const tail = (t) => !t || /^[)\]}⟩,]/.test(t);
-      const okBefore = lead(before) || (before in PREC && (PREC[before] < PREC[op] || (PREC[before] === PREC[op] && RIGHT.has(op))));
-      const okAfter = tail(after) || (after in PREC && (PREC[after] < PREC[op] || (PREC[after] === PREC[op] && !RIGHT.has(op))));
+      const okBefore = lead(before) || (Object.hasOwn(PREC, before) && (PREC[before] < PREC[op] || (PREC[before] === PREC[op] && RIGHT.has(op))));
+      const okAfter = tail(after) || (Object.hasOwn(PREC, after) && (PREC[after] < PREC[op] || (PREC[after] === PREC[op] && !RIGHT.has(op))));
       if (!okBefore || !okAfter) continue;
     }
     if (!balanced(m[0]) || !order.every((v, k) => isTerm(m[k + 1]))) continue;
@@ -888,6 +889,21 @@ function isStatement(h, goal) {
 // A theorem's two sides, split at its top-level ↔ (else =): not the one
 // inside the brackets of ¬(a ↔ b) ↔ (¬a ↔ b).
 const sidesOf = (says) => splitTop(says, [" ↔ "]) ?? splitTop(says, [" = "]);
+// What a fact rewrites, as rw reads it: its two sides — when what it says at
+// the top is an = or ↔, under any ∀s (whose variables rw fills in where it
+// fits): not x = 2 → y = 3, nor a = b ∧ c = d (split at their first =,
+// they'd offer to swap x for "2 → y").
+function rewriteSides(type) {
+  let t = unparen(type.trim());
+  for (let b; t.startsWith("∀") && (b = existsBinder(t, "∀"));) t = unparen(t.slice(b.end).trim());
+  // (↔ binds loosest of all: split at one, that's what it says)
+  if (splitTop(t, [" ↔ "])) return sidesOf(t);
+  const sides = splitTop(t, [" = "]);
+  // (¬a = b is ¬(a = b); and the = must be the top: nothing looser beside
+  // it — up to any ∀/∃ that takes the rest, whose → is its own)
+  const loose = (s) => splitTop(s.slice(0, s.search(/(?:^|[\s(])(?:∀|∃|λ)|$/u)), [" → ", " ∧ ", " ∨ ", " and ", " or "]);
+  return sides && !sides[0].startsWith("¬") && !sides.some(loose) ? sides : null;
+}
 // Split at the loosest top-level occurrence of one of `ops` (right-nested:
 // A ∧ B ∧ C → A, B ∧ C). null if there's none.
 function splitTop(t, ops) {
@@ -1533,8 +1549,9 @@ function importedCard(t, level) {
         ...facts(goal).flatMap((h) => h.names.map((n) => ({ at: n, text: h.type })))];
       const at = (p, args) => (p.at ? `${args} at ${p.at}` : args);
       const rules = facts(goal).flatMap((h) => h.names.flatMap((n) => {
-        if (/ = | ↔ /.test(h.type)) {
-          const [l, r] = h.type.split(h.type.includes(" ↔ ") ? " ↔ " : " = ");
+        const sides = rewriteSides(h.type);
+        if (sides) {
+          const [l, r] = sides;
           return [{ tag: n, fact: n, from: l, to: r, args: `[${n}]` },
             { tag: `← ${n}`, fact: n, from: r, to: l, args: `[← ${n}]`, reverse: true }];
         }
