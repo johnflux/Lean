@@ -115,11 +115,15 @@ function prettyPowers(html, table) {
 //   k ∈ [a, b), Icc a b as k ∈ [a, b]; any other ∑ x ∈ S, … or ∑ i, …
 //   gets Σ with what it ranges over underneath
 function prettyGlyphs(html, table) {
-  if (!/=&gt;|!\[|↑|Real\.|∑|SeqLim|TendsTo|∫|partial[XY]|deriv/.test(html)) return html;
-  const box = document.createElement("div");
+  if (!/=&gt;|!\[|↑|Real\.|∑|SeqLim|TendsTo|∫|partial[XY]|deriv|dot|cross|divergence|curl|gradient|length/.test(html)) return html;
+  // (worked on in a document of its own, thrown away after: the Ranges used
+  // here would otherwise live on in the page's, each one updated on every
+  // change to the page until it's collected — slower and slower)
+  const doc = document.implementation.createHTMLDocument("");
+  const box = doc.createElement("div");
   box.innerHTML = html;
   const chars = [];
-  const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+  const walker = doc.createTreeWalker(box, NodeFilter.SHOW_TEXT);
   for (let n; (n = walker.nextNode());) for (let k = 0; k < n.data.length; k++) chars.push([n, k]);
   const text = chars.map(([n, k]) => n.data[k]).join("");
   const jobs = [];  // [index, class, glyph?] — done last to first, so earlier places stay put
@@ -133,6 +137,8 @@ function prettyGlyphs(html, table) {
   // it, then aₙ = L; SeqLim (fun k => e) L as lim (k → ∞) e = L.
   const argEnd = (i) => {  // one argument from i: a bracketed group, or a run up to a space or closing bracket
     if (text[i] === "(") { let d = 0; for (let k = i; k < text.length; k++) { if (text[k] === "(") d++; else if (text[k] === ")" && --d === 0) return k + 1; } return -1; }
+    // (a vector, ![a, b, c]: to its closing bracket)
+    if (text.startsWith("![", i)) { let d = 0; for (let k = i + 1; k < text.length; k++) { if (text[k] === "[") d++; else if (text[k] === "]" && --d === 0) return k + 1; } return -1; }
     let k = i;
     while (k < text.length && !/[\s()]/.test(text[k])) k++;
     return k > i ? k : -1;
@@ -174,6 +180,32 @@ function prettyGlyphs(html, table) {
   for (const m of text.matchAll(/(?<![\w.])deriv(?![\w'])(?= (\(fun ([\w'₀-₉]+) =>)?)/gu)) {
     for (let k = 0; k < 5; k++) hide(m.index + k);
     insert(m.index, m[2] ? `d/d${m[2]}` : "D", "glyph deriv-op");
+  }
+  // Vectors, as printed: dot u v as u · v, cross u v as u × v (bracketed
+  // when it's applied further: (u × v) 0), divergence F as ∇·F, curl F as
+  // ∇×F, gradient f as ∇f, length v as ‖v‖, lengthSq v as ‖v‖².
+  for (const m of text.matchAll(/(?<![\w.'])(dot|cross|divergence|curl|gradient|lengthSq|length) (?=\S)/g)) {
+    const a0 = m.index + m[0].length, a1 = argEnd(a0);
+    if (a1 < 0) continue;
+    const name = m[1];
+    if (name === "dot" || name === "cross") {
+      if (text[a1] !== " ") continue;
+      const b1 = argEnd(a1 + 1);
+      if (b1 < 0) continue;
+      // (applied further — a component, cross u v 0 — or under a function: brackets)
+      const more = text[b1] === " " && /^[\w(!?]/.test(text.slice(b1 + 1));
+      for (let k = m.index; k < a0; k++) hide(k);
+      if (more) { insert(m.index, "(", "glyph"); insert(b1, ")", "glyph"); }
+      glyph(a1, name === "dot" ? " · " : " × ");
+      continue;
+    }
+    for (let k = m.index; k < a0; k++) hide(k);
+    if (name.startsWith("length")) {
+      insert(m.index, "‖", "glyph vbar");
+      insert(a1, name === "lengthSq" ? "‖²" : "‖", "glyph vbar");
+      continue;
+    }
+    insert(m.index, { divergence: "∇·", curl: "∇×", gradient: "∇" }[name], "glyph nabla");
   }
   // (fun a b => e as a b ↦ e: the ↦ says it's a function — curried, so no commas)
   for (const m of text.matchAll(/\bfun\b[^=↦]*?(=>)/g)) {
@@ -299,45 +331,56 @@ function prettyGlyphs(html, table) {
     // (a glyph at the very end goes after the last character)
     const [n, k] = i < chars.length ? chars[i] : [chars[chars.length - 1][0], chars[chars.length - 1][1] + 1];
     if (!cls && gcls === "intcopy") {  // another ∫ of a nested integral, with its bounds
-      const big = document.createElement("span");
+      const big = doc.createElement("span");
       const [lo, hi] = (under || "|").split("|");
       // (bounds too long to repeat: a bare ∫, spaced as one, not crowding the next)
       big.className = lo || hi ? "bigint" : "bigint bare";
       big.innerHTML = `<span class="int-sym glyph" data-g="∫"></span><span class="int-lims"><span class="int-sup glyph"></span><span class="int-sub glyph"></span></span>`;
       big.querySelector(".int-sup").dataset.g = hi;
       big.querySelector(".int-sub").dataset.g = lo;
-      const r = document.createRange();
+      tipGlyph(big.querySelector(".int-sym"), "∫", "");
+      const r = doc.createRange();
       r.setStart(n, k); r.collapse(true);
       r.insertNode(big);
       continue;
     }
     if (!cls) {  // a glyph alone, before the character
-      const shown = document.createElement("span");
+      const shown = doc.createElement("span");
       shown.className = gcls;
       shown.dataset.g = g;
       if (under) shown.dataset[gcls.includes("dx") ? "v" : gcls.includes("deriv") ? "sub" : "under"] = under;
-      // (lim says what it means on hover, as other symbols do)
-      if (gcls.includes("limg") && typeof TIPS !== "undefined") { shown.dataset.tip = TIPS.lim; shown.classList.add("sym"); }
-      const r = document.createRange();
+      tipGlyph(shown, g, gcls);
+      const r = doc.createRange();
       r.setStart(n, k); r.collapse(true);
       r.insertNode(shown);
       continue;
     }
-    const r = document.createRange();
+    const r = doc.createRange();
     r.setStart(n, k); r.setEnd(n, k + 1);
-    const span = document.createElement("span");
+    const span = doc.createElement("span");
     span.className = cls;
     r.surroundContents(span);
     if (g) {
-      const shown = document.createElement("span");
+      const shown = doc.createElement("span");
       shown.className = "glyph";
       shown.dataset.g = g;
+      tipGlyph(shown, g, "");
       span.before(shown);
     }
   }
   if (sums.length) bigSums(box, sums);
   if (ints.length) bigInts(box, ints);
   return box.innerHTML;
+}
+// A drawn symbol says what it means on hover, as the others do: lim, ∂ₓ,
+// d/dt, ↦, ∇·, ·, ‖v‖, dx … (TIPS, cards.js: not in the display check).
+function tipGlyph(el, g, gcls) {
+  if (typeof TIPS === "undefined") return;
+  const key = gcls.includes("limg") ? "lim" : gcls.includes("deriv-op") ? (g === "D" ? "D" : "d/dt")
+    : gcls.includes("dx") ? "dx" : gcls.includes("vbar") ? "‖" : g === " × " ? "cross" : g.trim();
+  if (!TIPS[key]) return;
+  el.dataset.tip = TIPS[key];
+  el.classList.add("sym");
 }
 // A range about to be moved, widened to whole elements it covers all the
 // text of — so moving the x of 0..x takes its variable span (italic, colour,
@@ -355,45 +398,46 @@ function widen(r, box) {
 // characters still line up. Last first: the text's order never changes,
 // so the places found before stay right.
 function bigSums(box, sums) {
+  const doc = box.ownerDocument;
   for (const { s: s0, j, sup } of [...sums].reverse()) {
     const chars = [];
-    const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    const w = doc.createTreeWalker(box, NodeFilter.SHOW_TEXT);
     for (let n; (n = w.nextNode());) for (let k = 0; k < n.data.length; k++) chars.push([n, k]);
     // the comma: hidden
-    const comma = document.createElement("span");
+    const comma = doc.createElement("span");
     comma.className = "pw-hide";
-    let r = document.createRange();
+    let r = doc.createRange();
     r.setStart(chars[j][0], chars[j][1]); r.setEnd(chars[j][0], chars[j][1] + 1);
     r.surroundContents(comma);
     // the top bound, out from its start to the comma
     let over = null;
     if (sup !== null) {
-      r = document.createRange();
+      r = doc.createRange();
       r.setStart(chars[sup][0], chars[sup][1]);
       // (a glyph drawn in place of its first character goes with it: 4 for range 5)
       const hid = chars[sup][1] === 0 && chars[sup][0].parentElement;
       if (hid?.classList.contains("pw-hide") && hid.previousSibling?.classList?.contains("glyph")) r.setStartBefore(hid.previousSibling);
       else widen(r, box);
       r.setEndBefore(comma);
-      over = document.createElement("span");
+      over = doc.createElement("span");
       over.className = "sum-sup";
       over.append(r.extractContents());
       comma.before(over);
     }
     // the rest, from after the ∑: underneath
-    r = document.createRange();
+    r = doc.createRange();
     r.setStart(chars[s0][0], chars[s0][1] + 1);
     r.setEndBefore(over ?? comma);
-    const sub = document.createElement("span");
+    const sub = doc.createElement("span");
     sub.className = "sum-sub";
     sub.append(r.extractContents());
     // the ∑ itself
-    const sym = document.createElement("span");
+    const sym = doc.createElement("span");
     sym.className = "sum-sym";
-    r = document.createRange();
+    r = doc.createRange();
     r.setStart(chars[s0][0], chars[s0][1]); r.setEnd(chars[s0][0], chars[s0][1] + 1);
     r.surroundContents(sym);
-    const big = document.createElement("span");
+    const big = doc.createElement("span");
     big.className = "bigsum";
     sym.before(big);
     big.append(sym, sub);
@@ -405,33 +449,34 @@ function bigSums(box, sums) {
 // text; CSS puts it on top). Moves nodes, never the text's order; last
 // first, so the places found before stay right.
 function bigInts(box, ints) {
+  const doc = box.ownerDocument;
   for (const { s: s0, lo, hi } of [...ints].reverse()) {
     const chars = [];
-    const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    const w = doc.createTreeWalker(box, NodeFilter.SHOW_TEXT);
     for (let n; (n = w.nextNode());) for (let k = 0; k < n.data.length; k++) chars.push([n, k]);
-    const range = (a, b) => { const r = document.createRange(); r.setStart(chars[a][0], chars[a][1]); r.setEnd(chars[b - 1][0], chars[b - 1][1] + 1); return r; };
+    const range = (a, b) => { const r = doc.createRange(); r.setStart(chars[a][0], chars[a][1]); r.setEnd(chars[b - 1][0], chars[b - 1][1] + 1); return r; };
     // b, then a (with the hidden ..): out into their places
-    const sup = document.createElement("span");
+    const sup = doc.createElement("span");
     sup.className = "int-sup";
     let r = widen(range(hi[0], hi[1]), box);
     sup.append(r.extractContents());
-    const sub = document.createElement("span");
+    const sub = doc.createElement("span");
     sub.className = "int-sub";
     r = widen(range(lo[0], lo[1] + 2), box);
     sub.append(r.extractContents());
-    const lims = document.createElement("span");
+    const lims = doc.createElement("span");
     lims.className = "int-lims";
     lims.append(sub, sup);
     r.insertNode(lims);
     // the ∫, and what's hidden between it and the bounds, with them
-    const sym = document.createElement("span");
+    const sym = doc.createElement("span");
     sym.className = "int-sym";
     r = range(s0, s0 + 1);
     r.surroundContents(sym);
-    const big = document.createElement("span");
+    const big = doc.createElement("span");
     big.className = "bigint";
     sym.before(big);
-    r = document.createRange();
+    r = doc.createRange();
     r.setStartBefore(sym); r.setEndAfter(lims);
     big.append(r.extractContents());
   }

@@ -506,13 +506,13 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 /* The goal list keeps each goal's place: items are ordered by CSS order. */
 .goals { display: flex; flex-direction: column; gap: 8px; }
 #done, #queue { display: contents !important; }
-#tip { white-space: pre-line; } /* meaning, then the example on its own line */
-#tip .tip-math { color: #ffd84a; font-family: var(--math); } /* ⟦maths⟧ in a tip */
-#tip .tip-plain { color: var(--text); } /* ‹narration› in a tip's example: the white "becomes" arrow */
-#tip .tip-head { margin-top: 8px; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.6; }
-#tip .tip-example { margin: 6px 0 0 14px; line-height: 1.25; }
-#tip .tip-head + .tip-example { margin-top: 2px; }
-#tip .tip-words { margin-top: 1px; font-size: 13px; opacity: 0.9; }
+#tip, #loreHelp { white-space: pre-line; } /* meaning, then the example on its own line */
+:is(#tip, #loreHelp) .tip-math { color: #ffd84a; font-family: var(--math); } /* ⟦maths⟧ in a tip */
+:is(#tip, #loreHelp) .tip-plain { color: var(--text); } /* ‹narration› in a tip's example: the white "becomes" arrow */
+:is(#tip, #loreHelp) .tip-head { margin-top: 8px; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.6; }
+:is(#tip, #loreHelp) .tip-example { margin: 6px 0 0 14px; line-height: 1.25; }
+:is(#tip, #loreHelp) .tip-head + .tip-example { margin-top: 2px; }
+:is(#tip, #loreHelp) .tip-words { margin-top: 1px; font-size: 13px; opacity: 0.9; }
 
 /* ---------- imported games ---------- */
 .prose { text-align: left; line-height: 1.5; max-width: 640px; }
@@ -955,3 +955,13 @@ html:has(body.tucked), body.tucked { overflow: hidden; }
 /* With a controller, what A would press is ringed in gold. */
 body.pad .pad-on { outline: 3px solid var(--gold, #e8c170); outline-offset: 2px; border-radius: 6px; }
 body.pad input.pad-on { outline-offset: 0; }
+
+/* A symbol's or a definition's meaning, told in the left column while it's
+   hovered (game.js, showLore): in the story's place, for the moment. */
+#left.lore-on > :not(#lore) { display: none; }
+.lore { --edge: var(--glow); animation: none; }
+.lore .pick-name { font: 26px var(--math); }
+.lore .pick-kind { color: var(--dim); }
+#loreHelp { font: 16px/1.5 Georgia, serif; }
+#loreHelp .tip-words { font-size: 14px; }
+.def.sym { cursor: help; }

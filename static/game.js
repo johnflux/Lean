@@ -1831,10 +1831,41 @@ document.body.appendChild(tipEl);
 // instead, as it does for every other piece, so it's not said twice.
 const typeTipOnly = (t) => !!t && (t.classList.contains("var") || /^\d/.test(t.textContent)) && !t.dataset.tip.includes("\n");
 const bracedHere = (t) => !!tableAt(t)?.table?.pieces;
+// A tip longer than a line (what ∧ means, with examples; a definition's
+// docs) is told in the left column, where the story is, while it's hovered —
+// not over the maths. (Not while a card is picked up: the column is its.)
+let loreFor = null, loreAway = 0;
+const longTip = (tip) => tip.includes("\n") || tip.length > 70;
+const loreHere = (t) => $("lore") && !S.picking && !t.closest("#left, .table, .win") && $("left").getBoundingClientRect().width > 0;
+function showLore(t) {
+  clearTimeout(loreAway);
+  if (loreFor === t) return;
+  loreFor = t;
+  const def = t.classList.contains("def");
+  const name = def ? t.dataset.def : (t.dataset.g ?? t.closest(".bigint, .bigsum")?.querySelector(".int-sym, .sum-sym")?.textContent ?? t.textContent).trim();
+  $("loreName").textContent = name.length > 14 ? "" : name;
+  $("loreKind").textContent = def ? "Definition" : "What it means";
+  // (a symbol drawn for one of the game's definitions — ∇· for divergence —
+  // and the game's own words on it after)
+  const own = !def && t.parentElement?.closest(".def");
+  $("loreHelp").innerHTML = tipHTML(t.dataset.tip)
+    + (own ? `<div class="tip-head">In this game: ${esc(own.dataset.def)}</div><div class="tip-meaning">${tipHTML(own.dataset.tip)}</div>` : "");
+  $("lore").classList.remove("hidden");
+  $("left").classList.add("lore-on");
+  $("left").scrollTop = 0;
+}
+function hideLore() {
+  if (!loreFor) return;
+  clearTimeout(loreAway);
+  // (a moment: from one symbol to the next, the story doesn't flash back between)
+  loreAway = setTimeout(() => { loreFor = null; $("lore").classList.add("hidden"); $("left").classList.remove("lore-on"); }, 220);
+}
 document.addEventListener("mouseover", (e) => {
   const t = e.target.closest("[data-tip]");
   // (nor tips over the goal while a card is picked up: it's for choosing where)
-  if (!t || (S.picking && t.closest("#goal")) || (typeTipOnly(t) && bracedHere(t))) { tipEl.hidden = true; return; }
+  if (!t || (S.picking && t.closest("#goal")) || (typeTipOnly(t) && bracedHere(t))) { tipEl.hidden = true; hideLore(); return; }
+  if ((longTip(t.dataset.tip) || t.classList.contains("def")) && loreHere(t)) { tipEl.hidden = true; showLore(t); return; }
+  hideLore();
   tipEl.innerHTML = tipHTML(t.dataset.tip);
   tipEl.hidden = false;
   const r = t.getBoundingClientRect();
@@ -2393,6 +2424,12 @@ const loading = (() => {
   S.level = await fetch(`/api/level/${LEVEL_ID}`).then((r) => r.json());
   // (so the front page can offer to carry on from here)
   try { localStorage.setItem("leancards.lastLevel", LEVEL_ID); } catch { /* not remembered */ }
+  // The game's definitions (divergence, dot, …): their docs, on hover in the maths.
+  for (const d of S.level.definitions ?? []) if (d.doc?.trim()) {
+    const say = { name: d.display || d.name, doc: d.doc.trim() };
+    defDocs.set(d.name, say);
+    if (d.display) defDocs.set(d.display, say);
+  }
   // Rule and theorem cards are built from what they state.
   for (const [id, info] of Object.entries(S.level.lemmas)) CARDS[id] = lemmaCard(info);
   for (const [id, info] of Object.entries(S.level.scripts)) CARDS[id] = scriptCard(id, info);

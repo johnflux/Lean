@@ -414,7 +414,20 @@ const TIPS = {
   "√": "√x is the number that, squared, gives x.\nExample: √9 = 3\nBecause ⟦3 × 3 = 9⟧.\nExample: √2 ≈ 1.414\n⟦1.414 × 1.414⟧ is about ⟦2⟧.",
   "π": "π is the ratio of a circle's circumference to its diameter.\nExample: π ≈ 3.14159\nExample: C = π × d\nA circle's circumference is ⟦π⟧ times its diameter.",
   "∑": "∑ means \"add them all up\".\nExample: ∑ i for i from 1 to 4 = 10\n⟦1 + 2 + 3 + 4 = 10⟧.\nExample: ∑ i² for i from 1 to 3 = 14\n⟦1 + 4 + 9 = 14⟧.",
-  "∫": "∫ is an integral: the area under a curve.\nExample: ∫ 1 from 0 to 3 = 3\nThe area of a ⟦3⟧ by ⟦1⟧ rectangle.\nExample: ∫ x from 0 to 2 = 2\nThe triangle under ⟦y = x⟧: base ⟦2⟧, height ⟦2⟧.",
+  "∫": "∫ is an integral: the area under a curve, between the bounds beside it. Two or three together (∫∫, ∫∫∫) add up over an area or a volume.\nExample: ∫ 1 from 0 to 3 = 3\nThe area of a ⟦3⟧ by ⟦1⟧ rectangle.\nExample: ∫ x from 0 to 2 = 2\nThe triangle under ⟦y = x⟧: base ⟦2⟧, height ⟦2⟧.",
+  "∂": "∂ₓ f is a partial derivative: how fast f changes as x moves, with every other variable held still. (∂ᵧ: as y moves.)\nExample: ∂ₓ (x² + y²) = 2x\n⟦y⟧ is held still, so ⟦y²⟧ doesn't change: only ⟦x²⟧ does.\nExample: ∂ᵧ (x y) = x\nWith ⟦x⟧ held still, ⟦x y⟧ grows by ⟦x⟧ for each step in ⟦y⟧.",
+  "d/dt": "d/dt f is the derivative of f: how fast it changes as t moves — the slope of its graph.\nExample: d/dt t² = 2t\nAt ⟦t = 3⟧, ⟦t²⟧ is growing ⟦6⟧ times as fast as ⟦t⟧.\nExample: d/dt sin t = cos t",
+  D: "D f is the derivative of f: the function giving its slope at each point.\nExample: D sin = cos\nExample: D (x ↦ x²) = x ↦ 2x",
+  "↦": "↦ makes a function: x ↦ e is \"the function taking x to e\". With more letters before it, it takes each in turn.\nExample: (x ↦ x²) 3 = 9\nThe function squaring its input, given ⟦3⟧.\nExample: (a b ↦ a + b) 2 5 = 7\nGiven ⟦a = 2⟧ and ⟦b = 5⟧, it gives ⟦2 + 5⟧.",
+  dx: "dx closes an integral: it says x is the variable that runs between the bounds. Nested integrals have one for each: dz dy dx.\nExample: ∫ x² dx from 0 to 1 = 1/3\nExample: ∫∫ 1 dy dx over a 2 by 3 rectangle = 6\nThe area of the rectangle.",
+  "∇·": "∇·F is the divergence of a vector field F: how much it spreads out from each point (positive: a source; negative: a sink).\nEquivalent to: ⟦∂ₓF₀ + ∂ᵧF₁ + ∂_z F₂⟧\nExample: ∇·(x, y, z) = 3\nPointing straight out everywhere: spreading out at the same rate all over.\nExample: ∇·(−y, x, 0) = 0\nA swirl: it turns, but doesn't spread.",
+  "∇×": "∇×F is the curl of a vector field F: how it swirls round each point, as an axis (the direction) and a rate (the length).\nExample: ∇×(−y, x, 0) = (0, 0, 2)\nA swirl about the ⟦z⟧ axis.\nExample: ∇×(x, y, z) = 0\nPointing straight out: no swirl.",
+  "∇": "∇f is the gradient of f: the direction in which f grows fastest, as long as its rate of growth.\nEquivalent to: ⟦(∂ₓf, ∂ᵧf, ∂_z f)⟧\nExample: ∇(x² + y² + z²) = (2x, 2y, 2z)\nStraight out from the origin, where the square of the distance grows fastest.\nExample: ∇(x) = (1, 0, 0)",
+  "·": "u · v is the dot product: multiply matching coordinates and add. It's 0 exactly when u and v are at right angles.\nExample: (1, 2, 3) · (4, 5, 6) = 32\n⟦4 + 10 + 18⟧.\nExample: (1, 0, 0) · (0, 1, 0) = 0\nAt right angles.",
+  cross: "u × v is the cross product: a vector at right angles to both u and v (by the right-hand rule), as long as the area of the parallelogram they make.\nExample: (1, 0, 0) × (0, 1, 0) = (0, 0, 1)\nExample: v × u = −(u × v)\nSwapping them turns it round.",
+  "‖": "‖v‖ is the length of a vector: √(x² + y² + z²). ‖v‖² is that squared, with no square root.\nExample: ‖(3, 4, 0)‖ = 5\nExample: ‖(1, 1, 0)‖² = 2",
+  "•": "c • v scales a vector v by a number c: every coordinate times c.\nExample: 2 • (1, 0, 3) = (2, 0, 6)\nExample: −1 • v\n⟦v⟧, turned round.",
+  "∉": "x ∉ A means \"x is not in the set A\".\nExample: 4 ∉ {1, 2, 3}",
   "∘": "f ∘ g means \"do g, then f\".\nExample: (f ∘ g) 3 = 8\nWith ⟦g x = x + 1⟧ and ⟦f x = 2x⟧: ⟦g 3 = 4⟧, then ⟦f 4 = 8⟧.\nExample: (g ∘ f) 3 = 7\n⟦f 3 = 6⟧, then ⟦g 6 = 7⟧: the order matters.",
   "⇒": "⇒ means \"implies\": if the left is true, so is the right.\nExample: x = 2 ⇒ x + 1 = 3\nIf ⟦x⟧ is ⟦2⟧, then ⟦x + 1⟧ is ⟦3⟧.\nExample: n > 5 ⇒ n > 3\nIf ⟦n⟧ is bigger than ⟦5⟧, it's bigger than ⟦3⟧.",
   "⇔": "⇔ means \"if and only if\": each side gives the other.\nExample: x + 1 = 3 ⇔ x = 2\nExample: 2x = 6 ⇔ x = 3",
@@ -479,19 +492,28 @@ const stopTypes = () => { typeOfToken = null; };
 // The names of the objects on the board (a : ℕ, xs : List ℕ): set as the
 // board is drawn, so a longer name (xs) is styled as a variable like a is.
 let objectNames = new Set();
+// The game's definitions, by the name the maths shows (dot, Real.cos):
+// what each is, as a tip on its name. Set by game.js when a level loads.
+const defDocs = new Map();
 const CONN = { "↔": "c-iff", "→": "c-imp", "∨": "c-or", "∧": "c-and" };
 function decorate(html, tips, prose = false) {
   // (the connectives are spaced by how loosely they bind: ↔ widest)
   const tip = (sym, key = sym) => tips ? `<span class="sym${CONN[sym] ? ` conn ${CONN[sym]}` : ""}" data-tip="${attr(TIPS[key])}">${sym}</span>` : sym;
   // One pass over each text part, so nothing already decorated is touched again.
-  const base = /(?<![\p{L}\p{N}_'.])Nonempty(?![\p{L}\p{N}_'])|\.Nonempty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Empty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Type(?![\p{L}\p{N}_'])|ℕ → ℝ|succ(?=\s)|\b(?:max|min)(?=\s)| → | : | = |&lt;|&gt;|(?<![\p{L}\p{N}_'.])\d+(?:\.\d+)?(?![\p{L}\p{N}_'])|[∀∃∞≥≤|∣≡∧∨¬↔≠∈⊆√π∑∫∘⇒⇔⊢↑⌊⌋⌈⌉]|(?<![\p{L}\p{N}_'])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/gu;
+  const base = /(?<![\p{L}\p{N}_'.])Nonempty(?![\p{L}\p{N}_'])|\.Nonempty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Empty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Type(?![\p{L}\p{N}_'])|ℕ → ℝ|succ(?=\s)|\b(?:max|min)(?=\s)| → | : | = |&lt;|&gt;|(?<![\p{L}\p{N}_'.])\d+(?:\.\d+)?(?![\p{L}\p{N}_'])|[∀∃∞≥≤|∣≡∧∨¬↔≠∈∉⊆√π∑∫∘•⇒⇔⊢↑⌊⌋⌈⌉]|(?<![\p{L}\p{N}_'])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/gu;
   // (and the board's objects with longer names, xs : List ℕ: variables too)
   const longer = [...objectNames].filter((n) => n.length > 1).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
-  const re = longer ? new RegExp(`(?<![\\p{L}\\p{N}_'.])(?:${longer})(?![\\p{L}\\p{N}_'])|${base.source}`, "gu") : base;
+  const quote = (n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const defs = tips && !prose ? [...defDocs.keys()].sort((a, b) => b.length - a.length).map(quote).join("|") : "";
+  const re = longer || defs ? new RegExp((defs ? `(?<![\\p{L}\\p{N}_'.])(?:${defs})(?![\\p{L}\\p{N}_'.])|` : "")
+    + (longer ? `(?<![\\p{L}\\p{N}_'.])(?:${longer})(?![\\p{L}\\p{N}_'])|` : "") + base.source, "gu") : base;
   return html.split(/(<[^>]*>)/).map((part, i) => {
     if (i % 2) return part; // a tag
     return part.replace(re, (m, ...rest) => {
       const at = rest[rest.length - 2], whole = rest[rest.length - 1];
+      // a definition of the game's (not a name on the board: that's a variable)
+      const def = defDocs.get(m);
+      if (def && !objectNames.has(m)) return `<span class="def sym" data-def="${attr(def.name)}" data-tip="${attr(def.doc)}">${m}</span>`;
       // a number: its type, when Lean's table says (2 : ℝ)
       if (/^\d/.test(m)) {
         const ty = tips && typeOfToken?.(m);
@@ -505,7 +527,7 @@ function decorate(html, tips, prose = false) {
       if (m === " = ") return ' <span class="eq">=</span> '; // so rfl & co. can light it up
       if (m === "&lt;") return tip(m, "<");
       if (m === "&gt;") return tip(m, ">");
-      if ("∀∃∞≥≤|∣≡∧∨¬↔≠∈⊆√π∑∫∘⇒⇔⊢↑".includes(m)) return tip(m);
+      if ("∀∃∞≥≤|∣≡∧∨¬↔≠∈∉⊆√π∑∫∘•⇒⇔⊢↑".includes(m)) return tip(m);
       if (m === "⌊" || m === "⌋") return tip(m, "⌊");
       if (m === "⌈" || m === "⌉") return tip(m, "⌈");
       if (m === "max" || m === "min") return tip(m);
