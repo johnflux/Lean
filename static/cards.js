@@ -652,8 +652,8 @@ const IMPORTED = {
   refine: { title: "Fill in", text: "Fill in some parts now, the rest later.", art: "⟨?_, ?_⟩", kind: "power", args: "required" },
   // (our own card: cancel the same thing on both sides)
   cancel: { title: "Cancel", art: "x + 1 = y + 1 ‹→› x = y", kind: "mirror", args: "none", smaller: true },
-  rw: { title: "Rewrite", text: "Replace one side of an equation by the other.", art: "▲ ⇄ ●", kind: "swap", args: "required" },
-  rewrite: { title: "Rewrite", text: "Replace one side of an equation by the other.", art: "▲ ⇄ ●", kind: "swap", args: "required" },
+  rw: { title: "Rewrite", text: "Replace something with what it equals.", art: "▲ ⇄ ●", kind: "swap", args: "required" },
+  rewrite: { title: "Rewrite", text: "Replace something with what it equals.", art: "▲ ⇄ ●", kind: "swap", args: "required" },
   rwa: { title: "Rewrite & match", text: "Rewrite, then finish with an assumption.", art: "▲ ⇄ ● ✓", kind: "swap", args: "required" },
   nth_rewrite: { title: "Rewrite one", text: "Rewrite just one occurrence.", art: "2 [h]", kind: "swap", args: "required" },
   exact: { title: "Match", text: "Finish with something that is exactly the goal.", art: "■ ≡ h", kind: "finish", args: "required" },
