@@ -2636,7 +2636,7 @@ const loading = (() => {
     $("storyBtn").classList.toggle("hidden", !((S.level.popup ?? S.level.introduction) || S.level.world_intro || S.level.world_image));
     let seen = true;
     try { seen = !!localStorage.getItem(`leancards.story.${LEVEL_ID}`); localStorage.setItem(`leancards.story.${LEVEL_ID}`, "1"); } catch { /* shown every time */ seen = false; }
-    if (S.level.number === 1 && (S.level.world_intro || S.level.world_image) && !seen) setTimeout(showStory, 0);
+    if (S.level.number === 1 && (S.level.world_intro || S.level.world_image) && !seen) PROSE_READY.then(showStory);  // (once the Markdown and maths readers are here)
     $("refBtn").classList.remove("hidden");
   }
   // Our own levels' one hint joins the same Hint link.
