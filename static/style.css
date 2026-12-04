@@ -393,16 +393,10 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .next-goal { cursor: pointer; }
 .next-goal:hover .goal-box.next { opacity: 1; border-color: var(--enemy); box-shadow: 0 0 12px #7cc4f544; }
 /* An equation fact you can click to swap with (a shortcut for rw). */
-/* Facts the card in play can use pulse softly, in that card's colour, until
-   you reach for one; then the one under the mouse lifts and lights. */
+/* Facts the card in play can use: still (the arrow shows what's aimed at);
+   the one under the mouse lifts and lights. */
 .you { --cue: #7cc4f5; }
-.chip.usable { cursor: pointer; animation: beckon 1.1s ease-in-out infinite; }
-/* (no glow: the fact's own border and background breathe in the card's colour) */
-/* (a firm throb: the border takes the card's colour, the inside warms, and
-   it swells a little — no glow) */
-@keyframes beckon { 50% { border-color: var(--cue); transform: scale(1.06);
-  background-color: color-mix(in srgb, var(--cue) 28%, #1d3352); } }
-.you.reached .chip.usable { animation: none; }
+.chip.usable { cursor: pointer; }
 /* (an equation with nothing picked up: clickable, quietly) */
 .chip.clickable { cursor: pointer; }
 .chip.usable:hover, .chip.clickable:hover { transform: translateY(-2px); animation: none;

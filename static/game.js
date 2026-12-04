@@ -2062,8 +2062,9 @@ function hideLore() {
 }
 document.addEventListener("mouseover", (e) => {
   const t = e.target.closest("[data-tip]");
-  // (nor tips over the goal while a card is picked up: it's for choosing where)
-  if (!t || (S.picking && t.closest("#goal")) || (typeTipOnly(t) && bracedHere(t))) { tipEl.hidden = true; hideLore(); return; }
+  // (nor tips over the goal, or a fact the card can use, while a card is
+  // picked up: they're for choosing what it acts on)
+  if (!t || (S.picking && t.closest("#goal, .chip.usable")) || (typeTipOnly(t) && bracedHere(t))) { tipEl.hidden = true; hideLore(); return; }
   if ((longTip(t.dataset.tip) || t.classList.contains("def")) && loreHere(t)) { tipEl.hidden = true; showLore(t); return; }
   hideLore();
   tipEl.innerHTML = tipHTML(t.dataset.tip);
