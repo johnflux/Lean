@@ -1402,6 +1402,16 @@ function headOf(t) {
 const goalFacts = (goal) => goal.hyps.filter((h) => !isThing(h) && isStatement(h, goal));
 const anywhere = (goal, re) => [goal.target, ...goalFacts(goal).map((h) => h.type)].some((x) => re.test(x));
 const headIn = (goal, ops) => ops.includes(headOf(goal.target));
+// What a goal-or-fact tactic can work on. symm turns round only what's
+// outermost — a = b ∨ c = d becomes c = d ∨ a = b, its equations untouched —
+// and only a relation that goes both ways: =, ≠, ↔, ∧, ∨ (not →, not <).
+const SYMMETRIC = ["=", "≠", "↔", "∧", "∨"];
+const WORKS_ON = {
+  symm: (x) => SYMMETRIC.includes(headOf(x)),
+  push_neg: (x) => /¬/.test(x),
+  norm_cast: (x) => /↑/.test(x),
+  push_cast: (x) => /↑/.test(x),
+};
 const CANT = {
   // (two choices: an or)
   left: (g) => headIn(g, ["=", "≠", "∧", "↔", "∃", "∀", "→", "¬", "True", "False"]),
@@ -1414,7 +1424,7 @@ const CANT = {
   rfl: (g) => headIn(g, ["∧", "∨", "∃", "∀", "→", "¬", "<", ">", "≠", "True", "False"]),
   funext: (g) => !headIn(g, ["="]),
   trans: (g) => headIn(g, ["∀", "∃", "∧", "∨", "¬", "True", "False"]),
-  symm: (g) => !anywhere(g, /=|≠|↔/),
+  symm: (g) => ![g.target, ...goalFacts(g).map((h) => h.type)].some(WORKS_ON.symm),
   // (they need an assumption to work with)
   // (any assumption at all: h : False counts, and isn't a "fact" here)
   contradiction: (g) => !g.hyps.length,
@@ -1918,11 +1928,14 @@ function importedCard(t, level) {
     // own tactic, Knights' knave_interp say, too: Lean says if it fits.)
     // symm: only on an =, ≠ or ↔ — the goal by default, aimed at as a
     // whole, or a fact. (contrapose takes the fact's name, no "at".)
+    // The goal (the default: aimed at as a whole) or a fact, each only
+    // where the tactic has something to work on (WORKS_ON).
     card.pickTitle = "";
-    const fits = t === "symm" ? (x) => /=|≠|↔/.test(x) : () => true;
+    const fits = WORKS_ON[t] ?? (() => true);
+    const goalFits = t.startsWith("contrapose") ? (x) => headOf(x) === "→" : fits;
     const at = (n) => (t.startsWith("contrapose") ? n : `at ${n}`);
     card.choices = (goal) => [
-      ...(t === "symm" && fits(goal.target) ? [{ tag: "the goal", label: "", span: [0, goal.target.length], move: { card: t } }] : []),
+      ...(goalFits(goal.target) ? [{ tag: "the goal", label: "", span: [0, goal.target.length], move: { card: t } }] : []),
       ...facts(goal).filter((h) => fits(h.type)).flatMap((h) => h.names.map((n) => ({ tag: at(n), fact: n, label: h.type, move: mv(at(n)) }))),
     ];
     // (one that runs another tactic — repeat, try — needs it typed: repeat
