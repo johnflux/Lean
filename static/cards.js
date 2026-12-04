@@ -1803,6 +1803,12 @@ function importedCard(t, level) {
         }),
       ];
     };
+    // (each also a place in the goal, where it rewrites: every whole
+    // occurrence of what it replaces, so the arrow can point at Antitone
+    // in the formula itself, not only at the bar)
+    const listed = card.choices;
+    card.choices = (goal, ms) => listed(goal, ms).map((c) => (c.at || !c.from || c.span || c.spans ? c
+      : ((sp) => (sp.length ? { ...c, spans: sp } : c))(occurrences(goal.target, c.from))));
     card.input = { placeholder: "or type: h1, ← h2 at h3", toArgs: (v) => (v.startsWith("[") ? v : v.replace(/^(.*?)(\s+at\s+.*)?$/, "[$1]$2")),
       suggest: (goal) => [...facts(goal).flatMap((h) => h.names), ...theorems.map((th) => th.name)] };
   } else if (t === "exact") {
@@ -2110,6 +2116,15 @@ function firstSentence(md) {
 }
 
 // Does `text` mention `part` as a whole (so y isn't found inside y')?
+// Where part appears whole in text: [start, end) of each.
+function occurrences(text, part) {
+  const out = [], edge = (ch) => !ch || !/[\w'₀-₉]/.test(ch);
+  if (!part) return out;
+  for (let j = text.indexOf(part); j >= 0; j = text.indexOf(part, j + 1)) {
+    if (edge(text[j - 1]) && edge(text[j + part.length])) out.push([j, j + part.length]);
+  }
+  return out;
+}
 function mentions(text, part) {
   const i = text.indexOf(part);
   if (i < 0 || !part) return false;
