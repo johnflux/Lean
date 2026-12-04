@@ -2801,6 +2801,12 @@ function nudgeCard() {
 // picks it up; the card in the middle dragged back down to the hand is put
 // back. (Short of where it's going, it slides back where it was.)
 let cardDrag = null, dragEnded = false;
+// The click a drag's release makes isn't one. (It comes straight after, if
+// at all — so not swallowing a later, real one.)
+function endedDrag() {
+  dragEnded = true;
+  setTimeout(() => { dragEnded = false; });
+}
 // (the top of the fan, where the cards rest)
 const handTop = () => Math.min(...[...$("hand").querySelectorAll(".card-slot:not(.centred)")].map((x) => restRect(x).top), innerHeight - 120);
 $("hand").addEventListener("pointerdown", (e) => {
@@ -2838,7 +2844,7 @@ function endCardDrag(e, cancel = false) {
   const drop = !cancel && d.el.classList.contains("will-drop");
   d.el.classList.remove("dragging", "will-drop");
   document.body.classList.remove("card-dragging");
-  dragEnded = true;  // (the click this release makes isn't one)
+  endedDrag();
   if (!drop) return;
   if (d.back) return unstage();
   S.picking = S.active = null;
@@ -2865,38 +2871,51 @@ function dropMoves(src, isVar, target) {
   const st = playState(), typeOf = (n) => g.hyps.find((h) => h.names.includes(n))?.type ?? "";
   const word = (c) => String(c.tag ?? "").split(/\s+/);
   const out = [], seen = new Set();
-  const fits = (k, c, from, to) => {
+  // (rw with the fact itself, either way round — not with something built
+  // from it, eq_true h)
+  const rwWith = (c, from) => c.fact === from && (c.move.args == null || new RegExp(`^\\[(← )?${reEsc(from)}\\]`).test(c.move.args));
+  const exactHere = S.level.cards.some((id) => CARDS[id].name === "exact" && !CARDS[id].spent?.(st));
+  const fits = (k, c, from, to, swapped) => {
+    if (swapped && !["apply", "specialize"].includes(k.name)) return false;
     if (isVar) return k.name === "specialize" && to != null && c.fact === to && word(c)[1] === from;
     if (to == null) {
       if (c.at) return false;
       if (k.name === "exact") return c.fact === from && unparen(c.label ?? "") === unparen(g.target);
-      if (k.name === "apply") return c.fact === from && c.tag === from && canWorkBack(typeOf(from), g.target);
-      return RW_CARDS.includes(k.name) && c.fact === from;
+      // (apply also finishes with what's exactly the goal — when there's no exact to)
+      if (k.name === "apply") return c.fact === from && c.tag === from
+        && (canWorkBack(typeOf(from), g.target) || (!exactHere && unparen(typeOf(from)) === unparen(g.target)));
+      return RW_CARDS.includes(k.name) && rwWith(c, from);
     }
-    if (RW_CARDS.includes(k.name)) return c.fact === from && c.at === to;
+    if (RW_CARDS.includes(k.name)) return rwWith(c, from) && c.at === to;
     if (k.name === "apply") return c.at === to && c.move.args === `${from} at ${to}`;
     if (k.name === "specialize") return c.fact === to && word(c).slice(1).includes(from);
     return false;
   };
-  const collect = (from, to) => S.level.cards.forEach((id, slot) => {
+  const collect = (from, to, swapped = false) => S.level.cards.forEach((id, slot) => {
     const k = CARDS[id];
     if (k.family || k.spent?.(st)) return;
-    if (!isVar && to != null && k.name === "contradiction" && opposite(typeOf(from), typeOf(to))) {
+    if (!swapped && !isVar && to != null && k.name === "contradiction" && opposite(typeOf(from), typeOf(to))) {
       if (!seen.has("contradiction")) { seen.add("contradiction"); out.push({ slot, move: { card: id }, says: "contradiction", label: "" }); }
       return;
     }
     let cs;
     try { cs = k.choices?.(g, moves()) ?? []; } catch { return; }
     for (const c of cs) {
-      if (!fits(k, c, from, to)) continue;
+      if (!fits(k, c, from, to, swapped)) continue;
       const says = c.move.args != null ? `${k.name} ${c.move.args}` : `${k.name} ${c.tag ?? ""}`.trim();
-      if (!seen.has(says)) { seen.add(says); out.push({ slot, move: c.move, says, label: c.label ?? "" }); }
+      // (said as what it does: exact finishes; apply leaves its premise to
+      // prove; the rest, what the fact becomes)
+      const note = to != null || isVar ? null : k.name === "exact" ? ["finishes it", ""]
+        : k.name === "apply" && unparen(typeOf(from)) === unparen(g.target) ? ["finishes it", ""]
+        : k.name === "apply" ? ((p) => (p ? ["leaves", p] : ["", ""]))(!typeOf(from).startsWith("∀") && splitTop(unparen(typeOf(from)), [" → "])?.[0])
+        : null;
+      if (!seen.has(says)) { seen.add(says); out.push({ slot, move: c.move, says, note: note?.[0] ?? "", label: note ? note[1] : c.label ?? "" }); }
     }
   });
   collect(src, target);
   // (dropped the other way round — the fact onto the implication, with no
   // specialize to hand — what there is, the other way)
-  if (!out.length && !isVar && target != null) collect(target, src);
+  if (!out.length && !isVar && target != null) collect(target, src, true);
   return out;
 }
 let factDrag = null;
@@ -2941,7 +2960,7 @@ function endFactDrag(e, cancel = false) {
   if (!d || e.pointerId !== d.id) return;
   factDrag = null;
   if (!d.on) return;
-  dragEnded = true;  // (the click this release makes isn't one)
+  endedDrag();
   const over = !cancel && dropOver(e.clientX, e.clientY);
   const ms = (over && d.moves.get(over)) || [];
   for (const el of d.moves.keys()) el.classList.remove("drop-ok", "drop-over");
@@ -2964,7 +2983,7 @@ function dropMenu(ms, x, y) {
   closeDropMenu();
   const m = Object.assign(document.createElement("div"), { id: "dropMenu", className: "drop-menu" });
   m.innerHTML = ms.map((o, i) => `<button data-i="${i}"><span class="drop-says">${esc(o.says)}</span>`
-    + (o.label ? `<span class="drop-label">${mathHTML(o.label)}</span>` : "") + "</button>").join("");
+    + (o.note || o.label ? `<span class="drop-label">${o.note ? `<span class="drop-note">${esc(o.note)}</span> ` : ""}${o.label ? mathHTML(o.label) : ""}</span>` : "") + "</button>").join("");
   document.body.append(m);
   const r = m.getBoundingClientRect();
   m.style.left = `${Math.max(8, Math.min(x - 12, innerWidth - r.width - 8))}px`;

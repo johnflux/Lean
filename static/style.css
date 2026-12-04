@@ -1060,3 +1060,4 @@ body.fact-dragging, body.fact-dragging * { cursor: grabbing !important; user-sel
 .drop-menu button:hover { background: #ffd84a1c; }
 .drop-says { font: 14px ui-monospace, Menlo, monospace; color: #ffd84a; }
 .drop-label { font: 17px var(--math); }
+.drop-note { font: 14px Georgia, serif; color: var(--muted, #91a7bf); }

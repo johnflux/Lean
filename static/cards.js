@@ -1470,6 +1470,39 @@ function endsIn(stmt, goal) {
   }
   return false;
 }
+// Can apply work back from this statement to the goal: after one or more of
+// its ∀s and premises, what's left is the goal (its ∀'s variables filled in
+// from the goal)? (Nothing to peel off — the goal itself — is exact's.)
+function canWorkBack(stmt, goal) {
+  const want = unparen(goal), vars = [];
+  let t = unparen(stmt);
+  for (let n = 0; t && n < 12; n++) {
+    if (n && (t === want || (vars.length && matchPattern(t, vars, want, true)))) return true;
+    if (t.startsWith("∀")) {
+      const body = forallBody(t);
+      if (body == null) return false;
+      // (its names: ∀ x y : ℕ, ∀ (x : ℕ) (h : …), ∀ ε > 0)
+      const head = t.slice(1, t.length - body.length).replace(/,\s*$/, "");
+      vars.push(...head.split(/[()]/).flatMap((g) => g.split(/:|[≥>≤<∈∉⊆≠]/)[0].trim().split(/\s+/)).filter(Boolean));
+      t = unparen(body);
+      continue;
+    }
+    const s = splitTop(t, [" → "]);
+    if (!s) return false;
+    t = unparen(s[1]);
+  }
+  return false;
+}
+// Do two statements say opposite things: P and ¬P, a = b and a ≠ b?
+function opposite(a, b) {
+  const neg = (s) => {
+    s = unparen(s);
+    if (s.startsWith("¬")) return unparen(s.slice(1).trim());
+    const ne = splitTop(s, [" ≠ "]);
+    return ne ? `${ne[0]} = ${ne[1]}` : null;
+  };
+  return neg(a) === unparen(b) || neg(b) === unparen(a);
+}
 // What a ∀ says of its variables: the text after its binder's comma.
 function forallBody(t) {
   let d = 0;
