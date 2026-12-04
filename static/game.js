@@ -480,6 +480,7 @@ function animateGoalChanges(count) {
 // one line at full size; one line a bit smaller; split at "=" onto two lines
 // (as big as fits); smaller still; and finally ordinary wrapping.
 const GOAL_MAX_PX = 40, GOAL_SPLIT_BELOW_PX = 30, GOAL_MIN_PX = 18;
+const GOAL_SHRINK_PX = 22;  // (smallest a goal that fits its width is made, to fit the height)
 // (split as far as it goes and still under this, its lines wrap instead —
 // at a larger size, the box growing downwards)
 const GOAL_WRAP_BELOW_PX = 20;
@@ -595,21 +596,34 @@ function fitGoal() {
   // Still too small (no more places to split — inside brackets, say): the
   // box grows downwards instead. Lines wrap, at the largest size the right
   // column has the height for — not shrunk to fit the width.
+  // (the height the column has with the hand where it rests, not slid
+  // down: sized to the extra room the tuck gives, the goal kept the hand
+  // tucked — one state or the other, by chance)
+  const col = $("right");
+  const cs = getComputedStyle(col), room = parseFloat(col.style.getPropertyValue("--room")) - (document.body.classList.contains("tucked") ? +col.dataset.tuckRoom || 0 : 0);
+  const height = !isFinite(room) ? col.clientHeight : cs.boxSizing === "border-box" ? room - parseFloat(cs.borderTopWidth) - parseFloat(cs.borderBottomWidth) : room + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+  // (too tall: the column overflows, or squeezes You, which then scrolls)
+  const you = $("you");
+  const tooTall = () => col.scrollHeight > height + 1 || you.scrollHeight > you.clientHeight + 2;
   if (px < GOAL_WRAP_BELOW_PX) {
     el.style.whiteSpace = "normal";
-    // (the height the column has with the hand where it rests, not slid
-    // down: sized to the extra room the tuck gives, the goal kept the hand
-    // tucked — one state or the other, by chance)
-    const col = $("right"), floor = Math.max(GOAL_MIN_PX, px);
-    const cs = getComputedStyle(col), room = parseFloat(col.style.getPropertyValue("--room")) - (document.body.classList.contains("tucked") ? +col.dataset.tuckRoom || 0 : 0);
-    const height = !isFinite(room) ? col.clientHeight : cs.boxSizing === "border-box" ? room - parseFloat(cs.borderTopWidth) - parseFloat(cs.borderBottomWidth) : room + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    const floor = Math.max(GOAL_MIN_PX, px);
     for (let f = GOAL_SPLIT_BELOW_PX; ; f -= 2) {
       el.style.fontSize = `${Math.max(f, floor)}px`;
-      if (f <= floor || col.scrollHeight <= height + 1) break;
+      if (f <= floor || !tooTall()) break;
     }
     return;
   }
-  el.style.fontSize = `${px}px`;
+  // Fitting its width, it may still be too tall (a goal over three lines at
+  // full size): smaller then, down to GOAL_SHRINK_PX, before the hand has
+  // to slide down out of the way for it.
+  // (if even that's too tall, full size: the hand slides down anyway, and
+  // a small goal as well would be the worst of both)
+  for (let f = px; ; f -= 2) {
+    el.style.fontSize = `${f}px`;
+    if (!tooTall()) break;
+    if (f <= Math.min(px, GOAL_SHRINK_PX)) { el.style.fontSize = `${px}px`; break; }
+  }
 }
 // Which connectives now start a line (the first thing in a side whose
 // parent is open), and so how wide the margin they hang in must be.
@@ -847,6 +861,18 @@ function centreOffset() {
   return { x, y: y - homeY };
 }
 addEventListener("resize", () => { if (S.level) { fitGoal(); renderHand(); } });
+// (and when the heading above changes height — its maths typeset once the
+// libraries are in, or the fonts arrive — so the columns start lower: fitted
+// again, or the goal sized for more room than it has pushes the hand down)
+if (typeof ResizeObserver === "function") {
+  let lastH = 0;
+  new ResizeObserver(([e]) => {
+    const h = Math.round(e.contentRect.height);
+    if (h === lastH) return;
+    lastH = h;
+    if (S.level) { fitGoal(); renderHand(); }
+  }).observe(document.querySelector(".level-head"));
+}
 
 function renderHand() {
   const cards = hand();
@@ -1040,7 +1066,12 @@ function fitColumns() {
   // (at rest too: a level with many facts slides the hand down rather than
   // squeeze You to a few lines; the card under the mouse still rises whole)
   // (what the left column says before a card is picked up just scrolls)
-  const tuck = [S.picking ? $("left") : null, $("right"), $("you")].some((c) => c && c.scrollHeight > c.clientHeight + 2);
+  const over = () => [S.picking ? $("left") : null, $("right"), $("you")].some((c) => c && c.scrollHeight > c.clientHeight + 2);
+  // (about to slide down: the goal is fitted again first, to the room as it
+  // is now — measured earlier, before the page had settled, it may not have
+  // shrunk to fit — and the hand slides only if that's still not enough)
+  if (over() && !document.body.classList.contains("tucked")) fitGoal();
+  const tuck = over();
   document.body.classList.toggle("tucked", tuck);
   if (tuck) fit(TUCK);
   // A card played in place (no room in the middle) rises only as far as it
@@ -2840,7 +2871,13 @@ const loading = (() => {
       document.body.classList.add("ready");
       // (no scrollbars flashing while the panels rise in: see .entering)
       document.body.classList.add("entering");
-      setTimeout(() => document.body.classList.remove("entering"), 1000);
+      // (and, risen, everything fitted again where it now is: measured while
+      // rising, the panels were out of place — the goal sized for room it
+      // hasn't, which slid the hand down)
+      setTimeout(() => {
+        document.body.classList.remove("entering");
+        if (S.level) { document.body.classList.remove("tucked"); fitColumns(); fitGoal(); renderHand(); }
+      }, 1000);
       const l = $("loader");
       if (l.classList.contains("hidden")) return;
       l.classList.add("leaving");
