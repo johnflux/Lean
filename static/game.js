@@ -1651,7 +1651,7 @@ async function resolve(slot, move) {
   else if (CARDS[S.level.cards[slot]].flies) flyIntoGoal(choiceLabel(slot, move));
   if (r.solved) {
     markSolved(LEVEL_ID);
-    await sleep(700);
+    await victory(!!S.level.world_end);
     showWin({ world: S.level.world_end, script: r.tactics.join("\n"),
       unlock: S.level.theorem ? `${S.level.imported ? "New theorem" : "New card"}: ${S.level.theorem}` : "",
       text: S.level.recap ? storyHTML(S.level.recap) : S.level.conclusion ? proseHTML(S.level.conclusion) : "" });
@@ -1667,6 +1667,128 @@ function showWin({ world, script, unlock = "", text = "" }) {
   $("nextBtn").textContent = world ? "Next world →" : "Next level →";
   $("win").classList.remove("hidden");
   celebrate(world ? 70 : 34);
+  // (and more confetti, raining down over the box)
+  if (!calm()) confettiRain(world ? 160 : 90);
+}
+
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// The level solved, before the win box: a flash and a shockwave out of the
+// goal, confetti bursting from it and from both lower corners, over
+// everything, the hand's cards flung into the air, the board jolted. Then a
+// couple of seconds to enjoy it.
+async function victory(world) {
+  if (calm()) return sleep(700);
+  const g = $("goal").getBoundingClientRect();
+  const cx = g.left + g.width / 2, cy = g.top + g.height / 2;
+  $("goal").animate([{ filter: "brightness(3) drop-shadow(0 0 30px #fff6d6)" }, { filter: "none" }], { duration: 900, easing: "ease-out" });
+  shockwave(cx, cy);
+  document.querySelector(".arena").animate(
+    [0, -9, 8, -6, 4, -2, 0].map((x, i) => ({ transform: `translate(${x}px, ${i % 2 ? 4 : -3}px)` })),
+    { duration: 420, easing: "ease-out" });
+  confettiBurst(cx, cy, world ? 220 : 140, { angle: -Math.PI / 2, spread: 2 * Math.PI, speed: [500, 1300] });
+  const H = innerHeight, W = innerWidth;
+  setTimeout(() => {
+    confettiBurst(0, H, world ? 110 : 70, { angle: -Math.PI / 3, spread: .5, speed: [900, 1700] });
+    confettiBurst(W, H, world ? 110 : 70, { angle: -2 * Math.PI / 3, spread: .5, speed: [900, 1700] });
+  }, 250);
+  flingCards(cx);
+  await sleep(world ? 2500 : 2000);
+}
+
+// A ring of light spreading from (x, y).
+function shockwave(x, y) {
+  const r = Object.assign(document.createElement("i"), { className: "shockwave" });
+  Object.assign(r.style, { left: `${x}px`, top: `${y}px` });
+  document.body.appendChild(r);
+  r.animate([{ transform: "translate(-50%, -50%) scale(.1)", opacity: 1 }, { transform: "translate(-50%, -50%) scale(9)", opacity: 0 }],
+    { duration: 800, easing: "cubic-bezier(.1, .8, .3, 1)" }).finished.then(() => r.remove());
+}
+
+// The hand's cards thrown up and away (from the goal's side), spinning, and
+// falling off the bottom of the screen. Above the board while they fly;
+// replay puts them back (see replayBtn).
+function flingCards(cx) {
+  const hand = $("hand");
+  hand.style.zIndex = 5;
+  [...hand.querySelectorAll(".card-slot")].forEach((el, k) => {
+    const base = getComputedStyle(el).transform.replace("none", "");
+    const b = el.getBoundingClientRect();
+    const side = Math.sign(b.left + b.width / 2 - cx) || (Math.random() < .5 ? -1 : 1);
+    const vx = side * (150 + Math.random() * 450), vy = -(900 + Math.random() * 600), G = 2600;
+    const spin = (Math.random() < .5 ? -1 : 1) * (360 + Math.random() * 540);
+    const T = 1.6, frames = [];
+    for (let i = 0; i <= 12; i++) {
+      const t = (i / 12) * T;
+      frames.push({ transform: `translate(${vx * t}px, ${vy * t + G * t * t / 2}px) ${base} rotate(${spin * t / T}deg)` });
+    }
+    el.animate(frames, { duration: T * 1000, delay: 120 + k * 45, easing: "linear", fill: "forwards" });
+  });
+}
+
+// Confetti: paper rectangles that tumble and flutter down, drawn on one
+// canvas above everything (the win box included); gone when they're all off
+// screen.
+const CONFETTI = ["#eac66e", "#fff1c4", "#7cc4f5", "#7ee08f", "#ff8fa3", "#c79bff", "#ffffff"];
+let confetti = null;
+function confettiLayer() {
+  if (confetti) return confetti;
+  const c = Object.assign(document.createElement("canvas"), { className: "confetti" });
+  document.body.appendChild(c);
+  const ctx = c.getContext("2d"), bits = [];
+  const fit = () => { const d = devicePixelRatio || 1; c.width = innerWidth * d; c.height = innerHeight * d; ctx.setTransform(d, 0, 0, d, 0, 0); };
+  fit();
+  addEventListener("resize", fit);
+  let last = performance.now();
+  const step = (now) => {
+    const dt = Math.min(.05, (now - last) / 1000);
+    last = now;
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    for (let i = bits.length - 1; i >= 0; i--) {
+      const p = bits[i];
+      if ((p.wait -= dt) > 0) continue;
+      p.vx *= Math.exp(-p.drag * dt);
+      p.vy = p.vy * Math.exp(-p.drag * dt) + 1400 * dt;
+      p.vy = Math.min(p.vy, p.fall);
+      p.x += (p.vx + Math.sin(p.phase) * 40) * dt;
+      p.y += p.vy * dt;
+      p.rot += p.spin * dt;
+      p.phase += p.flutter * dt;
+      if (p.y > innerHeight + 30) { bits.splice(i, 1); continue; }
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.scale(1, Math.cos(p.phase));
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    }
+    if (bits.length) requestAnimationFrame(step);
+    else { removeEventListener("resize", fit); c.remove(); confetti = null; }
+  };
+  confetti = { bits, start: () => { last = performance.now(); requestAnimationFrame(step); } };
+  confetti.start();
+  return confetti;
+}
+function confettiBit(x, y, vx, vy, wait = 0) {
+  const big = Math.random() < .3;
+  return { x, y, vx, vy, wait, w: big ? 9 : 6 + Math.random() * 3, h: big ? 14 : 8 + Math.random() * 6,
+    rot: Math.random() * 7, spin: (Math.random() - .5) * 14, phase: Math.random() * 7, flutter: 6 + Math.random() * 8,
+    drag: 1.2 + Math.random() * 1.2, fall: 160 + Math.random() * 140, color: CONFETTI[(Math.random() * CONFETTI.length) | 0] };
+}
+// n pieces out of (x, y), around angle (radians; spread wide), at speed [lo, hi] px/s.
+function confettiBurst(x, y, n, { angle, spread, speed: [lo, hi] }) {
+  const { bits } = confettiLayer();
+  for (let i = 0; i < n; i++) {
+    const a = angle + (Math.random() - .5) * spread, v = lo + Math.random() * (hi - lo);
+    bits.push(confettiBit(x, y, Math.cos(a) * v, Math.sin(a) * v));
+  }
+}
+// n pieces falling in from above the top of the screen, a few at a time.
+function confettiRain(n) {
+  const { bits } = confettiLayer();
+  for (let i = 0; i < n; i++)
+    bits.push(confettiBit(Math.random() * innerWidth, -20, (Math.random() - .5) * 200, 100 + Math.random() * 200, Math.random() * 1.5));
 }
 
 // Gold sparks burst out from behind the win box (more for a world done).
@@ -2724,6 +2846,147 @@ function endCardDrag(e, cancel = false) {
 }
 addEventListener("pointerup", (e) => endCardDrag(e));
 addEventListener("pointercancel", (e) => endCardDrag(e, true));
+// ---------- dragging facts ----------
+// A fact (or a variable) dragged onto another fact, or onto the goal, plays
+// what that means — with whichever card in the hand does it. What it's
+// dropped on is what changes:
+//   f : A → B onto a : A        apply f at a     (a becomes B)
+//   a : A onto f : A → B        specialize f a   (f becomes B)
+//   h : x = y onto a fact       rw [h] at it
+//   x onto h : ∀ n, P n         specialize h x
+//   a fact onto the goal        exact, apply (it ends in the goal), rw
+//   ¬P and P, either way        contradiction
+// Where it could go lights up as it's dragged; with more than one move
+// there, a little menu asks which.
+const RW_CARDS = ["rw", "rewrite"];
+function dropMoves(src, isVar, target) {
+  const g = goal();
+  if (!g) return [];
+  const st = playState(), typeOf = (n) => g.hyps.find((h) => h.names.includes(n))?.type ?? "";
+  const word = (c) => String(c.tag ?? "").split(/\s+/);
+  const out = [], seen = new Set();
+  const fits = (k, c, from, to) => {
+    if (isVar) return k.name === "specialize" && to != null && c.fact === to && word(c)[1] === from;
+    if (to == null) {
+      if (c.at) return false;
+      if (k.name === "exact") return c.fact === from && unparen(c.label ?? "") === unparen(g.target);
+      if (k.name === "apply") return c.fact === from && c.tag === from && canWorkBack(typeOf(from), g.target);
+      return RW_CARDS.includes(k.name) && c.fact === from;
+    }
+    if (RW_CARDS.includes(k.name)) return c.fact === from && c.at === to;
+    if (k.name === "apply") return c.at === to && c.move.args === `${from} at ${to}`;
+    if (k.name === "specialize") return c.fact === to && word(c).slice(1).includes(from);
+    return false;
+  };
+  const collect = (from, to) => S.level.cards.forEach((id, slot) => {
+    const k = CARDS[id];
+    if (k.family || k.spent?.(st)) return;
+    if (!isVar && to != null && k.name === "contradiction" && opposite(typeOf(from), typeOf(to))) {
+      if (!seen.has("contradiction")) { seen.add("contradiction"); out.push({ slot, move: { card: id }, says: "contradiction", label: "" }); }
+      return;
+    }
+    let cs;
+    try { cs = k.choices?.(g, moves()) ?? []; } catch { return; }
+    for (const c of cs) {
+      if (!fits(k, c, from, to)) continue;
+      const says = c.move.args != null ? `${k.name} ${c.move.args}` : `${k.name} ${c.tag ?? ""}`.trim();
+      if (!seen.has(says)) { seen.add(says); out.push({ slot, move: c.move, says, label: c.label ?? "" }); }
+    }
+  });
+  collect(src, target);
+  // (dropped the other way round — the fact onto the implication, with no
+  // specialize to hand — what there is, the other way)
+  if (!out.length && !isVar && target != null) collect(target, src);
+  return out;
+}
+let factDrag = null;
+for (const id of ["facts", "vars"]) $(id).addEventListener("pointerdown", (e) => {
+  const chip = e.target.closest(".chip[data-name]");
+  if (e.button !== 0 || !chip || chip.dataset.name === "proved" || S.busy || S.picking || S.result?.solved) return;
+  factDrag = { chip, name: chip.dataset.name, isVar: id === "vars", x0: e.clientX, y0: e.clientY, on: false, id: e.pointerId };
+});
+const dropTargets = () => [$("goal"), ...$("facts").querySelectorAll(".chip[data-name]:not([data-name=proved])")];
+const dropOver = (x, y) => document.elementFromPoint(x, y)?.closest?.("#goal, #facts .chip.drop-ok");
+addEventListener("pointermove", (e) => {
+  const d = factDrag;
+  if (!d || e.pointerId !== d.id) return;
+  if (!d.on) {
+    if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 8) return;
+    d.on = true;
+    getSelection()?.removeAllRanges();
+    tipEl.hidden = true;
+    const r = d.chip.getBoundingClientRect();
+    d.ghost = d.chip.cloneNode(true);
+    d.ghost.classList.add("drag-ghost");
+    const cs = getComputedStyle(d.chip);
+    Object.assign(d.ghost.style, { left: `${r.left}px`, top: `${r.top}px`, fontSize: cs.fontSize, padding: cs.padding });
+    document.body.append(d.ghost);
+    d.chip.classList.add("drag-src");
+    document.body.classList.add("fact-dragging");
+    // (where it could go, worked out once)
+    d.moves = new Map();
+    for (const el of dropTargets()) {
+      const to = el.id === "goal" ? null : el.dataset.name;
+      if (to === d.name) continue;
+      const ms = dropMoves(d.name, d.isVar, to);
+      if (ms.length) { d.moves.set(el, ms); el.classList.add("drop-ok"); }
+    }
+  }
+  d.ghost.style.transform = `translate(${e.clientX - d.x0}px, ${e.clientY - d.y0}px) rotate(-2deg)`;
+  const over = dropOver(e.clientX, e.clientY);
+  for (const el of d.moves.keys()) el.classList.toggle("drop-over", el === over);
+});
+function endFactDrag(e, cancel = false) {
+  const d = factDrag;
+  if (!d || e.pointerId !== d.id) return;
+  factDrag = null;
+  if (!d.on) return;
+  dragEnded = true;  // (the click this release makes isn't one)
+  const over = !cancel && dropOver(e.clientX, e.clientY);
+  const ms = (over && d.moves.get(over)) || [];
+  for (const el of d.moves.keys()) el.classList.remove("drop-ok", "drop-over");
+  d.chip.classList.remove("drag-src");
+  document.body.classList.remove("fact-dragging");
+  if (ms.length) {
+    d.ghost.remove();
+    if (ms.length === 1) return resolve(ms[0].slot, ms[0].move);
+    return dropMenu(ms, e.clientX, e.clientY);
+  }
+  // (nowhere to go: back where it came from)
+  d.ghost.classList.add("going-back");
+  d.ghost.style.transform = "";
+  setTimeout(() => d.ghost.remove(), 220);
+}
+addEventListener("pointerup", (e) => endFactDrag(e));
+addEventListener("pointercancel", (e) => endFactDrag(e, true));
+// More than one move where it was dropped: which?
+function dropMenu(ms, x, y) {
+  closeDropMenu();
+  const m = Object.assign(document.createElement("div"), { id: "dropMenu", className: "drop-menu" });
+  m.innerHTML = ms.map((o, i) => `<button data-i="${i}"><span class="drop-says">${esc(o.says)}</span>`
+    + (o.label ? `<span class="drop-label">${mathHTML(o.label)}</span>` : "") + "</button>").join("");
+  document.body.append(m);
+  const r = m.getBoundingClientRect();
+  m.style.left = `${Math.max(8, Math.min(x - 12, innerWidth - r.width - 8))}px`;
+  m.style.top = `${Math.max(8, Math.min(y + 10, innerHeight - r.height - 8))}px`;
+  m.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-i]");
+    if (!b) return;
+    const o = ms[+b.dataset.i];
+    closeDropMenu();
+    if (!S.busy) resolve(o.slot, o.move);
+  });
+  setTimeout(() => addEventListener("pointerdown", dropMenuAway, true));
+}
+function dropMenuAway(e) {
+  if (!e.target.closest?.("#dropMenu")) closeDropMenu();
+}
+function closeDropMenu() {
+  document.getElementById("dropMenu")?.remove();
+  removeEventListener("pointerdown", dropMenuAway, true);
+}
+addEventListener("keydown", (e) => { if (e.key === "Escape") closeDropMenu(); });
+
 addEventListener("click", (e) => {
   if (!dragEnded) return;
   dragEnded = false;
@@ -2816,6 +3079,9 @@ $("nextBtn").onclick = () => goToLevel(S.level.next);
 $("mapBtn").onclick = () => leaveTo($("world").href);
 $("replayBtn").onclick = async () => {
   $("win").classList.add("hidden");
+  // (the cards the win flung away, back in the hand)
+  $("hand").getAnimations({ subtree: true }).forEach((a) => a.cancel());
+  $("hand").style.zIndex = "";
   S.played = [];
   S.done = [];
   S.origins = {};
@@ -3004,7 +3270,7 @@ function toggleDebug(show = !debugOpen()) {
   }
   d.classList.toggle("hidden", !show);
 }
-const debugWin = (world) => showWin({ world, script: S.played.map((p) => JSON.stringify(p.move)).join("\n") || "(the moves played)" });
+const debugWin = async (world) => (await victory(world), showWin({ world, script: S.played.map((p) => JSON.stringify(p.move)).join("\n") || "(the moves played)" }));
 
 // While the level loads: if it takes more than half a second, a deck
 // shuffles in the middle of the board, saying what's happening; it fades as
