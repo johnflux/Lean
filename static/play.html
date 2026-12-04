@@ -54,16 +54,14 @@
     <div id="peekHelp" class="pick-help"></div>
   </div>
 
-  <!-- The card you've picked up, explained, with its options: the left
-       column is all its own. -->
+  <!-- The card you've picked up, explained: the left column is all its
+       own. -->
   <div id="pick" class="pick hidden">
     <div class="pick-head"><span id="pickName" class="pick-name"></span><span id="pickKind" class="pick-kind"></span></div>
     <div id="pickHelp" class="pick-help"></div>
-    <div class="pick-title" id="pickTitle"></div>
-    <div id="pickOptions" class="pick-options"></div>
     <!-- Cards that take something typed (use 4, have h : …, exact a term):
-         a box, and things on the board to drop into it. -->
-    <button type="button" id="entryOpen" class="entry-open hidden">✎ Type it instead</button>
+         a box, and things on the board to drop into it. (Opened from the
+         bar under the card: "Type it instead".) -->
     <form id="pickEntry" class="pick-entry hidden" autocomplete="off">
       <div class="entry-row"><span id="entryTactic" class="entry-tactic"></span><input id="entryInput" spellcheck="false"><button>Play</button></div>
       <div id="entryError" class="entry-error hidden"></div>
@@ -168,6 +166,18 @@
     <button id="nextBtn" class="primary">Next level →</button>
   </div>
 </div>
+
+  <!-- Aiming the card picked up (see aiming, game.js): an arrow from it to
+       what it acts on, with what that would do at its middle; and under
+       the card, any choices not on the board, and typing instead. -->
+  <svg id="aimArrow" class="aim-arrow hidden" aria-hidden="true"><path class="aim-shaft"></path><path class="aim-head"></path></svg>
+  <div id="aimLabel" class="aim-label hidden"></div>
+  <div id="aimBar" class="aim-bar hidden">
+    <div class="pick-title" id="pickTitle"></div>
+    <div id="pickOptions" class="pick-options"></div>
+    <button type="button" id="entryOpen" class="entry-open hidden">✎ Type it instead</button>
+  </div>
+
 
 <script src="page.js"></script>
 <script src="stars.js"></script>

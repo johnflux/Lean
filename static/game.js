@@ -668,6 +668,8 @@ function factMode(P) {
 }
 // …and likewise a card that picks a number (induction): click the number.
 const onBoard = (c) => c.fact || c.var;
+// …or a place in the goal (a rule's: succ 0 → 1 there)
+const placed = (c) => !!(c.span || (!c.at && c.spans?.length));
 
 // The card you've picked up: its name, what it does in plain words, its
 // options (if it has any), and Play.
@@ -765,11 +767,10 @@ function renderPick() {
   $("pick").classList.toggle("hidden", !P);
   renderPeek();
   if (!P) return;
+  aimStart();
   const k = CARDS[S.level.cards[P.slot]];
-  // It sits by what you pick from: under You when the choice is one of your
-  // facts or numbers (rw h, exact h, induction n), else under the goal it
-  // changes (use 4, intro, constructor …). (Only moved when that changes:
-  // moving it takes the cursor out of the box.)
+  // The left column explains the card; what it can act on is aimed at (see
+  // aiming): things on the board directly, the rest listed under the card.
 
   // (its rule takes the colour of the card being played)
   const cardEl = $("hand").querySelector(`[data-slot="${P.slot}"] .card`);
@@ -797,11 +798,11 @@ function renderPick() {
   if (factMode(P) || opts.some((c) => c.var)) {
     // The facts in You are the choice: no second list of them here — just
     // whatever else there is to pick (theorems, say).
-    // (No instructions: the facts it can use pulse, and that says it.)
+    // (No instructions here: the arrow asks.)
     // (and the chosen fact's own options, when it has several: which way,
     // what to plug in)
     const mine = cur?.fact ? opts.filter((x) => x.fact === cur.fact && x.at === cur.at) : [];
-    const rest = opts.map((c, i) => [c, i]).filter(([c]) => (!onBoard(c) || (mine.length > 1 && mine.includes(c))) && shown(c));
+    const rest = opts.map((c, i) => [c, i]).filter(([c]) => (!onBoard(c) || (mine.length > 1 && mine.includes(c))) && !placed(c) && shown(c));
     $("pickTitle").textContent = "";
     setHTML($("pickOptions"), whereRow + rest.map(([c, i]) => option(c, i)).join(""));
     return;
@@ -812,8 +813,9 @@ function renderPick() {
   $("pickTitle").textContent = P.choices === null || only ? "" : opts.length ? (k.pickTitle || "Choose")
     : k.input ? "" : "Nothing for this card to do here.";
   // (a long list — apply's every theorem — shows its first few, and the rest
-  // on asking)
-  let list = opts.map((c, i) => [c, i]).filter(([c]) => shown(c));
+  // on asking; not those with a place in the goal: the arrow aims there)
+  let list = opts.map((c, i) => [c, i]).filter(([c]) => shown(c) && !placed(c));
+  if (opts.length && !list.length) $("pickTitle").textContent = "";
   const all = list.length;
   if (all > FEW + 2 && !P.showAll) list = list.filter(([, i], n) => n < FEW || i === P.idx);
   setHTML($("pickOptions"), whereRow + list.map(([c, i]) => option(c, i)).join("")
@@ -1098,8 +1100,8 @@ function placeSpot(cards) {
 
 // ---------- playing ----------
 
-// Playing takes two steps: pick the card up (it moves to the middle and the
-// details panel explains it, with any options), then play it.
+// Playing takes two steps: pick the card up (it moves to the middle, the
+// left column explains it, and it's aimed: see aiming), then play it.
 // The facts a card can use pulse until you reach for one.
 for (const id of ["facts", "vars"]) {
   $(id).addEventListener("mouseover", (e) => {
@@ -1135,9 +1137,10 @@ function pickUp(slot) {
   // Nothing chosen to start with (idx -1): you pick.
   // (A card you type for starts with nothing to choose — just the box.)
   const choices = k.choices ? k.choices(goal(), moves()) : k.input ? [] : null;
-  // (one option and nothing to type — Cancel's one place — is chosen
-  // already: the goal shows what it does, and the card plays it)
-  S.picking = { slot, choices, idx: choices?.length === 1 && !k.input ? 0 : -1 };
+  // (one option — Cancel's one place, induction's one number — is chosen
+  // already: the arrow points at it, the goal shows what it does, and the
+  // card plays it; typing instead, if the card takes that, unchooses it)
+  S.picking = { slot, choices, idx: choices?.length === 1 ? 0 : -1 };
   S.active = slot;
   S.sel = Math.max(0, hand().findIndex((x) => x.slot === slot));
   render();
@@ -1211,6 +1214,7 @@ function setupEntry(k, value = "", error = "") {
 }
 
 $("entryOpen").addEventListener("click", () => {
+  if (S.picking) S.picking.idx = -1;  // (what's typed is what plays)
   $("entryOpen").classList.add("hidden");
   $("pickEntry").classList.remove("hidden");
   syncTable();
@@ -1495,11 +1499,14 @@ function commit() {
   // plays bare.
   if (k.input?.optional && !P.choices[P.idx]) return resolve(P.slot, { card: id });
   if (!P.choices.length && !k.input) return fizzle(P.slot);
-  // Nothing chosen yet: the assumptions (or numbers) it needs throb again —
-  // that's what to click — and the panel gives a nudge.
+  // Nothing chosen, but the arrow points at something (the one fact there
+  // is, either way round): that, as it says.
+  if (!P.choices[P.idx] && aim.t && aim.armed) P.idx = aim.t.i;
+  // Nothing chosen yet: what it can act on throbs again, and the arrow's
+  // question (on which number? where?) gives a nudge.
   if (!P.choices[P.idx]) {
     $("you").classList.remove("reached");
-    $("pick").animate([{ transform: "translateX(0)" }, { transform: "translateX(8px)" }, { transform: "translateX(-6px)" }, { transform: "none" }], { duration: 260 });
+    aimNudge();
     return;
   }
   return resolve(P.slot, P.choices[P.idx].move);
@@ -1830,6 +1837,7 @@ document.addEventListener("keydown", (e) => {
   const P = S.picking;
   if (!P && S.openFamily != null && (k === "escape" || k === "b" || k === "backspace")) { e.preventDefault(); return closePack(); }
   if (P) {
+    aim.kbd = true;  // (the arrow follows the keys now, not the mouse)
     // Options are one per row: ↑/↓ (or ←/→) move between them.
     const n = P.choices?.length ?? 0;
     // (the keys take over from the mouse: what it rests on stops previewing)
@@ -1880,8 +1888,11 @@ document.addEventListener("mouseover", (e) => {
   select(w ? +w.dataset.i : -1);
 });
 $("hand").addEventListener("click", (e) => {
-  // Clicking the card in the middle plays it.
-  if (S.picking && e.target.closest(".card-slot.centred")) return commit();
+  // Clicking the card in the middle plays it. (Raised where it lies, on a
+  // small screen, it's under the next card's place to click: its own box
+  // decides.)
+  const up = pickedCard()?.getBoundingClientRect();
+  if (S.picking && (e.target.closest(".card-slot.centred") || (up && distTo(up, e.clientX, e.clientY) === 0))) return commit();
   const w = e.target.closest(".hit");
   if (!w || S.busy) return;
   // Clicking a card in the hand picks it up (swapping for one already up).
@@ -1928,19 +1939,18 @@ $("pickOptions").addEventListener("mouseover", (e) => {
     const inp = $("entryInput"), typed = i !== undefined && S.picking.choices?.[i]?.move?.args;
     inp.placeholder = typed || (inp.dataset.placeholder ?? "");
   }
-  setHover(i);
+  // (and it's aimed at: see aiming)
 });
 $("pickOptions").addEventListener("mouseleave", () => {
   $("entryInput").placeholder = $("entryInput").dataset.placeholder ?? "";
-  setHover(undefined);
 });
-// The option under the mouse (P.hover), previewed on the board — and, for a
-// place in the goal, aimed at (P.aim) — redrawn only when it changes.
-function setHover(i, aim = false) {
+// The option aimed at (P.hover), previewed on the board — and lit in the
+// list, as if hovered (P.aim) — redrawn only when it changes.
+function setHover(i, lit = false) {
   const P = S.picking;
-  if (!P || (P.hover === i && (!aim || P.aim === i))) return;
+  if (!P || (P.hover === i && (!lit || P.aim === i))) return;
   P.hover = i;
-  if (aim) P.aim = i;
+  if (lit) P.aim = i;
   render();
 }
 // A tip (see TIPS in cards.js): what it means; then under one "Examples"
@@ -2164,17 +2174,7 @@ function goalChoiceAt(e) {
   });
   return best;
 }
-$("goal").addEventListener("mousemove", (e) => {
-  const P = S.picking;
-  if (!P) return;
-  const i = goalChoiceAt(e);
-  $("goal").classList.toggle("aimable", i >= 0);
-  setHover(i >= 0 ? i : undefined, true);
-});
-$("goal").addEventListener("mouseleave", () => {
-  $("goal").classList.remove("aimable");
-  setHover(undefined, true);
-});
+// (hovering a place aims the arrow there: see aiming)
 $("goal").addEventListener("click", (e) => {
   const P = S.picking, i = goalChoiceAt(e);
   if (!P || i < 0) return;
@@ -2186,6 +2186,256 @@ $("goal").addEventListener("click", (e) => {
   $("goal").classList.remove("aimable");
   commit();
 });
+
+// ---------- aiming ----------
+// A card picked up that acts on something — a number (induction), a fact
+// (rw, exact), a place in the goal (a rule), one of the choices under it —
+// is aimed: an arrow from the card follows the mouse, and near something it
+// can act on it snaps there (and stays, until something else is nearer or
+// the mouse goes well away). The goal shows what that would do, the arrow
+// says it, and a click plays it. With one thing to act on, or one chosen
+// (a fact clicked: click it again to flip it), the arrow points there
+// already, and a click on the card plays it. A click far from anything puts
+// the card back. Keys move the arrow from one to the next.
+const aim = { x: null, y: null, ev: null, kbd: false, touch: false, t: null, armed: false, board: false, moved: true, snap: null };
+const AIM_SNAP = 80, AIM_KEEP = 130;
+const tableOpen = () => !$("table").classList.contains("hidden");
+const aimKey = (t) => (t ? `${t.kind}:${t.name ?? t.i}` : "");
+const distTo = (r, x, y) => Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+const pickedCard = () => S.picking && document.querySelector(`#hand .card-slot[data-slot="${S.picking.slot}"] .card`);
+
+// What the card can act on, where each is on the page: the numbers and facts
+// in You, the choices under the card, the places in the goal.
+function aimTargets() {
+  const P = S.picking, out = [];
+  if (!P?.choices?.length) return out;
+  const cur = P.choices[P.idx];
+  for (const el of $("vars").querySelectorAll(".chip[data-name]")) {
+    const i = P.choices.findIndex((c) => c.var === el.dataset.name);
+    if (i >= 0) out.push({ kind: "var", i, el, name: el.dataset.name });
+  }
+  if (factMode(P)) for (const el of $("facts").querySelectorAll(".chip[data-name]")) {
+    const name = el.dataset.name;
+    // (the fact's chosen option if it's the one chosen — rw's direction — else its first)
+    const c = cur?.fact === name ? cur : P.choices.find((x) => x.fact === name);
+    if (c) out.push({ kind: "fact", i: P.choices.indexOf(c), el, name });
+  }
+  for (const el of $("aimBar").querySelectorAll(".pick-opt, .pick-where button")) out.push({ kind: "option", i: +el.dataset.i, el });
+  out.push(...placeRects());
+  return out.map((t) => ({ ...t, r: t.r ?? t.el.getBoundingClientRect() })).filter((t) => t.r.width > 0);
+}
+// (the places in the goal: measured a few times a second, not every frame —
+// lining the drawing up with Lean's text takes a moment)
+let placeCache = { at: 0, P: null, list: [] };
+function placeRects() {
+  const P = S.picking, g = goal(), now = performance.now();
+  if (!P || !g) return [];
+  if (placeCache.P === P && now - placeCache.at < 200) return placeCache.list;
+  const list = [];
+  const spans = P.choices.map((ch, i) => [i, ch.span ?? (!ch.at && ch.spans?.[0])]).filter(([, sp]) => sp);
+  const at = spans.length ? lineUp($("goal"), g.target) : null;
+  for (const [i, [s0, e0]] of spans) {
+    const a = at?.[s0], b = at?.[e0 - 1];
+    if (!a || !b) continue;
+    const r = document.createRange();
+    try { r.setStart(a[0], a[1]); r.setEnd(b[0], b[1] + (b[3] ?? 1)); } catch { continue; }
+    const box = r.getBoundingClientRect();
+    if (box.width) list.push({ kind: "place", i, r: box });
+  }
+  placeCache = { at: now, P, list };
+  return list;
+}
+
+// Where the arrow points, from where the mouse is: inside something, that;
+// over the goal, the place under the mouse; else the nearest within reach —
+// or the one it's on still, till the mouse is well away from it.
+function snapFor(ts, e) {
+  const { x, y } = aim;
+  const card = pickedCard()?.getBoundingClientRect();
+  if (card && distTo(card, x, y) === 0) return null;
+  const area = (t) => t.r.width * t.r.height;
+  const inside = ts.filter((t) => t.kind !== "place" && distTo(t.r, x, y) === 0).sort((a, b) => area(a) - area(b));
+  if (inside.length) return inside[0];
+  if (e?.target?.closest?.("#goal")) {
+    const i = goalChoiceAt(e);
+    if (i >= 0) return ts.find((t) => t.kind === "place" && t.i === i) ?? { kind: "place", i, r: $("goal").getBoundingClientRect() };
+  }
+  let best = null, bd = Infinity;
+  for (const t of ts) { const d = distTo(t.r, x, y); if (d < bd) { bd = d; best = t; } }
+  const keep = aim.t && aim.armed && ts.find((t) => aimKey(t) === aimKey(aim.t));
+  if (keep && bd > 0 && distTo(keep.r, x, y) < AIM_KEEP) return keep;
+  return bd < AIM_SNAP ? best : null;
+}
+
+// Decide what the arrow points at (aim.t), and whether a click plays it
+// (aim.armed); the board previews it.
+function aimUpdate() {
+  const P = S.picking;
+  if (!P?.choices?.length || S.busy || tableOpen()) return aimSet(null, false);
+  const ts = aimTargets();
+  // (an arrow only for what's on the board: the choices under the card are
+  // right by it, and just light up)
+  aim.board = ts.some((t) => t.kind !== "option");
+  const chosen = P.choices[P.idx];
+  // (the board's own copy of a choice before the one under the card — a
+  // place in the goal is also listed there)
+  const order = [...ts.filter((t) => t.kind !== "option"), ...ts.filter((t) => t.kind === "option")];
+  const ofChoice = chosen ? order.find((t) => t.i === P.idx || (chosen.fact && t.kind === "fact" && t.name === chosen.fact)) : null;
+  // (one thing to act on — however many places show it)
+  const one = new Set(ts.map((t) => (t.kind === "fact" ? `f:${t.name}` : t.i))).size === 1;
+  const shown = one ? order[0] : ofChoice;
+  if (aim.kbd || aim.touch || aim.x == null) return aimSet(ofChoice ?? shown ?? null, true);
+  // (snapped afresh only when the mouse has moved: over the goal, finding
+  // the place under it lines the drawing up with Lean's text)
+  if (aim.moved) { aim.snap = snapFor(ts, aim.ev); aim.moved = false; }
+  const s = aim.snap && ts.find((t) => aimKey(t) === aimKey(aim.snap));
+  if (s) return aimSet(s, true);
+  // (away from them all: still pointing at the one there is, or the one
+  // chosen — played by a click on the card, not by one out here)
+  const card = pickedCard()?.getBoundingClientRect();
+  aimSet(shown ?? null, !!card && distTo(card, aim.x, aim.y) === 0);
+}
+function aimSet(t, armed) {
+  const before = aimKey(aim.t);
+  aim.t = t;
+  aim.armed = !!t && armed;
+  for (const el of document.querySelectorAll(".targeted")) if (el !== t?.el) el.classList.remove("targeted");
+  t?.el?.classList.add("targeted");
+  $("goal").classList.toggle("aimable", t?.kind === "place" && aim.armed);
+  // (the board previews it — or, unaimed, what's chosen)
+  if (before !== aimKey(t) && S.picking && !aim.kbd) setHover(t && t.i !== S.picking.idx ? t.i : undefined, true);
+}
+
+// The question the arrow asks before it points at anything.
+function aimQuestion(P, k) {
+  if (P.choices.some((c) => c.var)) return "on which number?";
+  if (factMode(P)) return P.choices.some((c) => !onBoard(c)) ? "with which fact or theorem?" : "with which fact?";
+  return (k.pickTitle ?? "").replace(/^\w/, (c) => c.toLowerCase()) || "choose";
+}
+// What it says: the card, and what it would do there.
+function aimText(P, t) {
+  const k = CARDS[S.level.cards[P.slot]];
+  const name = `<b class="aim-card">${esc(k.name)}</b>`;
+  if (!t) return `${name} <span class="aim-ask">${esc(aimQuestion(P, k))}</span>`;
+  const c = P.choices[t.i];
+  const what = t.kind === "var" ? `on ${mathHTML(t.name, [], { tips: false })}`
+    : `${t.kind === "fact" || c?.tag ? `<span class="aim-fact">${esc(t.kind === "fact" ? t.name : c.tag)}</span> ` : ""}${c?.label && c.label !== c.tag ? mathHTML(c.label, [], { tips: false }) : ""}`;
+  // (a fact with another way round: say how to get it)
+  const flips = t.kind === "fact" && P.choices.filter((x) => x.fact === t.name && x.at === c?.at).length > 1;
+  return `${name} ${what}${flips ? `<span class="aim-hint">click ${esc(t.name)} to flip it</span>` : ""}`;
+}
+
+// The point on a box's edge in the direction of p (and pad beyond it).
+function edgeToward(r, p, pad = 0) {
+  const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, dx = p.x - cx, dy = p.y - cy;
+  const len = Math.hypot(dx, dy);
+  if (!len) return { x: cx, y: cy };
+  const s = Math.min(dx ? r.width / 2 / Math.abs(dx) : Infinity, dy ? r.height / 2 / Math.abs(dy) : Infinity);
+  return { x: cx + dx * s + (dx / len) * pad, y: cy + dy * s + (dy / len) * pad };
+}
+
+// Draw it: a curve from the card's edge to what it points at (or the mouse),
+// bowing upwards, its head along the curve; what it says just above the
+// card. Solid when a click would play it; dashed when not.
+function aimDraw() {
+  const P = S.picking, svg = $("aimArrow"), lab = $("aimLabel"), bar = $("aimBar");
+  const cardEl = pickedCard();
+  const off = !P || !cardEl || S.busy || tableOpen();
+  // The bar under the card: choices not on the board, and typing instead.
+  const barHas = !off && (!!$("pickTitle").textContent || !!$("pickOptions").children.length || !$("entryOpen").classList.contains("hidden"));
+  bar.classList.toggle("hidden", !barHas);
+  const cr = cardEl?.getBoundingClientRect();
+  // (what's above the card: the label goes over the bar, when that's there too)
+  let above = cr?.top;
+  if (barHas) {
+    const h = bar.offsetHeight, w = bar.offsetWidth;
+    const under = cr.bottom + 14 + h < innerHeight - 8, top = under ? cr.bottom + 14 : Math.max(8, cr.top - h - 14);
+    bar.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, (cr.left + cr.right) / 2 - w / 2))}px`;
+    bar.style.top = `${top}px`;
+    if (!under) above = top;
+  }
+  if (off || !P.choices?.length || !aim.board || aim.t?.kind === "option") { svg.classList.add("hidden"); lab.classList.add("hidden"); return; }
+  const edge = getComputedStyle(cardEl).getPropertyValue("--edge").trim() || "var(--gold)";
+  svg.style.setProperty("--edge", edge);
+  lab.style.setProperty("--edge", edge);
+  const centre = { x: (cr.left + cr.right) / 2, y: (cr.top + cr.bottom) / 2 };
+  const t = aim.t;
+  // (at what it points at from below, when the card's below it — numbers sit
+  // side by side, a b : ℕ, and a side would be its neighbour's)
+  const at = (r) => (centre.y > r.bottom ? { x: (r.left + r.right) / 2, y: r.bottom + 5 } : edgeToward(r, centre, 5));
+  const tip = t ? at(t.r) : !aim.kbd && !aim.touch && aim.x != null ? { x: aim.x, y: aim.y } : null;
+  setHTML(lab, aimText(P, t));
+  lab.classList.remove("hidden");
+  const placeLabel = (x, y) => {
+    lab.style.left = `${Math.max(6, Math.min(innerWidth - lab.offsetWidth - 6, x))}px`;
+    lab.style.top = `${Math.max(6, Math.min(innerHeight - lab.offsetHeight - 6, y))}px`;
+  };
+  // (the mouse on the card: no arrow, the question just above the card)
+  if (!tip || distTo(cr, tip.x, tip.y) === 0) {
+    svg.classList.add("hidden");
+    placeLabel(centre.x - lab.offsetWidth / 2, above - lab.offsetHeight - 12);
+    return;
+  }
+  const a = edgeToward(cr, tip, 2), b = tip;
+  const len = Math.hypot(b.x - a.x, b.y - a.y);
+  let nx = -(b.y - a.y) / len, ny = (b.x - a.x) / len;
+  if (ny > 0) { nx = -nx; ny = -ny; }
+  const bow = Math.min(len * 0.22, 110);
+  const c = { x: (a.x + b.x) / 2 + nx * bow, y: (a.y + b.y) / 2 + ny * bow };
+  // (the head points along the curve's end; the shaft stops at its base)
+  const ul = Math.hypot(b.x - c.x, b.y - c.y) || 1, ux = (b.x - c.x) / ul, uy = (b.y - c.y) / ul;
+  const L = Math.min(22, len / 2), W = 11;
+  const base = { x: b.x - ux * L, y: b.y - uy * L };
+  svg.querySelector(".aim-shaft").setAttribute("d", `M${a.x},${a.y} Q${c.x},${c.y} ${base.x},${base.y}`);
+  svg.querySelector(".aim-head").setAttribute("d", `M${b.x},${b.y} L${base.x - uy * W},${base.y + ux * W} L${base.x + uy * W},${base.y - ux * W} Z`);
+  svg.classList.remove("hidden");
+  svg.classList.toggle("loose", !aim.armed);
+  // (the label just above the card, wherever it points: never over what
+  // it's pointing at, or what's near it)
+  placeLabel(centre.x - lab.offsetWidth / 2, above - lab.offsetHeight - 12);
+}
+
+// Every frame while a card is up (cards fly, the goal redraws, the page
+// scrolls): what it points at, and the drawing.
+let aimFrame = 0;
+function aimLoop() {
+  aimFrame = 0;
+  aimUpdate();
+  aimDraw();
+  if (S.picking) aimFrame = requestAnimationFrame(aimLoop);
+  else aimSet(null, false);
+}
+function aimStart() { aim.moved = true; if (!aimFrame) aimFrame = requestAnimationFrame(aimLoop); }
+addEventListener("pointermove", (e) => {
+  aim.touch = e.pointerType === "touch";
+  if (aim.touch) return;
+  aim.x = e.clientX; aim.y = e.clientY; aim.ev = e;
+  aim.kbd = false;
+  aim.moved = true;
+}, { passive: true });
+addEventListener("pointerdown", (e) => { aim.touch = e.pointerType === "touch"; }, { passive: true });
+// A click while it's aimed — anywhere but on the thing itself (which plays
+// as clicking it does), another card, or the panels and buttons — plays it.
+document.addEventListener("click", (e) => {
+  if (!S.picking || S.busy || tableOpen()) return;
+  // (aimed from where the click is: a quick move then a click comes before
+  // the next frame has seen the move)
+  if (!aim.touch && !aim.kbd) { aim.x = e.clientX; aim.y = e.clientY; aim.ev = e; aim.moved = true; aimUpdate(); }
+  const P = S.picking, t = aim.t;
+  if (!t || !aim.armed) return;
+  if (t.el?.contains(e.target) || clickedIn(e, ".card-slot.centred, .hit, #left, #aimBar, #ref, #refBtn, header, nav, a, button, input, .ref-pop, #story, #win")) return;
+  e.stopPropagation();
+  e.preventDefault();
+  if (t.kind === "option") return t.el.click();
+  P.idx = t.i;
+  P.hover = undefined;
+  commit();
+}, true);
+// (clicked with nothing aimed at: the question shakes)
+function aimNudge() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  $("aimLabel").animate([{ transform: "none" }, { transform: "translateX(7px)" }, { transform: "translateX(-5px)" }, { transform: "none" }], { duration: 260 });
+}
 
 // Which of `text`'s characters (by code point, as Lean counts) the mouse is
 // over, in `el`, which draws that text: { c, at } — at from lineUp — or null.
@@ -2276,7 +2526,7 @@ const clickedIn = (e, sel) => e.composedPath().some((el) => el.matches?.(sel));
 document.addEventListener("click", (e) => {
   // (Containers, not the clicked element: it may have been rebuilt — e.g. a
   // fact that starts glowing — and so no longer be inside anything.)
-  const inside = clickedIn(e, ".card-slot.centred, #pick, #table, .hit, #facts, #vars, #ref, #refBtn");
+  const inside = clickedIn(e, ".card-slot.centred, #pick, #aimBar, #table, .hit, #facts, #vars, #ref, #refBtn");
   if (S.picking && !S.busy && !inside) unstage();
   else if (!S.picking && !S.busy && !inside) closePack();
 });
@@ -2325,16 +2575,8 @@ document.addEventListener("mouseover", (e) => {
     box-shadow: 0 0 0 2px #ffd59e2e; border-radius: 3px; text-shadow: 0 0 8px #ffd59e99; }` : "";
 });
 
-// Numbers: with a number-choosing card up (induction), hovering one previews
-// it and clicking it chooses it — which plays the card.
-$("vars").addEventListener("mouseover", (e) => {
-  const P = S.picking;
-  if (!P?.choices?.some((c) => c.var)) return;
-  const name = e.target.closest(".chip[data-name]")?.dataset.name;
-  const i = P.choices.findIndex((c) => c.var === name);
-  setHover(i < 0 ? undefined : i);
-});
-$("vars").addEventListener("mouseleave", () => setHover(undefined));
+// Numbers: with a number-choosing card up (induction), clicking one chooses
+// it — which plays the card. (Hovering one aims at it: see aiming.)
 $("vars").addEventListener("click", (e) => {
   const P = S.picking;
   const name = e.target.closest(".chip[data-name]")?.dataset.name;
@@ -2345,17 +2587,8 @@ $("vars").addEventListener("click", (e) => {
   commit();
 });
 
-// While a fact-choosing card is up, hovering a fact previews it in the goal.
-$("facts").addEventListener("mouseover", (e) => {
-  const P = S.picking;
-  if (!P || !factMode(P)) return;
-  const name = e.target.closest(".chip[data-name]")?.dataset.name;
-  const cur = P.choices[P.idx];
-  const c = cur?.fact === name ? cur : P.choices.find((x) => x.fact === name);
-  const i = c ? P.choices.indexOf(c) : undefined;
-  setHover(i);
-});
-$("facts").addEventListener("mouseleave", () => setHover(undefined));
+// (While a fact-choosing card is up, hovering a fact aims at it, previewing
+// it in the goal: see aiming.)
 
 // Clicking a waiting goal makes it the one your cards act on. It's a real
 // Lean move (the goals rotate), so Undo takes it back like any other.
