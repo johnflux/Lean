@@ -433,7 +433,9 @@ function mathBody(text, seqs) {
     // (letters of any alphabet: 1 / ε stacks too)
     // (spaces around / optional, so card labels like 1/ε stack too)
     // (either may be a cast: 1 / ↑n)
-    return h.replace(/(↑?[\p{L}\p{N}_]+|\([^()]*\)) ?\/ ?(↑?[\p{L}\p{N}_]+(?:<sub>[\p{L}\p{N}_]+<\/sub>)?|\([^()]*\))/gu,
+    // (a power is one piece, as Lean reads it: x ^ 2 / 8 is x² over 8, and
+    // an exponent is never a top on its own)
+    return h.replace(/(?<!\^ ?)((?:↑?[\p{L}\p{N}_]+|\([^()]*\))(?: \^ [\p{L}\p{N}_]+)?) ?\/ ?((?:↑?[\p{L}\p{N}_]+(?:<sub>[\p{L}\p{N}_]+<\/sub>)?|\([^()]*\))(?: \^ [\p{L}\p{N}_]+)?)/gu,
       (_, a, b) => `<span class="frac"><span>${unparen(a)}</span><span>${unparen(b)}</span></span>`);
   }
   // (TendsTo — lim — is drawn by display.js, keeping Lean's characters)

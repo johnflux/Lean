@@ -245,6 +245,8 @@ const goal = () => S.result?.goals?.[0];
 // ---------- rendering ----------
 
 function render() {
+  // (a card picked up has the left column for its own help)
+  if (S.picking) unpinLore();
   const L = S.level;
   $("world").textContent = `‹ ${L.world}`;
   $("world").href = `/?game=${encodeURIComponent(L.game ?? "leancards")}`;
@@ -1865,6 +1867,7 @@ function select(i) {
 
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && debugOpen()) { e.preventDefault(); return toggleDebug(false); }
+  if (e.key === "Escape" && unpinLore()) return e.preventDefault();
   if (e.key === "Tab" && S.level?.imported) {
     e.preventDefault();
     return toggleRef();
@@ -2108,9 +2111,61 @@ function plainFirst(name) {
 function hideLore() {
   if (!loreFor) return;
   clearTimeout(loreAway);
-  // (a moment: from one symbol to the next, the story doesn't flash back between)
-  loreAway = setTimeout(() => { loreFor = null; $("lore").classList.add("hidden"); $("left").classList.remove("lore-on"); }, 220);
+  // (a moment: from one symbol to the next, the story doesn't flash back
+  // between; and with one pinned, its help comes back, not the story)
+  loreAway = setTimeout(() => {
+    loreFor = null;
+    if (lorePinned) return showLore(lorePinned);
+    $("lore").classList.add("hidden"); $("left").classList.remove("lore-on"); $("left").scrollTop = 0;
+  }, 220);
 }
+// Clicked, a symbol's help stays (pinned), so it can be scrolled and read
+// with the mouse away; "← Story", Esc, clicking it again or anywhere but the
+// left column puts it away.
+let lorePinned = null;
+function pinLore(t) {
+  lorePinned?.classList.remove("lore-pinned");
+  lorePinned = t;
+  t.classList.add("lore-pinned");
+  $("loreBack").classList.remove("hidden");
+  loreFor = null;
+  showLore(t);
+}
+function unpinLore() {
+  if (!lorePinned) return false;
+  lorePinned.classList.remove("lore-pinned");
+  lorePinned = null;
+  $("loreBack").classList.add("hidden");
+  clearTimeout(loreAway);
+  loreFor = null;
+  $("lore").classList.add("hidden"); $("left").classList.remove("lore-on"); $("left").scrollTop = 0;
+  return true;
+}
+$("loreBack").onclick = unpinLore;
+document.addEventListener("click", (e) => {
+  if (!lorePinned && S.picking) return;
+  const t = e.target.closest?.("[data-tip]");
+  if (t && !S.picking && loreHere(t)) return t === lorePinned ? unpinLore() : pinLore(t);
+  if (!clickedIn(e, "#left")) unpinLore();
+});
+// The mouse wheel over a symbol whose help is showing scrolls that help —
+// unless what the symbol's in can scroll that way itself (a long goal, the
+// column): that scrolls, as it would anyway.
+const canScroll = (el, dx, dy) => {
+  for (; el && el !== document.documentElement; el = el.parentElement) {
+    const cs = getComputedStyle(el);
+    if (dy && /auto|scroll/.test(cs.overflowY) && (dy < 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight - 1)) return true;
+    if (dx && /auto|scroll/.test(cs.overflowX) && (dx < 0 ? el.scrollLeft > 0 : el.scrollLeft + el.clientWidth < el.scrollWidth - 1)) return true;
+  }
+  return false;
+};
+addEventListener("wheel", (e) => {
+  const t = e.target.closest?.("[data-tip]");
+  if (!t || !loreFor || $("lore").classList.contains("hidden") || !loreHere(t) || e.ctrlKey) return;
+  if (canScroll(t, e.deltaX, e.deltaY) || !e.deltaY) return;
+  e.preventDefault();
+  $("left").scrollTop += e.deltaY;
+}, { passive: false });
 document.addEventListener("mouseover", (e) => {
   const t = e.target.closest("[data-tip]");
   // (nor tips over the goal, or a fact the card can use, while a card is

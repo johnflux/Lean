@@ -1001,3 +1001,7 @@ code.refresher:hover, code.refresher:focus { color: var(--gold); outline: none; 
 .goal-box sub { line-height: 0; }
 /* A definition named in a story (Cauchy, monotone): its tip on hover, in the story's own font. */
 .story-term.sym { font-family: inherit; border-bottom: 1px dotted color-mix(in srgb, currentColor 55%, transparent); }
+/* A symbol's help, pinned by a click: the way back to the story, and the symbol it's for marked. */
+.lore-back { display: block; margin: 0 0 8px; padding: 2px 0; background: none; border: 0; color: var(--muted, #91a7bf); font: inherit; font-size: 13px; cursor: pointer; opacity: .8; }
+.lore-back:hover { opacity: 1; color: var(--ink, #e8eef6); }
+.lore-pinned { text-shadow: 0 0 8px #ffffffaa; }
