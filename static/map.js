@@ -6,8 +6,10 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const play = (id) => `play.html?level=${encodeURIComponent(id)}`;
 const asset = (g, path) => `/game-assets/${encodeURIComponent(g.id)}/${path.split("/").map(encodeURIComponent).join("/")}`;
-// A game's cover: ours is one of our own files; the others come from the game.
-const coverURL = (g) => g.id === "leancards" ? `/${g.cover}` : asset(g, g.cover);
+// A game's cover: ours is one of our own files; the others come from the game
+// — a copy the size it's shown (some are thousands of pixels wide, megabytes;
+// 720 is the card's width on a sharp screen).
+const coverURL = (g) => g.id === "leancards" ? `/${g.cover}` : `${asset(g, g.cover)}?w=720`;
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const store = {
   get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },

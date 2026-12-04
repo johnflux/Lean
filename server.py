@@ -26,6 +26,56 @@ PORT = int(os.environ.get("PORT", 8765))
 IDENT = re.compile(r"^[^\W\d][\w']*$")
 
 
+
+# Game covers are photos and drawings thousands of pixels wide, shown a few
+# hundred wide: the front page gets copies no wider than it asks for, made
+# once (WebP, keeping any transparency, with cwebp; else a smaller PNG with
+# macOS's sips) and kept in .cache/thumbs. (Without either: the original.)
+THUMBS = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".cache", "thumbs")
+_thumb_lock = threading.Lock()
+
+
+def shrunk(path, width):
+    """A copy of the image at path no wider than width (and smaller in bytes),
+    or None."""
+    if not path.lower().endswith((".png", ".jpg", ".jpeg", ".webp")):
+        return None  # (an SVG is small, and sharp at any size)
+    st = os.stat(path)
+    key = hashlib.sha1(f"{path}|{st.st_mtime_ns}|{st.st_size}|{width}".encode()).hexdigest()[:16]
+    better = lambda f: os.path.isfile(f) and os.path.getsize(f) < st.st_size
+    with _thumb_lock:
+        made = [os.path.join(THUMBS, key + ext) for ext in (".webp", ".png")]
+        if any(os.path.isfile(f) for f in made):
+            return next((f for f in made if better(f)), None)
+        os.makedirs(THUMBS, exist_ok=True)
+        # (never blown up: no wider than it is)
+        w = min(width, _width(path) or width)
+        if shutil.which("cwebp"):
+            out = made[0]
+            cmd = ["cwebp", "-quiet", "-q", "82", "-resize", str(w), "0", path, "-o", out]
+        elif shutil.which("sips"):
+            out = made[1]
+            cmd = ["sips", "-s", "format", "png", "--resampleWidth", str(w), path, "--out", out]
+        else:
+            return None
+        try:
+            subprocess.run(cmd, check=True, capture_output=True, timeout=60)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        # (kept even if no smaller, so it isn't made again; then not used)
+        return out if better(out) else None
+
+
+def _width(path):
+    """An image's width in pixels, from macOS's sips (None if it can't say)."""
+    if not shutil.which("sips"):
+        return None
+    try:
+        r = subprocess.run(["sips", "-g", "pixelWidth", path], capture_output=True, text=True, timeout=20)
+        return int(r.stdout.rsplit(":", 1)[1])
+    except (OSError, subprocess.SubprocessError, ValueError, IndexError):
+        return None
+
 class BadMove(Exception):
     pass
 
@@ -459,7 +509,9 @@ class Handler(SimpleHTTPRequestHandler):
         super().__init__(*a, directory=os.path.join(ROOT, "static"), **kw)
 
     def end_headers(self):
-        self.send_header("Cache-Control", "no-store")
+        # (nothing kept, so an edit shows on reload — except what says otherwise)
+        if not getattr(self, "_cacheable", False):
+            self.send_header("Cache-Control", "no-store")
         super().end_headers()
 
     def _send(self, data, ctype, status=200):
@@ -495,7 +547,7 @@ class Handler(SimpleHTTPRequestHandler):
                     l["broken"] = broken(LEVELS[l["id"]])
             return self._json(gm)
         if path.startswith("/game-assets/"):
-            return self._game_asset(path)
+            return self._game_asset(path, query)
         if path.startswith("/api/level/"):
             lid = path.rsplit("/", 1)[1]
             if lid not in LEVELS:
@@ -508,8 +560,9 @@ class Handler(SimpleHTTPRequestHandler):
                                "lean": lean_available(level), "broken": broken(level)})
         return super().do_GET()
 
-    def _game_asset(self, path):
-        """A file from an imported game's images/ folder, and nothing else."""
+    def _game_asset(self, path, query=None):
+        """A file from an imported game's images/ folder, and nothing else.
+        With ?w=N (a cover on the front page), a copy no wider than that."""
         parts = path.split("/")[2:]  # game id, then path in the game
         gid, rel = parts[0], "/".join(parts[1:])
         if gid not in GAMES or gid == "leancards" or not rel.startswith("images/"):
@@ -518,8 +571,21 @@ class Handler(SimpleHTTPRequestHandler):
         path = os.path.realpath(os.path.join(gameimport.GAMES_DIR, gid, rel))
         if not path.startswith(base + os.sep) or not os.path.isfile(path):
             return self._json({"error": "not found"}, 404)
+        width = (query or {}).get("w", [""])[0]
+        small = shrunk(path, int(width)) if width.isdigit() and 0 < int(width) <= 4000 else None
+        if small:
+            path = small
         with open(path, "rb") as f:
-            self._send(f.read(), self.guess_type(path))
+            data = f.read()
+        self.send_response(200)
+        self.send_header("Content-Type", self.guess_type(path))
+        self.send_header("Content-Length", str(len(data)))
+        # (a game's pictures don't change while it's imported)
+        self.send_header("Cache-Control", "public, max-age=86400")
+        self._cacheable = True
+        self.end_headers()
+        self._cacheable = False
+        self.wfile.write(data)
 
     def do_POST(self):
         if self.path not in ("/api/check", "/api/warm"):
@@ -553,5 +619,12 @@ if __name__ == "__main__":
     # Exit normally on Ctrl-C / kill, so the Mathlib process is shut down too.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     print(f"Lean Cards on http://localhost:{PORT}")
+    # The front page's covers made small now, not when someone's waiting.
+    # (The size map.js asks for.)
+    def warm_covers():
+        for gid, g in GAMES.items():
+            if gid != "leancards" and g.get("cover"):
+                shrunk(os.path.join(gameimport.GAMES_DIR, gid, g["cover"]), 720)
+    threading.Thread(target=warm_covers, daemon=True).start()
     # Threaded: the client prefetches several checks at once.
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
