@@ -466,7 +466,7 @@ function balanced(s) {
 const PLAIN_DEFS = {
   IsCauchy: {
     words: /\bCauchy\b/g,
-    tip: "Cauchy: the terms bunch up. However small a gap you pick, from some point on any two terms are closer together than that gap.\nExample: aₙ = 1/n\nPast term ⟦N⟧, every term is between ⟦0⟧ and ⟦1/N⟧, so any two are less than ⟦1/N⟧ apart.\nExample: aₙ = (−1)ⁿ\nNot Cauchy: terms ⟦1⟧ and ⟦−1⟧ keep coming, always ⟦2⟧ apart.",
+    tip: "Cauchy: the terms bunch up. However small a gap you pick, from some point on any two terms are closer together than that gap. It's a limit without the destination: the terms close in on each other, with no need to say what they close in on. (In ℝ the two come to the same thing: a sequence is Cauchy exactly when it has a limit.)\nExample: aₙ = 1/n\nPast term ⟦N⟧, every term is between ⟦0⟧ and ⟦1/N⟧, so any two are less than ⟦1/N⟧ apart.\nExample: aₙ = (−1)ⁿ\nNot Cauchy: terms ⟦1⟧ and ⟦−1⟧ keep coming, always ⟦2⟧ apart.",
   },
   Monotone: {
     words: /\b[Mm]onoton(?:e|ic)\b/g,
