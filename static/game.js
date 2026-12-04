@@ -2220,6 +2220,7 @@ let litPiece = null;
 // only colour text.)
 const lenses = [];
 const lensType = document.body.appendChild(Object.assign(document.createElement("div"), { className: "lens-type" }));
+const LENS_TYPE_PX = 15;
 function showLens(range, type = "", drawn = []) {
   clearTimeout(lensAway); lensAway = 0;
   // (the range's boxes — and the symbols drawn for its hidden text: ∂ₓ, ∫ —
@@ -2255,11 +2256,13 @@ function showLens(range, type = "", drawn = []) {
   const last = lines.at(-1);
   if (last && type && lensType.innerHTML !== type) lensType.innerHTML = type;
   // (where the brace — and its type — end: a symbol's tip goes below that)
-  const ends = last ? last.bottom + gap + tall + (type ? 0.9 * Math.max(12, size * 0.65) : 0) : 0;
-  lensType.style.fontSize = `${Math.max(12, Math.round(size * 0.65))}px`;
+  // (the type's one size, whatever the size of what's hovered)
+  const typePx = LENS_TYPE_PX;
+  const ends = last ? last.bottom + gap + tall + (type ? 0.9 * typePx : 0) : 0;
+  lensType.style.fontSize = `${typePx}px`;
   const w = lensType.offsetWidth;
   if (!tipEl.dataset.subterm) placeTip(ends);
-  place(lensType, !!(last && type), last && { left: `${Math.max(6, Math.min(innerWidth - w - 6, (last.left + last.right) / 2 - w / 2))}px`, top: `${last.bottom + gap + tall - 0.6 * Math.max(12, size * 0.65) + 2}px` });
+  place(lensType, !!(last && type), last && { left: `${Math.max(6, Math.min(innerWidth - w - 6, (last.left + last.right) / 2 - w / 2))}px`, top: `${last.bottom + gap + tall - 0.6 * typePx + 2}px` });
 }
 // (put away only after a moment: crossing the space between two pieces, or
 // a variable — which has its own tip — the brace glides on rather than
