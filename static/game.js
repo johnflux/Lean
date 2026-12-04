@@ -241,7 +241,7 @@ function render() {
   const stmt = (n, t) => {
     const P = S.picking, c = P && P.choices?.[P.hover ?? P.idx];
     // (a swap *in* this fact — rw [Even] at h too — what it replaces lights up)
-    // (lit over the drawing, as the goal's pieces are: paintLit)
+    // (lit over the drawing, as the goal's pieces are: litMark)
     if (c?.at === n && c.spans) { factLit.set(n, { text: t, ranges: c.spans }); return mathHTML(t, seqs); }
     if (c?.at === n && c.from) { factLit.set(n, { text: t, ranges: nameRanges(t, [c.from]) }); return mathHTML(t, seqs); }
     if (!c || c.fact !== n || !c.from || !t.includes(" = ")) return mathHTML(t, seqs);
@@ -294,7 +294,7 @@ function render() {
   setHTML($("facts"), hyps.filter((h) => !isObject(h)).flatMap((h) => h.names.map((n) => chip(n, h.type))).join("")
     + (solved ? `<span class="chip proved" data-name="proved"><span class="name">${esc(L.theorem ?? "✓")}</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span>`
       + `<span>${mathHTML(S.start ?? "", seqs)}</span><span class="proved-tag">proved</span></span>` : ""));
-  paintLit($("facts"), factLit, factLitMark);
+  paintLit(litMark.facts, [...factLit].map(([n, lit]) => [$("facts").querySelector(`.chip[data-name="${CSS.escape(n)}"] .stmt`), lit]));
   if (solved) $("factsTitle").classList.remove("hidden");
   // Nothing to show (no numbers, no facts, nothing proved yet): no You box.
   $("you").classList.toggle("hidden", !hyps.length && !solved);
@@ -339,7 +339,7 @@ function render() {
   // (its variables and numbers say their types on hover, from Lean's table)
   startTypes(g?.table?.target, hyps);
   // What a card would act on lights up: the goal drawn as always (its
-  // fractions, powers), the pieces lit over it (paintLit), not redrawn.
+  // fractions, powers), the pieces lit over it (litMark), not redrawn.
   let lit = null;
   if (S.result?.solved) html = `<span class="defeated">✓</span>`;
   else if (g) {
@@ -537,39 +537,29 @@ function morphGoal(before) {
   { duration: 380, delay: 80, easing: "cubic-bezier(.2,.8,.3,1)", fill: "backwards" });
 }
 
-// While a card is up, the goal keeps the size it had before: lit up for a
-// choice it's drawn a little differently (wider or narrower), and fitted
-// afresh it would change size, and everything under it jump. (A new goal,
-// or new room for it, is fitted afresh.)
-function fitGoal() {
-  fitGoalNow();
-  paintLit();
-  const el = $("goal"), key = `${goal()?.target}|${Math.round(parseFloat($("right").style.getPropertyValue("--room")))}|${document.body.classList.contains("tucked")}|${innerWidth}`;
-  if (S.picking && fitGoal.kept?.key === key) el.style.fontSize = fitGoal.kept.px;
-  else if (!S.picking) fitGoal.kept = { key, px: el.style.fontSize };
-}
-// The pieces of the goal a card would act on, lit: by Lean's characters
-// (lineUp), as a highlight over the drawing, so nothing about how it's drawn
-// changes. (Ranges count characters by code point, as Lean does.)
-// (the goal's, and the facts': a fact's lit in the same way, by name)
-const litMark = typeof Highlight === "function" ? new Highlight() : null;
-const factLitMark = typeof Highlight === "function" ? new Highlight() : null;
-if (litMark) { CSS.highlights.set("lit", litMark); CSS.highlights.set("lit-fact", factLitMark); }
-function paintLit(box = $("goal"), lits = new Map([["", $("goal").lit]]), mark = litMark) {
+// What a card would act on lights up, over the goal and facts as they're
+// always drawn (their fractions, powers, subscripts), not redrawn: a
+// highlight on the characters Lean's text puts there. One for the goal, one
+// for the facts: each is painted when it's drawn (the goal by fitGoal).
+const litMark = { goal: null, facts: null };
+if (typeof Highlight === "function") for (const k in litMark) CSS.highlights.set(`lit-${k}`, (litMark[k] = new Highlight()));
+// lits: [element, { text, ranges }] pairs, ranges [start, end) of the text
+function paintLit(mark, lits) {
   mark?.clear();
-  if (!mark) return;
-  for (const [n, lit] of lits) {
-    const el = n ? box.querySelector(`.chip[data-name="${CSS.escape(n)}"] .stmt`) : box;
-    if (!lit || !el) continue;
-    const at = lineUp(el, lit.text);
-    for (const [s0, e0] of lit.ranges) {
-      const a = at?.[s0], b = at?.[e0 - 1];
-      if (!a || !b) continue;
-      const r = document.createRange();
-      try { r.setStart(a[0], a[1]); r.setEnd(b[0], b[1] + (b[3] ?? 1)); } catch { continue; }
-      mark.add(r);
-    }
-  }
+  for (const [el, lit] of lits) if (mark && el && lit) for (const r of drawnRanges(el, lit.text, lit.ranges)) if (r) mark.add(r);
+}
+// The characters [start, end) of Lean's `text`, as drawn in `el`: a range
+// each (null where the drawing doesn't line up). (By code point, as Lean
+// counts: lineUp.)
+function drawnRanges(el, text, spans) {
+  const at = spans.length ? lineUp(el, text) : null;
+  return spans.map(([s0, e0]) => {
+    const a = at?.[s0], b = at?.[e0 - 1];
+    if (!a || !b) return null;
+    const r = document.createRange();
+    try { r.setStart(a[0], a[1]); r.setEnd(b[0], b[1] + (b[3] ?? 1)); } catch { return null; }
+    return r;
+  });
 }
 // Where names stand in a text, whole: [start, end) by code point.
 // (x₁ is a name of its own: x doesn't light up inside it)
@@ -579,7 +569,11 @@ function nameRanges(text, names) {
   const cp = (i) => [...text.slice(0, i)].length;
   return [...text.matchAll(re)].map((m) => [cp(m.index), cp(m.index + m[0].length)]);
 }
-function fitGoalNow() {
+function fitGoal() {
+  fitGoalSize();
+  paintLit(litMark.goal, [[$("goal"), $("goal").lit]]);
+}
+function fitGoalSize() {
   const el = $("goal");
   if (!el.dataset.html) return;
   const pad = parseFloat(getComputedStyle(el).paddingLeft) * 2;
@@ -2363,15 +2357,10 @@ function placeRects() {
   if (placeCache.P === P && now - placeCache.at < 200) return placeCache.list;
   const list = [];
   const spans = P.choices.map((ch, i) => [i, ch.span ?? (!ch.at && ch.spans?.[0])]).filter(([, sp]) => sp);
-  const at = spans.length ? lineUp($("goal"), g.target) : null;
-  for (const [i, [s0, e0]] of spans) {
-    const a = at?.[s0], b = at?.[e0 - 1];
-    if (!a || !b) continue;
-    const r = document.createRange();
-    try { r.setStart(a[0], a[1]); r.setEnd(b[0], b[1] + (b[3] ?? 1)); } catch { continue; }
-    const box = r.getBoundingClientRect();
-    if (box.width) list.push({ kind: "place", i, r: box });
-  }
+  drawnRanges($("goal"), g.target, spans.map(([, sp]) => sp)).forEach((r, k) => {
+    const box = r?.getBoundingClientRect();
+    if (box?.width) list.push({ kind: "place", i: spans[k][0], r: box });
+  });
   placeCache = { at: now, P, list };
   return list;
 }

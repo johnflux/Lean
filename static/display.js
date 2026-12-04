@@ -697,9 +697,6 @@ function breakable(html, deep = 0) {
     tokens.forEach((tok, k) => {
       if (k % 2) {
         cur += tok;
-        // (a highlight stays in one piece)
-        if (tok === "<mark>") depth++;
-        else if (tok === "</mark>") depth--;
         if (after && tok === "</span>") { sides.push(cur); cur = ""; after = false; }
         return;
       }
@@ -722,7 +719,7 @@ function breakable(html, deep = 0) {
 }
 
 // The goal, ready to be set on several lines: split at its loosest
-// connective (↔, then →, ∨, ∧ — outside brackets and highlights), each side
+// connective (↔, then →, ∨, ∧ — outside brackets), each side
 // a span.gs, the connective leading the side after it in a span.gop (data-r:
 // how loose); each side split the same way. fitGoal opens as many as it needs.
 function goalTree(html, deep = 0, lift = 0) {
@@ -740,8 +737,6 @@ function goalTree(html, deep = 0, lift = 0) {
       if (k % 2) {
         if (SYM.test(tok)) symAt = cur.length;
         cur += tok;
-        if (tok === "<mark>") depth++;
-        else if (tok === "</mark>") depth--;
         if (close && tok === "</span>") { close = false; pend = true; }
         return;
       }

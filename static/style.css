@@ -259,9 +259,8 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .goal-box.glow { text-shadow: 0 0 16px #9be3a955; }
 .goal-box.glow .eq { color: #9be3a9; transform: scale(1.35); text-shadow: 0 0 12px #9be3a9, 0 0 24px #9be3a988; }
 /* Text only — no box — so highlighting never shifts the layout. */
-.goal-box mark, .chip mark { background: none; color: #ffd84a; text-shadow: 0 0 8px #ffd84acc, 0 0 18px #ffb80088; }
-/* (the goal's lit pieces: a highlight laid over it, drawn as it always is — paintLit) */
-::highlight(lit), ::highlight(lit-fact) { color: #ffd84a; text-shadow: 0 0 8px #ffd84acc, 0 0 18px #ffb80088; }
+/* What a card would act on, lit over the goal and facts as they're drawn (litMark). */
+::highlight(lit-goal), ::highlight(lit-facts) { color: #ffd84a; text-shadow: 0 0 8px #ffd84acc, 0 0 18px #ffb80088; }
 .chip mark .var { color: inherit !important; }
 
 
