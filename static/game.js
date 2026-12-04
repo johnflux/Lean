@@ -2220,7 +2220,7 @@ let litPiece = null;
 // only colour text.)
 const lenses = [];
 const lensType = document.body.appendChild(Object.assign(document.createElement("div"), { className: "lens-type" }));
-const LENS_TYPE_PX = 15;
+const LENS_TYPE_PX = 20;
 function showLens(range, type = "", drawn = []) {
   clearTimeout(lensAway); lensAway = 0;
   // (the range's boxes — and the symbols drawn for its hidden text: ∂ₓ, ∫ —
@@ -2248,7 +2248,7 @@ function showLens(range, type = "", drawn = []) {
     else if (on) Object.assign(el.style, box);
     el.classList.toggle("on", on);
   };
-  const gap = -Math.round(size * 0.06), tall = Math.max(5, Math.round(size * 0.28)), line = (size > 24 ? 3 : 2) * 0.6;
+  const gap = -Math.round(size * 0.06) - 3, tall = Math.max(5, Math.round(size * 0.28)), line = (size > 24 ? 3 : 2) * 0.6;
   lenses.forEach((el, i) => {
     const b = lines[i];
     place(el, !!b, b && { left: `${b.left - 2}px`, top: `${b.bottom + gap}px`, width: `${b.right - b.left + 4}px`, height: `${tall}px`, borderWidth: `0 ${line}px ${line}px` });
