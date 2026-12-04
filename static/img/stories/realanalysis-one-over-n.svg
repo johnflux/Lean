@@ -11,5 +11,5 @@
 <path d="M214 160 V118.333" stroke="#8bbddd" stroke-opacity=".24" stroke-dasharray="2 3"/><circle cx="214" cy="118.333" r="4.5" fill="#eac778"/><text x="214" y="180" text-anchor="middle" fill="#91a7bf" font-size="14">3</text>
 <path d="M272 160 V128.75" stroke="#8bbddd" stroke-opacity=".24" stroke-dasharray="2 3"/><circle cx="272" cy="128.75" r="4.5" fill="#eac778"/><text x="272" y="180" text-anchor="middle" fill="#91a7bf" font-size="14">4</text>
 <path d="M330 160 V135.0" stroke="#8bbddd" stroke-opacity=".24" stroke-dasharray="2 3"/><circle cx="330" cy="135.0" r="4.5" fill="#eac778"/><text x="330" y="180" text-anchor="middle" fill="#91a7bf" font-size="14">5</text>
-<text x="52" y="150" fill="#eac778" font-size="13">a₀ = 0</text><text x="108" y="40.0" fill="#eac778" font-size="13">a₁ = 1</text>
+<text x="52" y="150" fill="#eac778" font-size="13">a₀ = 0</text><text x="108" y="28" fill="#eac778" font-size="13">a₁ = 1</text>
 <text x="354" y="202" fill="#91a7bf" font-size="15" font-style="italic" text-anchor="end">n ∈ ℕ</text><text x="16" y="14" fill="#91a7bf" font-size="15" font-style="italic">aₙ</text></svg>
