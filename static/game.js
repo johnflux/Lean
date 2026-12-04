@@ -561,7 +561,17 @@ function morphGoal(before) {
   { duration: 380, delay: 80, easing: "cubic-bezier(.2,.8,.3,1)", fill: "backwards" });
 }
 
+// While a card is up, the goal keeps the size it had before: lit up for a
+// choice it's drawn a little differently (wider or narrower), and fitted
+// afresh it would change size, and everything under it jump. (A new goal,
+// or new room for it, is fitted afresh.)
 function fitGoal() {
+  fitGoalNow();
+  const el = $("goal"), key = `${goal()?.target}|${Math.round(parseFloat($("right").style.getPropertyValue("--room")))}|${document.body.classList.contains("tucked")}|${innerWidth}`;
+  if (S.picking && fitGoal.kept?.key === key) el.style.fontSize = fitGoal.kept.px;
+  else if (!S.picking) fitGoal.kept = { key, px: el.style.fontSize };
+}
+function fitGoalNow() {
   const el = $("goal");
   if (!el.dataset.html) return;
   const pad = parseFloat(getComputedStyle(el).paddingLeft) * 2;
@@ -1538,6 +1548,7 @@ function commit() {
   if (!P.choices.length && !k.input) return fizzle(P.slot);
   // Nothing chosen, but the arrow points at something (the one fact there
   // is, either way round): that, as it says.
+  if (aim.t?.kind === "entry" && aim.armed) return aim.t.el.click();
   if (!P.choices[P.idx] && aim.t && aim.armed) P.idx = aim.t.i;
   // Nothing chosen yet: what it can act on throbs again, and the arrow's
   // question (on which number? where?) gives a nudge.
@@ -2259,6 +2270,9 @@ function aimTargets() {
     if (c) out.push({ kind: "fact", i: P.choices.indexOf(c), el, name });
   }
   for (const el of $("aimBar").querySelectorAll(".pick-opt, .pick-where button")) out.push({ kind: "option", i: +el.dataset.i, el });
+  // ("Type it instead" too: snapped to, it opens the box)
+  const entry = $("entryOpen");
+  if (!entry.classList.contains("hidden")) out.push({ kind: "entry", i: -2, name: "entry", el: entry });
   out.push(...placeRects());
   return out.map((t) => ({ ...t, r: t.r ?? t.el.getBoundingClientRect() })).filter((t) => t.r.width > 0);
 }
@@ -2315,12 +2329,14 @@ function aimUpdate() {
   // right by it, and just light up)
   aim.board = ts.some((t) => t.kind !== "option");
   const chosen = P.choices[P.idx];
+  // (typing instead is never what it points at by itself: only when snapped to)
+  const cs = ts.filter((t) => t.kind !== "entry");
   // (the board's own copy of a choice before the one under the card — a
   // place in the goal is also listed there)
-  const order = [...ts.filter((t) => t.kind !== "option"), ...ts.filter((t) => t.kind === "option")];
+  const order = [...cs.filter((t) => t.kind !== "option"), ...cs.filter((t) => t.kind === "option")];
   const ofChoice = chosen ? order.find((t) => t.i === P.idx || (chosen.fact && t.kind === "fact" && t.name === chosen.fact)) : null;
   // (one thing to act on — however many places show it)
-  const one = new Set(ts.map((t) => (t.kind === "fact" ? `f:${t.name}` : t.i))).size === 1;
+  const one = new Set(cs.map((t) => (t.kind === "fact" ? `f:${t.name}` : t.i))).size === 1;
   const shown = one ? order[0] : ofChoice;
   if (aim.kbd || aim.touch || aim.x == null) return aimSet(ofChoice ?? shown ?? null, true);
   // (snapped afresh only when the mouse has moved: over the goal, finding
@@ -2341,7 +2357,7 @@ function aimSet(t, armed) {
   t?.el?.classList.add("targeted");
   $("goal").classList.toggle("aimable", t?.kind === "place" && aim.armed);
   // (the board previews it — or, unaimed, what's chosen)
-  if (before !== aimKey(t) && S.picking && !aim.kbd) setHover(t && t.i !== S.picking.idx ? t.i : undefined, true);
+  if (before !== aimKey(t) && S.picking && !aim.kbd) setHover(t && t.kind !== "entry" && t.i !== S.picking.idx ? t.i : undefined, true);
 }
 
 // The question the arrow asks before it points at anything.
@@ -2355,6 +2371,7 @@ function aimText(P, t) {
   const k = CARDS[S.level.cards[P.slot]];
   const name = `<b class="aim-card">${esc(k.name)}</b>`;
   if (!t) return `${name} <span class="aim-ask">${esc(aimQuestion(P, k))}</span>`;
+  if (t.kind === "entry") return `${name} <span class="aim-ask">type it in</span>`;
   const c = P.choices[t.i];
   const what = t.kind === "var" ? `on ${mathHTML(t.name, [], { tips: false })}`
     : `${t.kind === "fact" || c?.tag ? `<span class="aim-fact">${esc(t.kind === "fact" ? t.name : c.tag)}</span> ` : ""}${c?.label && c.label !== c.tag ? mathHTML(c.label, [], { tips: false }) : ""}`;
@@ -2470,7 +2487,7 @@ document.addEventListener("click", (e) => {
   if (t.el?.contains(e.target) || clickedIn(e, ".card-slot.centred, .hit, #left, #aimBar, #ref, #refBtn, header, nav, a, button, input, .ref-pop, #story, #win")) return;
   e.stopPropagation();
   e.preventDefault();
-  if (t.kind === "option") return t.el.click();
+  if (t.kind === "option" || t.kind === "entry") return t.el.click();
   P.idx = t.i;
   P.hover = undefined;
   commit();
