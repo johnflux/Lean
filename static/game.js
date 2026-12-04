@@ -162,41 +162,6 @@ function artHTML(a) {
     : mathHTML(part, [], { tips: true }))).join("");
 }
 
-// HTML for `text` with every occurrence of `needle` wrapped in a highlight.
-// Plain text matching, not Lean's: good enough to show what a swap will hit.
-// Names only match whole, so `y` doesn't light up inside `y'` or `xy`.
-const highlight = (text, needle) => highlightNames(text, needle ? [needle] : []);
-// … of any of `names`.
-function highlightNames(text, names) {
-  // (matched on the board's text, drawn with its times as × or ·: timesDots)
-  const shown = timesDots(text);
-  if (!names.length) return esc(shown);
-  // (x₁ is a name of its own: x doesn't light up inside it)
-  const re = new RegExp(`(?<![\\w'₀-₉])(?:${names.map(reEsc).join("|")})(?![\\w'₀-₉])`, "g");
-  let out = "", last = 0;
-  for (const m of text.matchAll(re)) {
-    out += esc(shown.slice(last, m.index)) + `<mark>${esc(shown.slice(m.index, m.index + m[0].length))}</mark>`;
-    last = m.index + m[0].length;
-  }
-  return out + esc(shown.slice(last));
-}
-
-// HTML for `text` with the given [start, end) ranges highlighted (overlapping
-// ranges merge, so a piece inside another just lights up the bigger one).
-function highlightRanges(board, ranges) {
-  const text = timesDots(board);
-  const on = new Array(text.length).fill(false);
-  for (const [s, e] of ranges) for (let i = s; i < e; i++) on[i] = true;
-  let out = "";
-  for (let i = 0; i < text.length; ) {
-    let j = i;
-    while (j < text.length && on[j] === on[i]) j++;
-    out += on[i] ? `<mark>${esc(text.slice(i, j))}</mark>` : esc(text.slice(i, j));
-    i = j;
-  }
-  return out;
-}
-
 const moves = () => S.played.map((p) => p.move);
 // Cards are reusable, except that a card with nothing left to do here (see
 // `spent` in cards.js: e.g. unfold once nothing says lim) leaves the hand.
@@ -272,11 +237,13 @@ function render() {
   const seqs = hyps.filter((h) => h.type === "ℕ → ℝ").flatMap((h) => h.names);
   // A fact's statement. While a rw is picked up, the chosen fact shows which
   // way it swaps: y → x + 1 replaces y with x + 1; y ← x + 1 the reverse.
+  const factLit = new Map();
   const stmt = (n, t) => {
     const P = S.picking, c = P && P.choices?.[P.hover ?? P.idx];
     // (a swap *in* this fact — rw [Even] at h too — what it replaces lights up)
-    if (c?.at === n && c.spans) return decorate(highlightRanges(t, c.spans), true);
-    if (c?.at === n && c.from) return decorate(highlight(t, c.from), true);
+    // (lit over the drawing, as the goal's pieces are: paintLit)
+    if (c?.at === n && c.spans) { factLit.set(n, { text: t, ranges: c.spans }); return mathHTML(t, seqs); }
+    if (c?.at === n && c.from) { factLit.set(n, { text: t, ranges: nameRanges(t, [c.from]) }); return mathHTML(t, seqs); }
     if (!c || c.fact !== n || !c.from || !t.includes(" = ")) return mathHTML(t, seqs);
     const [l, ...r] = t.split(" = ");
     const arrow = c.move.reverse ? "←" : "→";
@@ -327,6 +294,7 @@ function render() {
   setHTML($("facts"), hyps.filter((h) => !isObject(h)).flatMap((h) => h.names.map((n) => chip(n, h.type))).join("")
     + (solved ? `<span class="chip proved" data-name="proved"><span class="name">${esc(L.theorem ?? "✓")}</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span>`
       + `<span>${mathHTML(S.start ?? "", seqs)}</span><span class="proved-tag">proved</span></span>` : ""));
+  paintLit($("facts"), factLit, factLitMark);
   if (solved) $("factsTitle").classList.remove("hidden");
   // Nothing to show (no numbers, no facts, nothing proved yet): no You box.
   $("you").classList.toggle("hidden", !hyps.length && !solved);
@@ -370,24 +338,30 @@ function render() {
   let html = "…", unfolded = false;
   // (its variables and numbers say their types on hover, from Lean's table)
   startTypes(g?.table?.target, hyps);
+  // What a card would act on lights up: the goal drawn as always (its
+  // fractions, powers), the pieces lit over it (paintLit), not redrawn.
+  let lit = null;
   if (S.result?.solved) html = `<span class="defeated">✓</span>`;
-  // (highlighted goals keep their variable colours and hover help too)
-  else if (g && choice?.span) html = decorate(highlightRanges(g.target, [choice.span]), true);
-  // (several pieces: Cancel lights the + 1 on each side)
-  else if (g && choice?.spans && !choice.at) html = decorate(highlightRanges(g.target, choice.spans), true);
-  else if (g && choice?.from && !choice.at) html = decorate(highlight(g.target, choice.from), true);
-  // induction focused, nothing chosen: every number it could be on
-  else if (g && card?.usesVars && !choice) html = decorate(highlightNames(g.target, g.hyps.filter(isThing).flatMap((h) => h.names)), true);
-  else if (g && card?.pickTitle === "Where?" && !choice) html = decorate(highlightRanges(g.target, card.choices(g, moves()).map((c) => c.span)), true);
-  // a card that shows what it would do to the goal (use: the ∃ it collapses)
-  else if (preview) {
-    const p = preview;
-    html = decorate(highlightRanges(p.text, p.ranges), true);
-    unfolded = p.text !== g.target;  // (Nonempty ℕ shown as ∃ x : ℕ, True)
-    // (shown otherwise than Lean printed it: the table doesn't fit)
-    if (unfolded) { stopTypes(); html = decorate(highlightRanges(p.text, p.ranges), true); }
+  else if (g) {
+    if (choice?.span) lit = [choice.span];
+    // (several pieces: Cancel lights the + 1 on each side)
+    else if (choice?.spans && !choice.at) lit = choice.spans;
+    else if (choice?.from && !choice.at) lit = nameRanges(g.target, [choice.from]);
+    // induction focused, nothing chosen: every number it could be on
+    else if (card?.usesVars && !choice) lit = nameRanges(g.target, g.hyps.filter(isThing).flatMap((h) => h.names));
+    else if (card?.pickTitle === "Where?" && !choice) lit = card.choices(g, moves()).map((c) => c.span);
+    // a card that shows what it would do to the goal (use: the ∃ it collapses)
+    let text = g.target;
+    if (preview) {
+      lit = preview.ranges;
+      unfolded = preview.text !== g.target;  // (Nonempty ℕ shown as ∃ x : ℕ, True)
+      // (shown otherwise than Lean printed it: the table doesn't fit)
+      if (unfolded) { stopTypes(); text = preview.text; }
+    }
+    html = mathHTML(text, seqs);
+    lit = lit?.length ? { text, ranges: lit.filter(Boolean) } : null;
   }
-  else if (g) html = mathHTML(g.target, seqs);
+  $("goal").lit = lit;
   stopTypes();
   // (split into lines at its connectives, should it need to be: fitGoal)
   if (g && !S.result?.solved) html = `<span class="gs groot">${goalTree(html)}</span>`;
@@ -569,9 +543,41 @@ function morphGoal(before) {
 // or new room for it, is fitted afresh.)
 function fitGoal() {
   fitGoalNow();
+  paintLit();
   const el = $("goal"), key = `${goal()?.target}|${Math.round(parseFloat($("right").style.getPropertyValue("--room")))}|${document.body.classList.contains("tucked")}|${innerWidth}`;
   if (S.picking && fitGoal.kept?.key === key) el.style.fontSize = fitGoal.kept.px;
   else if (!S.picking) fitGoal.kept = { key, px: el.style.fontSize };
+}
+// The pieces of the goal a card would act on, lit: by Lean's characters
+// (lineUp), as a highlight over the drawing, so nothing about how it's drawn
+// changes. (Ranges count characters by code point, as Lean does.)
+// (the goal's, and the facts': a fact's lit in the same way, by name)
+const litMark = typeof Highlight === "function" ? new Highlight() : null;
+const factLitMark = typeof Highlight === "function" ? new Highlight() : null;
+if (litMark) { CSS.highlights.set("lit", litMark); CSS.highlights.set("lit-fact", factLitMark); }
+function paintLit(box = $("goal"), lits = new Map([["", $("goal").lit]]), mark = litMark) {
+  mark?.clear();
+  if (!mark) return;
+  for (const [n, lit] of lits) {
+    const el = n ? box.querySelector(`.chip[data-name="${CSS.escape(n)}"] .stmt`) : box;
+    if (!lit || !el) continue;
+    const at = lineUp(el, lit.text);
+    for (const [s0, e0] of lit.ranges) {
+      const a = at?.[s0], b = at?.[e0 - 1];
+      if (!a || !b) continue;
+      const r = document.createRange();
+      try { r.setStart(a[0], a[1]); r.setEnd(b[0], b[1] + (b[3] ?? 1)); } catch { continue; }
+      mark.add(r);
+    }
+  }
+}
+// Where names stand in a text, whole: [start, end) by code point.
+// (x₁ is a name of its own: x doesn't light up inside it)
+function nameRanges(text, names) {
+  if (!names.length) return [];
+  const re = new RegExp(`(?<![\\w'₀-₉])(?:${names.map(reEsc).join("|")})(?![\\w'₀-₉])`, "g");
+  const cp = (i) => [...text.slice(0, i)].length;
+  return [...text.matchAll(re)].map((m) => [cp(m.index), cp(m.index + m[0].length)]);
 }
 function fitGoalNow() {
   const el = $("goal");
