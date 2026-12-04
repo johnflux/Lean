@@ -2367,8 +2367,14 @@ function aimDraw() {
   const t = aim.t;
   // (at what it points at from below, when the card's below it — numbers sit
   // side by side, a b : ℕ, and a side would be its neighbour's)
-  const at = (r) => (centre.y > r.bottom ? { x: (r.left + r.right) / 2, y: r.bottom + 5 } : edgeToward(r, centre, 5));
+  // A fact is pointed at by its name (ha), not the middle of what it says,
+  // which the head would cover.
+  const nameR = t?.kind === "fact" ? t.el.querySelector(".name")?.getBoundingClientRect() : null;
+  const at = (r) => (centre.y > r.bottom ? { x: nameR ? (nameR.left + nameR.right) / 2 : (r.left + r.right) / 2, y: r.bottom + 5 } : edgeToward(r, centre, 5));
   const tip = t ? at(t.r) : !aim.kbd && !aim.touch && aim.x != null ? { x: aim.x, y: aim.y } : null;
+  // (a chip pointed at from below is come at from below: the head points
+  // straight up at it, rather than dropping onto what it says)
+  const fromBelow = !!t && (t.kind === "fact" || t.kind === "var") && centre.y > t.r.bottom;
   setHTML(lab, aimText(P, t));
   lab.classList.remove("hidden");
   const placeLabel = (x, y) => {
@@ -2386,7 +2392,7 @@ function aimDraw() {
   let nx = -(b.y - a.y) / len, ny = (b.x - a.x) / len;
   if (ny > 0) { nx = -nx; ny = -ny; }
   const bow = Math.min(len * 0.22, 110);
-  const c = { x: (a.x + b.x) / 2 + nx * bow, y: (a.y + b.y) / 2 + ny * bow };
+  const c = fromBelow ? { x: b.x, y: Math.max(a.y, b.y + 50) } : { x: (a.x + b.x) / 2 + nx * bow, y: (a.y + b.y) / 2 + ny * bow };
   // (the head points along the curve's end; the shaft stops at its base)
   const ul = Math.hypot(b.x - c.x, b.y - c.y) || 1, ux = (b.x - c.x) / ul, uy = (b.y - c.y) / ul;
   const L = Math.min(22, len / 2), W = 11;
