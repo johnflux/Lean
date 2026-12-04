@@ -1987,12 +1987,12 @@ document.body.appendChild(tipEl);
 // instead, as it does for every other piece, so it's not said twice.
 const typeTipOnly = (t) => !!t && (t.classList.contains("var") || /^\d/.test(t.textContent)) && !t.dataset.tip.includes("\n");
 const bracedHere = (t) => !!tableAt(t)?.table?.pieces;
-// A tip longer than a line (what ∧ means, with examples; a definition's
-// docs) is told in the left column, where the story is, while it's hovered —
-// not over the maths. (Not while a card is picked up: the column is its.)
+// A tip (what ∧ means, with examples; a definition's docs; x : ℝ) is told
+// in the left column, where the story is, while it's hovered — not over the
+// maths. (With a card picked up too: its help comes back when the mouse
+// leaves. Only with no left column, a small screen, does it float.)
 let loreFor = null, loreAway = 0;
-const longTip = (tip) => tip.includes("\n") || tip.length > 70;
-const loreHere = (t) => $("lore") && !S.picking && !t.closest("#left, .table, .win") && $("left").getBoundingClientRect().width > 0;
+const loreHere = (t) => $("lore") && !t.closest("#left, .table, .win") && $("left").getBoundingClientRect().width > 0;
 function showLore(t) {
   clearTimeout(loreAway);
   if (loreFor === t) return;
@@ -2065,7 +2065,7 @@ document.addEventListener("mouseover", (e) => {
   // (nor tips over the goal, or a fact the card can use, while a card is
   // picked up: they're for choosing what it acts on)
   if (!t || (S.picking && t.closest("#goal, .chip.usable")) || (typeTipOnly(t) && bracedHere(t))) { tipEl.hidden = true; hideLore(); return; }
-  if ((longTip(t.dataset.tip) || t.classList.contains("def")) && loreHere(t)) { tipEl.hidden = true; showLore(t); return; }
+  if (loreHere(t)) { tipEl.hidden = true; showLore(t); return; }
   hideLore();
   tipEl.innerHTML = tipHTML(t.dataset.tip);
   tipEl.hidden = false;
@@ -2509,7 +2509,7 @@ document.addEventListener("mousemove", (e) => {
   // line. (A symbol whose tip is told in the left column — ∇, ↦, ![, = —
   // has the type of what it makes under it, the whole line's too: Prop.)
   const tipped = e.target.closest("[data-tip]");
-  const aside = !!tipped && (longTip(tipped.dataset.tip) || tipped.classList.contains("def")) && loreHere(tipped);
+  const aside = !!tipped && loreHere(tipped);
   const own = (tipped && !typeTipOnly(tipped) && !comp && !aside) || !best.type;
   const type = S.level.imported ? best.type : display(best.type);
   if (tipEl.dataset.subterm) { tipEl.hidden = true; delete tipEl.dataset.subterm; }
