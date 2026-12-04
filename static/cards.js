@@ -1492,6 +1492,107 @@ const SHORT_TEXTS = {
   case: "Work on one named case.",
 };
 
+// How each tactic is written, by hand (the games' docs don't say it in any
+// one way): shown in the sidebar where a function's type would be, and as
+// the hint in its typing box. ‹h› is a thing you name, ⁅…⁆ can be left out,
+// and a tactic written two ways has two lines. ([ ] are Lean's own: rw [h].)
+const TACTIC_SYNTAX = {
+  all_possibilities: "all_possibilities ‹x›",
+  apply: "apply ‹e›",
+  apply_fun: "apply_fun ‹f› at ‹h›",
+  assumption: "assumption",
+  bound: "bound",
+  by_cases: "by_cases ‹h› : ‹P›",
+  by_contra: "by_contra ⁅‹h›⁆",
+  case: "case ‹tag› => ‹tactic›",
+  cases: "cases ‹h›",
+  "cases'": "cases' ‹h› with ‹a› ‹b›",
+  change: "change ‹P› ⁅at ‹h›⁆",
+  choose: "choose ‹f› ‹hf› using ‹h›",
+  constructor: "constructor",
+  contradiction: "contradiction",
+  contrapose: "contrapose ⁅‹h›⁆",
+  decide: "decide",
+  exact: "exact ‹e›",
+  exact_mod_cast: "exact_mod_cast ‹e›",
+  exfalso: "exfalso",
+  ext: "ext ⁅‹x›⁆",
+  field_simp: "field_simp ⁅at ‹h›⁆",
+  funext: "funext ‹x›",
+  grind: "grind",
+  have: "have ‹h› : ‹P›",
+  induction: "induction ‹n› with ‹d› ‹hd›",
+  "induction'": "induction' ‹n› with ‹d› ‹hd›",
+  intro: "intro ⁅‹x› ‹y› …⁆",
+  knave_interp: ["knave_interp ⁅at ‹h›⁆", "knave_interp at *"],
+  knight_interp: ["knight_interp ⁅at ‹h›⁆", "knight_interp at *"],
+  knight_or_knave: "knight_or_knave ‹A› ⁅with ‹hA› ‹hA'›⁆",
+  left: "left",
+  let: "let ‹x› := ‹e›",
+  linarith: "linarith ⁅[‹h₁›, ‹h₂›, …]⁆",
+  match: "match ‹x› with | ‹case› => ‹e› | …",
+  nlinarith: "nlinarith ⁅[‹h₁›, ‹h₂›, …]⁆",
+  norm_cast: "norm_cast ⁅at ‹h›⁆",
+  norm_num: "norm_num ⁅[‹h₁›, …]⁆ ⁅at ‹h›⁆",
+  obtain: "obtain ‹pattern› := ‹h›",
+  omega: "omega",
+  positivity: "positivity",
+  push: "push Not ⁅at ‹h›⁆",
+  push_cast: "push_cast ⁅at ‹h›⁆",
+  push_neg: "push_neg ⁅at ‹h›⁆",
+  rcases: "rcases ‹h› with ‹pattern›",
+  refine: "refine ‹e›",
+  repeat: "repeat ‹tactic›",
+  revert: "revert ‹h›",
+  rewrite: "rewrite [‹h₁›, ← ‹h₂›, …] ⁅at ‹h›⁆",
+  rfl: "rfl",
+  right: "right",
+  ring: "ring",
+  ring_nf: "ring_nf ⁅at ‹h›⁆",
+  rintro: "rintro ‹pattern›",
+  rw: "rw [‹h₁›, ← ‹h₂›, …] ⁅at ‹h›⁆",
+  rwa: "rwa [‹h₁›, ← ‹h₂›, …] ⁅at ‹h›⁆",
+  set: "set ‹x› := ‹e› ⁅with ‹h›⁆",
+  show: "show ‹P›",
+  simp: "simp ⁅[‹h₁›, …]⁆ ⁅at ‹h›⁆",
+  simp_add: "simp_add",
+  simp_all: "simp_all ⁅[‹h₁›, …]⁆",
+  simpa: "simpa ⁅[‹h₁›, …]⁆ ⁅using ‹e›⁆",
+  specialize: "specialize ‹h› ‹x› …",
+  split_ands: "split_ands",
+  split_ifs: "split_ifs ⁅with ‹h›⁆",
+  subst: "subst ‹h›",
+  suffices: "suffices ‹h› : ‹P›",
+  symm: "symm ⁅at ‹h›⁆",
+  tauto: "tauto",
+  trans: "trans ‹B›",
+  trivial: "trivial",
+  unfold: "unfold ‹f› ⁅at ‹h›⁆",
+  use: "use ‹x› ⁅, ‹y› …⁆",
+};
+// The syntax as HTML: the tactic's name, its fixed words, the things you
+// name (italic), and what can be left out (faint, with a tip saying so).
+function syntaxHTML(name) {
+  const forms = [TACTIC_SYNTAX[name] ?? []].flat();
+  if (!forms.length) return "";
+  const escS = (x) => x.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const line = (f) => escS(f)
+    .replace(/^(\S+)/, '<b class="syn-name">$1</b>')
+    .replace(/‹([^›]*)›/g, '<i class="syn-hole">$1</i>')
+    .replace(/⁅/g, '<span class="syn-opt sym" data-tip="Optional: it can be left out.">').replace(/⁆/g, "</span>");
+  return `<div class="lore-sig syntax">${forms.map((f) => `<div>${line(f)}</div>`).join("")}</div>`;
+}
+// …and as a hint in the typing box: what follows the name (at h, optional).
+function syntaxHint(name) {
+  const f = [TACTIC_SYNTAX[name] ?? []].flat()[0];
+  if (!f) return null;
+  const rest = f.replace(/^\S+\s*/, "");
+  if (!rest) return null;
+  const optional = /^⁅[^⁆]*⁆(\s*⁅[^⁆]*⁆)*$/.test(rest);
+  return optional ? rest.replace(/[‹›⁅⁆]/g, "") + " (optional)"
+    : rest.replace(/⁅([^⁆]*)⁆/g, "(optional: $1)").replace(/[‹›]/g, "");
+}
+
 // Tactics that run another tactic: they need it typed (see importedCard).
 const COMBINATORS = new Set(["repeat", "repeat'", "try", "all_goals", "any_goals", "iterate", "focus", "first", "next", "case", "case'", "on_goal"]);
 
@@ -1510,7 +1611,7 @@ function importedCard(t, level) {
   // Whatever else it is, a card that takes arguments has a box to type them
   // in (more specific ones below say what goes there); "optional" ones
   // also play with nothing typed.
-  if (argMode !== "none") card.input = { placeholder: argMode === "optional" ? "arguments (optional)" : "arguments", optional: argMode === "optional" };
+  if (argMode !== "none") card.input = { placeholder: syntaxHint(t) ?? (argMode === "optional" ? "arguments (optional)" : "arguments"), optional: argMode === "optional" };
   // (The board shows a * b as a × b: what a move copies from it goes back to
   // Lean as *. Theorems are shown the same way, so they match the board.)
   const mv = (args) => ({ card: t, args: args.replace(/ × /g, " * ") });
@@ -1812,11 +1913,18 @@ function importedCard(t, level) {
         return [{ tag: set.tag, at: p.at, label: ns.length ? ns.join(", ") : "", move: mv(args) }];
       }));
     };
-  } else if (["push_neg", "ring_nf", "norm_cast", "push_cast", "contrapose", "contrapose!"].includes(t) || !IMPORTED[t]) {
+  } else if (["push_neg", "ring_nf", "norm_cast", "push_cast", "contrapose", "contrapose!", "symm"].includes(t) || !IMPORTED[t]) {
     // Where: the goal (just play it) or a fact — push_neg at hf. (A game's
     // own tactic, Knights' knave_interp say, too: Lean says if it fits.)
+    // symm: only on an =, ≠ or ↔ — the goal by default, aimed at as a
+    // whole, or a fact. (contrapose takes the fact's name, no "at".)
     card.pickTitle = "";
-    card.choices = (goal) => facts(goal).flatMap((h) => h.names.map((n) => ({ tag: `at ${n}`, fact: n, label: h.type, move: mv(`at ${n}`) })));
+    const fits = t === "symm" ? (x) => /=|≠|↔/.test(x) : () => true;
+    const at = (n) => (t.startsWith("contrapose") ? n : `at ${n}`);
+    card.choices = (goal) => [
+      ...(t === "symm" && fits(goal.target) ? [{ tag: "the goal", label: "", span: [0, goal.target.length], move: { card: t } }] : []),
+      ...facts(goal).filter((h) => fits(h.type)).flatMap((h) => h.names.map((n) => ({ tag: at(n), fact: n, label: h.type, move: mv(at(n)) }))),
+    ];
     // (one that runs another tactic — repeat, try — needs it typed: repeat
     // constructor; bare, or at h, it means nothing — and the server won't play it)
     if (COMBINATORS.has(t)) {

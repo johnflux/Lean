@@ -987,3 +987,9 @@ code.refresher:hover, code.refresher:focus { color: var(--gold); outline: none; 
 .chip.targeted { transform: translateY(-2px); animation: none; border-color: var(--cue);
   background-color: color-mix(in srgb, var(--cue) 22%, #1d3352); box-shadow: 0 0 14px color-mix(in srgb, var(--cue) 55%, transparent); }
 .pick-opt.targeted { border-color: var(--gold); box-shadow: inset 0 0 10px #eac66e66; }
+
+/* A tactic's syntax, where a function's type would be: symm [at h] */
+.lore-sig.syntax { font: 15px/1.5 ui-monospace, Menlo, monospace; margin: 2px 0 10px; }
+.lore-sig.syntax .syn-name { font-weight: 600; }
+.lore-sig.syntax .syn-hole { font-family: var(--math); font-size: 1.1em; }
+.lore-sig.syntax .syn-opt { opacity: .6; border-bottom: 1px dotted currentColor; }

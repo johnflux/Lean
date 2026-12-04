@@ -678,7 +678,8 @@ const placed = (c) => !!(c.span || (!c.at && c.spans?.length));
 // options (if it has any), and Play.
 // What a card does, as its panel says it. (An imported game's tactic docs
 // are Markdown with LaTeX.)
-const cardHelp = (k) => k.markdown ? sectioned(withTips(proseHTML(k.help || k.text))) : mathHTML(k.help || k.text, [], { tips: true, prose: true });
+const cardHelp = (k) => (k.markdown ? syntaxHTML(k.name) : "") + cardBody(k);
+const cardBody = (k) => k.markdown ? sectioned(withTips(proseHTML(k.help || k.text))) : mathHTML(k.help || k.text, [], { tips: true, prose: true });
 
 // Our own story text (stories/<game>.json, docs/stories.md): Markdown whose
 // $maths$ is the board's (drawn as the board draws it, with its tips), with
@@ -2712,7 +2713,7 @@ function renderRef() {
     // (grouped by the game's own theorem tabs, when it has them)
     Theorems: (L.theorems ?? []).map((t) => ({ name: t.name, stmt: t.statement, body: t.doc, group: t.tab }))
       .sort((a, b) => (a.group ?? "").localeCompare(b.group ?? "")),
-    Tactics: L.cards.map((t) => ({ name: t, body: L.tactic_docs?.[t] ?? "" })),
+    Tactics: L.cards.map((t) => ({ name: t, body: L.tactic_docs?.[t] ?? "", syntax: syntaxHTML(t) })),
   };
   $("refTabs").innerHTML = Object.entries(sections).map(([k, v]) =>
     `<button data-tab="${k}" class="${k === refTab ? "on" : ""}">${k} <span>${v.length}</span></button>`).join("");
@@ -2721,7 +2722,7 @@ function renderRef() {
   $("refBody").innerHTML = items.length ? items.map((it) => `${it.group && it.group !== lastGroup
       ? `<h4 class="ref-group">${esc((lastGroup = it.group))}</h4>` : ""}<details ${items.length === 1 ? "open" : ""}>
       <summary><code>${esc(it.name)}</code>${it.stmt ? ` <span class="ref-stmt">${mathHTML(it.stmt, [], { tips: false })}</span>` : ""}</summary>
-      ${proseHTML(it.body || "_No description._")}</details>`).join("") : "<p>Nothing yet.</p>";
+      ${it.syntax ?? ""}${proseHTML(it.body || "_No description._")}</details>`).join("") : "<p>Nothing yet.</p>";
 }
 function toggleRef(show = $("ref").classList.contains("hidden")) {
   if (show) PROSE_READY.then(renderRef);

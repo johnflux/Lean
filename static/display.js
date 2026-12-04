@@ -10,7 +10,8 @@
 // into lines), × is drawn for *, and brackets Lean leaves out may be drawn.
 // Null if they don't line up.
 // Lean's character and the one drawn for it: the same, or × for *, − for -.
-const sameChar = (lean, drawn) => drawn === lean || (lean === "*" && (drawn === "×" || drawn === "·")) || (lean === "-" && drawn === "−");
+// (the board's own text has × for * already; either may be drawn ·: timesDots)
+const sameChar = (lean, drawn) => drawn === lean || ((lean === "*" || lean === "×") && (drawn === "×" || drawn === "·")) || (lean === "-" && drawn === "−");
 // (why, if given, is told where it failed: { at, want, got } — for
 // tools/check_display.py; and left, drawn text not Lean's after the end)
 function lineUp(el, text, why) {
