@@ -270,7 +270,7 @@ function render() {
   // (named for what's there: numbers, statements, or a mixture — or, with
   // lists, sets, types…, "Objects")
   const kinds = new Set(hyps.filter(isObject).map((h) => (h.type === "Prop" ? "statement" : isThing(h) ? "number" : "object")));
-  $("varsTitle").textContent = kinds.has("object") ? "Objects" : kinds.size > 1 ? "Numbers and statements" : kinds.has("statement") ? "Statements" : "Numbers";
+  $("varsTitle").textContent = kinds.has("object") ? "Objects" : kinds.size > 1 ? "Variables and statements" : kinds.has("statement") ? "Statements" : "Variables";
   // (Lean's grouping: "s t : Finset V" says the type once. Instances Lean
   // finds by itself — inst✝ : Field K — can't be named, so only what they
   // say shows, faintly: "Field K".)
