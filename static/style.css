@@ -640,7 +640,16 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
    on a 1280×800 screen — and should it still not, the column scrolls. */
 .left, .right { max-height: var(--room, calc(100vh - 450px)); }
 /* (what you have, at the top of the Prove this box, set off from the goal by a rule) */
-#you { padding: 2px 44px 10px 0; margin: 0 0 10px; border-bottom: 1px solid var(--line); }  /* (right: clear of the Lean button) */
+#you { padding: 2px 0 10px; margin: 0 0 10px; border-bottom: 1px solid var(--line); }
+/* Assumptions as the numbers are: no box, on the line of their heading.
+   (The border stays, invisible, to light up when a card can use one.) */
+:where(#facts) .chip { background-color: transparent; border-color: transparent; font-size: 22px; padding: 0 6px; }
+#factsTitle { float: left; margin: 7px 12px 0 0; }
+/* (both labels one width, so what follows them lines up) */
+#you :is(#varsTitle, #factsTitle) { min-width: 78px; }
+#factsTitle + #facts { margin-left: -6px; gap: 2px 10px; min-height: 0; }
+#facts { clear: none; }
+#you::after { content: ""; display: block; clear: both; }
 #enemy { flex: none; }
 .left, .right { overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
 
