@@ -721,6 +721,9 @@ function storyHTML(md, refs = {}) {
     })
     .replace(/\$([^$\n]+?)\$/g, (_, t) => hold(`<span class="task-math">${mathHTML(t, [], { tips: true })}</span>`));
   let html = window.marked ? marked.parse(text) : text.trim().split(/\n\s*\n/).map((p) => `<p>${esc(p)}</p>`).join("");
+  // (the words for a definition said plainly, Cauchy, monotone: its tip on them)
+  html = html.split(/(<[^>]*>)/).map((part, i) => i % 2 ? part : Object.values(PLAIN_DEFS).reduce((p, d) =>
+    p.replace(d.words, (w) => `<span class="sym story-term" data-tip="${esc(d.tip)}">${w}</span>`), part)).join("");
   // (a block alone in its paragraph stands without one)
   html = html.replace(/<p>\s*(@@KEEP\d+@@)\s*<\/p>/g, "$1");
   for (let i = keep.length; i--;) html = html.split(`@@KEEP${i}@@`).join(keep[i]);
@@ -2054,7 +2057,7 @@ function showLore(t) {
   // (with the operator's signature, as a definition's: what it takes, what it gives)
   // (a definition's docs are the game's Markdown: read as such, its headings folded)
   const docHTML = (md) => sectioned(withTips(proseHTML(md)));
-  $("loreHelp").innerHTML = (def ? signature(t.dataset.def) : own ? signature(own.dataset.def, true) : builtin ? signature(name) : "") + (def ? docHTML(t.dataset.tip) : tipHTML(t.dataset.tip)) + (def ? unfolding(t.dataset.def) : "")
+  $("loreHelp").innerHTML = (def ? signature(t.dataset.def) : own ? signature(own.dataset.def, true) : builtin ? signature(name) : "") + (def ? plainFirst(t.dataset.def) + docHTML(t.dataset.tip) : tipHTML(t.dataset.tip)) + (def ? unfolding(t.dataset.def) : "")
     + (own ? `<div class="tip-head">In this game: ${esc(own.dataset.def)}</div><div class="tip-meaning">${docHTML(own.dataset.tip)}</div>` : "");
   $("lore").classList.remove("hidden");
   $("left").classList.add("lore-on");
@@ -2096,6 +2099,11 @@ function unfolding(name) {
   const eq = shortNames(defDocs.get(name)?.unfolds ?? "");
   if (!eq) return "";
   return `<div class="tip-head">Unfolds to</div><div class="lore-eq">${prettyGlyphs(mathHTML(eq, [], { tips: false }))}</div>`;
+}
+// (a definition said plainly, where we have it, before the game's own words)
+function plainFirst(name) {
+  const plain = defDocs.get(name)?.plain;
+  return plain ? `${tipHTML(plain)}<div class="tip-head">The game's definition</div>` : "";
 }
 function hideLore() {
   if (!loreFor) return;
@@ -2912,7 +2920,7 @@ const loading = (() => {
   try { localStorage.setItem("leancards.lastLevel", LEVEL_ID); } catch { /* not remembered */ }
   // The game's definitions (divergence, dot, …): their docs, on hover in the maths.
   for (const d of S.level.definitions ?? []) if (d.doc?.trim()) {
-    const say = { name: d.display || d.name, doc: d.doc.trim(), sig: d.signature, unfolds: d.unfolds };
+    const say = { name: d.display || d.name, doc: d.doc.trim(), sig: d.signature, unfolds: d.unfolds, plain: PLAIN_DEFS[d.name]?.tip };
     defDocs.set(d.name, say);
     if (d.display) defDocs.set(d.display, say);
   }

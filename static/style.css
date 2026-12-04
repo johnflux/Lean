@@ -999,3 +999,5 @@ code.refresher:hover, code.refresher:focus { color: var(--gold); outline: none; 
 /* A subscript (aₙ) doesn't make its line taller: lit up for a choice, the
    goal is drawn a m, and the box would change height under the mouse. */
 .goal-box sub { line-height: 0; }
+/* A definition named in a story (Cauchy, monotone): its tip on hover, in the story's own font. */
+.story-term.sym { font-family: inherit; border-bottom: 1px dotted color-mix(in srgb, currentColor 55%, transparent); }

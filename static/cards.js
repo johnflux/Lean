@@ -460,6 +460,23 @@ function balanced(s) {
 // The examples sit together, indented, under one "Examples" heading.
 // In the words, ⟦…⟧ marks maths, shown in yellow like the examples; in an
 // example, ‹…› is narration, in white (a card's "becomes" arrow).
+// Some of the games' definitions, said plainly (the game's own words, often
+// just the formula, come after). `words` are how a story names it: those
+// words in a story get the tip too.
+const PLAIN_DEFS = {
+  IsCauchy: {
+    words: /\bCauchy\b/g,
+    tip: "Cauchy: the terms bunch up. However small a gap you pick, from some point on any two terms are closer together than that gap.\nExample: aₙ = 1/n\nPast term ⟦N⟧, every term is between ⟦0⟧ and ⟦1/N⟧, so any two are less than ⟦1/N⟧ apart.\nExample: aₙ = (−1)ⁿ\nNot Cauchy: terms ⟦1⟧ and ⟦−1⟧ keep coming, always ⟦2⟧ apart.",
+  },
+  Monotone: {
+    words: /\b[Mm]onoton(?:e|ic)\b/g,
+    tip: "Monotone: never goes down. Each term is at least as big as the one before (whenever ⟦n ≤ m⟧, ⟦a n ≤ a m⟧). Also called increasing.\nExample: aₙ = 2n\n⟦0, 2, 4, 6, …⟧ only goes up.\nExample: aₙ = 1/n\nNot monotone: from ⟦a₁ = 1⟧ to ⟦a₂ = ½⟧ it goes down.",
+  },
+  Antitone: {
+    words: /\b[Aa]ntitone\b/g,
+    tip: "Antitone: never goes up. Each term is at most the one before (whenever ⟦n ≤ m⟧, ⟦a m ≤ a n⟧). Also called decreasing: monotone, flipped.\nExample: aₙ = −n\n⟦0, −1, −2, …⟧ only goes down.\nExample: aₙ = 1/n\nNot antitone: in Lean ⟦a₀ = 1/0 = 0⟧, then ⟦a₁ = 1⟧ goes up.",
+  },
+};
 const TIPS = {
   lim: "lim: where a sequence ends up as n grows.\nExample: lim 1/n = 0\nThe terms ⟦1, 0.5, 0.33, 0.25, …⟧ get as close to ⟦0⟧ as you like.\nExample: lim (1 + 1/n) = 1\nThe terms ⟦2, 1.5, 1.33, …⟧ close in on ⟦1⟧.",
   "∀": "∀ means \"for every\".\nExample: ∀ n, n + 0 = n\nFor every ⟦n⟧, ⟦n + 0 = n⟧.\nExample: ∀ x y : ℝ, x + y = y + x\nFor all real numbers ⟦x⟧ and ⟦y⟧, ⟦x + y = y + x⟧.",
