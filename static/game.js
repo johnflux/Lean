@@ -2237,7 +2237,8 @@ function showLens(range, type = "", drawn = []) {
     else lines.push({ left: b.left, right: b.right, top: b.top, bottom: b.bottom });
   }
   lines.sort((p, q) => p.top - q.top);
-  // (the brace sits a little under the letters, scaled to their size)
+  // (the brace sits a little under the letters, scaled to their size: a
+  // touch inside the bottom of their box, which leaves room below descenders)
   const size = parseFloat(getComputedStyle(range.startContainer.parentElement).fontSize) || 20;
   while (lenses.length < lines.length) lenses.push(document.body.appendChild(Object.assign(document.createElement("div"), { className: "lens" })));
   const place = (el, on, box) => {
@@ -2246,7 +2247,7 @@ function showLens(range, type = "", drawn = []) {
     else if (on) Object.assign(el.style, box);
     el.classList.toggle("on", on);
   };
-  const gap = Math.round(size * 0.08), tall = Math.max(5, Math.round(size * 0.28)), line = (size > 24 ? 3 : 2) * 0.6;
+  const gap = -Math.round(size * 0.06), tall = Math.max(5, Math.round(size * 0.28)), line = (size > 24 ? 3 : 2) * 0.6;
   lenses.forEach((el, i) => {
     const b = lines[i];
     place(el, !!b, b && { left: `${b.left - 2}px`, top: `${b.bottom + gap}px`, width: `${b.right - b.left + 4}px`, height: `${tall}px`, borderWidth: `0 ${line}px ${line}px` });
