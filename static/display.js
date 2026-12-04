@@ -439,6 +439,12 @@ function prettyGlyphs(html, table) {
       shown.dataset.g = g;
       if (under) shown.dataset[gcls.includes("dx") ? "v" : gcls.includes("deriv") ? "sub" : "under"] = under;
       tipGlyph(shown, g, gcls);
+      // (at the edge of a variable's or symbol's own span — the ) after the
+      // last a of Antitone a — it goes outside it, not taking its colour)
+      let at = n;
+      const edge = k === 0 ? "firstChild" : k === n.length ? "lastChild" : null;
+      while (edge && at.parentElement?.matches(".var, .sym, .def") && at.parentElement[edge] === at) at = at.parentElement;
+      if (at !== n) { if (edge === "firstChild") at.before(shown); else at.after(shown); continue; }
       const r = doc.createRange();
       r.setStart(n, k); r.collapse(true);
       r.insertNode(shown);
