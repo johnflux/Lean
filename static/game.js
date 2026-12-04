@@ -1995,8 +1995,10 @@ function showLore(t) {
   // and the game's own words on it after)
   const own = !def && t.parentElement?.closest(".def");
   // (with the operator's signature, as a definition's: what it takes, what it gives)
-  $("loreHelp").innerHTML = (def ? signature(t.dataset.def) : own ? signature(own.dataset.def, true) : builtin ? signature(name) : "") + tipHTML(t.dataset.tip) + (def ? unfolding(t.dataset.def) : "")
-    + (own ? `<div class="tip-head">In this game: ${esc(own.dataset.def)}</div><div class="tip-meaning">${tipHTML(own.dataset.tip)}</div>` : "");
+  // (a definition's docs are the game's Markdown: read as such, its headings folded)
+  const docHTML = (md) => sectioned(withTips(proseHTML(md)));
+  $("loreHelp").innerHTML = (def ? signature(t.dataset.def) : own ? signature(own.dataset.def, true) : builtin ? signature(name) : "") + (def ? docHTML(t.dataset.tip) : tipHTML(t.dataset.tip)) + (def ? unfolding(t.dataset.def) : "")
+    + (own ? `<div class="tip-head">In this game: ${esc(own.dataset.def)}</div><div class="tip-meaning">${docHTML(own.dataset.tip)}</div>` : "");
   $("lore").classList.remove("hidden");
   $("left").classList.add("lore-on");
   $("left").scrollTop = 0;

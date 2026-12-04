@@ -210,7 +210,9 @@ def doc_before(src, pos):
     if not before.endswith("-/"):
         return None
     start = before.rfind("/--")
-    return before[start + 3:-2].strip() if start >= 0 else None
+    # (\" as a string would have it: some games' docs were strings once —
+    # nng4's ℕ, just called \"numbers\" — and a doc comment keeps it as written)
+    return before[start + 3:-2].strip().replace('\\"', '"') if start >= 0 else None
 
 
 # ---------- docs: tactics, theorems, definitions ----------
