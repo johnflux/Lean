@@ -3443,3 +3443,11 @@ window.padButton = (name) => {
   }
   return true;
 };
+
+// Slow motion, for looking closely at how things move: ?slowmo=100 plays
+// every CSS transition (the hand's moves, their delays too) 100 times
+// slower. (Not the deal or other animations: they'd take minutes.)
+const SLOWMO = +new URLSearchParams(location.search).get("slowmo") || 0;
+if (SLOWMO > 0) addEventListener("transitionrun", (e) => {
+  for (const a of e.target.getAnimations()) if (a instanceof CSSTransition && a.playbackRate === 1) a.playbackRate = 1 / SLOWMO;
+}, true);
