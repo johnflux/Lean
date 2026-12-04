@@ -1989,12 +1989,13 @@ function showLore(t) {
   // when it is one, not a whole stretch of maths)
   $("loreName").textContent = def || name.length <= 14 ? name : "";
   // (∇·, ∇×, ∇: they take a function and give one back)
-  $("loreKind").textContent = def ? "Definition" : t.classList.contains("nabla") ? "Function operator" : "What it means";
+  const builtin = !def && name in BUILTIN_SIGS;
+  $("loreKind").textContent = def ? "Definition" : t.classList.contains("nabla") ? "Function operator" : builtin ? "Function" : "What it means";
   // (a symbol drawn for one of the game's definitions — ∇· for divergence —
   // and the game's own words on it after)
   const own = !def && t.parentElement?.closest(".def");
   // (with the operator's signature, as a definition's: what it takes, what it gives)
-  $("loreHelp").innerHTML = (def ? signature(t.dataset.def) : own ? signature(own.dataset.def, true) : "") + tipHTML(t.dataset.tip) + (def ? unfolding(t.dataset.def) : "")
+  $("loreHelp").innerHTML = (def ? signature(t.dataset.def) : own ? signature(own.dataset.def, true) : builtin ? signature(name) : "") + tipHTML(t.dataset.tip) + (def ? unfolding(t.dataset.def) : "")
     + (own ? `<div class="tip-head">In this game: ${esc(own.dataset.def)}</div><div class="tip-meaning">${tipHTML(own.dataset.tip)}</div>` : "");
   $("lore").classList.remove("hidden");
   $("left").classList.add("lore-on");
@@ -2006,8 +2007,11 @@ function showLore(t) {
 // names as it shows them (Field, not VectorCalculus.Field; Vec as ℝ³).
 // unfold: the game's own names for function types spelt out — Field as
 // ℝ³ → ℝ³ — so it's plain a function is what's taken (∇·, ∇×, ∇).
+// (functions built into Lean or the game's numbers, not definitions of the
+// game's own — succ is how ℕ is made — have theirs written here)
+const BUILTIN_SIGS = { succ: "(n : ℕ) : ℕ", Nonempty: "(α : Type) : Prop" };
 function signature(name, unfold = false) {
-  const s = sigText(name, unfold);
+  const s = sigText(name, unfold) || BUILTIN_SIGS[name] || "";
   return s ? `<div class="lore-sig">${prettyGlyphs(mathHTML(`${name} ${s}`, [], { tips: false }))}</div>` : "";
 }
 // (its text: (F : ℝ³ → ℝ³) (p : ℝ³) : ℝ)
