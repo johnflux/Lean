@@ -1118,13 +1118,12 @@ function roomToPlay() {
   const l = $("left").getBoundingClientRect(), r = $("right").getBoundingClientRect();
   return r.left - (l.width ? l.right : hand.left) > 190 * 1.2 + 24;
 }
-// Where a card is played, outlined faintly while none is: the space between
-// You and the goal, where a picked-up card goes. (Not when there's no room.)
+// Where a card is played, outlined faintly while none is (no words): the
+// space between the story and the goal, where a picked-up card goes. (Not when there's no room.)
 function placeSpot(cards) {
   let spot = $("playSpot");
   if (!spot) {
     spot = Object.assign(document.createElement("div"), { id: "playSpot", className: "play-spot" });
-    spot.innerHTML = "<span>play a card here</span>";
     document.body.appendChild(spot);
   }
   const hand = $("hand").getBoundingClientRect(), c = centreOffset();
