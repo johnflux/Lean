@@ -15,7 +15,8 @@ function proseHTML(md) {
   };
   const text = String(md ?? "")
     .replace(/\$\$([\s\S]+?)\$\$/g, (_, t) => keep(t, true))
-    .replace(/\$([^$\n]+?)\$/g, (_, t) => keep(t, false));
+    // (inline maths may run over lines, though not over a blank one: a new paragraph)
+    .replace(/\$((?:[^$\n]|\n(?![ \t]*\n))+?)\$/g, (_, t) => keep(t, false));
   let html = window.marked
     ? marked.parse(text)
     : text.trim().split(/\n\s*\n/).map((p) => `<p>${escP(p)}</p>`).join("");
