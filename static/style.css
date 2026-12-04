@@ -1009,3 +1009,5 @@ code.refresher:hover, code.refresher:focus { color: var(--gold); outline: none; 
 .lore-back { display: block; margin: 0 0 8px; padding: 2px 0; background: none; border: 0; color: var(--muted, #91a7bf); font: inherit; font-size: 13px; cursor: pointer; opacity: .8; }
 .lore-back:hover { opacity: 1; color: var(--ink, #e8eef6); }
 .lore-pinned { text-shadow: 0 0 8px #ffffffaa; }
+/* A bracket stretched to the height of what it holds (tallBrackets). */
+.tall-br { display: inline-block; transform-origin: 50% 50%; }

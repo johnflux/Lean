@@ -294,6 +294,7 @@ function render() {
   setHTML($("facts"), hyps.filter((h) => !isObject(h)).flatMap((h) => h.names.map((n) => chip(n, h.type))).join("")
     + (solved ? `<span class="chip proved" data-name="proved"><span class="name">${esc(L.theorem ?? "✓")}</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span>`
       + `<span>${mathHTML(S.start ?? "", seqs)}</span><span class="proved-tag">proved</span></span>` : ""));
+  tallBrackets($("facts"));
   paintLit(litMark.facts, [...factLit].map(([n, lit]) => [$("facts").querySelector(`.chip[data-name="${CSS.escape(n)}"] .stmt`), lit]));
   if (solved) $("factsTitle").classList.remove("hidden");
   // Nothing to show (no numbers, no facts, nothing proved yet): no You box.
@@ -571,6 +572,7 @@ function nameRanges(text, names) {
 }
 function fitGoal() {
   fitGoalSize();
+  tallBrackets($("goal"));
   paintLit(litMark.goal, [[$("goal"), $("goal").lit]]);
 }
 function fitGoalSize() {

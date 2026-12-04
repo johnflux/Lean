@@ -775,3 +775,61 @@ function goalTree(html, deep = 0, lift = 0) {
   return html;
 }
 
+
+// Brackets round something tall (a fraction, a raised power) drawn tall to
+// match, as LaTeX's \left( … \right) are: stretched to the height of what's
+// between them and centred on it. Measured once the maths is laid out, so
+// called after it's drawn (and again whenever it's redrawn or resized). The
+// bracket stays the character it was, only wrapped (span.tall-br), so Lean's
+// text still lines up; stretched by a transform, so nothing moves.
+const TALL_OPEN = "([{", TALL_CLOSE = ")]}";
+function tallBrackets(root) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const stack = [], pairs = [];
+  for (let n; (n = walker.nextNode());) {
+    if (n.parentElement.closest(".pw-hide")) continue;
+    for (let k = 0; k < n.data.length; k++) {
+      const c = n.data[k];
+      if (TALL_OPEN.includes(c)) stack.push([n, k]);
+      else if (TALL_CLOSE.includes(c) && stack.length) pairs.push([stack.pop(), [n, k]]);
+    }
+  }
+  const range = (a, ak, b, bk) => { const r = document.createRange(); r.setStart(a, ak); r.setEnd(b, bk); return r; };
+  const stretch = [];  // [node, offset, scale, shift in em]
+  for (const [[on, ok], [cn, ck]] of pairs) {
+    const ob = range(on, ok, on, ok + 1).getBoundingClientRect(), cb = range(cn, ck, cn, ck + 1).getBoundingClientRect();
+    if (!ob.height || !cb.height) continue;
+    const boxes = [...range(on, ok + 1, cn, ck).getClientRects()].filter((b) => b.width);
+    // What's beside each bracket on its own line (a box is on the line its
+    // middle is in): a pair split over two lines is sized, as LaTeX's
+    // \bigl( … \bigr) are, both alike, for the taller side; each centred
+    // on its own.
+    const beside = (br) => {
+      const on = boxes.filter((b) => (b.top + b.bottom) / 2 >= br.top && (b.top + b.bottom) / 2 <= br.bottom);
+      return on.length ? { top: Math.min(br.top, ...on.map((b) => b.top)), bottom: Math.max(br.bottom, ...on.map((b) => b.bottom)) } : br;
+    };
+    const o = beside(ob), c = beside(cb);
+    const scale = Math.min(2.5, Math.max(o.bottom - o.top, c.bottom - c.top) / ob.height);
+    if (scale <= 1.08) { stretch.push([on, ok, 1, 0], [cn, ck, 1, 0]); continue; }
+    const em = parseFloat(getComputedStyle(on.parentElement).fontSize) || 16;
+    const shift = (l, br) => ((l.top + l.bottom) / 2 - (br.top + br.bottom) / 2) / em;
+    stretch.push([on, ok, scale, shift(o, ob)], [cn, ck, scale, shift(c, cb)]);
+  }
+  // (a text node's brackets wrapped last to first, so the offsets still to
+  // come stay good)
+  const byNode = new Map();
+  for (const t of stretch) byNode.set(t[0], [...(byNode.get(t[0]) ?? []), t]);
+  for (const [n, k, s, d] of [...byNode.values()].flatMap((ts) => ts.sort((p, q) => q[1] - p[1]))) {
+    let el = n.parentElement.classList.contains("tall-br") && n.data.length === 1 ? n.parentElement : null;
+    if (!el && s === 1) continue;
+    if (!el) {
+      const mid = n.splitText(k);
+      mid.splitText(1);
+      el = document.createElement("span");
+      el.className = "tall-br";
+      mid.replaceWith(el);
+      el.append(mid);
+    }
+    el.style.transform = s === 1 ? "" : `translateY(${d.toFixed(3)}em) scaleY(${s.toFixed(3)})`;
+  }
+}
