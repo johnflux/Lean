@@ -41,7 +41,6 @@ body {
    or not), so the middle of the board — where a played card goes — never
    moves; and capped, so that middle stays wide enough for it. */
 .left { flex: 0 0 clamp(280px, 28vw, 420px); display: flex; flex-direction: column; gap: 12px; }
-.you h2 { color: var(--good); }
 /* Right column: You, then the goal — given these, prove this. */
 .right { flex: 0 1 500px; min-width: 0; margin-left: auto; display: flex; flex-direction: column; gap: 12px; }
 .enemy { border-color: var(--enemy); }
@@ -640,7 +639,8 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 /* While typing, the card's help steps back (it scrolls), so the keys fit
    on a 1280×800 screen — and should it still not, the column scrolls. */
 .left, .right { max-height: var(--room, calc(100vh - 450px)); }
-#you { flex: 0 1 auto; min-height: 60px; overflow-y: auto; scrollbar-width: thin; }
+/* (what you have, at the top of the Prove this box, set off from the goal by a rule) */
+#you { padding: 2px 44px 10px 0; margin: 0 0 10px; border-bottom: 1px solid var(--line); }  /* (right: clear of the Lean button) */
 #enemy { flex: none; }
 .left, .right { overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
 
@@ -648,13 +648,12 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
    as the home page's title does. (Once: these are never redrawn.) */
 @keyframes rise-in { from { opacity: 0; transform: translateY(14px); } }
 /* (until the level is drawn — body.ready, game.js — they wait unseen) */
-body:not(.ready) :is(.level-head > *, #you, #enemy) { opacity: 0; }
+body:not(.ready) :is(.level-head > *, #enemy) { opacity: 0; }
 .ready .level-head > * { animation: rise-in .6s cubic-bezier(.2, .8, .2, 1) both; }
 .ready .level-head > :nth-child(2) { animation-delay: .08s; }
 .ready .level-head > :nth-child(3) { animation-delay: .16s; }
-.ready #you { animation: rise-in .6s .2s cubic-bezier(.2, .8, .2, 1) both; }
 .ready #enemy { animation: rise-in .6s .3s cubic-bezier(.2, .8, .2, 1) both; }
-@media (prefers-reduced-motion: reduce) { .ready :is(.level-head > *, #you, #enemy) { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ready :is(.level-head > *, #enemy) { animation: none; } }
 
 /* The win: the dark fades in, the box pops up with a gold glow and a
    shimmering title, and sparks burst out from behind it (celebrate, game.js). */
@@ -923,7 +922,7 @@ body.pad input.pad-on { outline-offset: 0; }
    or on; hovered, the goal as Lean printed it over the drawing (goal-raw);
    clicked, it stays (and can be selected) */
 #enemy { position: relative; }
-.lean-raw { position: absolute; top: 8px; right: 12px; background: none; border: 0; padding: 2px 4px; cursor: pointer;
+.lean-raw { position: absolute; top: 8px; right: 12px; z-index: 6; background: none; border: 0; padding: 2px 4px; cursor: pointer;
   line-height: 0; color: var(--dim); opacity: .55; transition: opacity .15s, color .15s; }
 .lean-raw svg { height: 12px; width: auto; display: block; overflow: hidden; }
 .lean-raw:hover { opacity: 1; color: var(--enemy); }

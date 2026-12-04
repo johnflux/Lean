@@ -1317,8 +1317,10 @@ function showRaw(on) {
   $("leanRaw").classList.toggle("on", rawStuck);
   if (!raw) return;
   box.textContent = raw;
-  box.style.top = `${$("goals").offsetTop}px`;
-  box.style.minHeight = `${$("goals").offsetHeight}px`;
+  // (over what you have too: Lean's text says it, above the ⊢)
+  const you = $("you"), from = you.classList.contains("hidden") ? $("goals") : you;
+  box.style.top = `${from.offsetTop}px`;
+  box.style.minHeight = `${$("goals").offsetTop + $("goals").offsetHeight - from.offsetTop}px`;
 }
 $("leanRaw").addEventListener("mouseenter", () => showRaw(true));
 $("leanRaw").addEventListener("mouseleave", () => showRaw(rawStuck));
