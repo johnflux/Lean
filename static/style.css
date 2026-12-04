@@ -763,11 +763,11 @@ body:not(.ready) #hand { opacity: 0; }
 .pack-count { position: absolute; top: -9px; right: -9px; z-index: 3; min-width: 22px; height: 22px; padding: 0 6px;
   border-radius: 11px; background: var(--gold); color: #1a1408; font: bold 13px/22px Georgia, serif; text-align: center;
   box-shadow: 0 2px 6px #0009, 0 0 0 2px #0d1524; }
-/* Where a card is played: a faint outline while none is picked up. */
-.play-spot { position: fixed; width: 228px; height: 312px; z-index: 0; border-radius: 16px; pointer-events: none;
-  border: 2px dashed #ffffff38; background: #ffffff05; display: grid; place-items: center; opacity: 0; transition: opacity .4s; }
+/* Where a card is played: marked out while none is picked up, by its four
+   corners and a diamond in the middle (no words). */
+.play-spot { position: fixed; width: 228px; height: 312px; z-index: 0; pointer-events: none; opacity: 0; transition: opacity .4s;
+  background: no-repeat center / 100% 100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 228 312'%3E%3Cg fill='none' stroke='%238aa3c4' stroke-opacity='.5' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M3 52V21Q3 3 21 3H62'/%3E%3Cpath d='M166 3H207Q225 3 225 21V52'/%3E%3Cpath d='M3 260V291Q3 309 21 309H62'/%3E%3Cpath d='M166 309H207Q225 309 225 291V260'/%3E%3C/g%3E%3Cpath d='M114 126L137 156L114 186L91 156Z' fill='none' stroke='%238aa3c4' stroke-opacity='.3' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 .play-spot.shown { opacity: 1; }
-.play-spot span { color: #ffffff5a; font-size: 14px; letter-spacing: .5px; }
 
 /* Derivatives: ∂ with its variable as a subscript (∂ₓ), d/dt upright. */
 .glyph.deriv::after { content: attr(data-sub); font-size: .62em; font-style: italic; vertical-align: -.35em; margin-left: .02em; }

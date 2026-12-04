@@ -1,0 +1,5 @@
+{
+  "realanalysisgame.L12Pset.2": {
+    "story": "In Lean, division by zero is defined to be zero. The sequence rises initially, then falls towards zero.\n\n<img class=\"story-graph\" src=\"/img/stories/realanalysis-one-over-n.svg\" alt=\"The sequence aₙ = 1/n: a₀ = 0, a₁ = 1, then ½, ⅓, ¼, … falling towards 0.\">\n\nCan you prove that it is Cauchy despite not being monotonic and not antitone?"
+  }
+}
