@@ -352,7 +352,16 @@ function scriptCard(id, info) {
 //   ↑n (Lean's "treat as a real")  →  n
 // `seqs` are the names of sequences (things of type ℕ → ℝ).
 function mathHTML(text, seqs = [], { tips = true, prose = false } = {}) {
-  return decorate(mathBody(timesDots(text, prose), seqs), tips, prose);
+  return blackboard(decorate(mathBody(timesDots(text, prose), seqs), tips, prose));
+}
+// ℝ, ℕ, ℤ, ℚ, ℂ in KaTeX's blackboard bold, as the rest of the maths is in
+// its fonts. KaTeX_AMS has them at the plain letters (\mathbb{R} is its R),
+// not at ℝ's own code: the letter is drawn (a glyph) and the ℝ, Lean's
+// character, kept but hidden, so Lean's text still lines up and copies.
+const BLACKBOARD = { "ℝ": "R", "ℕ": "N", "ℤ": "Z", "ℚ": "Q", "ℂ": "C" };
+function blackboard(html) {
+  return html.split(/(<[^>]*>)/).map((part, i) => (i % 2 ? part
+    : part.replace(/[ℝℕℤℚℂ]/g, (c) => `<span class="glyph bb" data-g="${BLACKBOARD[c]}"></span><span class="pw-hide">${c}</span>`))).join("");
 }
 
 // Times, as drawn: × between plain numbers (2 × 3, (1 + 2) × 4), · as soon

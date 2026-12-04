@@ -224,6 +224,8 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 /* (a glyph drawn in place of hidden characters: ↦ for =>, π) */
 .glyph::before { content: attr(data-g); }
 .glyph { font-style: normal; }
+/* ℝ, ℕ, … in KaTeX's blackboard bold: its letter (blackboard in cards.js) */
+.glyph.bb::before { font-family: KaTeX_AMS; }
 /* The square brackets round a function given to ∇·, ∇×, ∇ — ∇·[F](p) — ours,
    not Lean's: a light hairline, so they read as grouping, not maths */
 .opbr { font-weight: 200; opacity: .4; }
