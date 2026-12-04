@@ -234,7 +234,9 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .seq-n::before { font-size: .6em; vertical-align: -.35em; font-style: italic; }
 /* ↑, a cast: the same number seen as another type — faint, not maths */
 .cast { opacity: .35; }
-.pw-sup { font-size: .68em; vertical-align: .62em; line-height: 0; margin-left: calc(.06em + 2px); }
+.pw-sup { font-size: .68em; vertical-align: .62em; line-height: 0; margin-left: calc(.06em + 3px); }
+/* Multiplication's · : drawn in closer than a full space either side (the spaces stay, as text). */
+.mul-dot { margin: 0 -.12em; }
 /* The piece under the mouse: a brace beneath it, its ends turned up, and
    its type set under that (game.js, showLens) — nothing boxed in. */
 .lens, .lens-type { position: fixed; z-index: 700; pointer-events: none; opacity: 0;

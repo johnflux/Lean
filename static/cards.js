@@ -631,7 +631,7 @@ function decorate(html, tips, prose = false) {
       if (m === "ℕ → ℝ") return tip(m);
       if (m === "succ") return tip(m);
       if (m === " → ") return ` ${tip("→")} `;
-      if (m === " · ") return ` ${tip("·", "mul")} `;
+      if (m === " · ") return ` ${tips ? tip("·", "mul").replace('class="sym', 'class="sym mul-dot') : '<span class="mul-dot">·</span>'} `;
       if (m === " : ") return ` ${tip(":")} `;
       if (m === " = ") return ' <span class="eq">=</span> '; // so rfl & co. can light it up
       if (m === "&lt;") return tip(m, "<");
