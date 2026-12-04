@@ -1941,7 +1941,7 @@ addEventListener("pointermove", (e) => {
 document.addEventListener("mouseover", (e) => {
   S.mouse = true;
   // (the mouse going over to read the focused card's panel keeps it focused)
-  if (e.target.closest?.("#left")) return;
+  if (e.target.closest?.("#left") || cardDrag?.on) return;
   const w = e.target.closest(".hit");
   select(w ? +w.dataset.i : -1);
 });
@@ -2660,9 +2660,76 @@ document.addEventListener("click", (e) => {
   // (Containers, not the clicked element: it may have been rebuilt — e.g. a
   // fact that starts glowing — and so no longer be inside anything.)
   const inside = clickedIn(e, ".card-slot.centred, #pick, #aimBar, #table, .hit, #facts, #vars, #ref, #refBtn");
-  if (S.picking && !S.busy && !inside) unstage();
+  // (a card picked up stays: a click elsewhere only nudges it, a reminder
+  // it's waiting. It goes back by being dragged to the hand, or Esc; another
+  // card clicked takes its place.)
+  if (S.picking && !S.busy && !inside) nudgeCard();
   else if (!S.picking && !S.busy && !inside) closePack();
 });
+function nudgeCard() {
+  const w = pickedCard();
+  if (!w) return;
+  w.classList.remove("nudge");
+  void w.offsetWidth;
+  w.classList.add("nudge");
+}
+
+// ---------- dragging cards ----------
+// A card dragged from the hand up to the middle is picked up, as a click
+// picks it up; the card in the middle dragged back down to the hand is put
+// back. (Short of where it's going, it slides back where it was.)
+let cardDrag = null, dragEnded = false;
+// (the top of the fan, where the cards rest)
+const handTop = () => Math.min(...[...$("hand").querySelectorAll(".card-slot:not(.centred)")].map((x) => restRect(x).top), innerHeight - 120);
+$("hand").addEventListener("pointerdown", (e) => {
+  dragEnded = false;
+  if (e.button !== 0 || S.busy || S.result?.solved) return;
+  const up = e.target.closest(".card-slot.centred"), hit = !up && e.target.closest(".hit");
+  const el = up || (hit && $("hand").querySelector(`.card-slot[data-i="${hit.dataset.i}"]`));
+  if (!el || el.classList.contains("piled")) return;
+  cardDrag = { el, i: +el.dataset.i, back: !!up, x0: e.clientX, y0: e.clientY, on: false, id: e.pointerId };
+});
+addEventListener("pointermove", (e) => {
+  const d = cardDrag;
+  if (!d || e.pointerId !== d.id) return;
+  if (!d.on) {
+    if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 8) return;
+    d.on = true;
+    // (held where it was taken: the card's middle, from where it's drawn now)
+    const r = d.el.querySelector(".card").getBoundingClientRect(), box = d.el.offsetParent.getBoundingClientRect();
+    d.base = { x: box.left + d.el.offsetLeft + d.el.offsetWidth / 2, y: box.top + d.el.offsetTop + d.el.offsetHeight / 2 };
+    d.grab = { x: d.x0 - (r.left + r.width / 2), y: d.y0 - (r.top + r.height / 2) };
+    d.el.classList.add("dragging");
+    document.body.classList.add("card-dragging");
+    tipEl.hidden = true;
+  }
+  d.el.style.setProperty("--dx", `${e.clientX - d.grab.x - d.base.x}px`);
+  d.el.style.setProperty("--dy", `${e.clientY - d.grab.y - d.base.y}px`);
+  // (lit when letting go here would put it there)
+  d.el.classList.toggle("will-drop", d.back ? e.clientY > handTop() : e.clientY < handTop() - 20);
+});
+function endCardDrag(e, cancel = false) {
+  const d = cardDrag;
+  if (!d || e.pointerId !== d.id) return;
+  cardDrag = null;
+  if (!d.on) return;
+  const drop = !cancel && d.el.classList.contains("will-drop");
+  d.el.classList.remove("dragging", "will-drop");
+  document.body.classList.remove("card-dragging");
+  dragEnded = true;  // (the click this release makes isn't one)
+  if (!drop) return;
+  if (d.back) return unstage();
+  S.picking = S.active = null;
+  stage(d.i);
+}
+addEventListener("pointerup", (e) => endCardDrag(e));
+addEventListener("pointercancel", (e) => endCardDrag(e, true));
+addEventListener("click", (e) => {
+  if (!dragEnded) return;
+  dragEnded = false;
+  e.stopPropagation();
+  e.preventDefault();
+}, true);
 // Clicking an equation fact is a shortcut for the rw card: it picks rw up
 // with just that fact's two directions on offer (forwards chosen), so one
 // more click on the card plays it.

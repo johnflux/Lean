@@ -1016,3 +1016,17 @@ code.refresher:hover, code.refresher:focus { color: var(--gold); outline: none; 
 .lore-pinned { text-shadow: 0 0 8px #ffffffaa; }
 /* A bracket stretched to the height of what it holds (tallBrackets). */
 .tall-br { display: inline-block; transform-origin: 50% 50%; }
+
+/* A card being dragged: under the pointer, upright, over everything; lit
+   when letting go would play it (to the middle) or put it back (to the hand). */
+.card-slot.dragging { transform: translate(var(--dx), var(--dy)) rotate(0deg); transition: none; z-index: 600 !important; cursor: grabbing; }
+.card-slot.dragging .card { box-shadow: var(--thick), 0 24px 40px #000c; }
+.card-slot.dragging.will-drop .card { box-shadow: var(--thick), 0 0 30px var(--edge), 0 24px 40px #000c; }
+body.card-dragging, body.card-dragging * { cursor: grabbing !important; user-select: none; }
+.hit, .card-slot.centred { touch-action: none; }
+/* The card in the middle, nudged by a click elsewhere: still waiting. */
+.card-slot.centred .card.nudge { animation: card-nudge .55s ease; }
+@keyframes card-nudge {
+  30% { transform: scale(1.28); box-shadow: var(--thick), 0 0 40px var(--edge), 0 18px 30px #000a; }
+  60% { transform: scale(1.17); }
+}
