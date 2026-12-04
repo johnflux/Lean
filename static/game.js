@@ -2224,13 +2224,19 @@ function showLens(range, type = "", drawn = []) {
   clearTimeout(lensAway); lensAway = 0;
   // (the range's boxes — and the symbols drawn for its hidden text: ∂ₓ, ∫ —
   // merged a line at a time)
+  // (a box joins the line its middle is in, not one it merely overlaps: on a
+  // wrapped goal a fraction reaches up into the line above. The tallest
+  // boxes, whole fractions and text, make the lines; an exponent or a
+  // fraction's top, whose middle is off the line's, then finds its own.)
   const lines = [];
-  for (const b of [...range.getClientRects(), ...drawn.flatMap((d) => [...d.getClientRects()])]) {
-    if (!b.width) continue;
-    const l = lines.find((x) => b.top < x.bottom - 2 && b.bottom > x.top + 2);
+  const boxes = [...range.getClientRects(), ...drawn.flatMap((d) => [...d.getClientRects()])].filter((b) => b.width);
+  for (const b of boxes.sort((p, q) => (q.bottom - q.top) - (p.bottom - p.top))) {
+    const mid = (b.top + b.bottom) / 2;
+    const l = lines.find((x) => x.top <= mid && mid <= x.bottom);
     if (l) { l.left = Math.min(l.left, b.left); l.right = Math.max(l.right, b.right); l.top = Math.min(l.top, b.top); l.bottom = Math.max(l.bottom, b.bottom); }
     else lines.push({ left: b.left, right: b.right, top: b.top, bottom: b.bottom });
   }
+  lines.sort((p, q) => p.top - q.top);
   // (the brace sits a little under the letters, scaled to their size)
   const size = parseFloat(getComputedStyle(range.startContainer.parentElement).fontSize) || 20;
   while (lenses.length < lines.length) lenses.push(document.body.appendChild(Object.assign(document.createElement("div"), { className: "lens" })));
