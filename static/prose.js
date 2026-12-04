@@ -35,7 +35,8 @@ function proseHTML(md) {
 
 // The libraries, from a CDN; pages call proseHTML only after this resolves
 // (or fails, in which case the plain fallback is used). KaTeX's stylesheet
-// goes in first, so maths never shows unstyled.
+// goes in first, so maths never shows unstyled; it brings the fonts the
+// board's maths is drawn in too (--math in style.css).
 document.head.appendChild(Object.assign(document.createElement("link"), {
   rel: "stylesheet", href: "https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css",
 }));

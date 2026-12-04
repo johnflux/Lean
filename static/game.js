@@ -878,6 +878,9 @@ function centreOffset() {
   return { x, y: y - homeY };
 }
 addEventListener("resize", () => { if (S.level) { fitGoal(); renderHand(); } });
+// (and once the maths fonts arrive: KaTeX's, from its stylesheet; the goal
+// sized in the fallback font before then is the wrong size)
+document.fonts?.addEventListener("loadingdone", () => { if (S.level) { fitGoal(); renderHand(); } });
 // (and when the heading above changes height — its maths typeset once the
 // libraries are in, or the fonts arrive — so the columns start lower: fitted
 // again, or the goal sized for more room than it has pushes the hand down)

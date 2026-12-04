@@ -15,7 +15,9 @@
   --enemy: #7cc4f5; /* the goal: light blue (red read as an error) */
   --type: #3aa8ff;
   --var: #ffd59e;      /* every variable: one warm colour, in italics */
-  --math: "Cambria Math", "STIX Two Math", Georgia, serif;
+  /* LaTeX's look: KaTeX's fonts (loaded with its stylesheet, prose.js);
+     what they lack (ℝ, ℕ) from the system's maths font */
+  --math: KaTeX_Main, "Cambria Math", "STIX Two Math", Georgia, serif;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; }
@@ -344,7 +346,8 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
    browser's fallback draws them small. (Not names like ih, or a chip's colon.) */
 .sym:not(.name):not(.colon) { font-family: var(--math); }
 .sym:hover, .lim[data-tip]:hover { text-shadow: 0 0 8px #ffffffaa; }
-.var { font-style: italic; color: var(--var); }
+/* (LaTeX's maths italic, not the text italic) */
+.var { font-style: italic; color: var(--var); font-family: KaTeX_Math, var(--math); }
 /* a vector, bold as in print (v, F): cards.js, isVecType */
 .var.vec { position: relative; }
 .var.vec:not(.of)::after { content: "→"; position: absolute; left: 50%; top: -.42em; transform: translateX(-38%);
