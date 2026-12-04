@@ -631,7 +631,8 @@ function decorate(html, tips, prose = false) {
       if (m === "ℕ → ℝ") return tip(m);
       if (m === "succ") return tip(m);
       if (m === " → ") return ` ${tip("→")} `;
-      if (m === " · ") return ` ${tips ? tip("·", "mul").replace('class="sym', 'class="sym mul-dot') : '<span class="mul-dot">·</span>'} `;
+      // (the space before it held to it: a line may break after a ·, not before)
+      if (m === " · ") return `<span class="mul-glue"> ${tips ? tip("·", "mul").replace('class="sym', 'class="sym mul-dot') : '<span class="mul-dot">·</span>'}</span> `;
       if (m === " : ") return ` ${tip(":")} `;
       if (m === " = ") return ' <span class="eq">=</span> '; // so rfl & co. can light it up
       if (m === "&lt;") return tip(m, "<");

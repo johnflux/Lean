@@ -236,7 +236,8 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .cast { opacity: .35; }
 .pw-sup { font-size: .68em; vertical-align: .62em; line-height: 0; margin-left: calc(.06em + 3px); }
 /* Multiplication's · : drawn in closer than a full space either side (the spaces stay, as text). */
-.mul-dot { margin: 0 -.12em; }
+.mul-dot { margin: 0 -.12em 0 calc(-.12em + 1px); }
+.mul-glue { white-space: nowrap; }
 /* The piece under the mouse: a brace beneath it, its ends turned up, and
    its type set under that (game.js, showLens) — nothing boxed in. */
 .lens, .lens-type { position: fixed; z-index: 700; pointer-events: none; opacity: 0;
