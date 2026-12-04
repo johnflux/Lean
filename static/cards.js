@@ -652,11 +652,13 @@ function decorate(html, tips, prose = false) {
       if (m === "max" || m === "min") return tip(m);
       if ("ℕℝℤℚℂ".includes(m)) return tip(m);
       // ("a", "A" and "I" are words in prose — unless maths is right next
-      // to them: the A in "goals of form A → B" is a variable)
-      const nextTo = /[→↔∧∨¬∀∃=≠<>≤≥∈∉⊆∣:]|&[lg]t;/u;
+      // to them: the A in "goals of form A → B" is a variable. A ∀, ∃ or ¬
+      // after it doesn't count: no variable comes just before one, but the
+      // word does: "a ∀ fact".)
+      const nextTo = /[→↔∧∨¬∀∃=≠<>≤≥∈∉⊆∣:]|&[lg]t;/u, after = /[→↔∧∨=≠<>≤≥∈∉⊆∣:]|&[lg]t;/u;
       if (prose && (m === "a" || m === "A" || m === "I")
         && !nextTo.test(whole.slice(Math.max(0, at - 5), at).trimEnd().slice(-4))
-        && !nextTo.test(whole.slice(at + m.length).trimStart().slice(0, 4))) return m;
+        && !after.test(whole.slice(at + m.length).trimStart().slice(0, 4))) return m;
       // a variable: the variable colour, and its type as a tip when Lean's table
       // says (for ε, what ε means too)
       const ty = tips ? typeOfToken?.(m) : null;
@@ -1177,7 +1179,10 @@ const proofs_ = (t, hyps) => proofs(t, hyps, 1);
 function fillTheorem(th, target, facts) {
   if (!th.statement) return null;
   const vars = binderNames(th.statement);
-  const m = matchPattern(conclusion(th.statement), vars, target, true);
+  // (a number's type said, as Lean's statement may — (0 : ℕ) ≠ 1 — matches
+  // the plain number the goal shows)
+  const plainNums = (t) => t.replace(/\((\d+(?:\.\d+)?) : [ℕℤℚℝℂ]\)/gu, "$1");
+  const m = matchPattern(plainNums(conclusion(th.statement)), vars, target, true) ?? matchPattern(conclusion(th.statement), vars, target, true);
   if (!m) return null;
   const val = { ...m.val };
   const given = explicitArgs(th.statement);
@@ -1441,6 +1446,40 @@ const WORKS_ON = {
   norm_cast: (x) => /↑/.test(x),
   push_cast: (x) => /↑/.test(x),
 };
+// Cards whose choices are everything they could do here: with none, gone.
+// (induction: a variable to induct on; apply: a fact or theorem that can
+// end in it. Not exact: what it's given may be any term at all —
+// Function.swap, true, ⟨rfl, rfl⟩ — not only what its choices build.)
+const ONLY_CHOICES = ["induction", "apply"];
+// Can a statement end in the goal: itself, or what's left of it after its
+// ∀s and premises, of the goal's kind (its head: =, ≤, ∧, a predicate's
+// name)? ≠ and ¬ are one kind, and end in False as well.
+function endsIn(stmt, goal) {
+  const kind = (t) => {
+    const h = headOf(t);
+    if (h === "≠" || h === "¬") return "¬";
+    return h === "atom" ? unparen(t).split(/[\s(]/)[0] : h;
+  };
+  const want = kind(goal);
+  for (let t = unparen(stmt), n = 0; t && n < 12; n++) {
+    const k = kind(t);
+    if (k === want || (want === "¬" && t === "False")) return true;
+    if (k === "∀") { const c = forallBody(t); if (c == null) return false; t = unparen(c); continue; }
+    if (k === "→") { t = unparen(splitTop(t, [" → "])[1]); continue; }
+    return false;
+  }
+  return false;
+}
+// What a ∀ says of its variables: the text after its binder's comma.
+function forallBody(t) {
+  let d = 0;
+  for (let i = 1; i < t.length; i++) {
+    if ("([{⟨".includes(t[i])) d++;
+    else if (")]}⟩".includes(t[i])) d--;
+    else if (d === 0 && t[i] === ",") return t.slice(i + 1).trim();
+  }
+  return null;
+}
 const CANT = {
   // (two choices: an or)
   left: (g) => headIn(g, ["=", "≠", "∧", "↔", "∃", "∀", "→", "¬", "True", "False"]),
@@ -2053,7 +2092,10 @@ function importedCard(t, level) {
         return facts(goal).filter((f) => f !== h && unparen(f.type) === unparen(s[0])).flatMap((f) =>
           h.names.map((n) => ({ tag: `${n} at ${f.names[0]}`, at: f.names[0], label: `${f.names[0]} becomes ${s[1]}`, move: mv(`${n} at ${f.names[0]}`) })));
       }),
-      ...theorems.map((th) => ({ tag: th.name, label: conclusion(th.statement ?? "") || th.doc || "", move: mv(th.name) })),
+      // …a theorem that can end in the goal (what it says, or what's left after
+      // its ∀s and premises: apply leaves those as goals)
+      ...theorems.filter((th) => !th.statement || endsIn(conclusion(th.statement), goal.target))
+        .map((th) => ({ tag: th.name, label: conclusion(th.statement ?? "") || th.doc || "", move: mv(th.name) })),
     ];
     card.factTitle = "Click a fact above to work back from it.";
     card.factOrTitle = "Click a fact above to work back from it, or a theorem:";
@@ -2132,6 +2174,8 @@ function importedCard(t, level) {
   // it can) — judged from the goal's shape: see CANT.
   const cant = CANT[t];
   if (cant && !card.spent) card.spent = ({ goal }) => !!goal && cant(goal);
+  // (and one whose list of what it can act on is all it can do, empty)
+  else if (ONLY_CHOICES.includes(t) && !card.spent) card.spent = ({ goal }) => !!goal && !card.choices(goal, []).length;
   return card;
 }
 
