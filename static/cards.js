@@ -352,7 +352,73 @@ function scriptCard(id, info) {
 //   ↑n (Lean's "treat as a real")  →  n
 // `seqs` are the names of sequences (things of type ℕ → ℝ).
 function mathHTML(text, seqs = [], { tips = true, prose = false } = {}) {
-  return decorate(mathBody(text, seqs), tips, prose);
+  return decorate(mathBody(timesDots(text, prose), seqs), tips, prose);
+}
+
+// Times, as drawn: × between plain numbers (2 × 3, (1 + 2) × 4), · as soon
+// as anything else is in it (2 · x, a · b). A product chain is drawn as one:
+// 2 · 3 · x, not 2 × 3 · x. Lean's own × (a product of types, ℤ × ℤ,
+// A × B, (x : A) × B) stays ×. Only the drawing changes: the board's text,
+// which moves match against, keeps ×, and the length is the same, so
+// ranges into it still hold. (In prose, a factor is just the word or
+// bracket next to the sign: "multiply 2 × 3".)
+const TIMES_STOP = new Set([..."+-−=≠<>≤≥,:→↔∧∨∣∈∉⊆≡↦|∀∃¬∑∏λ⊢;"]);
+const OPEN_BR = "([{⟨", CLOSE_BR = ")]}⟩";
+function timesDots(text, prose = false) {
+  if (!text.includes(" × ")) return text;
+  const t = String(text), n = t.length, out = [...t].length === n ? t.split("") : null;
+  if (!out) return t;  // (characters beyond one code unit: leave it be)
+  const done = new Set();
+  // the other end of the bracket at k, stepping by dir (or -1 / n: unmatched)
+  const match = (k, dir) => {
+    let d = 0;
+    for (; k >= 0 && k < n; k += dir) {
+      if ((dir > 0 ? OPEN_BR : CLOSE_BR).includes(t[k])) d++;
+      else if ((dir > 0 ? CLOSE_BR : OPEN_BR).includes(t[k]) && --d === 0) return k;
+    }
+    return k;
+  };
+  const stops = (c) => TIMES_STOP.has(c) || (prose && c === " ");
+  const SEP = / [×/•%] /y;
+  for (const m of t.matchAll(/ × /g)) {
+    if (done.has(m.index)) continue;
+    // the chain: left and right from this ×, over its factors and their × / • %
+    let s = m.index - 1;
+    for (; s >= 0; s--) {
+      SEP.lastIndex = s - 2;
+      if (s >= 2 && SEP.test(t)) { s -= 2; continue; }
+      if (CLOSE_BR.includes(t[s])) { s = match(s, -1); continue; }
+      if (OPEN_BR.includes(t[s]) || stops(t[s])) break;
+    }
+    s++;
+    let e = m.index + 3;
+    if (t[e] === "-" || t[e] === "−") e++;  // (2 × -3)
+    for (; e < n; e++) {
+      SEP.lastIndex = e;
+      if (SEP.test(t)) { e += 2; if (t[e + 1] === "-" || t[e + 1] === "−") e++; continue; }
+      if (OPEN_BR.includes(t[e])) { e = match(e, 1); continue; }
+      if (CLOSE_BR.includes(t[e]) || stops(t[e])) break;
+    }
+    // its factors, and its own × (not those inside brackets)
+    const factors = [], times = [];
+    let from = s, d = 0;
+    for (let k = s; k < e; k++) {
+      if (OPEN_BR.includes(t[k])) d++;
+      else if (CLOSE_BR.includes(t[k])) d--;
+      else if (d === 0 && t[k] === " " && / [×/•%] /y.test(t.slice(k, k + 3))) {
+        factors.push(t.slice(from, k));
+        if (t[k + 1] === "×") times.push(k + 1);
+        from = k + 3; k += 2;
+      }
+    }
+    factors.push(t.slice(from, e));
+    for (const k of times) done.add(k - 1);
+    const plain = factors.map((f) => f.trim().replace(/\((\d+(?:\.\d+)?) : [ℕℤℚℝℂ]\)/gu, "$1").replace(/↑/g, ""));
+    const typeish = plain.some((f) => /[ℕℤℚℝℂ→⊕]|(?<![\w.])(?:Prop|Type|Sort)(?![\w.])|^[A-Z][\w']*(?:\s|$)|^\([\p{L}_][\p{L}\p{N}_'₀-₉]* : /u.test(f));
+    const numeric = plain.every((f) => /\d/.test(f) && /^[\d.\s()+\-−×*/^√%]+$/.test(f));
+    if (!typeish && !numeric) for (const k of times) out[k] = "·";
+  }
+  return out.join("");
 }
 
 function mathBody(text, seqs) {
@@ -414,6 +480,7 @@ const TIPS = {
   "ℝ³": "ℝ³: points (or arrows) in 3D space — three real coordinates, x, y and z. In this game Lean calls it Vec.\nExample: ![1, 2, 3] : ℝ³\nThe point ⟦1⟧ along, ⟦2⟧ across, ⟦3⟧ up.\nExample: p₀\nThe first coordinate of ⟦p⟧: its ⟦x⟧.",
   "ℝ": "ℝ: the real numbers — any point on the number line.\nExample: 1/2, −3, π, √2\nExample: x : ℝ\n⟦x⟧ can be any point on the number line.",
   succ: "succ n: the number after n.\nExample: succ 2 = 3\nThe number after ⟦2⟧ is ⟦3⟧.\nExample: succ 0 = 1",
+  mul: "· means times (written × between plain numbers: 2 × 3).\nExample: 2 · x\nTwice ⟦x⟧.\nExample: a · b = b · a\nThe order doesn't matter.",
   "×": "× means times.\nExample: 2 × 3 = 6\nExample: x × 1 = x\nTimes ⟦1⟧ changes nothing.",
   "≠": "≠ means \"is not equal to\".\nExample: 2 ≠ 3\nExample: x ≠ 0\n⟦x⟧ is anything but ⟦0⟧.",
   "∈": "x ∈ A means \"x is in the set A\".\nExample: 2 ∈ {1, 2, 3}\n⟦2⟧ is one of ⟦1, 2, 3⟧.\nExample: 3 ∈ {n | n > 2}\n⟦3⟧ is one of the numbers bigger than ⟦2⟧.",
@@ -523,7 +590,7 @@ function decorate(html, tips, prose = false) {
   // (the connectives are spaced by how loosely they bind: ↔ widest)
   const tip = (sym, key = sym) => tips ? `<span class="sym${CONN[sym] ? ` conn ${CONN[sym]}` : ""}" data-tip="${attr(TIPS[key])}">${sym}</span>` : sym;
   // One pass over each text part, so nothing already decorated is touched again.
-  const base = /(?<![\p{L}\p{N}_'.])Nonempty(?![\p{L}\p{N}_'])|\.Nonempty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Empty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Type(?![\p{L}\p{N}_'])|ℕ → ℝ|succ(?=\s)|\b(?:max|min)(?=\s)| → | : | = |&lt;|&gt;|(?<![\p{L}\p{N}_'.])\d+(?:\.\d+)?(?![\p{L}\p{N}_'])|[∀∃∞≥≤|∣≡∧∨¬↔≠∈∉⊆√π∑∫∘•⇒⇔⊢↑⌊⌋⌈⌉]|(?<![\p{L}\p{N}_'])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/gu;
+  const base = /(?<![\p{L}\p{N}_'.])Nonempty(?![\p{L}\p{N}_'])|\.Nonempty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Empty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Type(?![\p{L}\p{N}_'])|ℕ → ℝ|succ(?=\s)|\b(?:max|min)(?=\s)| → | · | : | = |&lt;|&gt;|(?<![\p{L}\p{N}_'.])\d+(?:\.\d+)?(?![\p{L}\p{N}_'])|[∀∃∞≥≤|∣≡∧∨¬↔≠∈∉⊆√π∑∫∘•⇒⇔⊢↑⌊⌋⌈⌉]|(?<![\p{L}\p{N}_'])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/gu;
   // (and the board's objects with longer names, xs : List ℕ: variables too)
   const longer = [...objectNames].filter((n) => n.length > 1).map(reEsc).join("|");
   const defs = tips && !prose ? [...defDocs.keys()].sort((a, b) => b.length - a.length).map(reEsc).join("|") : "";
@@ -545,6 +612,7 @@ function decorate(html, tips, prose = false) {
       if (m === "ℕ → ℝ") return tip(m);
       if (m === "succ") return tip(m);
       if (m === " → ") return ` ${tip("→")} `;
+      if (m === " · ") return ` ${tip("·", "mul")} `;
       if (m === " : ") return ` ${tip(":")} `;
       if (m === " = ") return ' <span class="eq">=</span> '; // so rfl & co. can light it up
       if (m === "&lt;") return tip(m, "<");

@@ -168,20 +168,23 @@ function artHTML(a) {
 const highlight = (text, needle) => highlightNames(text, needle ? [needle] : []);
 // … of any of `names`.
 function highlightNames(text, names) {
-  if (!names.length) return esc(text);
+  // (matched on the board's text, drawn with its times as × or ·: timesDots)
+  const shown = timesDots(text);
+  if (!names.length) return esc(shown);
   // (x₁ is a name of its own: x doesn't light up inside it)
   const re = new RegExp(`(?<![\\w'₀-₉])(?:${names.map(reEsc).join("|")})(?![\\w'₀-₉])`, "g");
   let out = "", last = 0;
   for (const m of text.matchAll(re)) {
-    out += esc(text.slice(last, m.index)) + `<mark>${esc(m[0])}</mark>`;
+    out += esc(shown.slice(last, m.index)) + `<mark>${esc(shown.slice(m.index, m.index + m[0].length))}</mark>`;
     last = m.index + m[0].length;
   }
-  return out + esc(text.slice(last));
+  return out + esc(shown.slice(last));
 }
 
 // HTML for `text` with the given [start, end) ranges highlighted (overlapping
 // ranges merge, so a piece inside another just lights up the bigger one).
-function highlightRanges(text, ranges) {
+function highlightRanges(board, ranges) {
+  const text = timesDots(board);
   const on = new Array(text.length).fill(false);
   for (const [s, e] of ranges) for (let i = s; i < e; i++) on[i] = true;
   let out = "";

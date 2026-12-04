@@ -10,7 +10,7 @@
 // into lines), × is drawn for *, and brackets Lean leaves out may be drawn.
 // Null if they don't line up.
 // Lean's character and the one drawn for it: the same, or × for *, − for -.
-const sameChar = (lean, drawn) => drawn === lean || (lean === "*" && drawn === "×") || (lean === "-" && drawn === "−");
+const sameChar = (lean, drawn) => drawn === lean || (lean === "*" && (drawn === "×" || drawn === "·")) || (lean === "-" && drawn === "−");
 // (why, if given, is told where it failed: { at, want, got } — for
 // tools/check_display.py; and left, drawn text not Lean's after the end)
 function lineUp(el, text, why) {
@@ -208,7 +208,7 @@ function prettyGlyphs(html, table) {
       for (let k = 0; k < body.length; k++) {
         if ("([{".includes(body[k])) d++; else if (")]}".includes(body[k])) d--;
         // (not /: a stacked fraction needs no brackets)
-        else if (d === 0 && body[k] === " " && /^[+\-−*×=<>≤≥∧∨•]\s/.test(body.slice(k + 1))) op = true;
+        else if (d === 0 && body[k] === " " && /^[+\-−*×·=<>≤≥∧∨•]\s/.test(body.slice(k + 1))) op = true;
       }
       for (let k = a0 + (op ? 1 : 0); k < a0 + fn[0].length; k++) hide(k);
       if (!op) hide(a1 - 1);
@@ -492,7 +492,7 @@ function leanText(node) {
     }
     return out;
   };
-  return of(node).replace(/\u200b/g, "").split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n").replace(/−/g, "-")
+  return of(node).replace(/\u200b/g, "").split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n").replace(/−/g, "-").replace(/ · /g, " * ")
     // (× is the board's *; Lean's own × — a product of types, ℝ × ℝ, or a
     // dependent pair, (x : A) × B x — stays)
     .replace(/(\S+) × (?=(\S+))/g, (all, a, b, at, t) => (NUMBER_SETS.includes(a.at(-1)) || NUMBER_SETS.includes(b[0])
