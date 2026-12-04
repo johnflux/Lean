@@ -894,6 +894,107 @@ if (typeof ResizeObserver === "function") {
   }).observe(document.querySelector(".level-head"));
 }
 
+// ---------- the hand's stacking ----------
+// Which card is drawn over which. Swapping two cards' order where they
+// overlap shows as a sudden cut across one of them — so it happens where
+// they overlap least:
+// - the card you hover comes to the front on the first frame its overlap
+//   with the cards over it is as small as it will be once everything has
+//   moved: as soon as its neighbours have slid aside to make room (till then
+//   it slides out from under them), or at once, if they'll overlap just as
+//   much anyway (a crowded hand);
+// - a card you leave never goes back under its neighbours (they close in
+//   on it as it shrinks back: there's no moment it could without being
+//   seen). It stays over them, as a card lifted and put back down does.
+// So the hand stacks in the order you last hovered it (before any, the
+// right-hand card over the left, as dealt).
+const RISE_BY = 400;  // (ms: whatever happens, by then)
+const stack = { level: null, rank: new Map(), n: 0, want: null, up: null, wait: 0 };
+function stackZ(cards) {
+  if (stack.level !== S.level?.id) Object.assign(stack, { level: S.level?.id, rank: new Map(), n: 0, want: null, up: null });
+  const sel = cards[S.sel]?.slot ?? null;
+  if (sel !== stack.want) {
+    stack.want = sel;
+    stack.up = null;
+    const me = ++stack.wait, t0 = performance.now();
+    let settled = null;
+    if (sel != null) requestAnimationFrame(function rise() {
+      if (me !== stack.wait) return;
+      const w = $("hand").querySelector(`.card-slot[data-slot="${sel}"]`);
+      if (w && performance.now() - t0 < RISE_BY) {
+        const z = +w.style.zIndex;
+        const over = [...$("hand").querySelectorAll(".card-slot:not(.piled):not(.centred)")].filter((o) => o !== w && +o.style.zIndex > z);
+        // (where they'll end: worked out once, on the first frame)
+        settled ??= ((q) => over.reduce((sum, o) => sum + quadOverlap(q, cardQuad(o, true)), 0))(cardQuad(w, true));
+        const q = cardQuad(w);
+        // (near enough: the last tenth comes slowly, as the move eases out,
+        // and is too little to see)
+        if (over.reduce((sum, o) => sum + quadOverlap(q, cardQuad(o)), 0) > settled * 1.1 + 150) return requestAnimationFrame(rise);
+      }
+      stack.up = sel;
+      stack.rank.set(sel, ++stack.n);
+      restack();
+    });
+  }
+  const order = cards.map((c, i) => ({ slot: c.slot, i, r: stack.rank.get(c.slot) ?? -1 })).sort((a, b) => a.r - b.r || a.i - b.i);
+  const z = new Map(order.map((x, k) => [x.slot, 10 + k]));
+  if (stack.up != null && z.has(stack.up)) z.set(stack.up, 100);
+  return z;
+}
+function restack() {
+  const z = stackZ(hand());
+  for (const w of $("hand").querySelectorAll(".card-slot")) {
+    const slot = +w.dataset.slot;
+    if (z.has(slot) && S.active !== slot && !w.classList.contains("piled")) w.style.zIndex = z.get(slot);
+  }
+}
+// Where a card in the hand is drawn this frame, mid-move too — or, with
+// end, where it will be once its move is over: its four corners, in the
+// hand's coordinates. (Where it will be is read off a hidden copy with its
+// classes and styles and no transitions: a transition's own keyframes give
+// lengths in other units, depending on the page's zoom.)
+function cardQuad(w, end = false) {
+  const c = w.querySelector(".card");
+  let ws = w, cs = c, probe = null;
+  if (end) {
+    probe = w.cloneNode(false);
+    probe.style.cssText += ";transition:none!important;animation:none!important;visibility:hidden";
+    cs = probe.appendChild(c.cloneNode(false));
+    cs.style.cssText += ";transition:none!important;animation:none!important";
+    ws = w.parentNode.appendChild(probe);
+  }
+  const place = (el, tf) => {
+    const st = getComputedStyle(el);
+    const [ox, oy] = st.transformOrigin.split(" ").map(parseFloat);
+    const t = tf(st) === "none" ? new DOMMatrix() : new DOMMatrix(tf(st));
+    return new DOMMatrix().translate(el.offsetLeft + ox, el.offsetTop + oy).multiply(t).translate(-ox, -oy);
+  };
+  const m = place(w, () => getComputedStyle(ws).transform).multiply(place(c, () => getComputedStyle(cs).transform));
+  probe?.remove();
+  return [[0, 0], [c.offsetWidth, 0], [c.offsetWidth, c.offsetHeight], [0, c.offsetHeight]].map(([x, y]) => {
+    const p = m.transformPoint(new DOMPoint(x, y));
+    return [p.x / p.w, p.y / p.w];
+  });
+}
+// The area two cards' quads share (one clipped by the other's edges; both
+// wound the same way, clockwise on screen).
+function quadOverlap(a, b) {
+  let out = a;
+  for (let i = 0; i < 4 && out.length; i++) {
+    const p = b[i], q = b[(i + 1) % 4];
+    const side = ([x, y]) => (q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0]);
+    const was = out;
+    out = [];
+    was.forEach((u, j) => {
+      const v = was[(j + 1) % was.length], su = side(u), sv = side(v);
+      if (su >= 0) out.push(u);
+      if ((su >= 0) !== (sv >= 0)) { const t = su / (su - sv); out.push([u[0] + (v[0] - u[0]) * t, u[1] + (v[1] - u[1]) * t]); }
+    });
+  }
+  if (out.length < 3) return 0;
+  return Math.abs(out.reduce((sum, [x, y], k) => { const [x2, y2] = out[(k + 1) % out.length]; return sum + x * y2 - x2 * y; }, 0)) / 2;
+}
+
 function renderHand() {
   const cards = hand();
   if (S.sel >= cards.length) S.sel = cards.length - 1;
@@ -994,6 +1095,7 @@ function renderHand() {
   }
   back.hidden = !piled.length;
   back.style.left = `calc(50% + ${pileX - 85}px)`;
+  const z = stackZ(cards);
   cards.forEach((c, i) => {
     const fi = fanned.indexOf(c);
     const w = cardEl(c);
@@ -1020,7 +1122,7 @@ function renderHand() {
     const curve = step / 170;
     w.style.setProperty("--rot", `${off * 5 * curve}deg`);
     w.style.setProperty("--y", `${off * off * 5 * curve * curve}px`);
-    w.style.zIndex = i === S.sel ? 100 : 10 + i;
+    w.style.zIndex = z.get(c.slot);
     w.classList.toggle("selected", i === S.sel);
     w.classList.toggle("aiming", !!S.picking && S.picking.slot === c.slot);
     // The card being played leaves the hand for the middle of the board.
