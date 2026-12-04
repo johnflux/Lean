@@ -470,11 +470,11 @@ const PLAIN_DEFS = {
   },
   Monotone: {
     words: /\b[Mm]onoton(?:e|ic)\b/g,
-    tip: "Monotone: never goes down. Each term is at least as big as the one before (whenever ⟦n ≤ m⟧, ⟦a n ≤ a m⟧). Also called increasing.\nExample: aₙ = 2n\n⟦0, 2, 4, 6, …⟧ only goes up.\nExample: aₙ = 1/n\nNot monotone: from ⟦a₁ = 1⟧ to ⟦a₂ = ½⟧ it goes down.",
+    tip: "Monotone: never goes down. Each term is at least as big as the one before (whenever ⟦n ≤ m⟧, ⟦a_n ≤ a_m⟧). Also called increasing.\nExample: aₙ = 2n\n⟦0, 2, 4, 6, …⟧ only goes up.\nExample: aₙ = 1/n\nNot monotone: from ⟦a₁ = 1⟧ to ⟦a₂ = ½⟧ it goes down.",
   },
   Antitone: {
     words: /\b[Aa]ntitone\b/g,
-    tip: "Antitone: never goes up. Each term is at most the one before (whenever ⟦n ≤ m⟧, ⟦a m ≤ a n⟧). Also called decreasing: monotone, flipped.\nExample: aₙ = −n\n⟦0, −1, −2, …⟧ only goes down.\nExample: aₙ = 1/n\nNot antitone: in Lean ⟦a₀ = 1/0 = 0⟧, then ⟦a₁ = 1⟧ goes up.",
+    tip: "Antitone: never goes up. Each term is at most the one before (whenever ⟦n ≤ m⟧, ⟦a_m ≤ a_n⟧). Also called decreasing: monotone, flipped.\nExample: aₙ = −n\n⟦0, −1, −2, …⟧ only goes down.\nExample: aₙ = 1/n\nNot antitone: in Lean ⟦a₀ = 1/0 = 0⟧, then ⟦a₁ = 1⟧ goes up.",
   },
 };
 const TIPS = {
