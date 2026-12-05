@@ -1258,7 +1258,7 @@ function placeSpot(cards) {
   // one mid-way — measured so, the outline came and went card by card)
   const cardsTop = Math.min(...[...$("hand").querySelectorAll(".card-slot:not(.centred)")].map((x) => restRect(x).top), Infinity);
   const clear = top + H + 12 < cardsTop;
-  const there = roomy && clear && !S.result?.solved && S.openFamily == null && document.body.classList.contains("ready");
+  const there = roomy && clear && !S.result?.solved && document.body.classList.contains("ready");
   // (there all the time, behind a card played into it too: drag that card
   // off and the holder is already there under it)
   const show = there && (cards > 0 || !!S.picking);
