@@ -275,9 +275,7 @@ function render() {
   const L = S.level;
   $("world").textContent = `‹ ${L.world}`;
   $("world").href = `/?game=${encodeURIComponent(L.game ?? "leancards")}`;
-  $("levelTitle").textContent = `${L.number} / ${L.total} · ${L.title}`;
-  $("prevLevel").disabled = !L.prev;
-  $("nextLevel").disabled = !L.next;
+  renderDots(L);
 
   const g = goal();
   // Once solved there are no goals left. Show what you started with plus
@@ -3235,8 +3233,24 @@ $("queue").addEventListener("click", async (e) => {
 });
 
 $("undoBtn").onclick = undo;
-$("prevLevel").onclick = () => goToLevel(S.level.prev);
-$("nextLevel").onclick = () => goToLevel(S.level.next);
+// The world's levels along the top: a dot each — solved ones filled, this
+// one ringed. Click to go there; hover for its name.
+function renderDots(L) {
+  const nav = $("levelDots"), levels = L.world_levels ?? [];
+  // (drawn again only when it changes: this level, or it's just been solved)
+  const solved = solvedLevels(), key = `${L.id}|${solved.has(L.id)}`;
+  if (nav.dataset.key === key) return;
+  nav.dataset.key = key;
+  nav.replaceChildren(...levels.map((l, i) => {
+    const b = document.createElement("button");
+    b.className = "level-dot" + (l.id === L.id ? " here" : "") + (solved.has(l.id) ? " solved" : "");
+    b.title = `${i + 1}. ${l.title}`;
+    b.setAttribute("aria-label", b.title);
+    if (l.id === L.id) b.setAttribute("aria-current", "page");
+    else b.onclick = () => goToLevel(l.id);
+    return b;
+  }));
+}
 $("nextBtn").onclick = () => goToLevel(S.level.next);
 $("mapBtn").onclick = () => leaveTo($("world").href);
 $("replayBtn").onclick = async () => {

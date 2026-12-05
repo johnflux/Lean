@@ -556,8 +556,12 @@ class Handler(SimpleHTTPRequestHandler):
             # The client gets everything but the solution, plus what each
             # rule/theorem card says.
             lemmas, scripts = card_infos(level)
+            # (its world's levels, in order: the dots along the top)
+            world = sorted(({"id": k, "title": l["title"], "n": l.get("number", 0)} for k, l in LEVELS.items()
+                            if l.get("game", "leancards") == level.get("game", "leancards")
+                            and l.get("world_id", l.get("world")) == level.get("world_id", level.get("world"))), key=lambda x: x["n"])
             return self._json({"id": lid, **public_level(level), "lemmas": lemmas, "scripts": scripts,
-                               "lean": lean_available(level), "broken": broken(level)})
+                               "lean": lean_available(level), "broken": broken(level), "world_levels": world})
         return super().do_GET()
 
     def _game_asset(self, path, query=None):

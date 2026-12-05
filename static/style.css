@@ -29,7 +29,7 @@ body {
   background: radial-gradient(ellipse at top, #20304a, var(--bg));
   color: var(--text); font: 16px/1.4 Georgia, serif; user-select: none;
 }
-.topbar { display: flex; align-items: center; padding: 10px 20px; border-bottom: 1px solid var(--line); }
+.topbar { display: flex; align-items: center; padding: 10px 20px; }
 .topbar .world { flex: 1; font-size: 20px; }
 .topbar .level-title { font-size: 22px; }
 
@@ -622,6 +622,15 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .topbar .world { flex: none; justify-self: start; color: var(--text); text-decoration: none; font-size: 18px; }
 .topbar .world:hover { color: var(--gold); }
 .bar-mid { display: flex; align-items: center; gap: 4px; }
+/* the world's levels: a dot each — solved filled, this one ringed in gold */
+.level-dots { flex-wrap: wrap; justify-content: center; gap: 2px; max-width: 46vw; }
+.level-dot { width: 18px; height: 18px; padding: 0; border: none; background: none; cursor: pointer; position: relative; }
+.level-dot::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: rgba(255, 255, 255, .16); transition: background .15s, transform .15s; }
+.level-dot.solved::before { background: var(--dim); }
+.level-dot:hover::before { background: var(--text); transform: scale(1.25); }
+.level-dot.here { cursor: default; }
+.level-dot.here::before { inset: 3px; background: var(--gold); box-shadow: 0 0 8px rgba(232, 196, 106, .55); }
+.level-dot.here:hover::before { transform: none; }
 .topbar .level-title { font-size: 18px; }
 .bar-links { justify-self: end; display: flex; align-items: center; }
 .bar-link { font: inherit; font-size: 17px; color: var(--dim); background: none; border: 0; padding: 0 2px; cursor: pointer; }
@@ -629,10 +638,12 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .bar-links .bar-link:not(.hidden) ~ .bar-link:not(.hidden)::before { content: "·"; margin: 0 8px 0 6px; color: var(--dim); opacity: .7; }
 
 /* What the level is about: a gold title, a line, a quieter line. */
-.level-head { text-align: center; padding: 14px 16px 4px; }
+.level-head { text-align: center; padding: 0 16px 4px; margin-top: -6px; }
 .lh-title { margin: 0 0 6px; font-weight: normal; font-size: clamp(24px, 3vw, 34px); color: var(--gold); }
 .lh-title:empty { display: none; }
 .lh-line { margin: 2px auto; max-width: 820px; font-size: 17px; color: var(--text); }
+/* (no subtitle under the title: the level's own lines stay in its story) */
+.level-head .lh-line { display: none; }
 .lh-line.quiet { color: var(--dim); }
 .lh-line:empty { display: none; }
 .vars-note { margin: 8px 0 0; font-size: 13px; color: var(--dim); }

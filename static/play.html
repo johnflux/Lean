@@ -10,11 +10,8 @@
 <canvas id="stars" data-still aria-hidden="true"></canvas>
 <header class="topbar">
   <a class="world" id="world" href="/" title="Back to the map"></a>
-  <div class="bar-mid">
-    <button class="level-nav" id="prevLevel" title="Previous level">‹</button>
-    <div class="level-title" id="levelTitle"></div>
-    <button class="level-nav" id="nextLevel" title="Next level">›</button>
-  </div>
+  <!-- This world's levels, a dot each: click one to go there. -->
+  <nav class="bar-mid level-dots" id="levelDots" aria-label="Levels in this world"></nav>
   <!-- quiet text links, not buttons -->
   <nav class="bar-links">
     <button class="bar-link hidden" id="hintsBtn" title="Hints for this level, one at a time">Hint</button>
