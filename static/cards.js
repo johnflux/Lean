@@ -719,6 +719,8 @@ const IMPORTED = {
   by_contra: { title: "Suppose not", text: "Assume the opposite, and reach False.", art: "¬P ⊢ False", kind: "power" },
   contrapose: { title: "Contrapose", text: "Prove ¬B → ¬A instead.", art: "¬B → ¬A", kind: "mirror" },
   push_neg: { title: "Push ¬ in", text: "Move ¬ inwards: ¬∀ becomes ∃¬.", art: "¬∀ ‹→› ∃¬", kind: "mirror" },
+  // (push Not, as the Robo game has it: the same move)
+  push: { title: "Push ¬ in", text: "Move ¬ inwards: ¬∀ becomes ∃¬.", art: "¬∀ ‹→› ∃¬", kind: "mirror" },
   choose: { title: "Choose", text: "Turn ∀ … ∃ into a function.", art: "∀ ∃ ‹→› f", kind: "power", args: "required" },
   subst: { title: "Substitute", text: "Replace a variable by what it equals.", art: "x = 3 ‹⟹› 3", kind: "swap", args: "required" },
   revert: { title: "Put back", text: "Put a fact back into the goal.", art: "h ⊢ ‹→› (h → ⊢)", kind: "mirror", args: "required" },
@@ -1415,7 +1417,9 @@ function usePlaceholder(target) {
 // types (inductives and classes), not definitions: rw can't unfold them
 // ("rw [Nonempty]" is an error), so no "→ what it means" option for them.
 const NOT_UNFOLDABLE = new Set(["Nonempty", "Inhabited", "IsEmpty", "Subsingleton", "Decidable", "Prop", "Eq", "True", "False",
-  "And", "Or", "Exists", "Iff", "Empty", "Unit", "PUnit", "Bool", "Nat", "Int", "Fin", "Option", "Sum", "Prod", "Subtype", "List"]);
+  "And", "Or", "Exists", "Iff", "Empty", "Unit", "PUnit", "Bool", "Nat", "Int", "Fin", "Option", "Sum", "Prod", "Subtype", "List",
+  // (and what the Robo game lists: logic's own words, a constructor, notation)
+  "Arrow", "Forall", "ExistsUnique", "Set", "Mem", "Nat.succ", "Set.empty", "MvPolynomial", "Symbol.function"]);
 
 // Rules Rewrite knows in every Mathlib game, unlocked there or not.
 const ALWAYS_RULES = [{ name: "two_mul", doc: "Twice a is a plus a.", statement: "(a : α) : 2 * a = a + a" }];
@@ -1428,6 +1432,9 @@ const ALWAYS_RULES = [{ name: "two_mul", doc: "Twice a is a plus a.", statement:
 // (simp, linarith, …). With 34 cards in a hand, this is what keeps it near 15.
 function headOf(t) {
   t = unparen(t);
+  // (a sum's or product's header — ∑ i ∈ s, — isn't the top: ∑ i ∈ s, f i = c
+  // is (∑ …) = c, its ∈ the sum's own; blanked, keeping where things are)
+  t = t.replace(/[∑∏]\s*[^,]*?,/gu, (h) => " ".repeat(h.length));
   if (t === "False" || t === "True") return t;
   const m = t.match(/^(∀|∃!?|¬)/u);
   if (m && m[1] !== "¬") return m[1].startsWith("∃") ? "∃" : "∀";
@@ -1456,6 +1463,7 @@ const SYMMETRIC = ["=", "≠", "↔", "∧", "∨"];
 const WORKS_ON = {
   symm: (x) => SYMMETRIC.includes(headOf(x)),
   push_neg: (x) => /¬/.test(x),
+  push: (x) => /¬/.test(x),
   norm_cast: (x) => /↑/.test(x),
   push_cast: (x) => /↑/.test(x),
 };
@@ -1482,6 +1490,46 @@ function endsIn(stmt, goal) {
     return false;
   }
   return false;
+}
+// Could a theorem's conclusion be the goal? It matches the goal (its
+// variables filled in) after its ∀s and premises — or, where its notation
+// can't be matched as text (∑ x ∈ s, f x against s.sum f; congr_arg's f a₁),
+// every symbol and constant it ends in is in the goal too. So two_mul
+// (2 * a = a + a) isn't offered for b = c, but sum_subset is for ∑ … = ∑ ….
+function theoremFits(stmt, goal, defined = "") {
+  const vars = binderNames(stmt), g = unparen(goal);
+  let t = unparen(conclusion(stmt)), end = t;
+  for (let n = 0; n < 12 && t; n++) {
+    if (t === g || matchPattern(t, vars, g, true)) return true;
+    end = t;
+    const all = t.match(/^∀\s*\(?([^,:]+?)(?::[^,]*)?\)?,\s*(.*)$/s);
+    if (all) { vars.push(...all[1].trim().split(/\s+/)); t = unparen(all[2]); continue; }
+    const sp = splitTop(t, [" → "]);
+    if (!sp) break;
+    t = unparen(sp[1]);
+  }
+  end = t || end;
+  // (what the goal says includes what's defined on the board: StrictMono f,
+  // with f := fun x ↦ x ^ 3 + x + 3, has a + in it for StrictMono.add)
+  const need = symbolsOf(end, vars), have = symbolsOf(`${g} ${defined}`, []);
+  return need.size > 0 && [...need].every((x) => have.has(x));
+}
+// (its symbols and constants: not its variables, nor names bound inside it —
+// ∑ x, ∀ x, fun x — and a constant by its last name: Nat.Prime is Prime)
+function symbolsOf(t, vars) {
+  const out = new Set(), bound = new Set(vars);
+  // (fun x ↦ … and fun x => … are the same, and not a symbol of what's said)
+  t = t.replace(/=>|↦/g, " ");
+  for (const m of t.matchAll(/(?:∑|∏|∀|∃|fun|λ)\s*\(?([\p{L}_][\p{L}\p{N}_'₀-₉]*(?:\s+[\p{L}_][\p{L}\p{N}_'₀-₉]*)*)/gu)) m[1].split(/\s+/).forEach((v) => bound.add(v));
+  for (const m of t.matchAll(/[\p{L}_][\p{L}\p{N}_'.₀-₉]*|\d+|[^\s\p{L}\p{N}()[\]{}⟨⟩,:_.]/gu)) {
+    let x = m[0];
+    if (/^[\p{L}_]/u.test(x)) {
+      x = x.split(".").pop();
+      if (bound.has(m[0]) || bound.has(x) || x === "fun" || x === "with") continue;
+    }
+    out.add(x);
+  }
+  return out;
 }
 // Can apply work back from this statement to the goal: after one or more of
 // its ∀s and premises, what's left is the goal (its ∀'s variables filled in
@@ -1602,6 +1650,11 @@ const CANT = {
   rintro: (g) => headIn(g, ["=", "∧", "∨", "↔", "∃", "True", "False"]),
   rfl: (g) => headIn(g, ["∧", "∨", "∃", "∀", "→", "¬", "<", ">", "≠", "True", "False"]),
   funext: (g) => !headIn(g, ["="]),
+  ext: (g) => !headIn(g, ["="]),
+  // (linarith proves a comparison, or False from facts that clash — not a
+  // statement of logic: an and, an if, a ∀, ⊆, ∣ or a predicate like Odd x)
+  linarith: (g) => headIn(g, ["∧", "∨", "→", "↔", "∀", "∃", "¬", "∉", "∣", "⊆", "atom", "True"]),
+  nlinarith: (g) => headIn(g, ["∧", "∨", "→", "↔", "∀", "∃", "¬", "∉", "∣", "⊆", "atom", "True"]),
   trans: (g) => headIn(g, ["∀", "∃", "∧", "∨", "¬", "True", "False"]),
   symm: (g) => ![g.target, ...goalFacts(g).map((h) => h.type)].some(WORKS_ON.symm),
   // (they need an assumption to work with)
@@ -1613,6 +1666,7 @@ const CANT = {
   choose: (g) => !goalFacts(g).some((h) => /∃/.test(h.type)),
   // (they need something particular on the board)
   push_neg: (g) => !anywhere(g, /¬/),
+  push: (g) => !anywhere(g, /¬/),
   push_cast: (g) => !anywhere(g, /↑/),
   norm_cast: (g) => !anywhere(g, /↑/),
   exact_mod_cast: (g) => !anywhere(g, /↑/),
@@ -2041,6 +2095,19 @@ function importedCard(t, level) {
         // two cases, the assumption keeping its name in each
         return [{ tag: n, fact: n, label: `${h.type}  ⟶  two cases`, move: mv(`${n} | ${n} := ${n}`) }];
       }
+      // (an ∃ underneath its name: Nonempty X has some x : X in it; Even n is
+      // ∃ r, n = r + r, Odd n ∃ k, n = 2 * k + 1; S.Nonempty, some x ∈ S)
+      const u = unparen(h.type);
+      const ne = u.match(/^Nonempty\s+\(?([^\s()]+)/);
+      if (ne) {
+        const [x] = freshNames(goal, [/^\p{L}/u.test(ne[1]) ? ne[1][0].toLowerCase() : "x"]);
+        return [{ tag: n, fact: n, label: `${h.type}  ⟶  ${x}`, move: mv(`⟨${x}⟩ := ${n}`) }];
+      }
+      const named = /^(Even|Odd)\s/.test(u) ? (u.startsWith("Even") ? "r" : "k") : /\.Nonempty$/.test(u) ? "x" : null;
+      if (named) {
+        const [k, hk] = freshNames(goal, [named, `h${named}`]);
+        return [{ tag: n, fact: n, label: `${h.type}  ⟶  ${k}, ${hk}`, move: mv(`⟨${k}, ${hk}⟩ := ${n}`) }];
+      }
       return [];
     }));
     // …and all the way down at once: ∃ s ∈ A, ∃ f, P ∧ Q gives ⟨s, hs, f, h1, h2⟩
@@ -2065,7 +2132,9 @@ function importedCard(t, level) {
   } else if (t === "unfold") {
     card.pickTitle = "Look inside which definition, where?";
     // a definition appears where its name — or a piece of its notation — does
-    const defs = (level.definitions ?? []).map((d) => ({
+    // (not a type, logic's own words or a constructor — False, Fin,
+    // Nonempty, Nat.succ, Set: there's no definition to look inside)
+    const defs = (level.definitions ?? []).filter((d) => !NOT_UNFOLDABLE.has(d.name.replace(/[«»]/g, ""))).map((d) => ({
       name: d.name, marks: [d.name.split(".").pop(), ...(level.notations?.[d.name] ?? []).filter((p) => p.length > 1 || /[^\w(),]/.test(p))],
     }));
     const shows = (text, d) => d.marks.some((m) => text.includes(m));
@@ -2083,13 +2152,17 @@ function importedCard(t, level) {
     // the definitions on the board (norm_num [dot, cross]); and (simp,
     // norm_num…) where: the goal or a fact.
     card.pickTitle = "";
-    const defs = (level.definitions ?? []).map((d) => ({ name: d.name, short: d.name.split(".").pop() }));
+    const defs = (level.definitions ?? []).filter((d) => !NOT_UNFOLDABLE.has(d.name.replace(/[«»]/g, "")))
+      .map((d) => ({ name: d.name, short: d.name.split(".").pop() }));
     const somewhere = !["simp_all", "linarith", "nlinarith", "simpa"].includes(t);
     card.choices = (goal) => {
       const fs = facts(goal).filter((h) => isStatement(h, goal));
       // (what's said, not what things are: p : Vec doesn't make Vec one)
       const board = [goal.target, ...fs.map((h) => h.type)].join(" ");
-      const here = defs.filter((d) => mentions(board, d.short));
+      // (and the ones made here, on the board: f : ℤ → ℤ := fun x ↦ x - 1)
+      const local = goal.hyps.filter((h) => / := /.test(h.type)).flatMap((h) => h.names)
+        .filter((n) => mentions(board, n)).map((n) => ({ name: n, short: n }));
+      const here = [...defs.filter((d) => mentions(board, d.short)), ...local];
       // the game's theorems that fit somewhere here (norm_num [partial_xy])
       const fits = theoremsHere(goal);
       const places = [{ at: null }, ...(somewhere ? fs.flatMap((h) => h.names.map((n) => ({ at: n }))) : [])];
@@ -2108,7 +2181,11 @@ function importedCard(t, level) {
         return [{ tag: set.tag, at: p.at, label: ns.length ? ns.join(", ") : "", move: mv(args) }];
       }));
     };
-  } else if (["push_neg", "ring_nf", "norm_cast", "push_cast", "contrapose", "contrapose!", "symm"].includes(t) || !IMPORTED[t]) {
+    // linarith adds up your facts — all of them, unasked: linarith [h] is
+    // just linarith, and definitions or rewrite rules mean nothing to it. So
+    // it just plays (a hint, sq_nonneg x say, can be typed).
+    if (t === "linarith" || t === "nlinarith") card.choices = null;
+  } else if (["push_neg", "push", "ring_nf", "norm_cast", "push_cast", "contrapose", "contrapose!", "symm"].includes(t) || !IMPORTED[t]) {
     // Where: the goal (just play it) or a fact — push_neg at hf. (A game's
     // own tactic, Knights' knave_interp say, too: Lean says if it fits.)
     // symm: only on an =, ≠ or ↔ — the goal by default, aimed at as a
@@ -2118,9 +2195,11 @@ function importedCard(t, level) {
     card.pickTitle = "";
     const fits = WORKS_ON[t] ?? (() => true);
     const goalFits = t.startsWith("contrapose") ? (x) => headOf(x) === "→" : fits;
-    const at = (n) => (t.startsWith("contrapose") ? n : `at ${n}`);
+    // (Robo's push says what it pushes: push Not, push Not at h)
+    const what = t === "push" ? "Not " : "";
+    const at = (n) => (t.startsWith("contrapose") ? n : `${what}at ${n}`);
     card.choices = (goal) => [
-      ...(goalFits(goal.target) ? [{ tag: "the goal", label: "", span: [0, goal.target.length], move: { card: t } }] : []),
+      ...(goalFits(goal.target) ? [{ tag: "the goal", label: "", span: [0, goal.target.length], move: what ? mv(what.trim()) : { card: t } }] : []),
       ...facts(goal).filter((h) => fits(h.type)).flatMap((h) => h.names.map((n) => ({ tag: at(n), fact: n, label: h.type, move: mv(at(n)) }))),
     ];
     // (one that runs another tactic — repeat, try — needs it typed: repeat
@@ -2167,6 +2246,10 @@ function importedCard(t, level) {
     // one of the game's theorems (listed). Not a number: `apply x` with
     // x : ℝ means nothing.
     const sort = (h) => /^(Prop|Type|Sort)\b/.test(h.type);
+    // (a goal about something defined on the board whose value Lean doesn't
+    // show — f : ℤ → ℤ := ⋯ — can't be matched against: any theorem of the
+    // goal's shape might fit, StrictMono.add for StrictMono f)
+    const hidden = (goal) => goal.hyps.some((h) => /:= ⋯/.test(h.type) && h.names.some((n) => mentions(goal.target, n)));
     // (inside the goal only where the level also deals refine: a harder
     // level, where that reach is fair — on easy ones it'd do too much)
     const deep = (level.cards ?? []).includes("refine");
@@ -2216,7 +2299,8 @@ function importedCard(t, level) {
       }),
       // …a theorem that can end in the goal (what it says, or what's left after
       // its ∀s and premises: apply leaves those as goals)
-      ...theorems.filter((th) => !th.statement || endsIn(conclusion(th.statement), goal.target))
+      ...theorems.filter((th) => !th.statement || (endsIn(conclusion(th.statement), goal.target) && (hidden(goal)
+        || theoremFits(th.statement, goal.target, goal.hyps.filter((h) => / := /.test(h.type)).map((h) => h.type.split(" := ").slice(1).join(" := ")).join(" ")))))
         .map((th) => ({ tag: th.name, label: conclusion(th.statement ?? "") || th.doc || "", move: mv(th.name) })),
     ];
     card.factTitle = "Click a fact above to work back from it.";
@@ -2299,6 +2383,11 @@ function importedCard(t, level) {
     card.choices = (goal) => [...split(goal), ...goal.hyps
       .filter((h) => !isStatement(h, goal) && !/^(Prop|Type|Sort|ℝ|ℚ|ℂ)\b/.test(h.type.trim()) && !h.type.includes("→") && !/^(Set|Finset)\b/.test(h.type))
       .flatMap((h) => h.names.map((n) => ({ label: `${n} : ${h.type}, case by case`, var: n, from: n, move: mv(n) })))];
+  } else if (t === "revert") {
+    // (any fact can go back: click it. A variable can too — typed.)
+    card.pickTitle = "Put which fact back?";
+    card.factTitle = "Click a fact above to put it back into the goal.";
+    card.choices = (goal) => facts(goal).flatMap((h) => h.names.map((n) => ({ tag: n, fact: n, label: `${h.type} → …`, move: mv(n) })));
   } else if (t === "subst") {
     card.choices = (goal) => facts(goal).filter((h) => / = /.test(h.type)).flatMap((h) => h.names.map((n) => ({ tag: n, fact: n, label: h.type, move: mv(n) })));
   } else if (t === "induction") {
