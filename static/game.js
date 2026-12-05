@@ -1024,7 +1024,6 @@ function renderHand() {
     w.style.setProperty("--y", `${off * off * 5 * curve * curve}px`);
     w.style.zIndex = i === S.sel ? 100 : 10 + i;
     w.classList.toggle("selected", i === S.sel);
-    w.classList.toggle("left-of", sel >= 0 && fi >= 0 && fi < sel);
     w.classList.toggle("aiming", !!S.picking && S.picking.slot === c.slot);
     // The card being played leaves the hand for the middle of the board.
     w.classList.toggle("centred", S.active === c.slot);

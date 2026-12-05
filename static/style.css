@@ -117,20 +117,12 @@ body {
 .hand { flex: 1; position: relative; z-index: 1; min-height: 300px; }
 .card-slot { position: absolute; left: 50%; bottom: 20px; width: 190px; height: 260px; margin-left: -95px;
   transform: translate(var(--x), var(--y)) rotate(var(--rot));
-  transform-origin: 50% 120%; transition: transform .3s var(--back), translate .3s ease, z-index 0s; cursor: pointer;
-  --back: cubic-bezier(.34, 1.85, .64, 1); }
-/* (the cards right of the one hovered slide aside with an overshoot,
-   easeOutBack: about a fifth further than they end up, some 15px past for
-   the card next to it, furthest out 51% of the way through: 154ms. Those
-   to the left are under it anyway, so they just slide.
-   The hand stacks right over left, the hovered card on top. Moving the
-   hover, two changes of which card is over which can't happen together:
-   the card left goes back to its place at once, when it's still pushed
-   furthest from the card to its right, which is then over it; the card
-   hovered comes to the front only 154ms in, when the card to its right is
-   as far out of its way as it gets, and grows under it till then) */
-.card-slot.selected { transition: transform .3s var(--back), translate .3s ease, z-index 0s 154ms; }
-.card-slot.left-of { --back: ease; }
+  transform-origin: 50% 120%; transition: transform .4s cubic-bezier(.2, .7, .3, 1), translate .3s ease; cursor: pointer; }
+/* The card hovered jumps straight into place, raised, enlarged and in
+   front, with no animation; the rest of the hand slides to make room for
+   it, unhurried (ease-out, .4s), and which card is over which changes at
+   once. */
+.card-slot.selected:not(.centred), .card-slot.selected:not(.centred) .card { transition: none; }
 .card { width: 100%; height: 100%; border-radius: 14px; background: linear-gradient(#1f3556, #12223a);
   --edge: #b99a52; border: 3px solid var(--edge); display: flex; flex-direction: column; align-items: center; padding: 10px 16px;
   text-align: center; transition: transform .2s ease, box-shadow .2s, border-color .2s; }
