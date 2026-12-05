@@ -1825,7 +1825,8 @@ async function resolve(slot, move) {
 // them (our rfl is Lean's with_reducible rfl, our rw its rewrite, and
 // induction's case lines are left out).
 function tidyTactic(t) {
-  return t.replace(/^with_reducible /, "").replace(/^rewrite \[/, "rw [").replace(/^(induction \S+) with\n[\s\S]*$/, "$1");
+  return t.replace(/^with_reducible /, "").replace(/^rewrite \[/, "rw [").replace(/^(induction \S+) with\n[\s\S]*$/, "$1")
+    .replace(/\((\w+)\)/g, "$1");   // add_zero (0) as add_zero 0
 }
 // Why a move didn't work, in the middle of the table where the card was:
 // parts alternate words and maths. It goes after a while, or with the next
