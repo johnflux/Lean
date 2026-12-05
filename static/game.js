@@ -2596,28 +2596,50 @@ function clearSubterm() {
 // With a card picked up that acts on places in the goal (a rule: succ 0 → 1,
 // 1 → succ 0), the goal itself chooses: hovering a place previews the option
 // that acts there, as hovering the option does, and clicking it picks it.
-function goalChoiceAt(e) {
+// (Every option at the smallest place holding the character under the
+// mouse: usually one, but a law can fit one piece two ways — add_assoc on
+// (x + y) + (z + w), forwards or backwards.)
+function goalChoicesAt(e) {
   const P = S.picking, g = goal();
-  if (!P?.choices?.length || !g || S.busy) return -1;
+  if (!P?.choices?.length || !g || S.busy) return [];
   const under = charUnder($("goal"), g.target, e);
-  if (!under) return -1;
-  // (the smallest place holding the character under the mouse)
-  let best = -1, size = Infinity;
+  if (!under) return [];
+  let best = [], size = Infinity;
   P.choices.forEach((ch, i) => {
     for (const [s0, e0] of ch.span ? [ch.span] : ch.at ? [] : ch.spans ?? []) {
-      if (s0 <= under.c && under.c < e0 && e0 - s0 < size) { best = i; size = e0 - s0; }
+      if (!(s0 <= under.c && under.c < e0)) continue;
+      if (e0 - s0 < size) { best = [i]; size = e0 - s0; } else if (e0 - s0 === size && !best.includes(i)) best.push(i);
     }
   });
   return best;
 }
+// (of those, the one chosen if it's there — flipped to by a click — else the first)
+function goalChoiceAt(e) {
+  const is = goalChoicesAt(e);
+  return is.includes(S.picking?.idx) ? S.picking.idx : is[0] ?? -1;
+}
+// The other options at the same place as this one (a law either way round).
+const samePlace = (P, c) => P.choices.filter((x) => x.span && c?.span && x.span[0] === c.span[0] && x.span[1] === c.span[1]);
 // (hovering a place aims the arrow there: see aiming)
 $("goal").addEventListener("click", (e) => {
-  const P = S.picking, i = goalChoiceAt(e);
-  if (!P || i < 0) return;
+  const P = S.picking, is = goalChoicesAt(e);
+  if (!P || !is.length) return;
   // (picked here: not a click away, which would put the card back)
   e.stopPropagation();
+  // A place it fits two ways: a click chooses it, the next flips it, as a
+  // fact's does for rw; the card is then played by a click on it.
+  if (is.length > 1) {
+    const at = String(P.choices[is[0]].span), shown = goalChoiceAt(e);
+    P.idx = P.placeClicked === at ? is[(is.indexOf(shown) + 1) % is.length] : shown;
+    P.placeClicked = at;
+    P.hover = undefined;
+    aim.moved = true;
+    aim.ev = e;
+    render();
+    return aimUpdate();
+  }
   // (as clicking the option does: it plays the card)
-  P.idx = i;
+  P.idx = is[0];
   P.hover = undefined;
   $("goal").classList.remove("aimable");
   commit();
@@ -2695,7 +2717,8 @@ function snapFor(ts, e) {
     if (i >= 0) return ts.find((t) => t.kind === "place" && t.i === i) ?? { kind: "place", i, r: $("goal").getBoundingClientRect() };
   }
   let best = null, bd = Infinity;
-  for (const t of ts) { const d = distTo(t.r, x, y); if (d < bd) { bd = d; best = t; } }
+  // (of two in the same place — a law either way round — the one chosen)
+  for (const t of ts) { const d = distTo(t.r, x, y); if (d < bd || (d === bd && t.i === S.picking?.idx)) { bd = d; best = t; } }
   const keep = aim.t && aim.armed && ts.find((t) => aimKey(t) === aimKey(aim.t));
   if (keep && bd > 0 && distTo(keep.r, x, y) < AIM_KEEP) return keep;
   return bd < AIM_SNAP ? best : null;
@@ -2759,7 +2782,10 @@ function aimText(P, t) {
     : `${t.kind === "fact" || c?.tag ? `<span class="aim-fact">${esc(t.kind === "fact" ? t.name : c.tag)}</span> ` : ""}${c?.label && c.label !== c.tag ? mathHTML(c.label, [], { tips: false }) : ""}`;
   // (a fact with another way round: say how to get it)
   const flips = t.kind === "fact" && P.choices.filter((x) => x.fact === t.name && x.at === c?.at).length > 1;
-  return `${name} ${what}${flips ? `<span class="aim-hint">click ${esc(t.name)} to flip it</span>` : ""}`;
+  // (a place in the goal it fits two ways: the same)
+  const turns = t.kind === "place" && samePlace(P, c).length > 1;
+  return `${name} ${what}${flips ? `<span class="aim-hint">click ${esc(t.name)} to flip it</span>`
+    : turns ? `<span class="aim-hint">${P.placeClicked === String(c.span) ? "click again for the other way, or the card to play it" : "click to choose, again for the other way"}</span>` : ""}`;
 }
 
 // The point on a box's edge in the direction of p (and pad beyond it).
@@ -2867,6 +2893,9 @@ document.addEventListener("click", (e) => {
   const P = S.picking, t = aim.t;
   if (!t || !aim.armed) return;
   if (t.el?.contains(e.target) || clickedIn(e, ".card-slot.centred, .hit, #left, #aimBar, #ref, #refBtn, header, nav, a, button, input, .ref-pop, #story, #win")) return;
+  // (a place in the goal it fits two ways: the goal's own click chooses,
+  // then flips — see goalChoicesAt)
+  if (t.kind === "place" && e.target.closest?.("#goal") && samePlace(P, P.choices[t.i]).length > 1) return;
   e.stopPropagation();
   e.preventDefault();
   if (t.kind === "option" || t.kind === "entry") return t.el.click();
