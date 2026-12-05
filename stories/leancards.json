@@ -4,7 +4,7 @@
     "recap": "Both sides were the same, so **rfl** finished it."
   },
   "swap-2": {
-    "story": "Under the goal's statement are your **facts**: things you're told are true, and may use. $h : x = 3$ says $x$ is $3$.\n\nSo wherever there's an $x$, you can write $3$ instead. That's what **rw** (rewrite) does. Pick it up and click the fact: the goal shows what it would swap.\n\n**rfl** does plain sums for you: it knows that $3 + 3 = 6$. It won't do algebra, though.\n\n:::hint\nPlay **rw** with $h$. Then **rfl**.\n:::",
+    "story": "Above the goal are your **facts**: things you're told are true, and may use. $h : x = 3$ says $x$ is $3$.\n\nSo wherever there's an $x$, you can write $3$ instead. That's what **rw** (rewrite) does. Pick up **rw**, then click a fact to use it: the goal shows what it would swap.\n\n**rfl** does plain sums for you: it knows that $3 + 3 = 6$. It won't do algebra, though.\n\n:::hint\nPlay **rw** with $h$. Then **rfl**.\n:::",
     "recap": "We swapped $x$ for $3$ with **rw**, and **rfl** checked that $3 + 3 = 6$."
   },
   "swap-3": {
@@ -16,12 +16,12 @@
     "recap": "We never found $a$ or $b$: $a + b$ was swapped for $10$ as one piece.\n\n- $h2$: $c + c$ became $(a + b) + (a + b)$\n- $h1$: that became $10 + 10$, and **rfl** did the sum"
   },
   "swap-5": {
-    "story": "A fact says two things are equal, and equal works both ways round. $h1 : c = a + b$ lets you swap $c$ for $a + b$, **or** $a + b$ for $c$.\n\nClicking a fact picks the way round that fits the goal. Click it again to flip it.\n\n:::hint\nThere's no $c$ in the goal, but there is an $a + b$. Use $h1$ backwards ($← h1$), then $h2$.\n:::",
-    "recap": "Facts work both ways round:\n\n- $← h1$: $a + b$ became $c$\n- $h2$: $c$ became $7$, and $7 + 3 = 10$"
+    "story": "A fact says two things are equal, and equal works both ways round. $h1 : c = a + b$ lets you swap $c$ for $a + b$, **or** $a + b$ for $c$.\n\nHere both ways fit the goal, and only one helps. Click a fact again to flip it the other way round.\n\n:::hint\nYou know what $c$ is ($h2$), but not what $a + b$ is. So turn $a + b$ into $c$: use $h1$ backwards ($← h1$), then $h2$.\n:::",
+    "recap": "Facts work both ways round:\n\n- $← h1$: $a + b$ became $c$, so the goal was $c + c = 14$\n- $h2$: each $c$ became $7$, and $7 + 7 = 14$"
   },
   "swap-6": {
-    "story": "A new card: **exact**. It finishes the goal when the goal says exactly what one of your facts says, word for word.\n\n:::hint\nSwap $a$ for $b + c$. The goal is now $h2$: play **exact** with $h2$.\n:::",
-    "recap": "After one swap the goal was exactly $h2$, so **exact** finished it."
+    "story": "A new card: **exact**. It finishes the goal when the goal says exactly what one of your facts says, word for word.\n\n(The game may write $×$ as a dot: $d · d$ means $d × d$.)\n\n:::hint\nSwap $a$ for $b + c$. The goal is now $h2$: play **exact** with $h2$.\n:::",
+    "recap": "After one swap the goal was exactly $h2$, so **exact** finished it. (Swapping with $h2$ and then **rfl** works too; **exact** saves a move.)"
   },
   "swap-7": {
     "story": "You don't know $x$, so you can't work the sum out.\n\nBut you don't have to: $h1$ already says $x + y = 10$. Can you make the goal look like $h1$?\n\n:::hint\nThe goal has a $3$ where $h1$ has a $y$. $h2$ backwards swaps the $3$ for $y$.\n:::",
@@ -36,8 +36,8 @@
     "recap": "**add_comm** turned the whole left side round: its $a$ was $(a + b)$ and its $b$ was $c$."
   },
   "laws-2": {
-    "story": "Products turn round too: **mul_comm** says $a × b = b × a$.\n\n:::hint\nTurn the sum round with **add_comm**, then the product with **mul_comm**.\n:::",
-    "recap": "Two turns: **add_comm** on the sum, **mul_comm** on the product."
+    "story": "Products turn round too: **mul_comm** says $a × b = b × a$. And like every law, it works on whole chunks: $(a + b) × c$ is a product of two things.\n\n:::hint\nTurn the product round with **mul_comm**, then the sum inside with **add_comm**.\n:::",
+    "recap": "Two turns: **mul_comm** on the whole product, then **add_comm** on the sum inside."
   },
   "laws-3": {
     "story": "**add_assoc** moves brackets: $(a + b) + c = a + (b + c)$.\n\nWhen you only add, the brackets don't change the answer. They do change which pieces sit together, and a law can only turn round two things in the same bracket.\n\n:::hint\nMove the brackets with **add_assoc**, then turn $b + c$ round.\n:::",
@@ -52,8 +52,8 @@
     "recap": "**mul_add** multiplied out the bracket, and **rfl** checked $3 × 2 = 6$."
   },
   "laws-6": {
-    "story": "Every law works both ways round. Read backwards, **mul_add** says $a × b + a × c = a × (b + c)$: it takes out a common factor.\n\nWith a law picked up, the goal shows every place it fits, either way round.\n\n:::hint\nUse **mul_add** backwards on the left side. Then turn $b + c$ round.\n:::",
-    "recap": "**mul_add** backwards took out the common factor $a$, then **add_comm** turned $b + c$ round."
+    "story": "Every law works both ways round. Read backwards, **mul_add** says $a × b + a × c = a × (b + c)$: it takes out a common factor.\n\nWith a law picked up, the goal shows every place it fits, either way round.\n\nThere are two routes here: take the $a$ out of the left side, or multiply out the right side. Try taking it out.\n\n:::hint\nUse **mul_add** backwards on the left side. Then turn $b + c$ round.\n:::",
+    "recap": "**mul_add** backwards took out the common factor $a$, then **add_comm** turned $b + c$ round. (Multiplying out the right side and turning the left round works too.)"
   },
   "laws-7": {
     "story": "You can change either side of the goal. Sometimes it's easiest to work on both until they meet in the middle.\n\n**two_mul** says $2 × a = a + a$.\n\n:::hint\nMultiply out the left side: it becomes $a × b + a × b$. Then use **two_mul** on the right side.\n:::",
@@ -72,7 +72,7 @@
     "recap": "$1$ is just a name for $succ 0$, the number after $0$."
   },
   "rules-7": {
-    "story": "Addition is defined by two rules. The first, **add_zero**, says adding $0$ changes nothing: $a + 0 = a$.\n\nIn Laws World that came for free. Here it's part of what $+$ means.\n\nCards can be played as often as you like.\n\n:::hint\nUse **add_zero** on each $+ 0$. Then **rfl**.\n:::",
+    "story": "Addition is defined by two rules. The first, **add_zero**, says adding $0$ changes nothing: $a + 0 = a$.\n\nIn ordinary arithmetic you'd never think twice about it. Here it's part of what $+$ means.\n\nCards can be played as often as you like.\n\n:::hint\nUse **add_zero** on each $+ 0$. Then **rfl**.\n:::",
     "recap": "**add_zero**, twice: $a + 0$ became $a$, and $b + 0$ became $b$."
   },
   "two-plus-two": {

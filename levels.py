@@ -134,9 +134,9 @@ _SWAP_WORLD = [
     },
     {
         **NAT, "id": "swap-5", "title": "The other way", "theorem": None,
-        "binders": "(a b c : ℕ) (h1 : c = a + b) (h2 : c = 7)", "statement": "a + b + 3 = 10",
+        "binders": "(a b c : ℕ) (h1 : c = a + b) (h2 : c = 7)", "statement": "c + (a + b) = 14",
         "learn": "A fact works both ways round: c = a + b also lets you swap a + b for c.",
-        "hint": "There's no c in the goal, but there is an a + b. Use h1 backwards.",
+        "hint": "You know what c is, but not a + b. Use h1 backwards, so both pieces are c.",
         "cards": ["rw", "rfl"],
         "solution": [RW("h1", True), RW("h2"), RFL],
     },
@@ -177,11 +177,11 @@ _LAWS_WORLD = [
     },
     {
         **NAT, "id": "laws-2", "title": "Times too", "theorem": None,
-        "binders": "(a b c : ℕ)", "statement": "a * b + c = c + b * a",
-        "learn": "Two laws, two turns.",
-        "hint": "Turn the sum round, then the product.",
+        "binders": "(a b c : ℕ)", "statement": "(a + b) * c = c * (b + a)",
+        "learn": "Products turn round too, and a law works on whole chunks.",
+        "hint": "Turn the product round, then the sum inside.",
         "cards": ["add_comm", "mul_comm", "rfl"],
-        "solution": [L("add_comm", "a * b", "c"), L("mul_comm", "a", "b"), RFL],
+        "solution": [L("mul_comm", "a + b", "c"), L("add_comm", "a", "b"), RFL],
     },
     {
         **NAT, "id": "laws-3", "title": "Brackets", "theorem": None,
