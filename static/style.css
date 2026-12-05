@@ -816,7 +816,7 @@ body:not(.ready) #hand { opacity: 0; }
 .goal-box .groot.open { padding-left: var(--gut); line-height: 1.3; }
 /* ⊢, Lean's mark for "to prove", small and quiet just left of the goal
    (drawn, not text: what's lit in the goal is found in its text) */
-#goal:has(.groot)::before { content: "⊢"; font-size: 60%; opacity: .5; margin-right: .3em; vertical-align: middle; }
+#goal:has(.groot)::before { content: "⊢"; font-size: 60%; opacity: .5; margin-right: .3em; vertical-align: middle; position: relative; top: -.07em; }
 .goal-box .gop.lead { display: inline-block; box-sizing: border-box; width: var(--gut); margin-left: calc(-1 * var(--gut)); padding-right: .4em; text-align: right; }
 .goal-box .gop.lead .sym { margin: 0; }
 /* (a statement too long even for its own line wraps, indented under itself,
