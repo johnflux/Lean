@@ -128,13 +128,13 @@ body {
    to the left are under it anyway, so they just slide) */
 .card-slot.selected { transition: transform .3s var(--back), translate .3s ease, z-index 0s 154ms; }
 .card-slot.left-of { --back: ease; }
-/* Focus moving right onto the very next card: the card left, which goes
-   under it, slides out of its way to the left past where it ends up, and
-   back in (easeOutBack, furthest out 154ms in); the two swap over then.
-   Onto a card further right: it just slides, and comes to the front at
-   once. */
-.card-slot.selected.step-in { transition: transform .3s ease, translate .3s ease, z-index 0s 154ms; }
-.card-slot.step-out { transition: transform .3s cubic-bezier(.34, 1.85, .64, 1), translate .3s ease, z-index 0s 154ms; }
+/* Focus moving right onto the very next card: that card eases in and out
+   with a swing back (easeInOutBack): first a little further right, away
+   from the card left, furthest 20% in (59ms), and the two swap over then;
+   the card left just slides. Onto a card further right: it just slides,
+   and comes to the front at once. */
+.card-slot.selected.step-in { transition: transform .3s cubic-bezier(.68, -.55, .265, 1.55), translate .3s ease, z-index 0s 59ms; }
+.card-slot.step-out { transition: transform .3s var(--back), translate .3s ease, z-index 0s 59ms; }
 .card-slot.selected.jump-in { transition: transform .3s ease, translate .3s ease, z-index 0s; }
 .card-slot.jump-out { transition: transform .3s var(--back), translate .3s ease, z-index 0s; }
 .card { width: 100%; height: 100%; border-radius: 14px; background: linear-gradient(#1f3556, #12223a);
