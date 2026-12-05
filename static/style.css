@@ -1134,12 +1134,13 @@ body.fact-dragging, body.fact-dragging * { cursor: grabbing !important; user-sel
 /* A card into the holder: it comes over a little big (held above it),
    is pressed down past where it sits, and springs back — clicked in; the
    holder's corner lips catch the light as it does. */
-.card-slot.clicking .card { animation: click-in .5s cubic-bezier(.3, 0, .3, 1); }
+.card-slot.clicking .card { animation: click-in .5s ease-out; }
 @keyframes click-in {
-  0%, 38% { transform: scale(1.27); box-shadow: var(--thick), 0 30px 44px #000a; }
-  58% { transform: scale(1.175); box-shadow: var(--thick), 0 5px 9px #000c; }
-  76% { transform: scale(1.21); box-shadow: var(--thick), 0 20px 32px #000a; }
-  100% { transform: scale(1.2); box-shadow: var(--thick), 0 18px 30px #000a; }
+  /* (from where it was, raised in the hand — one movement, no jump) */
+  0% { transform: translateY(-50px) scale(1.15); }
+  40% { transform: translateY(-4px) scale(1.25); box-shadow: var(--thick), 0 28px 42px #000a; animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  58% { transform: translateY(0) scale(1.18); box-shadow: var(--thick), 0 5px 9px #000c; animation-timing-function: ease-out; }
+  100% { transform: translateY(0) scale(1.2); box-shadow: var(--thick), 0 18px 30px #000a; }
 }
 .play-grip.snap { animation: grip-snap .7s ease-out; }
 @keyframes grip-snap { 0%, 38% { filter: none; } 52% { filter: brightness(3) drop-shadow(0 0 4px #cfe0f5aa); } 100% { filter: none; } }
