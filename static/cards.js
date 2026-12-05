@@ -1574,8 +1574,9 @@ function theoremFits(stmt, goal, defined = "") {
 function symbolsOf(t, vars) {
   const out = new Set(), bound = new Set(vars);
   // (fun x ↦ … and fun x => … are the same, and not a symbol of what's said)
-  t = t.replace(/=>|↦/g, " ");
+  // (its binders read first: blanked, fun n => τ n would bind the τ too)
   for (const m of t.matchAll(/(?:∑|∏|∀|∃|fun|λ)\s*\(?([\p{L}_][\p{L}\p{N}_'₀-₉]*(?:\s+[\p{L}_][\p{L}\p{N}_'₀-₉]*)*)/gu)) m[1].split(/\s+/).forEach((v) => bound.add(v));
+  t = t.replace(/=>|↦/g, " ");
   for (const m of t.matchAll(/[\p{L}_][\p{L}\p{N}_'.₀-₉]*|\d+|[^\s\p{L}\p{N}()[\]{}⟨⟩,:_.]/gu)) {
     let x = m[0];
     if (/^[\p{L}_]/u.test(x)) {
@@ -1697,6 +1698,11 @@ function forallBody(t) {
 // (the goal is just P, a statement on the board — P : Prop: nothing inside
 // it to split, choose from or take)
 const propVar = (g) => g.hyps.some((h) => h.type.trim() === "Prop" && h.names.includes(unparen(g.target.trim())));
+const linarithBlind = (g) => {
+  const fs = goalFacts(g).map((h) => unparen(h.type.trim())), t = unparen(g.target.trim());
+  return (/\|/.test(t) && !fs.some((f) => /\|/.test(f)))
+    || (t === "False" && !fs.some((f) => ["<", "≤", ">", "≥", "=", "≠"].includes(headOf(f))));
+};
 const CANT = {
   // (two choices: an or)
   left: (g) => propVar(g) || headIn(g, ["=", "≠", "∧", "↔", "∃", "∀", "→", "¬", "True", "False"]),
@@ -1711,13 +1717,19 @@ const CANT = {
   ext: (g) => !headIn(g, ["="]),
   // (linarith proves a comparison, or False from facts that clash — not a
   // statement of logic: an and, an if, a ∀, ⊆, ∣ or a predicate like Odd x)
-  linarith: (g) => headIn(g, ["∧", "∨", "→", "↔", "∀", "∃", "¬", "∉", "∣", "⊆", "atom", "True"]),
-  nlinarith: (g) => headIn(g, ["∧", "∨", "→", "↔", "∀", "∃", "¬", "∉", "∣", "⊆", "atom", "True"]),
+  // (and |x| is just a block to it: a goal with |…| in it needs a fact with
+  // |…| in it too; False needs a comparison among the facts)
+  linarith: (g) => headIn(g, ["∧", "∨", "→", "↔", "∀", "∃", "¬", "∉", "∣", "⊆", "atom", "True"]) || linarithBlind(g),
+  nlinarith: (g) => headIn(g, ["∧", "∨", "→", "↔", "∀", "∃", "¬", "∉", "∣", "⊆", "atom", "True"]) || linarithBlind(g),
   trans: (g) => headIn(g, ["∀", "∃", "∧", "∨", "¬", "True", "False"]),
   symm: (g) => ![g.target, ...goalFacts(g).map((h) => h.type)].some(WORKS_ON.symm),
   // (they need an assumption to work with)
   // (any assumption at all: h : False counts, and isn't a "fact" here)
-  contradiction: (g) => !g.hyps.length,
+  // (contradiction finds facts that clash: False, P with ¬P, a ≠ a, n < 0,
+  // 0 = 1 — or, in Knights, a knight who's a knave. With nothing that could
+  // clash — no False, ¬, ≠, ∉ — it can't)
+  contradiction: (g) => !g.hyps.some((h) => { const t = unparen(h.type.trim());
+    return t === "False" || /[¬≠∉]|Kn(?:ight|ave)\b| < 0$/.test(t) || (/^\d+ = \d+$/.test(t) && t.split(" = ")[0] !== t.split(" = ")[1]); }),
   assumption: (g) => !g.hyps.length,
   revert: (g) => !g.hyps.length,
   specialize: (g) => !goalFacts(g).some((h) => /∀|→/.test(h.type)),
@@ -2355,18 +2367,54 @@ function importedCard(t, level) {
     // (inside the goal only where the level also deals refine: a harder
     // level, where that reach is fair — on easy ones it'd do too much)
     const deep = (level.cards ?? []).includes("refine");
+    // (> is < read the other way, ≥ is ≤: x > 0 fits 0 < x)
+    // (and as Lean writes its binders: the board's ∀ k : ℕ, … is ∀ (k : ℕ), …)
+    const flipped = (t) => t.replace(/(?<![=-])>/g, "<").replace(/≥/g, "≤")
+      .replace(/([∀∃])\s*([^\s(,:∈][^,:()∈]*?)\s*:\s*([^,]+?),/gu, "$1 ($2 : $3),")
+      // ((x : A) → B x is ∀ (x : A), B x; (g ∘ f) x is g (f x); id x is x)
+      .replace(/^\(([^():]+) : ([^()]+)\) → /u, "∀ ($1 : $2), ")
+      .replace(/\(([\p{L}_][\p{L}\p{N}_'₀-₉]*) ∘ ([\p{L}_][\p{L}\p{N}_'₀-₉]*)\) ([\p{L}_][\p{L}\p{N}_'₀-₉]*)/gu, "$1 ($2 $3)")
+      .replace(/\bid ([\p{L}_][\p{L}\p{N}_'₀-₉]*)/gu, "$1");
+    // Can a fact end in the goal? (¬P, a ≠ b, x ∉ S are … → False: they
+    // end in False; A ⊆ B is ∀ x, x ∈ A → x ∈ B: it ends in an x ∈ B)
+    // (a definition applied — surjective_v K V W T, RegularPath c a b — may
+    // unfold to anything; a goal with a ?hole in it may be anything)
+    const unfolds = (type, goal) => {
+      // (what it ends in: tr : P n.succ → P 0 ends in P 0, P a definition)
+      let t = unparen(type.trim());
+      for (let sp; (sp = splitTop(t, [" → "])); ) t = unparen(sp[1]);
+      const f = t.match(/^([\p{L}_][\p{L}\p{N}_'.₀-₉]*)\s+\S/u);
+      return headOf(t) === "atom" && !!f
+        && !goal.hyps.some((h) => h.names.includes(f[1]) && !/ := /.test(h.type));
+    };
+    const factFits = (type, target, defs, goal) =>
+      // (and a goal that's a ¬ — x ∉ t, t ∈ Gᶜ, P → False — is … → False:
+      // anything that gets to False, or unfolds there, may fit it)
+      /\?|[¬∉ᶜ]|→ False$/.test(target)
+      || (unparen(target.trim()) === "False" && /[¬≠∉⊆ᶜ]/.test(type))
+      || (/[⊆⋂∩]/.test(type) && /∈/.test(target))
+      || unfolds(type, goal)
+      || theoremFits(flipped(type), flipped(target), defs);
+    // (what the board's own definitions say: f := fun x ↦ …)
+    const defined = (goal) => goal.hyps.filter((h) => / := /.test(h.type)).map((h) => h.type.split(" := ").slice(1).join(" := ")).join(" ");
     card.choices = (goal) => [
       // (a fact on the whole goal — or, when it doesn't end in the goal but
       // in a piece of it, on that piece: P → B on the B of A ∧ B, apply
       // And.imp_right h)
       // (a fact, or a function — not a point, a line, a number, an instance)
+      // (a value — a sequence a : ℕ → ℝ, a function f — only where the goal
+      // is a value too, Bool say: it gives a number, never a proof)
       ...goal.hyps.filter((h) => !sort(h) && !h.names.some((n) => n.startsWith("inst"))
-          && (/→|∀/.test(h.type) || (!isThing(h) && isStatement(h, goal))))
+          && (isStatement(h, goal) && !isThing(h) ? true
+            : /→/.test(h.type) && !isStatement({ names: [], type: goal.target }, goal)))
         .flatMap((h) => h.names.flatMap((n) => {
           const ins = (deep ? insideGoal(n, h.type, goal.target) : [])
             .map((w) => ({ tag: `${n} inside`, fact: n, inside: true, piece: w.piece, label: w.goal, move: mv(w.term) }));
           const whole = { tag: n, fact: n, label: h.type, move: mv(n) };
-          return ins.length && !canWorkBack(h.type, goal.target) ? ins : [whole, ...ins];
+          // (a fact whole only where what it ends in can be the goal — as
+          // for theorems: hε : ε > 0 never gives |a n| < ε)
+          const fits = !isStatement(h, goal) || hidden(goal) || factFits(h.type.split(" := ")[0], goal.target, defined(goal), goal);
+          return ins.length && !canWorkBack(h.type, goal.target) ? ins : fits ? [whole, ...ins] : ins;
         })),
       // the goal's own shape: an "or" from one side, a pair from both…
       ...(() => {
