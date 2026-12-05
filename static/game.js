@@ -765,7 +765,8 @@ const placed = (c) => !!(c.span || (!c.at && c.spans?.length));
 // options (if it has any), and Play.
 // What a card does, as its panel says it. (An imported game's tactic docs
 // are Markdown with LaTeX.)
-const cardHelp = (k) => (k.markdown ? syntaxHTML(k.name) : "") + cardBody(k);
+const cardHelp = (k) => (k.markdown ? syntaxHTML(k.name) : "")
+  + (k.plain ? `<p class="plain">${mathHTML(k.plain, [], { tips: true, prose: true })}</p>` : "") + cardBody(k);
 const cardBody = (k) => k.markdown ? sectioned(withTips(proseHTML(k.help || k.text))) : mathHTML(k.help || k.text, [], { tips: true, prose: true });
 
 // Our own story text (stories/<game>.json, docs/stories.md): Markdown whose

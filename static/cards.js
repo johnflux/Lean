@@ -679,6 +679,8 @@ function decorate(html, tips, prose = false) {
 const IMPORTED = {
   // args: "none" (never takes any), "optional", or "required" (default optional)
   // text: what the card says, short (the game's own words are under Inspect)
+  // plain: what it does, in plain words, at the top of Inspect (above the
+  //   game's own words, which are Lean's)
   use: { title: "Witness", text: "Name the value that makes the ∃ true.", art: "‹Choose› k ‹for› ∃ k", kind: "power", args: "required" },
   refine: { title: "Fill in", text: "Fill in some parts now, the rest later.", art: "⟨?_, ?_⟩", kind: "power", args: "required" },
   // (our own card: cancel the same thing on both sides)
@@ -689,7 +691,8 @@ const IMPORTED = {
   nth_rewrite: { title: "Rewrite one", text: "Rewrite just one occurrence.", art: "2 [h]", kind: "swap", args: "required" },
   exact: { title: "Match", text: "Finish with something that is exactly the goal.", art: "■ ≡ h", kind: "finish", args: "required" },
   exact_mod_cast: { title: "Match (casts)", text: "Finish exactly, looking past casts.", art: "↑a ≡ a", kind: "finish", args: "required" },
-  apply: { title: "Work back", text: "Work back from a fact that ends in the goal.", art: "A → B ⊢ B", kind: "split", args: "required" },
+  apply: { title: "Work back", text: "Prove Q by proving P instead, using a fact P → Q.", art: "‹Prove› Q ‹by› P", kind: "split", args: "required",
+    plain: "If you know that P gives you Q (a fact P → Q), then to prove Q it's enough to prove P. So with Q to prove, play apply with that fact, and you're left to prove P: you've worked back one step. A fact with more ifs works the same way: with P → Q → R, proving R leaves you to prove P and Q." },
   obtain: { title: "Unpack", text: "Unpack a fact into its parts.", art: "⟨k, hk⟩ := h", kind: "power", args: "required" },
   rcases: { title: "Unpack", text: "Unpack a fact into its parts or cases.", art: "⟨a, b⟩ | c", kind: "power", args: "required" },
   cases: { title: "Cases", text: "Split a fact into its cases.", art: "A ∨ B ‹→› A | B", kind: "power", args: "required" },
@@ -1714,7 +1717,7 @@ function importedCard(t, level) {
   const facts = goalFacts;
   const card = {
     name: t, title: meta.title, art: meta.art, kind: meta.kind, small: true, smaller: !!meta.smaller, markdown: true,
-    text: meta.text ?? SHORT_TEXTS[t] ?? (firstSentence(doc) || `The ${t} tactic.`), help: doc,
+    text: meta.text ?? SHORT_TEXTS[t] ?? (firstSentence(doc) || `The ${t} tactic.`), help: doc, plain: meta.plain,
     glowGoal: meta.kind === "finish" || ["constructor", "use", "left", "right"].includes(t),
     usesFacts: ["rw", "rewrite", "rwa", "exact", "obtain", "apply", "cases", "rcases", "cases'", "subst", "specialize"].includes(t),
     choices: null,

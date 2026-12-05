@@ -596,6 +596,12 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .pick-help p, .pick-help ul, .pick-help ol { margin: 2px 0 6px; }
 .pick-help ul, .pick-help ol { padding-left: 20px; }
 .pick-help pre { margin: 4px 0; }
+/* (a card's own plain words, above the game's: a touch brighter) */
+.pick-help .plain { color: #fff; margin: 4px 0 10px; }
+/* (the docs' before / tactic / after tables: room between the columns) */
+.pick-help table { border-collapse: separate; border-spacing: 0; margin: 4px 0 8px; }
+.pick-help th, .pick-help td { padding: 2px 0; text-align: left; vertical-align: top; }
+.pick-help th + th, .pick-help td + td { padding-left: 24px; }
 
 /* A finishing card that would close the goal now breathes a soft glow; one
    that wouldn't steps back a little. */
