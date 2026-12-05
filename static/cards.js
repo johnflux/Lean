@@ -2167,13 +2167,16 @@ function importedCard(t, level) {
     // one of the game's theorems (listed). Not a number: `apply x` with
     // x : ℝ means nothing.
     const sort = (h) => /^(Prop|Type|Sort)\b/.test(h.type);
+    // (inside the goal only where the level also deals refine: a harder
+    // level, where that reach is fair — on easy ones it'd do too much)
+    const deep = (level.cards ?? []).includes("refine");
     card.choices = (goal) => [
       // (a fact on the whole goal — or, when it doesn't end in the goal but
       // in a piece of it, on that piece: P → B on the B of A ∧ B, apply
       // And.imp_right h)
       ...goal.hyps.filter((h) => !sort(h) && (!isThing(h) || h.type.includes("→")))
         .flatMap((h) => h.names.flatMap((n) => {
-          const ins = insideGoal(n, h.type, goal.target)
+          const ins = (deep ? insideGoal(n, h.type, goal.target) : [])
             .map((w) => ({ tag: `${n} inside`, fact: n, inside: true, piece: w.piece, label: w.goal, move: mv(w.term) }));
           const whole = { tag: n, fact: n, label: h.type, move: mv(n) };
           return ins.length && !canWorkBack(h.type, goal.target) ? ins : [whole, ...ins];
@@ -2238,7 +2241,7 @@ function importedCard(t, level) {
         ? [`${move.args.trim()} says`, h.type, ", which isn't what you're proving,", goal.target, ". Apply works back from a fact that ends in what you're proving."]
         : [`${move.args.trim()} ends in`, end, ", but you're proving", goal.target, ". Apply works back from a fact that ends in what you're proving."];
       const imp = !unparen(goal.target).startsWith("∀") && splitTop(unparen(goal.target), [" → "]);
-      const ins = insideGoal(move.args.trim(), h.type, goal.target)[0];
+      const ins = deep && insideGoal(move.args.trim(), h.type, goal.target)[0];
       if (ins) { parts[parts.length - 1] += " But the goal has"; parts.push(ins.piece, "inside it: drop the fact on that part."); return parts; }
       if (imp) { parts[parts.length - 1] += " Here, play intro first: take"; parts.push(imp[0], "as given, and then prove", imp[1], "."); }
       return parts;
