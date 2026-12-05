@@ -774,7 +774,12 @@ const cardHelp = (k) => (k.markdown ? syntaxHTML(k.name) : "") + plainHTML(k.pla
 const plainHTML = (pl) => (pl == null ? [] : [].concat(pl)).map((x) => typeof x === "string"
   ? `<p class="plain">${mathHTML(x, [], { tips: true, prose: true })}</p>`
   : `<table class="plain-eg"><tr>${x.head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr>${x.rows.map((r) =>
-    `<tr>${r.map((c) => `<td>${[].concat(c).map((m) => mathHTML(m, [], { tips: true })).join(" and ")}</td>`).join("")}</tr>`).join("")}</table>`).join("");
+    `<tr>${r.map((c) => `<td>${[].concat(c).map(egHTML).join(" and ")}</td>`).join("")}</tr>`).join("")}</table>`).join("");
+// (a lemma's name, le_of_lt : …, is a name: set as code, not as maths)
+const egHTML = (m) => {
+  const named = m.match(/^([\w.']*[_.][\w.']*) : (.*)$/);
+  return named ? `<code>${esc(named[1])}</code> : ${mathHTML(named[2], [], { tips: true })}` : mathHTML(m, [], { tips: true });
+};
 const cardBody = (k) => k.markdown ? sectioned(withTips(proseHTML(k.help || k.text))) : mathHTML(k.help || k.text, [], { tips: true, prose: true });
 
 // Our own story text (stories/<game>.json, docs/stories.md): Markdown whose
