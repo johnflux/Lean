@@ -767,8 +767,14 @@ const placed = (c) => !!(c.span || (!c.at && c.spans?.length));
 // options (if it has any), and Play.
 // What a card does, as its panel says it. (An imported game's tactic docs
 // are Markdown with LaTeX.)
-const cardHelp = (k) => (k.markdown ? syntaxHTML(k.name) : "")
-  + (k.plain ? `<p class="plain">${mathHTML(k.plain, [], { tips: true, prose: true })}</p>` : "") + cardBody(k);
+const cardHelp = (k) => (k.markdown ? syntaxHTML(k.name) : "") + plainHTML(k.plain) + cardBody(k);
+// A card's plain words (cards.js: plain): paragraphs, and examples as a
+// table — { head: [...], rows: [[maths, …]] }, a cell of several (two goals)
+// joined with "and".
+const plainHTML = (pl) => (pl == null ? [] : [].concat(pl)).map((x) => typeof x === "string"
+  ? `<p class="plain">${mathHTML(x, [], { tips: true, prose: true })}</p>`
+  : `<table class="plain-eg"><tr>${x.head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr>${x.rows.map((r) =>
+    `<tr>${r.map((c) => `<td>${[].concat(c).map((m) => mathHTML(m, [], { tips: true })).join(" and ")}</td>`).join("")}</tr>`).join("")}</table>`).join("");
 const cardBody = (k) => k.markdown ? sectioned(withTips(proseHTML(k.help || k.text))) : mathHTML(k.help || k.text, [], { tips: true, prose: true });
 
 // Our own story text (stories/<game>.json, docs/stories.md): Markdown whose

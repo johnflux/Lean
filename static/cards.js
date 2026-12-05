@@ -680,7 +680,8 @@ const IMPORTED = {
   // args: "none" (never takes any), "optional", or "required" (default optional)
   // text: what the card says, short (the game's own words are under Inspect)
   // plain: what it does, in plain words, at the top of Inspect (above the
-  //   game's own words, which are Lean's)
+  //   game's own words, which are Lean's): paragraphs, and examples as
+  //   { head, rows } (see plainHTML)
   use: { title: "Witness", text: "Name the value that makes the ∃ true.", art: "‹Choose› k ‹for› ∃ k", kind: "power", args: "required" },
   refine: { title: "Fill in", text: "Fill in some parts now, the rest later.", art: "⟨?_, ?_⟩", kind: "power", args: "required" },
   // (our own card: cancel the same thing on both sides)
@@ -692,7 +693,16 @@ const IMPORTED = {
   exact: { title: "Match", text: "Finish with something that is exactly the goal.", art: "■ ≡ h", kind: "finish", args: "required" },
   exact_mod_cast: { title: "Match (casts)", text: "Finish exactly, looking past casts.", art: "↑a ≡ a", kind: "finish", args: "required" },
   apply: { title: "Work back", text: "Prove Q by proving P instead, using a fact P → Q.", art: "‹Prove› Q ‹by› P", kind: "split", args: "required",
-    plain: "If you know that P gives you Q (a fact P → Q), then to prove Q it's enough to prove P. So with Q to prove, play apply with that fact, and you're left to prove P: you've worked back one step. A fact with more ifs works the same way: with P → Q → R, proving R leaves you to prove P and Q." },
+    plain: [
+      "Given a fact h : P → Q and a goal ⊢ Q, apply h changes the goal to ⊢ P.",
+      "You can also apply it to another fact h₂ : P: apply h at h₂ changes that fact to h₂ : Q.",
+      { head: ["apply", "to", "gives"], rows: [
+        ["h : P → Q", "⊢ Q", "⊢ P"],
+        ["h : P → Q → R", "⊢ R", ["⊢ P", "⊢ Q"]],
+        ["h : P → Q", "h₂ : P", "h₂ : Q"],
+        ["le_of_lt : a < b → a ≤ b", "⊢ x ≤ 5", "⊢ x < 5"],
+      ] },
+    ] },
   obtain: { title: "Unpack", text: "Unpack a fact into its parts.", art: "⟨k, hk⟩ := h", kind: "power", args: "required" },
   rcases: { title: "Unpack", text: "Unpack a fact into its parts or cases.", art: "⟨a, b⟩ | c", kind: "power", args: "required" },
   cases: { title: "Cases", text: "Split a fact into its cases.", art: "A ∨ B ‹→› A | B", kind: "power", args: "required" },

@@ -598,6 +598,8 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .pick-help pre { margin: 4px 0; }
 /* (a card's own plain words, above the game's: a touch brighter) */
 .pick-help .plain { color: #fff; margin: 4px 0 10px; }
+.pick-help table.plain-eg { margin: 2px 0 12px; }
+.pick-help table.plain-eg th { font-weight: normal; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted, #9aa7bd); }
 /* (the docs' before / tactic / after tables: room between the columns) */
 .pick-help table { border-collapse: separate; border-spacing: 0; margin: 4px 0 8px; }
 .pick-help th, .pick-help td { padding: 2px 0; text-align: left; vertical-align: top; }
