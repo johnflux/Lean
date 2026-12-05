@@ -942,13 +942,21 @@ function centreOffset() {
   const arena = $("left").parentElement.getBoundingClientRect();
   const handTop = hand.bottom - 20 - 260; // .card-slot: bottom 20px, height 260px
   const homeY = handTop + 130;
-  // Keep the (1.2× scaled, 312px tall) card from poking above the panels.
-  const y = Math.max((arena.top + handTop) / 2, arena.top + 156);
+  // Up and down: halfway between the title and the cards' tops, as they
+  // rest (a big hand's back row is higher) — but the (1.2× scaled, 312px
+  // tall) card not poking up into the title.
+  const head = document.querySelector(".level-head").getBoundingClientRect().bottom;
+  const tops = [...$("hand").querySelectorAll(".card-slot:not(.centred)")].map((x) => restRect(x).top);
+  const cardsTop = tops.length ? Math.min(...tops) : handTop;
+  const y = Math.max((head + cardsTop) / 2, head + 156, arena.top + 156 - 10);
+  // Across: on the page's centre line, under the title — while that keeps
+  // it clear of the story and the goal; else in the middle of the gap.
   // (an empty left column has no width: the gap starts at the arena's edge)
   const l = $("left").getBoundingClientRect(), r = $("right").getBoundingClientRect();
   const from = l.width ? l.right : arena.left + parseFloat(getComputedStyle($("left").parentElement).paddingLeft), to = r.left;
-  const x = (from + to) / 2 - (hand.left + hand.width / 2);
-  return { x, y: y - homeY };
+  const mid = hand.left + hand.width / 2, half = 190 * 1.2 / 2 + 16;
+  const cx = to - from >= 2 * half ? Math.min(Math.max(mid, from + half), to - half) : (from + to) / 2;
+  return { x: cx - mid, y: y - homeY };
 }
 addEventListener("resize", () => { if (S.level) { fitGoal(); renderHand(); } });
 // (and once the maths fonts arrive: KaTeX's, from its stylesheet; the goal
@@ -1234,9 +1242,10 @@ function placeSpot(cards) {
   const hand = $("hand").getBoundingClientRect(), c = centreOffset();
   const W = 190 * 1.2, H = 260 * 1.2;
   const roomy = roomToPlay();
-  // (and only clear of the hand: a big hand's back row may reach up there)
+  // (where the picked-up card goes: see centreOffset)
   const top = hand.bottom - 20 - 130 + c.y - H / 2;
-  // (where they rest, untransformed: not a hovered card lifted toward it, or
+  // (and only clear of the hand: a big hand's back row may reach up there —
+  // where they rest, untransformed: not a hovered card lifted toward it, or
   // one mid-way — measured so, the outline came and went card by card)
   const cardsTop = Math.min(...[...$("hand").querySelectorAll(".card-slot:not(.centred)")].map((x) => restRect(x).top), Infinity);
   const clear = top + H + 12 < cardsTop;
