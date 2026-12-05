@@ -1242,11 +1242,24 @@ function placeSpot(cards) {
   // one mid-way — measured so, the outline came and went card by card)
   const cardsTop = Math.min(...[...$("hand").querySelectorAll(".card-slot:not(.centred)")].map((x) => restRect(x).top), Infinity);
   const clear = top + H + 12 < cardsTop;
-  const show = roomy && clear && cards > 0 && !S.picking && !S.busy && !S.result?.solved && S.openFamily == null && document.body.classList.contains("ready");
+  const there = roomy && clear && !S.result?.solved && S.openFamily == null && document.body.classList.contains("ready");
+  // (there all the time, behind a card played into it too: drag that card
+  // off and the holder is already there under it)
+  const show = there && (cards > 0 || !!S.picking);
   spot.classList.toggle("shown", show);
+  // (its corner lips: over the card in it)
+  let grip = $("playGrip");
+  if (!grip) {
+    grip = Object.assign(document.createElement("div"), { id: "playGrip", className: "play-grip" });
+    document.body.appendChild(grip);
+  }
+  grip.classList.toggle("shown", show);
   if (!show) return;
-  spot.style.left = `${hand.left + hand.width / 2 + c.x - W / 2}px`;
+  const left = hand.left + hand.width / 2 + c.x - W / 2;
+  spot.style.left = `${left}px`;
   spot.style.top = `${top}px`;
+  grip.style.left = `${left - 8}px`;
+  grip.style.top = `${top - 8}px`;
 }
 
 // ---------- playing ----------
