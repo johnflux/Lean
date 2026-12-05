@@ -1013,8 +1013,10 @@ function renderHand() {
     // strips stay put, so this never moves what's under the mouse).
     // Only the nearby ones: each card further out moves half a spacing less,
     // so the gaps between them close but never cross, and the rest stay put.
-    const d = Math.abs(fi - sel);
-    const pushed = sel < 0 || fi < 0 || d === 0 ? 0 : Math.sign(fi - sel) * Math.max(0, push - (d - 1) * step / 2);
+    // Those on the left move less (30px at most): the focused card is over
+    // them anyway, so they need less room.
+    const d = Math.abs(fi - sel), room = fi < sel ? Math.min(30, push) : push;
+    const pushed = sel < 0 || fi < 0 || d === 0 ? 0 : Math.sign(fi - sel) * Math.max(0, room - (d - 1) * step / 2);
     w.style.setProperty("--x", `${shift + off * step + pushed}px`);
     // Tighter fans curve less, so the outer cards don't sink off screen.
     const curve = step / 170;
