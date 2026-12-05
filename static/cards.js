@@ -1506,6 +1506,71 @@ function canWorkBack(stmt, goal) {
   }
   return false;
 }
+// Working back inside the goal: a fact n : P → B (or P → Q → B) where the
+// goal isn't B but has a B on its proving side — either side of an ∧ or ∨,
+// what an if or a ∀ concludes (not an if's premise, or under ¬: there it
+// would need the fact the other way round). Each place: the goal with that
+// B made P (P ∧ Q), and the term apply plays, which carries the fact out to
+// the whole goal (core Lean's And.imp_left/right, Or.imp_left/right,
+// forall_imp; And.elim for two premises): A ∧ B with n gives
+// apply And.imp_right n, leaving A ∧ P. (Not the whole goal: that's plain
+// apply n.)
+function insideGoal(n, type, target) {
+  let t = unparen(type);
+  if (t.startsWith("∀") || t.startsWith("¬")) return [];
+  const prem = [];
+  for (let s; prem.length < 3 && (s = scopeSplit(t, " → "));) { prem.push(unparen(s[0])); t = unparen(s[1]); }
+  if (!prem.length || prem.length > 2) return [];
+  const end = t, leaf = prem.length === 1 ? n : `And.elim ${n}`;
+  const put = prem.length === 1 ? prem[0] : `${wrapOp(prem[0])} ∧ ${wrapOp(prem[1])}`;
+  const out = [];
+  // (walk the goal: path of [how to carry, how to put it back])
+  const walk = (g, bound, carry, rebuild, depth) => {
+    g = unparen(g);
+    if (depth && g === end && !bound.some((v) => new RegExp(`(?<![\\w'])${reEsc(v)}(?![\\w'₀-₉])`).test(g))) {
+      out.push({ goal: rebuild(put), term: carry(leaf), piece: g });
+      return;
+    }
+    if (depth > 8 || g.startsWith("¬") || g.startsWith("∃") || scopeSplit(g, " ↔ ")) return;
+    const all = g.match(/^∀\s*([^,]*?),\s*(.*)$/s);
+    if (g.startsWith("∀")) {
+      // (plain names only, typed or not: ∀ x y : ℕ, … — not ∀ ε > 0, …)
+      if (!all) return;
+      const names = all[1].replace(/^\((.*)\)$/, "$1").split(":")[0].trim().split(/\s+/);
+      if (/[<>≤≥∈∉⊆≠()]/.test(all[1]) || !names.every((v) => /^[^\W\d][\w'₀-₉]*$/u.test(v))) return;
+      const wrap = (m) => names.reduce((x) => `forall_imp fun _ => ${x}`, m);
+      return walk(all[2], [...bound, ...names], (m) => carry(wrap(m)), (x) => rebuild(`∀ ${all[1]}, ${x}`), depth + 1);
+    }
+    const imp = scopeSplit(g, " → ");
+    if (imp) return walk(imp[1], bound, (m) => carry(`forall_imp fun _ => ${m}`), (x) => rebuild(`${imp[0]} → ${x}`), depth + 1);
+    for (const [op, L, R] of [[" ∨ ", "Or.imp_left", "Or.imp_right"], [" ∧ ", "And.imp_left", "And.imp_right"]]) {
+      const sp = scopeSplit(g, op);
+      if (!sp) continue;
+      walk(sp[0], bound, (m) => carry(`${L} ${arg(m)}`), (x) => rebuild(`${wrapOp(x)}${op}${sp[1]}`), depth + 1);
+      walk(sp[1], bound, (m) => carry(`${R} ${arg(m)}`), (x) => rebuild(`${sp[0]}${op}${wrapOp(x)}`), depth + 1);
+      return;
+    }
+  };
+  walk(target, [], (m) => m, (x) => x, 0);
+  return out;
+}
+// (split at an op outside brackets — and before any ∀ ∃ λ, whose bodies
+// reach to the end: A ∧ ∀ x, B → C has no → of its own)
+function scopeSplit(t, op) {
+  let depth = 0;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if ("([{⟨".includes(c)) depth++;
+    else if (")]}⟩".includes(c)) depth--;
+    else if (depth === 0) {
+      if ("∀∃λ".includes(c) || t.startsWith("fun ", i)) return null;
+      if (t.startsWith(op, i)) return [t.slice(0, i).trim(), t.slice(i + op.length).trim()];
+    }
+  }
+  return null;
+}
+// (in brackets when it has a connective of its own)
+const wrapOp = (x) => (/[→↔∧∨]|^[∀∃¬]/.test(unparen(x)) && unparen(x) === x.trim() ? `(${x.trim()})` : x.trim());
 // Do two statements say opposite things: P and ¬P, a = b and a ≠ b?
 function opposite(a, b) {
   const neg = (s) => {
@@ -2103,8 +2168,16 @@ function importedCard(t, level) {
     // x : ℝ means nothing.
     const sort = (h) => /^(Prop|Type|Sort)\b/.test(h.type);
     card.choices = (goal) => [
+      // (a fact on the whole goal — or, when it doesn't end in the goal but
+      // in a piece of it, on that piece: P → B on the B of A ∧ B, apply
+      // And.imp_right h)
       ...goal.hyps.filter((h) => !sort(h) && (!isThing(h) || h.type.includes("→")))
-        .flatMap((h) => h.names.map((n) => ({ tag: n, fact: n, label: h.type, move: mv(n) }))),
+        .flatMap((h) => h.names.flatMap((n) => {
+          const ins = insideGoal(n, h.type, goal.target)
+            .map((w) => ({ tag: `${n} inside`, fact: n, inside: true, piece: w.piece, label: w.goal, move: mv(w.term) }));
+          const whole = { tag: n, fact: n, label: h.type, move: mv(n) };
+          return ins.length && !canWorkBack(h.type, goal.target) ? ins : [whole, ...ins];
+        })),
       // the goal's own shape: an "or" from one side, a pair from both…
       ...(() => {
         const t = unparen(goal.target);
@@ -2165,6 +2238,8 @@ function importedCard(t, level) {
         ? [`${move.args.trim()} says`, h.type, ", which isn't what you're proving,", goal.target, ". Apply works back from a fact that ends in what you're proving."]
         : [`${move.args.trim()} ends in`, end, ", but you're proving", goal.target, ". Apply works back from a fact that ends in what you're proving."];
       const imp = !unparen(goal.target).startsWith("∀") && splitTop(unparen(goal.target), [" → "]);
+      const ins = insideGoal(move.args.trim(), h.type, goal.target)[0];
+      if (ins) { parts[parts.length - 1] += " But the goal has"; parts.push(ins.piece, "inside it: drop the fact on that part."); return parts; }
       if (imp) { parts[parts.length - 1] += " Here, play intro first: take"; parts.push(imp[0], "as given, and then prove", imp[1], "."); }
       return parts;
     };

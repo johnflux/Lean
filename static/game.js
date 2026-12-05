@@ -3002,6 +3002,8 @@ function dropMoves(src, isVar, target) {
       if (c.at) return false;
       if (k.name === "exact") return c.fact === from && unparen(c.label ?? "") === unparen(g.target);
       // (apply also finishes with what's exactly the goal — when there's no exact to)
+      // (…or inside it: h : P → B onto A ∧ B)
+      if (k.name === "apply" && c.inside) return c.fact === from;
       if (k.name === "apply") return c.fact === from && c.tag === from
         && (canWorkBack(typeOf(from), g.target) || (!exactHere && unparen(typeOf(from)) === unparen(g.target)));
       return RW_CARDS.includes(k.name) && rwWith(c, from);
@@ -3022,14 +3024,17 @@ function dropMoves(src, isVar, target) {
     try { cs = k.choices?.(g, moves()) ?? []; } catch { return; }
     for (const c of cs) {
       if (!fits(k, c, from, to, swapped)) continue;
-      const says = c.move.args != null ? `${k.name} ${c.move.args}` : `${k.name} ${c.tag ?? ""}`.trim();
+      // (inside the goal, said as the fact: the term is Lean's business)
+      const key = c.move.args != null ? `${k.name} ${c.move.args}` : `${k.name} ${c.tag ?? ""}`.trim();
+      const says = c.inside ? `${k.name} ${c.fact}` : key;
       // (said as what it does: exact finishes; apply leaves its premise to
       // prove; the rest, what the fact becomes)
       const note = to != null || isVar ? null : k.name === "exact" ? ["finishes it", ""]
+        : c.inside ? ["leaves", c.label]
         : k.name === "apply" && unparen(typeOf(from)) === unparen(g.target) ? ["finishes it", ""]
         : k.name === "apply" ? ((p) => (p ? ["leaves", p] : ["", ""]))(!typeOf(from).startsWith("∀") && splitTop(unparen(typeOf(from)), [" → "])?.[0])
         : null;
-      if (!seen.has(says)) { seen.add(says); out.push({ slot, move: c.move, says, note: note?.[0] ?? "", label: note ? note[1] : c.label ?? "" }); }
+      if (!seen.has(key)) { seen.add(key); out.push({ slot, move: c.move, says, note: note?.[0] ?? "", label: note ? note[1] : c.label ?? "" }); }
     }
   });
   collect(src, target);
