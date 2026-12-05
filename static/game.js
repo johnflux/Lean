@@ -1436,14 +1436,16 @@ function rawGoal() {
   const hyps = g.hyps.map((h) => `${h.names.join(" ")} : ${h.lean ?? h.type}`);
   return [...(g.case ? [`case ${g.case}`] : []), ...hyps, `⊢ ${g.lean ?? g.target}`].join("\n");
 }
-// (hovered: a preview; clicked: it stays — kept up to date by render — till
-// clicked again. Stuck, it can be selected and copied.)
+// Either way round: hovered, a preview of the other view (Lean's text over
+// the drawing, or the drawing back from under it); clicked, that view stays
+// — Lean's kept up to date by render, and can be selected and copied.
 let rawStuck = false;
 function showRaw(on) {
   const box = $("goalRaw"), raw = on && rawGoal();
   box.hidden = !raw;
   box.classList.toggle("stuck", rawStuck);
   $("leanRaw").classList.toggle("on", rawStuck);
+  $("leanRaw").title = rawStuck ? "Hover: the goal as drawn · Click: back to it" : "Hover: the goal as Lean prints it · Click: keep it on";
   if (!raw) return;
   box.textContent = raw;
   // (over what you have too: Lean's text says it, above the ⊢)
@@ -1451,9 +1453,10 @@ function showRaw(on) {
   box.style.top = `${from.offsetTop}px`;
   box.style.minHeight = `${$("goals").offsetTop + $("goals").offsetHeight - from.offsetTop}px`;
 }
-$("leanRaw").addEventListener("mouseenter", () => showRaw(true));
+$("leanRaw").addEventListener("mouseenter", () => showRaw(!rawStuck));
 $("leanRaw").addEventListener("mouseleave", () => showRaw(rawStuck));
-$("leanRaw").addEventListener("click", () => { rawStuck = !rawStuck; showRaw(true); });
+// (just clicked, the view chosen shows, though the mouse is still on it)
+$("leanRaw").addEventListener("click", () => { rawStuck = !rawStuck; showRaw(rawStuck); });
 // Copying maths gives Lean: what's hidden comes back, what's only drawn
 // goes (display.js, leanCopy: from Lean's own text where the statement
 // has it, data-lean). (Prose copies as it is.)
