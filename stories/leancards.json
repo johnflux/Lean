@@ -60,7 +60,7 @@
     "recap": "We worked on both sides until they met:\n\n- left: **mul_add** gave $a × b + a × b$\n- right: **two_mul** gave the same"
   },
   "laws-8": {
-    "story": "Two brackets multiplied together make four pieces. There are two ways to start: **add_mul** splits the first bracket, **mul_add** the second. One way is much shorter.\n\nProve this and it becomes your own card, **add_mul_add**, for the next level.\n\n:::hint\nSplit the first bracket with **add_mul**: you get $a × (c + d) + b × (c + d)$. Then multiply out each piece with **mul_add**.\n:::",
+    "story": "Two brackets multiplied together make four pieces. There are two ways to start: **add_mul** splits the first bracket, **mul_add** the second. Only one of them ends with the pieces in the right order. If you get stuck, **Undo**.\n\nProve this and it becomes your own card, **add_mul_add**, for the next level.\n\n:::hint\nSplit the first bracket with **add_mul**: you get $a × (c + d) + b × (c + d)$. Then multiply out each piece with **mul_add**.\n:::",
     "recap": "We proved $(a + b) × (c + d) = a × c + a × d + (b × c + b × d)$:\n\n- **add_mul** split the first bracket\n- **mul_add**, twice, multiplied out what was left"
   },
   "laws-9": {
@@ -75,8 +75,12 @@
     "story": "Addition is defined by two rules. The first, **add_zero**, says adding $0$ changes nothing: $a + 0 = a$.\n\nIn Laws World that came for free. Here it's part of what $+$ means.\n\nCards can be played as often as you like.\n\n:::hint\nUse **add_zero** on each $+ 0$. Then **rfl**.\n:::",
     "recap": "**add_zero**, twice: $a + 0$ became $a$, and $b + 0$ became $b$."
   },
+  "two-plus-two": {
+    "story": "This says $2 + 2 = 4$, spelled out: $2$ is $succ (succ 0)$ and $4$ is $succ (succ (succ (succ 0)))$.\n\nYou need the second rule of addition, **add_succ**: $a + succ b = succ (a + b)$. Adding one more than $b$ gives one more than $a + b$. It moves a **succ** out of the second number.\n\nDo that until the second number is $0$, and **add_zero** finishes the job.\n\n:::hint\n1. **add_succ** on the whole left side.\n2. **add_succ** again, on the sum inside.\n3. **add_zero**, then **rfl**.\n:::",
+    "recap": "We proved $2 + 2 = 4$ from the two rules of $+$ alone:\n\n- **add_succ**, twice, moved each $succ$ out of the second $2$\n- **add_zero** finished it"
+  },
   "rules-8": {
-    "story": "The second rule of addition, **add_succ**: $a + succ b = succ (a + b)$. Adding one more than $b$ gives one more than $a + b$.\n\nTogether, the two rules say how to add any number: peel off one **succ** at a time until you reach $0$.\n\nProve that adding $1$ gives the next number, and it becomes your own card, **add_one**.\n\n:::hint\n1. Turn the $1$ into $succ 0$.\n2. **add_succ** on $a + succ 0$.\n3. **add_zero** on what's inside.\n:::",
+    "story": "Prove that adding $1$ gives the next number, and it becomes your own card, **add_one**.\n\nRemember that $1$ is just a name for $succ 0$.\n\n:::hint\n1. Turn the $1$ into $succ 0$.\n2. **add_succ** on $a + succ 0$.\n3. **add_zero** on what's inside.\n:::",
     "recap": "We proved $a + 1 = succ a$ from the rules:\n\n- $1$ is $succ 0$\n- **add_succ**: $a + succ 0$ is $succ (a + 0)$\n- **add_zero**: that's $succ a$"
   },
   "add-1": {
