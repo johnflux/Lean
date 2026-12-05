@@ -2966,7 +2966,16 @@ document.addEventListener("mouseleave", clearSubterm);
 // list, so by now the clicked button may no longer be in the page.)
 // (Did a click land in any of these?)
 const clickedIn = (e, sel) => e.composedPath().some((el) => el.matches?.(sel));
+// (in the card holder: while a card is on its way there, growing as it
+// comes from the hand, a quick second click shouldn't miss it)
+function inSpot(e) {
+  const spot = $("playSpot");
+  if (!spot?.classList.contains("shown") || clickedIn(e, "#hand, #pick, #aimBar, button, a")) return false;
+  const r = spot.getBoundingClientRect();
+  return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+}
 document.addEventListener("click", (e) => {
+  if (S.picking && !S.busy && inSpot(e)) return commit();
   // (Containers, not the clicked element: it may have been rebuilt — e.g. a
   // fact that starts glowing — and so no longer be inside anything.)
   const inside = clickedIn(e, ".card-slot.centred, #pick, #aimBar, #table, .hit, #facts, #vars, #ref, #refBtn");
