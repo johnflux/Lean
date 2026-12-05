@@ -100,8 +100,14 @@ function finishHints() {
   for (const c of hand()) {
     const k = CARDS[c.id];
     const el = $("hand").querySelector(`[data-slot="${c.slot}"]`);
-    if (!el || k.kind !== "finish") continue;
+    if (!el) continue;
     if (!g || S.result?.solved) { el.classList.remove("ready", "idle"); continue; }
+    // (any other card with options, none of them here — obtain with nothing
+    // to unpack — is dimmed the same way; it can still be typed for)
+    if (k.kind !== "finish") {
+      el.classList.toggle("idle", !k.family && !!k.choices && !k.choices(g, moves()).length);
+      continue;
+    }
     const tries = k.family ? packMoves(k) : k.choices ? k.choices(g, moves()).slice(0, 12).map((o) => o.move)
       : k.input && !k.input.optional ? [] : [{ card: c.id }];
     if (!tries.length) { el.classList.remove("ready"); el.classList.add("idle"); continue; }
@@ -844,9 +850,11 @@ function renderPick() {
   }
   // (no question when there's nothing to choose between: the one option is
   // chosen already)
+  // (a card with options but none here says so, though you may still type
+  // something for it; one that's only typed for just offers the box)
   const only = opts.length === 1 && !k.input;
   $("pickTitle").textContent = P.choices === null || only ? "" : opts.length ? (k.pickTitle || "Choose")
-    : k.input ? "" : "Nothing for this card to do here.";
+    : k.choices || !k.input ? "Nothing for this card to do here." : "";
   // (a long list — apply's every theorem — shows its first few, and the rest
   // on asking; not those with a place in the goal: the arrow aims there)
   let list = opts.map((c, i) => [c, i]).filter(([c]) => shown(c) && !placed(c));
@@ -1207,12 +1215,14 @@ function pickUp(slot) {
 // tactic's name (`use` _4_), and the chips below drop names from the board —
 // numbers, facts, theorems — into it.
 function setupEntry(k, value = "", error = "") {
-  // When there's something to click (facts, options), typing is tucked away
-  // behind "Type it instead" — unless you've typed already (a move that came
-  // back with Lean's message).
-  const tucked = !!k?.input && !!S.picking?.choices?.length && !value && !error;
+  // Typing is tucked away behind "Type it" (or "Type it instead", when
+  // there's something to click too: facts, options) and opens only when
+  // asked, unless you've typed already (a move that came back with Lean's
+  // message).
+  const tucked = !!k?.input && !value && !error;
   $("pickEntry").classList.toggle("hidden", !k?.input || tucked);
   $("entryOpen").classList.toggle("hidden", !tucked);
+  $("entryOpen").textContent = S.picking?.choices?.length ? "✎ Type it instead" : "✎ Type it";
   if (!k?.input) return;
   const g = goal();
   $("entryTactic").textContent = k.name;
@@ -1265,7 +1275,7 @@ function setupEntry(k, value = "", error = "") {
     k.input.term ? { term: true, whole: ws.length > 0 && ws.every((w) => /^[ℕℤ]$/u.test(w.type ?? "")) || /^Nonempty [ℕℤ]$/u.test(g?.target ?? ""),
       several: ws.length > 1 } : { rewrites: REWRITERS.has(k.name) });
   // Nothing to pick: straight to typing.
-  if (!S.picking?.choices?.length) setTimeout(() => inp.focus(), 0);
+  if (!tucked && !S.picking?.choices?.length) setTimeout(() => inp.focus(), 0);
   syncTable();
 }
 
