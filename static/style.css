@@ -128,6 +128,14 @@ body {
    to the left are under it anyway, so they just slide) */
 .card-slot.selected { transition: transform .3s var(--back), translate .3s ease, z-index 0s 154ms; }
 .card-slot.left-of { --back: ease; }
+/* Focus moving right onto the very next card: that card swings out a little
+   (away from the one left) and back in, furthest out 56ms in, and the two
+   swap over then. Onto a card further right: it just slides, and comes to
+   the front at once. */
+.card-slot.selected.step-in { transition: transform .3s cubic-bezier(.5, -.5, .5, 1), translate .3s ease, z-index 0s 56ms; }
+.card-slot.step-out { transition: transform .3s var(--back), translate .3s ease, z-index 0s 56ms; }
+.card-slot.selected.jump-in { transition: transform .3s ease, translate .3s ease, z-index 0s; }
+.card-slot.jump-out { transition: transform .3s var(--back), translate .3s ease, z-index 0s; }
 .card { width: 100%; height: 100%; border-radius: 14px; background: linear-gradient(#1f3556, #12223a);
   --edge: #b99a52; border: 3px solid var(--edge); display: flex; flex-direction: column; align-items: center; padding: 10px 16px;
   text-align: center; transition: transform .2s ease, box-shadow .2s, border-color .2s; }
