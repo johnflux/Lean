@@ -1106,3 +1106,22 @@ body.fact-dragging, body.fact-dragging * { cursor: grabbing !important; user-sel
   text-align: center; font-size: 16px; line-height: 1.5; color: var(--text); pointer-events: none;
   padding: 18px 26px; background: radial-gradient(closest-side, #0b1424f0 60%, transparent); transition: opacity .3s; }
 #why.gone { opacity: 0; }
+
+/* Prove this, as a mat on the table: no bright frame, but a dark cloth
+   edged as the card holder is (its pale line, its corners' radius), an
+   inner line a little in from the edge, its corners marked… */
+#enemy.enemy { border: 1px solid #b8cce629; border-radius: 19px;
+  background: radial-gradient(120% 90% at 50% 35%, #1b2b44e6, #121d30e6 75%);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  box-shadow: 0 12px 32px #0007, inset 0 1px 0 #ffffff0d, inset 0 0 40px #7cc4f50a; }
+#enemy.enemy::before { content: ""; position: absolute; inset: 7px; border: 1px solid #b8cce61a; border-radius: 13px; pointer-events: none; }
+#enemy.enemy::after { content: ""; position: absolute; inset: 4px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath transform='matrix(1 0 0 1 0 0)' d='M1.5 20V14A12.5 12.5 0 0 1 14 1.5H20' fill='none' stroke='%23cfe0f5' stroke-opacity='.22' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E") top left / 22px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath transform='matrix(-1 0 0 1 22 0)' d='M1.5 20V14A12.5 12.5 0 0 1 14 1.5H20' fill='none' stroke='%23cfe0f5' stroke-opacity='.22' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E") top right / 22px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath transform='matrix(1 0 0 -1 0 22)' d='M1.5 20V14A12.5 12.5 0 0 1 14 1.5H20' fill='none' stroke='%23cfe0f5' stroke-opacity='.22' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E") bottom left / 22px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath transform='matrix(-1 0 0 -1 22 22)' d='M1.5 20V14A12.5 12.5 0 0 1 14 1.5H20' fill='none' stroke='%23cfe0f5' stroke-opacity='.22' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E") bottom right / 22px no-repeat; }
+/* …and tied to the holder by a pair of faint lines (game.js: placeSpot). */
+.mat-lines { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; opacity: 0; transition: opacity .4s; }
+.mat-lines.shown { opacity: 1; }
+.mat-lines path { fill: none; stroke: #b8cce6; stroke-opacity: .13; stroke-width: 1; }
+.mat-lines circle { fill: #b8cce6; fill-opacity: .22; }

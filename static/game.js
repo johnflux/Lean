@@ -1261,12 +1261,38 @@ function placeSpot(cards) {
     document.body.appendChild(grip);
   }
   grip.classList.toggle("shown", show);
+  // (and the lines that tie it to the goal's mat)
+  let lines = $("matLines");
+  if (!lines) {
+    lines = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    lines.id = "matLines";
+    lines.setAttribute("class", "mat-lines");
+    document.body.appendChild(lines);
+  }
+  const mat = $("enemy").getBoundingClientRect();
+  lines.classList.toggle("shown", show && mat.left > 0);
   if (!show) return;
   const left = hand.left + hand.width / 2 + c.x - W / 2;
   spot.style.left = `${left}px`;
   spot.style.top = `${top}px`;
   grip.style.left = `${left - 8}px`;
   grip.style.top = `${top - 8}px`;
+  lines.innerHTML = matLines(left + W, top, H, mat);
+}
+// Two faint lines from the holder's side to the mat's: straight across
+// where they're level, else across, a slant, and across again.
+function matLines(x1, top, H, mat) {
+  const x2 = mat.left, inset = 30;
+  if (x2 - x1 < 40) return "";
+  const lo = Math.max(top + inset, mat.top + inset), hi = Math.min(top + H - inset, mat.bottom - inset);
+  const ya = lo <= hi ? (lo + hi) / 2 : top + H * .3;
+  const yb = lo <= hi ? ya : Math.min(Math.max(ya, mat.top + inset), mat.bottom - inset);
+  return [-5, 5].map((d) => {
+    const a = ya + d, b = yb + d, rise = Math.abs(b - a), mid = (x1 + x2) / 2;
+    const run = Math.min(rise, (x2 - x1) * .6) / 2;
+    const path = rise < 1 ? `M${x1} ${a}H${x2}` : `M${x1} ${a}H${mid - run}L${mid + run} ${b}H${x2}`;
+    return `<path d="${path}"/><circle cx="${x1 + 3}" cy="${a}" r="1.6"/><circle cx="${x2 - 3}" cy="${b}" r="1.6"/>`;
+  }).join("");
 }
 
 // ---------- playing ----------
