@@ -930,9 +930,9 @@ function renderHand() {
   const step = Math.min(170, (piled.length ? roomTo - roomFrom - 190 : innerWidth * 0.7 - 190) / Math.max(1, fanned.length - 1));
   const roomy = roomToPlay(), centre = centreOffset();
   const sel = fanned.indexOf(cards[S.sel]);
-  // Focus moving right: onto the very next card, it swings out a little and
-  // back in, coming over the card left at the furthest out; further, it just
-  // slides and comes to the front at once.
+  // Focus moving right: onto the very next card, the card left slides out of
+  // its way past where it ends up and back, and goes under it at the
+  // furthest out; further, it just comes to the front at once.
   const was = handWas == null ? -1 : fanned.findIndex((c) => c.slot === handWas);
   const move = sel < 0 || was < 0 ? "" : sel === was + 1 ? "step" : sel > was + 1 ? "jump" : "";
   handWas = sel < 0 ? null : fanned[sel].slot;
