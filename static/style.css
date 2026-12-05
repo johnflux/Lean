@@ -118,11 +118,10 @@ body {
 .card-slot { position: absolute; left: 50%; bottom: 20px; width: 190px; height: 260px; margin-left: -95px;
   transform: translate(var(--x), var(--y)) rotate(var(--rot));
   transform-origin: 50% 120%; transition: transform .4s cubic-bezier(.2, .7, .3, 1), translate .3s ease; cursor: pointer; }
-/* The card hovered jumps straight into place, raised, enlarged and in
-   front, with no animation; the rest of the hand slides to make room for
-   it, unhurried (ease-out, .4s), and which card is over which changes at
-   once. */
-.card-slot.selected:not(.centred), .card-slot.selected:not(.centred) .card { transition: none; }
+/* The card hovered comes to the front at once and moves into place
+   quickly (.2s, as it rises and grows); the rest of the hand slides to make
+   room for it, unhurried (ease-out, .4s). */
+.card-slot.selected:not(.centred) { transition: transform .2s cubic-bezier(.2, .7, .3, 1), translate .3s ease; }
 .card { width: 100%; height: 100%; border-radius: 14px; background: linear-gradient(#1f3556, #12223a);
   --edge: #b99a52; border: 3px solid var(--edge); display: flex; flex-direction: column; align-items: center; padding: 10px 16px;
   text-align: center; transition: transform .2s ease, box-shadow .2s, border-color .2s; }
