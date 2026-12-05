@@ -773,6 +773,27 @@ function freshNames(goal, bases) {
   });
 }
 
+// Knights and Knaves: the islanders the board talks about — A in A.isKnight,
+// A ∈ Knave, A said …, {A, B, C} — or has (x : Inhabitant), in order met.
+function islanders(goal) {
+  const found = new Set();
+  const words = (t) => {
+    for (const m of t.matchAll(/([\p{L}][\w']*)\s*(?:\.isKn(?:ight|ave)\b|[∈∉]\s*Kn(?:ight|ave)\b|\bsaid\b)/gu)) found.add(m[1]);
+    for (const m of t.matchAll(/Kn(?:ight|ave)\s*=\s*\{([^}]*)\}/gu)) m[1].split(",").forEach((p) => found.add(p.trim()));
+  };
+  const own = new Set(goal.hyps.flatMap((h) => h.names));
+  goal.hyps.forEach((h) => /^(Inhabitant'?|Islander)$/.test(h.type.trim()) && h.names.forEach((n) => found.add(n)));
+  // (not one bound inside a statement: the x of ∀ x, … or {x | …} isn't on the island)
+  const bound = new Set();
+  // (the facts first: A, B, C in the order they speak — then the goal)
+  for (const t of [...goal.hyps.map((h) => h.type), goal.target]) {
+    words(t);
+    for (const m of t.matchAll(/[∀∃λ]\s*([^,:]+?)\s*[,:]|\{\s*([\w']+)\s*\||\bfun\s+([\w' ]+?)\s*(?:=>|↦)/gu))
+      (m[1] ?? m[2] ?? m[3]).replace(/[()]/g, " ").split(/\s+/).filter(Boolean).forEach((v) => own.has(v) || bound.add(v));
+  }
+  return [...found].filter((p) => /^[\p{L}][\w']*$/u.test(p) && !["Knight", "Knave"].includes(p) && !bound.has(p));
+}
+
 // A statement's outermost connective, brackets respected: "(A ∧ B) ∨ A" is
 // an or, not an and. One of "↔", "→", "∨", "∧", "∃", "∣", or null.
 function topConnective(type) {
@@ -997,6 +1018,11 @@ function isStatement(h, goal) {
     if (props.has(t)) return false;
     if (t === "Prop" || /^(Type|Sort|Set|Finset|List|Multiset|Fin|Matrix|Bool|ℕ|ℤ|ℚ|ℝ|ℂ)(?![\w'])/.test(t) || types.has(t)) return true;
     if (/^[A-Z][\w']*$/.test(t)) return true;
+    // (a type made from one on the board: Line Ω — not a property of it,
+    // Nonempty Ω, Finite Ω)
+    const words = t.split(/\s+/);
+    if (words.length > 1 && /^[A-Z][\w'.]*$/.test(words[0]) && words.slice(1).every((w) => types.has(unparen(w)))
+      && !/^(Nonempty|IsEmpty|Infinite|Finite|Subsingleton|Nontrivial|Countable|Uncountable)$/.test(words[0])) return true;
     const parts = t.split(/ → | ⊕ | × /);
     return parts.length > 1 && parts.every(isType);
   };
@@ -1466,6 +1492,11 @@ const WORKS_ON = {
   push: (x) => /¬/.test(x),
   norm_cast: (x) => /↑/.test(x),
   push_cast: (x) => /↑/.test(x),
+  // (Knights: each says one word as the other — knight_interp turns a knave
+  // into ¬knight, knave_interp a knight into ¬knave: only where it's said)
+  // (…and each first turns ¬A ↔ ¬B round to A ↔ B, and drops a ¬¬)
+  knight_interp: (x) => /isKnave|[∈∉] Knave\b|¬¬|↔\s*¬|^¬[^↔]*↔/.test(x),
+  knave_interp: (x) => /isKnight|[∈∉] Knight\b|¬¬|↔\s*¬|^¬[^↔]*↔/.test(x),
 };
 // Cards whose choices are everything they could do here: with none, gone.
 // (induction: a variable to induct on; apply: a fact or theorem that can
@@ -1639,16 +1670,19 @@ function forallBody(t) {
   }
   return null;
 }
+// (the goal is just P, a statement on the board — P : Prop: nothing inside
+// it to split, choose from or take)
+const propVar = (g) => g.hyps.some((h) => h.type.trim() === "Prop" && h.names.includes(unparen(g.target.trim())));
 const CANT = {
   // (two choices: an or)
-  left: (g) => headIn(g, ["=", "≠", "∧", "↔", "∃", "∀", "→", "¬", "True", "False"]),
-  right: (g) => headIn(g, ["=", "≠", "∧", "↔", "∃", "∀", "→", "¬", "True", "False"]),
-  constructor: (g) => headIn(g, ["∀", "→", "¬", "False"]),
+  left: (g) => propVar(g) || headIn(g, ["=", "≠", "∧", "↔", "∃", "∀", "→", "¬", "True", "False"]),
+  right: (g) => propVar(g) || headIn(g, ["=", "≠", "∧", "↔", "∃", "∀", "→", "¬", "True", "False"]),
+  constructor: (g) => propVar(g) || headIn(g, ["∀", "→", "¬", "False"]),
   split_ands: (g) => !headIn(g, ["∧"]),
   use: (g) => headIn(g, ["∀", "→", "¬", "∨", "=", "≠", "False"]),
-  intro: (g) => headIn(g, ["=", "∧", "∨", "↔", "∃", "True", "False"]),
+  intro: (g) => propVar(g) || headIn(g, ["=", "∧", "∨", "↔", "∃", "True", "False"]),
   rintro: (g) => headIn(g, ["=", "∧", "∨", "↔", "∃", "True", "False"]),
-  rfl: (g) => headIn(g, ["∧", "∨", "∃", "∀", "→", "¬", "<", ">", "≠", "True", "False"]),
+  rfl: (g) => propVar(g) || headIn(g, ["∧", "∨", "∃", "∀", "→", "¬", "∉", "<", ">", "≠", "True", "False"]),
   funext: (g) => !headIn(g, ["="]),
   ext: (g) => !headIn(g, ["="]),
   // (linarith proves a comparison, or False from facts that clash — not a
@@ -1674,6 +1708,10 @@ const CANT = {
   split_ifs: (g) => !anywhere(g, /\bif\b/),
   contrapose: (g) => !headIn(g, ["→"]) && !goalFacts(g).length,
   subst: (g) => !g.hyps.some((h) => / = /.test(h.type)),
+  // (rewrite, then match a fact: with no fact, nothing to match)
+  rwa: (g) => !goalFacts(g).length,
+  knight_interp: (g) => ![g.target, ...goalFacts(g).map((h) => h.type)].some(WORKS_ON.knight_interp),
+  knave_interp: (g) => ![g.target, ...goalFacts(g).map((h) => h.type)].some(WORKS_ON.knave_interp),
 };
 
 // Families: tactics with one purpose share one card in the hand — a pack,
@@ -1839,8 +1877,22 @@ function syntaxHint(name) {
 // Tactics that run another tactic: they need it typed (see importedCard).
 const COMBINATORS = new Set(["repeat", "repeat'", "try", "all_goals", "any_goals", "iterate", "focus", "first", "next", "case", "case'", "on_goal"]);
 
+// Faces for the games' own tactics (and a few others) that play as any
+// unknown tactic does — on the goal or a fact, Lean says if it fits — so
+// they're not in IMPORTED (that would give them its choices), only a name
+// and a picture instead of their Lean name twice.
+const FACES = {
+  knight_or_knave: { title: "Knight or knave", art: "♞ ‹or› ♟", kind: "split", args: "required" },
+  knight_interp: { title: "As knights", art: "‹say it with› ♞", kind: "mirror" },
+  knave_interp: { title: "As knaves", art: "‹say it with› ♟", kind: "mirror" },
+  all_possibilities: { title: "Every case", art: "♞♞ ♞♟ ♟♞ ♟♟", kind: "split", args: "required" },
+  repeat: { title: "Again", art: "↻ ‹tactic›", kind: "power" },
+  case: { title: "This case", art: "case ‹name› =>", kind: "power", args: "required" },
+  simp_add: { title: "Sort sums", art: "a + b + c ‹→› c + a + b", kind: "finish" },
+  match: { title: "Case by case", art: "| 0 => … | n + 1 => …", kind: "power", args: "required" },
+};
 function importedCard(t, level) {
-  const meta = IMPORTED[t] ?? { title: t, art: t, kind: "power" };
+  const meta = IMPORTED[t] ?? FACES[t] ?? { title: t, art: t, kind: "power" };
   const argMode = meta.args ?? "optional";
   const doc = level.tactic_docs?.[t] ?? "";
   const facts = goalFacts;
@@ -1981,7 +2033,7 @@ function importedCard(t, level) {
           move: { ...mv(at(p, r.args)), ...(r.reverse ? { reverse: true } : {}) },
         }))),
         // a definition, where it appears: rw [dot] says what dot means
-        ...(level.definitions ?? []).filter((d) => !NOT_UNFOLDABLE.has(d.name.replace(/[«»]/g, ""))).flatMap((d) => {
+        ...(level.definitions ?? []).filter((d) => !d.opaque && !NOT_UNFOLDABLE.has(d.name.replace(/[«»]/g, ""))).flatMap((d) => {
           const short = d.name.split(".").pop();
           return places.filter((p) => mentions(p.text, short))
             .map((p) => ({ tag: d.name, at: p.at, from: short, label: `${short} → what it means`, move: mv(at(p, `[${d.name}]`)) }));
@@ -2134,7 +2186,7 @@ function importedCard(t, level) {
     // a definition appears where its name — or a piece of its notation — does
     // (not a type, logic's own words or a constructor — False, Fin,
     // Nonempty, Nat.succ, Set: there's no definition to look inside)
-    const defs = (level.definitions ?? []).filter((d) => !NOT_UNFOLDABLE.has(d.name.replace(/[«»]/g, ""))).map((d) => ({
+    const defs = (level.definitions ?? []).filter((d) => !d.opaque && !NOT_UNFOLDABLE.has(d.name.replace(/[«»]/g, ""))).map((d) => ({
       name: d.name, marks: [d.name.split(".").pop(), ...(level.notations?.[d.name] ?? []).filter((p) => p.length > 1 || /[^\w(),]/.test(p))],
     }));
     const shows = (text, d) => d.marks.some((m) => text.includes(m));
@@ -2152,7 +2204,7 @@ function importedCard(t, level) {
     // the definitions on the board (norm_num [dot, cross]); and (simp,
     // norm_num…) where: the goal or a fact.
     card.pickTitle = "";
-    const defs = (level.definitions ?? []).filter((d) => !NOT_UNFOLDABLE.has(d.name.replace(/[«»]/g, "")))
+    const defs = (level.definitions ?? []).filter((d) => !d.opaque && !NOT_UNFOLDABLE.has(d.name.replace(/[«»]/g, "")))
       .map((d) => ({ name: d.name, short: d.name.split(".").pop() }));
     const somewhere = !["simp_all", "linarith", "nlinarith", "simpa"].includes(t);
     card.choices = (goal) => {
@@ -2173,18 +2225,41 @@ function importedCard(t, level) {
         ...(fits.length && here.length ? [{ tag: "definitions & theorems", names: () => [...here.map((d) => d.name), ...fits] }] : []),
         ...(somewhere ? [{ tag: t, names: () => [] }] : []),
       ];
-      return sets.flatMap((set) => places.flatMap((p) => {
+      // One fact used on another (simp [AKnight] at stA): a simple fact —
+      // A.isKnight, ¬A.isKnight, A ∈ Knave, no and/or/if in it — where
+      // what it says appears. (Dropping the fact there plays it.)
+      const said = (h) => unparen(h.type.trim().replace(/^¬\s*/, ""));
+      const simple = somewhere ? fs.filter((h) => !topConnective(said(h)) && !/^[∀∃]/.test(said(h)) && said(h).length > 1) : [];
+      const pairs = simple.flatMap((f) => f.names.flatMap((n) => [
+        ...(goal.target.includes(said(f)) ? [{ at: null }] : []),
+        ...fs.filter((h) => h !== f && h.type.includes(said(f))).flatMap((h) => h.names.map((m) => ({ at: m }))),
+      ].map((p) => ({ tag: n, fact: n, at: p.at, label: `${n} used in ${p.at ?? "the goal"}`, move: mv(`[${n}]${p.at ? ` at ${p.at}` : ""}`) }))));
+      return [...sets.flatMap((set) => places.flatMap((p) => {
         const ns = set.names(p.at);
         if (set.tag !== t && !ns.length) return [];
         if (set.tag === t && !p.at) return [];  // (bare in the goal: that's just playing it)
         const args = `${ns.length ? `[${ns.join(", ")}]` : ""}${p.at ? ` at ${p.at}` : ""}`.trim();
         return [{ tag: set.tag, at: p.at, label: ns.length ? ns.join(", ") : "", move: mv(args) }];
-      }));
+      })), ...pairs];
     };
     // linarith adds up your facts — all of them, unasked: linarith [h] is
     // just linarith, and definitions or rewrite rules mean nothing to it. So
     // it just plays (a hint, sq_nonneg x say, can be typed).
     if (t === "linarith" || t === "nlinarith") card.choices = null;
+  } else if (t === "knight_or_knave") {
+    // Knights and Knaves: split on one islander — a knight in one case, a
+    // knave in the other. Who: anyone the board mentions (A.isKnight,
+    // A ∈ Knave, A said …) or has (x : Inhabitant).
+    card.pickTitle = "Split on whom?";
+    card.choices = (goal) => islanders(goal).map((p) => {
+      const [k, n] = freshNames(goal, [`${p}Knight`, `${p}Knave`]);
+      return { tag: p, label: `${p}: knight or knave?`, move: mv(`${p} with ${k} ${n}`) };
+    });
+  } else if (t === "all_possibilities") {
+    // every case for x: one goal for each islander x could be
+    card.pickTitle = "Every case for whom?";
+    card.choices = (goal) => goal.hyps.filter((h) => /^Inhabitant'?$|^Islander$/.test(h.type.trim()))
+      .flatMap((h) => h.names.map((n) => ({ tag: n, label: `every islander ${n} could be`, move: mv(n) })));
   } else if (["push_neg", "push", "ring_nf", "norm_cast", "push_cast", "contrapose", "contrapose!", "symm"].includes(t) || !IMPORTED[t]) {
     // Where: the goal (just play it) or a fact — push_neg at hf. (A game's
     // own tactic, Knights' knave_interp say, too: Lean says if it fits.)
@@ -2204,6 +2279,9 @@ function importedCard(t, level) {
     ];
     // (one that runs another tactic — repeat, try — needs it typed: repeat
     // constructor; bare, or at h, it means nothing — and the server won't play it)
+    // (match and case: typed whole — match b with | false => … | true => …;
+    // the goal or "at h" mean nothing to them)
+    if (t === "match" || t === "case") card.choices = null;
     if (COMBINATORS.has(t)) {
       card.choices = null;
       card.input = { placeholder: `the tactic to ${t === "try" ? "try" : "run"}, e.g. constructor` };
@@ -2257,7 +2335,9 @@ function importedCard(t, level) {
       // (a fact on the whole goal — or, when it doesn't end in the goal but
       // in a piece of it, on that piece: P → B on the B of A ∧ B, apply
       // And.imp_right h)
-      ...goal.hyps.filter((h) => !sort(h) && (!isThing(h) || h.type.includes("→")))
+      // (a fact, or a function — not a point, a line, a number, an instance)
+      ...goal.hyps.filter((h) => !sort(h) && !h.names.some((n) => n.startsWith("inst"))
+          && (/→|∀/.test(h.type) || (!isThing(h) && isStatement(h, goal))))
         .flatMap((h) => h.names.flatMap((n) => {
           const ins = (deep ? insideGoal(n, h.type, goal.target) : [])
             .map((w) => ({ tag: `${n} inside`, fact: n, inside: true, piece: w.piece, label: w.goal, move: mv(w.term) }));
@@ -2375,13 +2455,21 @@ function importedCard(t, level) {
     card.choices = (goal) => facts(goal).filter((h) => /∧|∨|∃|↔|∣/.test(h.type)).flatMap((h) => h.names.map((n) => {
       const [a, b] = freshNames(goal, [`${n}a`, `${n}b`]);
       const pat = topConnective(h.type) === "∨" ? `${a} | ${b}` : `⟨${a}, ${b}⟩`;
+      // (Lean 4's cases takes no names — cases h; Lean names the parts,
+      // left and right, or a case each. A game's own cases, nng4's, does.)
+      if (t === "cases" && !level.cases_with) return { tag: n, fact: n, label: `${h.type}  ⟶  its parts`, move: mv(n) };
       const args = t === "rcases" ? `${n} with ${pat}` : `${n} with ${a} ${b}`;
       return { tag: n, fact: n, label: `${h.type}  ⟶  ${a}, ${b}`, move: mv(args) };
     }));
     // …or a thing that comes in kinds (a Bool, a number, A ⊕ B): one case each
     const split = card.choices;
+    // (not a point of a plane Ω on the board, nor a Line Ω: an arbitrary
+    // type has no kinds — but a List Ω does; nor an instance)
+    const free = (goal) => new Set(goal.hyps.filter((h) => /^(Type|Sort)\b/.test(h.type.trim())).flatMap((h) => h.names));
     card.choices = (goal) => [...split(goal), ...goal.hyps
       .filter((h) => !isStatement(h, goal) && !/^(Prop|Type|Sort|ℝ|ℚ|ℂ)\b/.test(h.type.trim()) && !h.type.includes("→") && !/^(Set|Finset)\b/.test(h.type))
+      .filter((h) => !h.names.some((n) => n.startsWith("inst"))
+        && !(h.type.trim().split(/[\s()]+/).some((w) => free(goal).has(w)) && !/^(List|Option|Sum|Prod)\b|⊕|×/.test(h.type.trim())))
       .flatMap((h) => h.names.map((n) => ({ label: `${n} : ${h.type}, case by case`, var: n, from: n, move: mv(n) })))];
   } else if (t === "revert") {
     // (any fact can go back: click it. A variable can too — typed.)

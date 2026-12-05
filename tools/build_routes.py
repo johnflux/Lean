@@ -106,6 +106,7 @@ def solution_moves(level):
     moves, lines = [], [l for l in text.split("\n")
                         if l.strip() not in ("", "{", "}") and not l.strip().startswith("#")]
     indent = lambda l: len(l) - len(l.lstrip())
+    depth = lambda l: sum(l.count(c) for c in "([{⟨") - sum(l.count(c) for c in ")]}⟩")
     k = 0
     while k < len(lines):
         line, base = lines[k].strip(), indent(lines[k])
@@ -118,11 +119,39 @@ def solution_moves(level):
                 more.append(lines[k].strip())
                 k += 1
             line = line + " " + "; ".join(more)
+        # (a bracket left open — exact ⟨ … — goes on until it closes)
+        while depth(line) > 0 and k < len(lines):
+            line += " " + lines[k].strip()
+            k += 1
+        # (a match's or induction's cases, | nil => …, one under another:
+        # one move, with each case's lines)
+        if re.search(r"\bwith$", line):
+            while k < len(lines) and lines[k].strip().startswith("|"):
+                alt, at = lines[k].strip(), indent(lines[k])
+                k += 1
+                body = []
+                while k < len(lines) and indent(lines[k]) > at and not lines[k].strip().startswith("|"):
+                    body.append(lines[k].strip())
+                    k += 1
+                line += " " + alt + (" " + "; ".join(body) if body else "")
         while line.startswith("·"):
             line = line[1:].strip()
-        if line:
+        # (left; exact p — moves one after another on a line — are moves;
+        # not inside a have's proof, nor t <;> u, which runs u on every goal)
+        parts = [line] if re.search(r":=|\bby\b|\bwith\b|<;>", line) else [p.strip() for p in re.split(r";(?![^(\[{⟨]*[)\]}⟩])", line)]
+        for line in parts:
+            while line.startswith("·"):
+                line = line[1:].strip()
+            if not line:
+                continue
             line = re.sub(r"^(\w+):=", r"\1 :=", line)  # (`have:= …`)
+            line = re.sub(r"^([\w'!?]+)\[", r"\1 [", line)  # (`rw[h]`)
             card, _, args = line.partition(" ")
+            # (a tactic the hand has under another name: intros is intro,
+            # nth_rewrite nth_rw, rewrite rw)
+            same = {"intros": "intro", "nth_rewrite": "nth_rw", "nth_rw": "nth_rewrite", "rewrite": "rw", "rw": "rewrite"}
+            if card not in level["cards"] and same.get(card) in level["cards"]:
+                card = same[card]
             moves.append({"card": card, "args": " ".join(args.split())})
     return moves
 

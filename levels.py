@@ -651,6 +651,18 @@ def _register_game(game):
         if m and _SIGNATURES.get(game["id"], {}).get(d) == ": Type" and not m[1].startswith("Fin "):
             function_types[docs["definition"].get(d, {}).get("display") or d.split(".")[-1]] = m[1]
     seen_th = {}  # theorem name -> its entry
+    # The game's own Lean: its defs, and its axioms (isKnight: no inside).
+    pre = game.get("prelude", "")
+    # (not a bare name for a type, abbrev Vec := Fin 3 → ℝ: nothing to look inside)
+    own_defs = re.findall(r"^(?:noncomputable\s+)?(?:def|abbrev)\s+([\w.']+)(?!\s*:=)", pre, re.M)
+    cases_with = bool(re.search(r'^(?:elab|syntax|macro)\b[^\n]*"cases ?"', pre, re.M))
+    own_axioms = {n.split(".")[-1] for n in re.findall(r"^axiom\s+([\w.']+)", pre, re.M)}
+    # (and the game's own types — inductive Light, a structure: a name, not
+    # a definition to open)
+    own_axioms |= {n.split(".")[-1] for n in re.findall(r"^(?:inductive|structure|class)\s+([\w.']+)", pre, re.M)}
+    # (and a class's fields: geometry's line_through is given, not defined)
+    for body in re.findall(r"^class\b[^\n]*\bwhere\n((?:[ \t]+[^\n]*\n|\n)+)", pre, re.M):
+        own_axioms |= set(re.findall(r"^[ \t]+[(\[]?([\w']+)\s*(?:\{[^}]*\}\s*|\([^)]*\)\s*)*:", body, re.M))
 
     def add(lst, x):
         if x not in lst:
@@ -677,10 +689,18 @@ def _register_game(game):
             for d in unlocks[src]["definitions"]:
                 add(def_names, d)
         theorems = [seen_th[t] for t in theorem_names if t in seen_th]
+        # (and the game's own defs the level's statement uses, unlisted:
+        # Knights' allKnaves, oneisknight — something to look inside)
+        said = f"{l['binders'] or ''} {l['statement'] or ''}"
+        def_names += [d for d in own_defs if d not in def_names and d.split(".")[-1] not in def_names
+                      and re.search(rf"(?<![\w.']){re.escape(d.split('.')[-1])}(?![\w'])", said)]
         definitions = [{"name": d, "doc": docs["definition"].get(d, {}).get("text", ""),
                         "display": docs["definition"].get(d, {}).get("display", d),
                         "signature": _SIGNATURES.get(game["id"], {}).get(d),
-                        "unfolds": _UNFOLDS.get(game["id"], {}).get(d)} for d in def_names]
+                        "unfolds": _UNFOLDS.get(game["id"], {}).get(d),
+                        # (an axiom, a type, a class's field has no inside:
+                        # unfold, simp [it], rw [it] do nothing)
+                        **({"opaque": True} if d.split(".")[-1] in own_axioms else {})} for d in def_names]
         disabled = {t.strip("«»") for t in l["DisabledTactic"]}
         # (OnlyTactic: this level allows just these — say rw, for practice)
         only = {t.strip("«»") for t in l.get("OnlyTactic", [])}
@@ -717,6 +737,9 @@ def _register_game(game):
             "task": l["doc"] or "",
             "hints": l["hints"],
             "notations": game["notations"],
+            # (cases h with a b: the game's own cases, as nng4's — Lean 4's
+            # takes no names; that's cases')
+            **({"cases_with": True} if cases_with else {}),
             "solution_text": l["proof"],
             "_level": l,
         }

@@ -2998,6 +2998,7 @@ addEventListener("pointercancel", (e) => endCardDrag(e, true));
 // Where it could go lights up as it's dragged; with more than one move
 // there, a little menu asks which.
 const RW_CARDS = ["rw", "rewrite"];
+const SIMP_DROPS = ["simp", "norm_num", "dsimp"];
 function dropMoves(src, isVar, target) {
   const g = goal();
   if (!g) return [];
@@ -3019,9 +3020,13 @@ function dropMoves(src, isVar, target) {
       if (k.name === "apply" && c.inside) return c.fact === from;
       if (k.name === "apply") return c.fact === from && c.tag === from
         && (canWorkBack(typeOf(from), g.target) || (!exactHere && unparen(typeOf(from)) === unparen(g.target)));
+      // (simp with the fact, in the goal: simp [h])
+      if (SIMP_DROPS.includes(k.name)) return c.fact === from;
       return RW_CARDS.includes(k.name) && rwWith(c, from);
     }
     if (RW_CARDS.includes(k.name)) return rwWith(c, from) && c.at === to;
+    // (one fact simplified with another: simp [h] at h2)
+    if (SIMP_DROPS.includes(k.name)) return c.fact === from && c.at === to;
     if (k.name === "apply") return c.at === to && c.move.args === `${from} at ${to}`;
     if (k.name === "specialize") return c.fact === to && word(c).slice(1).includes(from);
     return false;
