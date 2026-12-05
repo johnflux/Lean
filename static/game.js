@@ -219,13 +219,15 @@ function failedHere() {
     if (now.size !== was.size || [...now].some((x) => !was.has(x))) renderHand();
   });
 }
-// The cards set aside as unplayable (none while a pack is open: its pile is
-// the rest of the hand).
+// The cards set aside as unplayable, and those with nothing left to do here
+// (spent) — none while a pack is open: its pile is the rest of the hand.
+// (Cards in a pack in the hand stay in it.)
 const bench = () => {
-  if (S.openFamily != null) return [];
-  const st = playState();
+  if (S.openFamily != null || !goal() || S.result?.solved) return [];
+  const st = playState(), inHand = new Set(handAll().map((c) => c.slot));
+  const packed = new Set(handAll().flatMap((c) => CARDS[c.id].family ? CARDS[c.id].members : []));
   return S.level.cards.map((id, slot) => ({ id, slot }))
-    .filter((c) => !CARDS[c.id].spent?.(st) && unplayable(c))
+    .filter((c) => !inHand.has(c.slot) && !CARDS[c.id].family && !packed.has(c.id) && (CARDS[c.id].spent?.(st) || unplayable(c)))
     .sort((a, b) => kindRank(a.id) - kindRank(b.id) || a.slot - b.slot);
 };
 // The hand as it is with every pack closed.
@@ -1694,8 +1696,11 @@ async function resolve(slot, move) {
   const r = await pending;
 
   if (!r.ok) {
-    // It doesn't work: shake and go back. No explanation — that's the puzzle.
+    // It doesn't work: shake and go back — saying why in plain words, when
+    // the card can tell from the shapes on the board (see why in cards.js).
+    const g = goal(), k = CARDS[S.level.cards[slot]];
     await shakeBack(w, path);
+    if (S.typed?.slot !== slot && g) sayWhy(k.why?.(g, move));
     S.busy = false;
     S.active = null;
     render();
@@ -1742,6 +1747,24 @@ async function resolve(slot, move) {
       unlock: S.level.theorem ? `${S.level.imported ? "New theorem" : "New card"}: ${S.level.theorem}` : "",
       text: S.level.recap ? storyHTML(S.level.recap) : S.level.conclusion ? proseHTML(S.level.conclusion) : "" });
   }
+}
+// Why a move didn't work, in the middle of the table where the card was:
+// parts alternate words and maths. It goes after a while, or with the next
+// thing you do.
+let whyGone = null;
+function sayWhy(parts) {
+  let el = $("why");
+  if (!el) {
+    el = Object.assign(document.createElement("div"), { id: "why", className: "gone" });
+    document.body.appendChild(el);
+    addEventListener("pointerdown", () => el.classList.add("gone"), true);
+    addEventListener("keydown", () => el.classList.add("gone"), true);
+  }
+  clearTimeout(whyGone);
+  if (!parts) return el.classList.add("gone");
+  el.innerHTML = parts.map((p, i) => i % 2 ? ` ${mathHTML(p, [], { tips: false })}` : /^[,.;:]/.test(p) ? esc(p) : ` ${esc(p)}`).join("").trim();
+  el.classList.remove("gone");
+  whyGone = setTimeout(() => el.classList.add("gone"), 9000);
 }
 // The level won: what proved it, what it unlocks, and on to the next.
 function showWin({ world, script, unlock = "", text = "" }) {

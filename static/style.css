@@ -1075,3 +1075,10 @@ body.fact-dragging, body.fact-dragging * { cursor: grabbing !important; user-sel
 .drop-says { font: 14px ui-monospace, Menlo, monospace; color: #ffd84a; }
 .drop-label { font: 17px var(--math); }
 .drop-note { font: 14px Georgia, serif; color: var(--muted, #91a7bf); }
+
+/* Why a move didn't work (sayWhy): plain words over the middle of the
+   table, softly lit from behind, no box. */
+#why { position: fixed; left: 50%; top: 44%; transform: translate(-50%, -50%); max-width: min(460px, 80vw); z-index: 400;
+  text-align: center; font-size: 16px; line-height: 1.5; color: var(--text); pointer-events: none;
+  padding: 18px 26px; background: radial-gradient(closest-side, #0b1424f0 60%, transparent); transition: opacity .3s; }
+#why.gone { opacity: 0; }

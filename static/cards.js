@@ -2135,6 +2135,29 @@ function importedCard(t, level) {
     ];
     card.factTitle = "Click a fact above to work back from it.";
     card.factOrTitle = "Click a fact above to work back from it, or a theorem:";
+    // Why working back from a fact didn't work, in plain words, when its
+    // shape says so: it doesn't end in the goal (and with an if to prove,
+    // intro comes first). Parts: [words, maths, words…]. (Nothing when it
+    // looks as if it should fit: then only Lean knows why.)
+    card.why = (goal, move) => {
+      const h = goal.hyps.find((x) => x.names.includes(move.args?.trim()));
+      if (!h || /^(Prop|Type|Sort)\b/.test(h.type)) return null;
+      const u = unparen(h.type), asIf = u.startsWith("¬") ? `${u.slice(1).trim()} → False` : h.type;
+      if (u === unparen(goal.target) || canWorkBack(asIf, goal.target)) return null;
+      let end = unparen(asIf);
+      for (let n = 0; n < 12; n++) {
+        if (end.startsWith("∀")) { const b = forallBody(end); if (b == null) break; end = unparen(b); continue; }
+        const sp = splitTop(end, [" → "]);
+        if (!sp) break;
+        end = unparen(sp[1]);
+      }
+      const parts = end === u
+        ? [`${move.args.trim()} says`, h.type, ", which isn't what you're proving,", goal.target, ". Apply works back from a fact that ends in what you're proving."]
+        : [`${move.args.trim()} ends in`, end, ", but you're proving", goal.target, ". Apply works back from a fact that ends in what you're proving."];
+      const imp = !unparen(goal.target).startsWith("∀") && splitTop(unparen(goal.target), [" → "]);
+      if (imp) { parts[parts.length - 1] += " Here, play intro first: take"; parts.push(imp[0], "as given, and then prove", imp[1], "."); }
+      return parts;
+    };
     card.input = { placeholder: "e.g. h1 at h2, or a theorem with arguments",
       suggest: (goal) => [...goal.hyps.filter((h) => !sort(h) && (!isThing(h) || h.type.includes("→"))).flatMap((h) => h.names),
         ...theorems.map((th) => th.name)] };
