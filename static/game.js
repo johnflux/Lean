@@ -894,9 +894,6 @@ if (typeof ResizeObserver === "function") {
   }).observe(document.querySelector(".level-head"));
 }
 
-// The card focused when the hand was last drawn (its slot), to tell how the
-// focus moved: see .step-in / .jump-in.
-let handWas = null;
 function renderHand() {
   const cards = hand();
   if (S.sel >= cards.length) S.sel = cards.length - 1;
@@ -930,12 +927,6 @@ function renderHand() {
   const step = Math.min(170, (piled.length ? roomTo - roomFrom - 190 : innerWidth * 0.7 - 190) / Math.max(1, fanned.length - 1));
   const roomy = roomToPlay(), centre = centreOffset();
   const sel = fanned.indexOf(cards[S.sel]);
-  // Focus moving right: onto the very next card, it swings a little further
-  // right first (easeInOutBack) and comes over the card left at the furthest
-  // out; further, it just comes to the front at once.
-  const was = handWas == null ? -1 : fanned.findIndex((c) => c.slot === handWas);
-  const move = sel < 0 || was < 0 ? "" : sel === was + 1 ? "step" : sel > was + 1 ? "jump" : "";
-  handWas = sel < 0 ? null : fanned[sel].slot;
   // How far the neighbours move: enough to uncover the focused card's sides,
   // less when the fan is already loose.
   const push = Math.max(0, Math.min(80, 205 - step));
@@ -1034,10 +1025,6 @@ function renderHand() {
     w.style.zIndex = i === S.sel ? 100 : 10 + i;
     w.classList.toggle("selected", i === S.sel);
     w.classList.toggle("left-of", sel >= 0 && fi >= 0 && fi < sel);
-    w.classList.toggle("step-in", move === "step" && fi === sel);
-    w.classList.toggle("step-out", move === "step" && fi === was);
-    w.classList.toggle("jump-in", move === "jump" && fi === sel);
-    w.classList.toggle("jump-out", move === "jump" && fi === was);
     w.classList.toggle("aiming", !!S.picking && S.picking.slot === c.slot);
     // The card being played leaves the hand for the middle of the board.
     w.classList.toggle("centred", S.active === c.slot);

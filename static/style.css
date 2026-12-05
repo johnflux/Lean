@@ -117,26 +117,20 @@ body {
 .hand { flex: 1; position: relative; z-index: 1; min-height: 300px; }
 .card-slot { position: absolute; left: 50%; bottom: 20px; width: 190px; height: 260px; margin-left: -95px;
   transform: translate(var(--x), var(--y)) rotate(var(--rot));
-  transform-origin: 50% 120%; transition: transform .3s var(--back), translate .3s ease, z-index 0s 30ms; cursor: pointer;
+  transform-origin: 50% 120%; transition: transform .3s var(--back), translate .3s ease, z-index 0s; cursor: pointer;
   --back: cubic-bezier(.34, 1.85, .64, 1); }
 /* (the cards right of the one hovered slide aside with an overshoot,
    easeOutBack: about a fifth further than they end up, some 15px past for
-   the card next to it, so its bottom corner clears too, furthest out 51% of
-   the way through: 154ms. The card hovered comes to the front only then,
-   once the neighbour over it is as far out of the way as it gets; a card
-   left goes back under 30ms in, once the cards have started to part. Those
-   to the left are under it anyway, so they just slide) */
+   the card next to it, furthest out 51% of the way through: 154ms. Those
+   to the left are under it anyway, so they just slide.
+   The hand stacks right over left, the hovered card on top. Moving the
+   hover, two changes of which card is over which can't happen together:
+   the card left goes back to its place at once, when it's still pushed
+   furthest from the card to its right, which is then over it; the card
+   hovered comes to the front only 154ms in, when the card to its right is
+   as far out of its way as it gets, and grows under it till then) */
 .card-slot.selected { transition: transform .3s var(--back), translate .3s ease, z-index 0s 154ms; }
 .card-slot.left-of { --back: ease; }
-/* Focus moving right onto the very next card: that card eases in and out
-   with a swing back (easeInOutBack): first a little further right, away
-   from the card left, furthest 20% in (59ms), and the two swap over then;
-   the card left just slides. Onto a card further right: it just slides,
-   and comes to the front at once. */
-.card-slot.selected.step-in { transition: transform .3s cubic-bezier(.68, -.55, .265, 1.55), translate .3s ease, z-index 0s 59ms; }
-.card-slot.step-out { transition: transform .3s var(--back), translate .3s ease, z-index 0s 59ms; }
-.card-slot.selected.jump-in { transition: transform .3s ease, translate .3s ease, z-index 0s; }
-.card-slot.jump-out { transition: transform .3s var(--back), translate .3s ease, z-index 0s; }
 .card { width: 100%; height: 100%; border-radius: 14px; background: linear-gradient(#1f3556, #12223a);
   --edge: #b99a52; border: 3px solid var(--edge); display: flex; flex-direction: column; align-items: center; padding: 10px 16px;
   text-align: center; transition: transform .2s ease, box-shadow .2s, border-color .2s; }
