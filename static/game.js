@@ -18,6 +18,7 @@ const S = {
                   // (choices is null for a card with nothing to choose)
   active: null,   // slot of the card being played: it sits in the centre
   openFamily: null, // slot of a pack opened into its cards (FAMILIES in cards.js)
+  failed: { key: "", slots: new Set() }, // cards Lean says can't play here (see unplayable)
   busy: false,
 };
 
@@ -176,11 +177,62 @@ const moves = () => S.played.map((p) => p.move);
 // then moves that reshape the goal, with the finishers on the right.
 const KIND_ORDER = ["rule", "theorem", "split", "swap", "power", "mirror", "finish"];
 const kindRank = (id) => KIND_ORDER.indexOf(CARDS[id].kind ?? "swap");
+// A card that can't do anything here waits in a pile at the right (see
+// renderHand), coming back once it can: one with options but none here
+// (obtain with nothing to unpack), or whose every move Lean has turned down
+// (decide on an implication; see failedHere). One you type for, with nothing
+// else to offer (have), always can. (The card being played stays.)
+function unplayable(c) {
+  const k = CARDS[c.id], g = goal();
+  if (c.slot === S.active || k.family || !g || S.result?.solved) return false;
+  if (k.choices) return !k.choices(g, moves()).length || failedNow().has(c.slot);
+  return !(k.input && !k.input.optional) && failedNow().has(c.slot);
+}
+// (what Lean said is for the moves it was asked about: forgotten after a move)
+const failedNow = () => S.failed.key === JSON.stringify(moves()) ? S.failed.slots : new Set();
+// Which cards Lean turned down, from the look-ahead checks (those of finish
+// cards' options, and of cards that just play: no guessing, only answers
+// already asked for — see prefetch, finishHints). The hand is redrawn when
+// that changes; while Lean was too busy to say (a skipped look-ahead), it
+// asks again in a while.
+let failedAgain = null;
+function failedHere() {
+  clearTimeout(failedAgain);
+  const g = goal();
+  if (!g || S.result?.solved) return;
+  const key = JSON.stringify(moves());
+  const tries = [];
+  for (const [slot, id] of S.level.cards.entries()) {
+    const k = CARDS[id];
+    if (k.family || slot === S.active || k.spent?.(playState())) continue;
+    const ms = k.choices ? (k.kind === "finish" ? k.choices(g, moves()).slice(0, 12).map((o) => o.move) : [])
+      : k.input && !k.input.optional ? [] : [{ card: id }];
+    if (ms.length) tries.push(Promise.all(ms.map((m) => check([...moves(), m], { prefetch: true })))
+      .then((rs) => rs.some((r) => r.ok) ? null : rs.some((r) => r.skipped) ? "?" : slot));
+  }
+  Promise.all(tries).then((slots) => {
+    if (JSON.stringify(moves()) !== key) return; // (the board has moved on)
+    if (slots.includes("?")) failedAgain = setTimeout(failedHere, 3500);
+    const now = new Set(slots.filter((x) => typeof x === "number"));
+    const was = S.failed.key === key ? S.failed.slots : new Set();
+    S.failed = { key, slots: now };
+    if (now.size !== was.size || [...now].some((x) => !was.has(x))) renderHand();
+  });
+}
+// The cards set aside as unplayable (none while a pack is open: its pile is
+// the rest of the hand).
+const bench = () => {
+  if (S.openFamily != null) return [];
+  const st = playState();
+  return S.level.cards.map((id, slot) => ({ id, slot }))
+    .filter((c) => !CARDS[c.id].spent?.(st) && unplayable(c))
+    .sort((a, b) => kindRank(a.id) - kindRank(b.id) || a.slot - b.slot);
+};
 // The hand as it is with every pack closed.
 const handAll = () => {
   const st = playState();
   let cards = S.level.cards.map((id, slot) => ({ id, slot }))
-    .filter((c) => c.slot === S.active || !CARDS[c.id].spent?.(st));
+    .filter((c) => c.slot === S.active || (!CARDS[c.id].spent?.(st) && !unplayable(c)));
   // A family (FAMILIES in cards.js) is one card, a pack, where three or more
   // of its members could be played (a pack of two saves only a card, and
   // costs a click); with fewer, they show as themselves. (The card being
@@ -420,6 +472,7 @@ function render() {
   syncTable();
   prefetch();
   finishHints();
+  failedHere();
 }
 
 const IH_TIP = "ih: the statement for n, which the next-number case may assume while proving it for succ n.\n" +
@@ -927,12 +980,14 @@ function renderHand() {
   // With a pack open, the rest of the hand is a pile at the left, and the
   // pack's cards fan out over the room to its right; otherwise the hand fans
   // across the middle. Bigger hands fan tighter so they stay on screen.
-  const piled = pile(), handW = el.clientWidth;
+  // (and the cards that can't play here are a pile at the right)
+  const piled = pile(), benched = bench(), handW = el.clientWidth;
   // (the pile is smaller — set aside — see .piled)
-  const pileX = -handW / 2 + 110;
-  const roomFrom = piled.length ? pileX + 70 + 60 : -handW * 0.35, roomTo = piled.length ? handW / 2 - 90 : handW * 0.35;
-  const shift = piled.length ? (roomFrom + roomTo) / 2 : 0;
-  const step = Math.min(170, (piled.length ? roomTo - roomFrom - 190 : innerWidth * 0.7 - 190) / Math.max(1, fanned.length - 1));
+  const pileX = -handW / 2 + 110, benchX = handW / 2 - 110;
+  const roomFrom = piled.length ? pileX + 70 + 60 : -handW * 0.35;
+  const roomTo = benched.length ? Math.min(handW * 0.35, benchX - 130) : piled.length ? handW / 2 - 90 : handW * 0.35;
+  const shift = piled.length || benched.length ? (roomFrom + roomTo) / 2 : 0;
+  const step = Math.min(170, (piled.length || benched.length ? roomTo - roomFrom - 190 : innerWidth * 0.7 - 190) / Math.max(1, fanned.length - 1));
   const roomy = roomToPlay(), centre = centreOffset();
   const sel = fanned.indexOf(cards[S.sel]);
   // How far the neighbours move: enough to uncover the focused card's sides,
@@ -981,6 +1036,24 @@ function renderHand() {
     w.classList.remove("selected", "aiming", "centred");
     w.classList.add("piled");
   });
+  // The cards that can't play here, piled the same way at the right.
+  benched.forEach((c, j) => {
+    const w = cardEl(c);
+    w.style.setProperty("--x", `${benchX + ((j * 7) % 5 - 2)}px`);
+    w.style.setProperty("--y", `${-j * 1.5}px`);
+    w.style.setProperty("--rot", `${6 + ((j * 37) % 9 - 4) * 0.7}deg`);
+    w.style.zIndex = 1 + j;
+    w.classList.remove("selected", "aiming", "centred", "ready", "idle", "tilted");
+    w.classList.add("piled");
+  });
+  let benchHit = $("benchHit");
+  if (!benchHit) {
+    benchHit = Object.assign(document.createElement("div"), { id: "benchHit" });
+    el.appendChild(benchHit);
+  }
+  benchHit.hidden = !benched.length;
+  benchHit.style.left = `calc(50% + ${benchX - 85}px)`;
+  benchHit.title = `Nothing to do here yet: ${benched.map((c) => CARDS[c.id].name).join(", ")}`;
   // The open pack itself, opened, on top of the pile.
   if (piled.length) {
     const w = cardEl({ id: S.level.cards[S.openFamily], slot: S.openFamily });

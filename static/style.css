@@ -440,6 +440,9 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
   background: #000; }
 #pileHit { position: absolute; bottom: 0; width: 170px; height: 230px; z-index: 300; cursor: pointer; }
 #pileHit[hidden] { display: none; }
+/* (the cards that can't play here, piled at the right: nothing to click) */
+#benchHit { position: absolute; bottom: 0; width: 170px; height: 230px; z-index: 300; cursor: default; }
+#benchHit[hidden] { display: none; }
 
 /* A pack (a family of cards, FAMILIES in cards.js): thicker, the edges of
    the cards under it showing below — lit with it when it's focused. */
