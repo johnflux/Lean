@@ -1127,8 +1127,17 @@ function renderHand() {
     w.classList.toggle("selected", i === S.sel);
     w.classList.toggle("aiming", !!S.picking && S.picking.slot === c.slot);
     // The card being played leaves the hand for the middle of the board.
+    // (into the holder with a click: it comes in a little high, presses
+    // down past where it sits, and springs back — see .clicking)
+    const arriving = S.active === c.slot && roomy && !w.classList.contains("centred");
     w.classList.toggle("centred", S.active === c.slot);
     w.classList.toggle("in-place", S.active === c.slot && !roomy);
+    if (arriving) {
+      w.classList.remove("clicking"); void w.offsetWidth; w.classList.add("clicking");
+      clearTimeout(w.clickT); w.clickT = setTimeout(() => w.classList.remove("clicking"), 600);
+      const grip = $("playGrip");
+      if (grip) { grip.classList.remove("snap"); void grip.offsetWidth; grip.classList.add("snap"); }
+    }
     w.style.setProperty("--cx", `${centre.x}px`);
     w.style.setProperty("--cy", `${centre.y}px`);
     if (S.active === c.slot) w.style.zIndex = 150;
@@ -1271,6 +1280,10 @@ function placeSpot(cards) {
   }
   const mat = $("enemy").getBoundingClientRect();
   lines.classList.toggle("shown", show && mat.left > 0);
+  // (lit, in the colour of the card, while one's in the holder)
+  const held = $("hand").querySelector(".card-slot.centred:not(.in-place) .card");
+  lines.classList.toggle("lit", !!held);
+  if (held) lines.style.setProperty("--lit", getComputedStyle(held).getPropertyValue("--edge").trim() || "#cfe0f5");
   if (!show) return;
   const left = hand.left + hand.width / 2 + c.x - W / 2;
   spot.style.left = `${left}px`;

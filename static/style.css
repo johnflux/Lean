@@ -1123,5 +1123,24 @@ body.fact-dragging, body.fact-dragging * { cursor: grabbing !important; user-sel
 /* …and tied to the holder by a pair of faint lines (game.js: placeSpot). */
 .mat-lines { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; opacity: 0; transition: opacity .4s; }
 .mat-lines.shown { opacity: 1; }
-.mat-lines path { fill: none; stroke: #b8cce6; stroke-opacity: .13; stroke-width: 1; }
-.mat-lines circle { fill: #b8cce6; fill-opacity: .22; }
+.mat-lines path { fill: none; stroke: #b8cce6; stroke-opacity: .13; stroke-width: 1; transition: stroke .5s, stroke-opacity .5s; }
+.mat-lines circle { fill: #b8cce6; fill-opacity: .22; transition: fill .5s, fill-opacity .5s; }
+.mat-lines { --lit: #cfe0f5; }
+/* (lit while a card is in the holder: as it clicks in, not before) */
+.mat-lines.lit { filter: drop-shadow(0 0 3px var(--lit)); }
+.mat-lines.lit path { stroke: var(--lit); stroke-opacity: .6; transition-delay: .28s; }
+.mat-lines.lit circle { fill: var(--lit); fill-opacity: .9; transition-delay: .28s; }
+
+/* A card into the holder: it comes over a little big (held above it),
+   is pressed down past where it sits, and springs back — clicked in; the
+   holder's corner lips catch the light as it does. */
+.card-slot.clicking .card { animation: click-in .5s cubic-bezier(.3, 0, .3, 1); }
+@keyframes click-in {
+  0%, 38% { transform: scale(1.27); box-shadow: var(--thick), 0 30px 44px #000a; }
+  58% { transform: scale(1.175); box-shadow: var(--thick), 0 5px 9px #000c; }
+  76% { transform: scale(1.21); box-shadow: var(--thick), 0 20px 32px #000a; }
+  100% { transform: scale(1.2); box-shadow: var(--thick), 0 18px 30px #000a; }
+}
+.play-grip.snap { animation: grip-snap .7s ease-out; }
+@keyframes grip-snap { 0%, 38% { filter: none; } 52% { filter: brightness(3) drop-shadow(0 0 4px #cfe0f5aa); } 100% { filter: none; } }
+@media (prefers-reduced-motion: reduce) { .card-slot.clicking .card, .play-grip.snap { animation: none; } }
