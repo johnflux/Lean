@@ -118,12 +118,14 @@ body {
 .card-slot { position: absolute; left: 50%; bottom: 20px; width: 190px; height: 260px; margin-left: -95px;
   transform: translate(var(--x), var(--y)) rotate(var(--rot));
   transform-origin: 50% 120%; transition: transform .3s var(--back), translate .3s ease, z-index 0s 30ms; cursor: pointer;
-  --back: cubic-bezier(.34, 1.56, .64, 1); }
-/* (the cards slide aside with a little overshoot, easeOutBack, furthest out
-   57% of the way through: 172ms. The card hovered comes to the front only
-   then, once the neighbour over it is as far out of the way as it gets; a
-   card left goes back under 30ms in, once the cards have started to part) */
-.card-slot.selected { transition: transform .3s var(--back), translate .3s ease, z-index 0s 172ms; }
+  --back: cubic-bezier(.34, 2.25, .64, 1); }
+/* (the cards slide aside with an overshoot, easeOutBack: about a third
+   further than they end up (some 28px past for the card next to the one
+   hovered, so its bottom corner clears too), furthest out 47% of the way
+   through: 140ms. The card hovered comes to the front only then, once
+   the neighbour over it is as far out of the way as it gets; a card left
+   goes back under 30ms in, once the cards have started to part) */
+.card-slot.selected { transition: transform .3s var(--back), translate .3s ease, z-index 0s 140ms; }
 .card { width: 100%; height: 100%; border-radius: 14px; background: linear-gradient(#1f3556, #12223a);
   --edge: #b99a52; border: 3px solid var(--edge); display: flex; flex-direction: column; align-items: center; padding: 10px 16px;
   text-align: center; transition: transform .2s ease, box-shadow .2s, border-color .2s; }
