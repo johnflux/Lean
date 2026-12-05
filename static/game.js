@@ -175,7 +175,7 @@ const moves = () => S.played.map((p) => p.move);
 // The card being played always stays.
 // Sorted by colour, left to right: what you know (definitions, theorems),
 // then moves that reshape the goal, with the finishers on the right.
-const KIND_ORDER = ["rule", "theorem", "split", "swap", "power", "mirror", "finish"];
+const KIND_ORDER = ["rule", "law", "theorem", "split", "swap", "power", "mirror", "finish"];
 const kindRank = (id) => KIND_ORDER.indexOf(CARDS[id].kind ?? "swap");
 // A card that can't do anything here waits in a pile at the right (see
 // renderHand), coming back once it can: one with options but none here
@@ -1816,10 +1816,16 @@ async function resolve(slot, move) {
   if (r.solved) {
     markSolved(LEVEL_ID);
     await victory(!!S.level.world_end);
-    showWin({ world: S.level.world_end, script: r.tactics.join("\n"),
+    showWin({ world: S.level.world_end, script: r.tactics.map(tidyTactic).join("\n"),
       unlock: S.level.theorem ? `${S.level.imported ? "New theorem" : "New card"}: ${S.level.theorem}` : "",
       text: S.level.recap ? storyHTML(S.level.recap) : S.level.conclusion ? proseHTML(S.level.conclusion) : "" });
   }
+}
+// The proof as the win box shows it: Lean's own words, but as the cards say
+// them (our rfl is Lean's with_reducible rfl, our rw its rewrite, and
+// induction's case lines are left out).
+function tidyTactic(t) {
+  return t.replace(/^with_reducible /, "").replace(/^rewrite \[/, "rw [").replace(/^(induction \S+) with\n[\s\S]*$/, "$1");
 }
 // Why a move didn't work, in the middle of the table where the card was:
 // parts alternate words and maths. It goes after a while, or with the next
@@ -3220,7 +3226,8 @@ $("facts").addEventListener("click", (e) => {
     const cur = P.choices[P.idx];
     // again: its next option, in the same place (rw: the other way round)
     const same = cur?.fact === name ? mine.filter((c) => c.at === cur.at) : [];
-    const next = same.length ? same[(same.indexOf(cur) + 1) % same.length] : mine.find((c) => !c.at) ?? mine[0];
+    const next = same.length ? same[(same.indexOf(cur) + 1) % same.length]
+      : mine.find((c) => !c.at && fitsGoal(c)) ?? mine.find((c) => !c.at) ?? mine[0];
     P.idx = P.choices.indexOf(next);
     P.hover = undefined;
     // exact asks one thing, so the fact is the answer: play it. (rw asks
@@ -3234,9 +3241,17 @@ $("facts").addEventListener("click", (e) => {
   if (!fact || !isEquality(fact) || i < 0) return;
   S.picking = S.active = null;
   stage(i);
-  S.picking.idx = Math.max(0, S.picking.choices.findIndex((c) => c.fact === name));
+  const mine = S.picking.choices.filter((c) => c.fact === name);
+  S.picking.idx = Math.max(0, S.picking.choices.indexOf(mine.find(fitsGoal) ?? mine[0]));
   render();
 });
+// Does a rewrite's "from" side appear in the goal? (Clicking a fact picks
+// the way round that can work: h : c = a + b on a goal with a + b in it, but
+// no c, means ← h.)
+function fitsGoal(c) {
+  const t = goal()?.target ?? "";
+  return !!c.from && new RegExp(`(^|[^\\w'])${reEsc(c.from.trim())}($|[^\\w'])`, "u").test(t);
+}
 
 // Hovering a variable lights up every place it appears on the board — the
 // goals, You, the card being played — so you can follow it (all variables
@@ -3329,7 +3344,8 @@ function renderHead() {
   const own = /^Level \d+$/.test(L.title) ? "" : L.title;
   const said = L.imported ? L.task : L.learn;
   // (an imported level's own name is its title, big, as ours have theirs)
-  $("lhTitle").textContent = h.title ?? (L.imported || !said ? own : "");
+  // (ours too, now the lines under it are hidden: the story says the rest)
+  $("lhTitle").textContent = h.title ?? own;
   // (and in what its authors wrote, code that's maths — `ins a xs` — is set
   // as maths, like the board; a tactic's or theorem's name stays code)
   const names = new Set([...(L.cards ?? []), ...Object.keys(L.tactic_docs ?? {}), ...(L.theorems ?? []).map((t) => t.name)]);

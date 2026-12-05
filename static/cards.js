@@ -161,14 +161,16 @@ function lemmaCard(info) {
   const stmt = display(info.statement);
   return {
     name: info.id,
-    title: info.kind === "rule" ? "Rule" : "Theorem",
+    title: { rule: "Rule", law: "Law" }[info.kind] ?? "Theorem",
     art: stmt,
     text: info.text,
     help: info.kind === "rule"
       ? `A rule: true by definition. It says ${stmt}. Wherever one side appears in the goal, you can swap it for the other side.`
+      : info.kind === "law"
+      ? `A law of arithmetic: ${stmt}, whatever the letters stand for. Wherever one side's pattern appears in the goal, you can swap it for the other side. A letter can stand for a whole chunk: a + b = b + a turns (x × y) + 3 into 3 + (x × y).`
       : `A theorem you proved yourself: ${stmt}. It works just like a rule: wherever one side appears in the goal, swap it for the other.`,
     kind: info.kind,
-    source: info.kind === "rule" ? "Definition" : "Theorem",
+    source: { rule: "Definition", law: "Law" }[info.kind] ?? "Theorem",
     small: true,
     pickTitle: "Where?",
     choices: (goal) => lemmaChoices(info, goal),
@@ -195,7 +197,7 @@ const CARDS = {
   rfl: {
     name: "rfl", title: "Finish", art: "■ = ■", kind: "finish", glowGoal: true,
     text: "Use when both sides are exactly the same.",
-    help: "Finishes the goal when its two sides are written exactly the same, like a + b = a + b. It won't do any working out for you: a + 0 = a needs the add_zero rule first.",
+    help: "Finishes the goal when its two sides are written exactly the same, like a + b = a + b. With ordinary numbers it also does plain sums, so 3 + 3 = 6 counts. It never does algebra for you: a + 0 = a needs a law or rule first.",
     choices: null,
   },
   exact: {
@@ -236,6 +238,28 @@ const CARDS = {
         // var: the number to light up (goal and Numbers); from: highlight it in the goal
         h.names.map((n) => ({ label: `induction on ${n}`, var: n, from: n, move: { card: "induction", var: n } }))),
   },
+};
+
+// Why a move didn't work, in plain words (see sayWhy in game.js): words and
+// maths, alternating.
+const inText = (piece, text) => new RegExp(`(^|[^\\w'])${reEsc(piece.trim())}($|[^\\w'])`, "u").test(text);
+CARDS.rw.why = (g, move) => {
+  const h = g.hyps.find((x) => x.names.includes(move.hyp));
+  const sides = h && rewriteSides(h.type);
+  if (!sides) return null;
+  const [from, to] = move.reverse ? [sides[1], sides[0]] : sides;
+  if (inText(from, g.target)) return null;
+  const back = inText(to, g.target) ? ["There's no", from, "in the goal to swap. There is a", to, ": click the fact again to use it the other way round."]
+    : ["There's no", from, "in the goal to swap."];
+  return back;
+};
+CARDS.rfl.why = (g) => {
+  const sides = rewriteSides(g.target);
+  return sides ? ["Not the same yet:", sides[0], "and", sides[1], "are written differently."] : null;
+};
+CARDS.exact.why = (g, move) => {
+  const h = g.hyps.find((x) => x.names.includes(move.hyp));
+  return h ? ["The goal isn't word for word", h.type, "."] : null;
 };
 
 // What `intro` should call the things it introduces, read off the goal:

@@ -65,49 +65,188 @@ RULES = {
                  "text": "One more lot of a."},
 }
 
+# ---------- laws: the first worlds' cards, on Lean's own ℕ ----------
+# Swap World and Laws World (base "nat") use ordinary whole numbers, with
+# the laws from school as cards (lean/Laws.lean). `rfl` works out plain
+# arithmetic there (3 + 3 = 6), never algebra.
+
+LAWS = {
+    "add_comm": {"binders": "(a b : ℕ)", "statement": "a + b = b + a",
+                 "text": "Order doesn't matter when you add."},
+    "add_assoc": {"binders": "(a b c : ℕ)", "statement": "(a + b) + c = a + (b + c)",
+                  "text": "When you add three things, the brackets don't matter."},
+    "mul_comm": {"binders": "(a b : ℕ)", "statement": "a * b = b * a",
+                 "text": "Order doesn't matter when you multiply."},
+    "mul_assoc": {"binders": "(a b c : ℕ)", "statement": "(a * b) * c = a * (b * c)",
+                  "text": "When you multiply three things, the brackets don't matter."},
+    "mul_add": {"binders": "(a b c : ℕ)", "statement": "a * (b + c) = a * b + a * c",
+                "text": "Multiply out a bracket: each piece inside gets multiplied."},
+    "add_mul": {"binders": "(a b c : ℕ)", "statement": "(a + b) * c = a * c + b * c",
+                "text": "Multiply out a bracket on the left."},
+    "two_mul": {"binders": "(a : ℕ)", "statement": "2 * a = a + a",
+                "text": "Twice something is that thing, added to itself."},
+}
+
 # ---------- worlds ----------
 
-_RULES_WORLD = [
+NAT = {"base": "nat"}
+
+
+def base(level):
+    """What a level's numbers are: "nat" (Lean's own ℕ, with the laws as
+    cards: lean/Laws.lean), "mathlib" (the reals), or "peano" (the game's own
+    N, from 0 and succ: lean/Prelude.lean). Theorems carry over only between
+    levels on the same numbers."""
+    return level.get("base") or ("mathlib" if level.get("mathlib") else "peano")
+
+_SWAP_WORLD = [
     {
-        "id": "rules-1", "title": "The same", "theorem": None,
-        "binders": "(x y : N)", "statement": "x + y = x + y",
-        "learn": "rfl wins when both sides are exactly the same.",
+        **NAT, "id": "swap-1", "title": "Both sides the same", "theorem": None,
+        "binders": "(x : ℕ)", "statement": "x + 2 = x + 2",
+        "learn": "rfl finishes the goal when both sides are exactly the same.",
         "hint": "Play rfl.",
         "cards": ["rfl"],
         "solution": [RFL],
     },
     {
-        "id": "rules-2", "title": "Rewrite", "theorem": None,
-        "binders": "(x y : N) (h : y = x + 1)", "statement": "y + y = (x + 1) + (x + 1)",
-        "learn": "rw uses an assumption to replace one thing with what it equals — everywhere it appears.",
-        "hint": "h says y is x + 1.",
+        **NAT, "id": "swap-2", "title": "Swap", "theorem": None,
+        "binders": "(x : ℕ) (h : x = 3)", "statement": "x + x = 6",
+        "learn": "rw swaps something for what a fact says it equals.",
+        "hint": "h says x is 3. Swap every x for 3, then rfl does the sum.",
         "cards": ["rw", "rfl"],
         "solution": [RW("h"), RFL],
     },
     {
-        "id": "rules-3", "title": "Match", "theorem": None,
-        "binders": "(x y z : N) (h1 : x = y) (h2 : y + y = z)", "statement": "x + x = z",
-        "learn": "exact wins when the goal is exactly one of your assumptions.",
-        "hint": "Make the goal look like h2.",
+        **NAT, "id": "swap-3", "title": "One at a time", "theorem": None,
+        "binders": "(x y : ℕ) (h1 : y = x + 1) (h2 : x = 4)", "statement": "y = 5",
+        "learn": "You can only swap what's in the goal: one swap can make the next one possible.",
+        "hint": "There's no x in the goal yet. Get rid of y first.",
+        "cards": ["rw", "rfl"],
+        "solution": [RW("h1"), RW("h2"), RFL],
+    },
+    {
+        **NAT, "id": "swap-4", "title": "A whole chunk", "theorem": None,
+        "binders": "(a b c : ℕ) (h1 : a + b = 10) (h2 : c = a + b)", "statement": "c + c = 20",
+        "learn": "You never find out what a and b are, and you don't need to: a + b swaps as one piece.",
+        "hint": "Swap c for a + b, then swap a + b for 10.",
+        "cards": ["rw", "rfl"],
+        "solution": [RW("h2"), RW("h1"), RFL],
+    },
+    {
+        **NAT, "id": "swap-5", "title": "The other way", "theorem": None,
+        "binders": "(a b c : ℕ) (h1 : c = a + b) (h2 : c = 7)", "statement": "a + b + 3 = 10",
+        "learn": "A fact works both ways round: c = a + b also lets you swap a + b for c.",
+        "hint": "There's no c in the goal, but there is an a + b. Use h1 backwards.",
+        "cards": ["rw", "rfl"],
+        "solution": [RW("h1", True), RW("h2"), RFL],
+    },
+    {
+        **NAT, "id": "swap-6", "title": "Already known", "theorem": None,
+        "binders": "(a b c d : ℕ) (h1 : a = b + c) (h2 : b + c = d * d)", "statement": "a = d * d",
+        "learn": "exact finishes when the goal is exactly one of your facts.",
+        "hint": "One swap turns the goal into h2.",
         "cards": ["rw", "exact", "rfl"],
         "solution": [RW("h1"), EXACT("h2")],
     },
     {
-        "id": "rules-4", "title": "Backwards", "theorem": None,
-        "binders": "(x y z : N) (h1 : y = x + 1) (h2 : y = z)", "statement": "x + 1 = z",
-        "learn": "An assumption works in both directions: ← h1 replaces x + 1 with y.",
-        "hint": "There is no y in the goal — so swap the other way.",
+        **NAT, "id": "swap-7", "title": "Into a fact", "theorem": None,
+        "binders": "(x y : ℕ) (h1 : x + y = 10) (h2 : y = 3)", "statement": "x + 3 = 10",
+        "learn": "You don't know x, so you can't work it out. Make the goal look like a fact instead.",
+        "hint": "The goal is h1 with a 3 where h1 has a y. Use h2 backwards.",
         "cards": ["rw", "exact", "rfl"],
-        "solution": [RW("h1", True), EXACT("h2")],
+        "solution": [RW("h2", True), EXACT("h1")],
     },
     {
-        "id": "rules-5", "title": "Mirror", "theorem": None,
-        "binders": "(x z : N) (h : z = x + x)", "statement": "x + x = z",
-        "learn": "symm turns the goal around: a = b becomes b = a.",
-        "hint": "h is the goal, back to front.",
-        "cards": ["symm", "exact", "rfl"],
-        "solution": [SYMM, EXACT("h")],
+        **NAT, "id": "swap-8", "title": "Detective", "theorem": None,
+        "binders": "(x y z : ℕ) (h1 : x + y = z) (h2 : z = 2 * y) (h3 : y = 5)", "statement": "x + 5 = 10",
+        "learn": "Everything at once: backwards, a whole chunk, and one at a time.",
+        "hint": "Nothing fits the goal as it is, except one fact used backwards.",
+        "cards": ["rw", "exact", "rfl"],
+        "solution": [RW("h3", True), RW("h1"), RW("h2"), RW("h3"), RFL],
     },
+]
+
+_LAWS_WORLD = [
+    {
+        **NAT, "id": "laws-1", "title": "Turn it round", "theorem": None,
+        "binders": "(a b c : ℕ)", "statement": "a + b + c = c + (a + b)",
+        "learn": "A law swaps a pattern for another, and the pattern can be a whole chunk.",
+        "hint": "add_comm can turn round the whole of the left side: (a + b) is one piece.",
+        "cards": ["add_comm", "rfl"],
+        "solution": [L("add_comm", "a + b", "c"), RFL],
+    },
+    {
+        **NAT, "id": "laws-2", "title": "Times too", "theorem": None,
+        "binders": "(a b c : ℕ)", "statement": "a * b + c = c + b * a",
+        "learn": "Two laws, two turns.",
+        "hint": "Turn the sum round, then the product.",
+        "cards": ["add_comm", "mul_comm", "rfl"],
+        "solution": [L("add_comm", "a * b", "c"), L("mul_comm", "a", "b"), RFL],
+    },
+    {
+        **NAT, "id": "laws-3", "title": "Brackets", "theorem": None,
+        "binders": "(a b c : ℕ)", "statement": "a + b + c = a + (c + b)",
+        "learn": "add_assoc moves brackets. The game shows every bracket, so you can see which sum is inside which.",
+        "hint": "Move the brackets so b and c are together, then turn them round.",
+        "cards": ["add_assoc", "add_comm", "rfl"],
+        "solution": [L("add_assoc", "a", "b", "c"), L("add_comm", "b", "c"), RFL],
+    },
+    {
+        **NAT, "id": "laws-4", "title": "Shuffle", "theorem": None,
+        "binders": "(a b c : ℕ)", "statement": "a + (b + c) = b + (a + c)",
+        "learn": "To swap two things, first get them into the same bracket.",
+        "hint": "Move the brackets so a and b are together, turn them round, then move the brackets back.",
+        "cards": ["add_assoc", "add_comm", "rfl"],
+        "solution": [L("add_assoc", "a", "b", "c", rev=True), L("add_comm", "a", "b"),
+                     L("add_assoc", "b", "a", "c"), RFL],
+    },
+    {
+        **NAT, "id": "laws-5", "title": "Multiply out", "theorem": None,
+        "binders": "(x : ℕ)", "statement": "3 * (x + 2) = 3 * x + 6",
+        "learn": "mul_add multiplies out a bracket. rfl does the plain arithmetic, like 3 × 2.",
+        "hint": "Multiply out the bracket.",
+        "cards": ["mul_add", "mul_comm", "add_comm", "rfl"],
+        "solution": [L("mul_add", "3", "x", "2"), RFL],
+    },
+    {
+        **NAT, "id": "laws-6", "title": "Factor", "theorem": None,
+        "binders": "(a b c : ℕ)", "statement": "a * b + a * c = a * (c + b)",
+        "learn": "A law works backwards too: mul_add backwards takes out a common factor.",
+        "hint": "Both pieces on the left have an a. Use mul_add backwards.",
+        "cards": ["mul_add", "add_comm", "rfl"],
+        "solution": [L("mul_add", "a", "b", "c", rev=True), L("add_comm", "b", "c"), RFL],
+    },
+    {
+        **NAT, "id": "laws-7", "title": "Meet in the middle", "theorem": None,
+        "binders": "(a b : ℕ)", "statement": "a * (b + b) = 2 * (a * b)",
+        "learn": "You can work on either side. Change both until they meet.",
+        "hint": "Multiply out the left side. Then look at the right side.",
+        "cards": ["mul_add", "two_mul", "mul_comm", "rfl"],
+        "solution": [L("mul_add", "a", "b", "b"), L("two_mul", "a * b"), RFL],
+    },
+    {
+        **NAT, "id": "laws-8", "title": "Four pieces", "theorem": "add_mul_add",
+        "binders": "(a b c d : ℕ)", "statement": "(a + b) * (c + d) = a * c + a * d + (b * c + b * d)",
+        "learn": "Two brackets multiplied: which one you multiply out first decides how long it takes.",
+        "hint": "Split (a + b) first, with add_mul. Then each piece has one bracket left.",
+        "cards": ["mul_add", "add_mul", "add_comm", "rfl"],
+        "solution": [L("add_mul", "a", "b", "c + d"), L("mul_add", "a", "c", "d"), L("mul_add", "b", "c", "d"), RFL],
+    },
+    {
+        **NAT, "id": "laws-9", "title": "The square", "theorem": None,
+        "binders": "(a b : ℕ)", "statement": "(a + b) * (a + b) = a * a + 2 * (a * b) + b * b",
+        "learn": "The famous one. Your own theorem from the last level is a card now.",
+        "hint": "add_mul_add does all the multiplying out at once. Then make the two middle pieces the same, "
+                "turn 2 × (a × b) into a sum, and move brackets.",
+        "cards": ["add_mul_add", "mul_comm", "two_mul", "add_assoc", "add_comm", "rfl"],
+        "solution": [L("add_mul_add", "a", "b", "a", "b"), L("mul_comm", "b", "a"), L("two_mul", "a * b"),
+                     L("add_assoc", "a * a", "a * b", "a * b + b * b"),
+                     L("add_assoc", "a * b", "a * b", "b * b", rev=True),
+                     L("add_assoc", "a * a", "a * b + a * b", "b * b", rev=True), RFL],
+    },
+]
+
+_COUNTING_WORLD = [
     {
         "id": "rules-6", "title": "What is 1?", "theorem": None,
         "binders": "(x : N)", "statement": "succ 0 + x = 1 + x",
@@ -460,7 +599,9 @@ for _lvl in _LIMITS_WORLD:
             _card["reuse"] = True
 
 _WORLDS = [
-    ("Rules World", _RULES_WORLD),
+    ("Swap World", _SWAP_WORLD),
+    ("Laws World", _LAWS_WORLD),
+    ("Counting World", _COUNTING_WORLD),
     ("Addition World", _ADDITION_WORLD),
     ("Multiplication World", _MULTIPLICATION_WORLD),
     ("Limits World", _LIMITS_WORLD),
@@ -468,7 +609,9 @@ _WORLDS = [
 
 # What each world is about, for the map.
 WORLD_BLURBS = {
-    "Rules World": "How a proof moves: rfl, rw, exact, symm. Numbers built from 0 and succ, and the rules of +.",
+    "Swap World": "If x = 3, what's x + x? Swap things for what they equal until both sides match.",
+    "Laws World": "The laws of arithmetic from school, as cards. Rearrange, multiply out, factor: then (a + b)².",
+    "Counting World": "Forget everything. Numbers are built from 0 and \"the next one\", and + has two rules.",
     "Addition World": "Induction. Prove that order and brackets don't matter for +.",
     "Multiplication World": "The rules of ×, and the laws of arithmetic you've always taken for granted.",
     "Limits World": "Real numbers. What it means for a sequence to tend to a limit — and proving that it does.",
@@ -485,7 +628,10 @@ def world_map():
 
 _ALL = [(world, i, lvl, len(lvls)) for world, lvls in _WORLDS for i, lvl in enumerate(lvls)]
 LEVELS = {}
-THEOREMS = {}  # name -> {binders, statement, world, position}
+# name -> [{binders, statement, position, level}, …]: the same name may be
+# proved on both kinds of numbers (add_left_comm in Laws World, on ℕ, and
+# again in Addition World, on the game's own N). See lemma_info.
+THEOREMS = {}
 for _k, (_world, _i, _lvl, _total) in enumerate(_ALL):
     _next = _ALL[_k + 1] if _k + 1 < len(_ALL) else None
     LEVELS[_lvl["id"]] = {
@@ -499,14 +645,15 @@ for _k, (_world, _i, _lvl, _total) in enumerate(_ALL):
         "world_end": _next is None or _next[0] != _world,
     }
     if _lvl["theorem"]:
-        THEOREMS[_lvl["theorem"]] = {"binders": _lvl["binders"], "statement": _lvl["statement"],
-                                     "position": _k, "level": _lvl["id"]}
+        THEOREMS.setdefault(_lvl["theorem"], []).append(
+            {"binders": _lvl["binders"], "statement": _lvl["statement"], "position": _k, "level": _lvl["id"],
+             "base": base(_lvl)})
 
 
 
 def binder_names(binders):
     """Names of the number variables in a binder string: "(a b : N)" -> [a, b]."""
-    return [n for group in re.findall(r"\(([^:()]+):\s*N\s*\)", binders) for n in group.split()]
+    return [n for group in re.findall(r"\(([^:()]+):\s*[Nℕ]\s*\)", binders) for n in group.split()]
 
 
 def script_info(name, level):
@@ -527,6 +674,41 @@ def card_infos(level):
     return lemmas, scripts
 
 
+def _route(level):
+    """The level's solution in the cards' words, for its last hint:
+    **rw** $← h1$, then **add_comm** on $(a + b) + c$, …"""
+    def lemma_at(m):
+        info = lemma_info(m["card"], level)
+        sides = [x.strip() for x in info["statement"].split(" = ")]
+        side = sides[1] if m.get("reverse") else sides[0]
+        val = dict(zip(info["vars"], m["args"]))
+
+        def put(w):
+            a = val.get(w.group(0))
+            if a is None:
+                return w.group(0)
+            # (brackets where it needs them: a sum always, a product next to ×)
+            near = (side[:w.start()].rstrip()[-1:] + side[w.end():].lstrip()[:1])
+            return f"({a})" if "+" in a or ("*" in a and "*" in near) or a.startswith("succ") and near.strip() else a
+        side = re.sub(r"[A-Za-z_][\w']*", put, side)
+        return side.replace("*", "×")
+    steps = []
+    for m in level["solution"]:
+        c = m["card"]
+        if c in ("rfl", "symm"):
+            steps.append(f"**{c}**")
+        elif c in ("rw", "exact"):
+            steps.append(f"**{c}** ${'← ' if m.get('reverse') else ''}{m['hyp']}$")
+        elif c == "induction":
+            steps.append(f"**induction** on ${m['var']}$")
+        elif m.get("lemma"):
+            back = " backwards" if m.get("reverse") else ""
+            steps.append(f"**{c}**{back} on ${lemma_at(m)}$")
+        else:
+            steps.append(f"**{c}**")
+    return "\n".join(f"{i + 1}. {x}" for i, x in enumerate(steps))
+
+
 def proved_where(level_id):
     """Where a theorem was proved, read off the level itself so it can't drift:
     "You proved this in Addition World, level 3: Order doesn't matter."."""
@@ -537,12 +719,15 @@ def proved_where(level_id):
 def lemma_info(name, level):
     """The rule or earlier theorem `name` as the client needs it, or None if
     this level can't use it (unknown, or not proved yet)."""
-    if name in RULES:
-        r = RULES[name]
-        return {"id": name, "kind": "rule", "vars": binder_names(r["binders"]),
+    rules = LAWS if base(level) == "nat" else RULES
+    if name in rules:
+        r = rules[name]
+        return {"id": name, "kind": "law" if rules is LAWS else "rule", "vars": binder_names(r["binders"]),
                 "statement": r["statement"], "text": r["text"]}
-    t = THEOREMS.get(name)
-    if t and t["position"] < level["position"]:
+    # (the latest proof of it before this level, on the same numbers)
+    ts = [t for t in THEOREMS.get(name, []) if t["position"] < level["position"] and t["base"] == base(level)]
+    if ts:
+        t = ts[-1]
         return {"id": name, "kind": "theorem", "vars": binder_names(t["binders"]),
                 "statement": t["statement"], "text": proved_where(t["level"])}
     return None
@@ -796,6 +981,11 @@ for _f in sorted(os.listdir(_STORY_DIR)) if os.path.isdir(_STORY_DIR) else []:
         for _lid, _s in gameimport.read_json(os.path.join(_STORY_DIR, _f)).items():
             if _lid in LEVELS:
                 LEVELS[_lid].update({k: _s[k] for k in ("story", "recap", "popup") if k in _s})
+# Our own levels' hints (the Hint button): the level's nudge, then the whole
+# route.
+for _lid, _l in LEVELS.items():
+    if not _l.get("imported") and "hints" not in _l:
+        _l["hints"] = [{"text": _l["hint"]}, {"text": "The whole route:\n\n" + _route(_l), "hidden": True}]
 _PROVES = {}
 for _lid, _l in LEVELS.items():
     if _l.get("theorem"):

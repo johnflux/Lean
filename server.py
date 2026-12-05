@@ -18,6 +18,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 from levels import GAMES, LEVELS, card_infos, game_map, lemma_info, public_level, script_info, world_map
 import gameimport
+import levels
 from mathrepl import REPL, errors
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -83,6 +84,8 @@ class BadMove(Exception):
 # Lemma arguments are subterms of the goal: names, numbers, + * and brackets.
 TERM = re.compile(r"^[A-Za-z0-9_' +*()]{1,200}$")
 PRELUDE = open(os.path.join(ROOT, "lean", "Prelude.lean"), encoding="utf-8").read()
+# For the first worlds, on Lean's own ℕ: the laws from school as cards.
+LAWS = open(os.path.join(ROOT, "lean", "Laws.lean"), encoding="utf-8").read()
 # For Mathlib worlds: their definitions (imports come from the REPL).
 ANALYSIS = open(os.path.join(ROOT, "lean", "Analysis.lean"), encoding="utf-8").read()
 # How every game shows ∃: with its variables' types (∃ a : A, …). It needs
@@ -249,7 +252,7 @@ def library(level):
     out = []
     for lvl in LEVELS.values():
         if (not lvl.get("imported") and lvl["theorem"] and lvl["position"] < level["position"]
-                and lvl.get("mathlib") == level.get("mathlib")):
+                and levels.base(lvl) == levels.base(level)):
             body = "\n".join(f"  {move_to_tactic(lvl, m)}" for m in lvl["solution"])
             out.append(f"theorem {lvl['theorem']} {lvl['binders']} : {lvl['statement']} := by\n{body}\n")
     return "\n".join(out)
@@ -260,6 +263,8 @@ def level_header(level):
         return gameimport.level_header(GAMES[level["game"]]["_game"], level["_level"])
     if level.get("mathlib"):
         return f"{QUANTIFIERS}\n{ANALYSIS}\n{library(level)}"
+    if levels.base(level) == "nat":
+        return f"import Lean\n{QUANTIFIERS}\n{LAWS}\n{library(level)}"
     return f"import Lean\n{QUANTIFIERS}\n{PRELUDE}\n{library(level)}"
 
 

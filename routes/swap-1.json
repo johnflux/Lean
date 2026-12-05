@@ -1,0 +1,1 @@
+{"fact_pieces":{"0":0},"facts":[["ℕ","x"]],"goals":[[null,"x + 2 = x + 2",[0],1]],"pieces":[[[0,1,null,0]],[[0,1,null,1],[4,5,null,1],[0,5,null,1],[8,9,null,1],[12,13,null,1],[8,13,null,1],[0,13,null,2]]],"positions":2,"tree":{"n":{"with_reducible rfl":{"r":[]}},"r":[0]},"types":["Type","ℕ","Prop"],"version":"315ae77624579f66"}

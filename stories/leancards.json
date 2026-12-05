@@ -1,0 +1,138 @@
+{
+  "swap-1": {
+    "story": "Every level gives you a **goal** to prove: the big line on the right, after the $⊢$.\n\nHere the two sides are already exactly the same. All you have to do is say so, with the **rfl** card (\"both sides the same\").\n\n**How to play:** click a card to pick it up, then click it again to play it. If a move doesn't work, the card bounces back and nothing is lost. **Undo** takes back the last move.",
+    "recap": "Both sides were the same, so **rfl** finished it."
+  },
+  "swap-2": {
+    "story": "Under the goal's statement are your **facts**: things you're told are true, and may use. $h : x = 3$ says $x$ is $3$.\n\nSo wherever there's an $x$, you can write $3$ instead. That's what **rw** (rewrite) does. Pick it up and click the fact: the goal shows what it would swap.\n\n**rfl** does plain sums for you: it knows that $3 + 3 = 6$. It won't do algebra, though.\n\n:::hint\nPlay **rw** with $h$. Then **rfl**.\n:::",
+    "recap": "We swapped $x$ for $3$ with **rw**, and **rfl** checked that $3 + 3 = 6$."
+  },
+  "swap-3": {
+    "story": "Two facts this time. A swap only works on something that's in the goal, and there's no $x$ in $y = 5$.\n\nSo which swap opens the way for the next one?\n\n:::hint\nSwap $y$ for $x + 1$ with $h1$. Now there is an $x$, for $h2$.\n:::",
+    "recap": "One swap made the next possible:\n\n- $h1$: $y$ became $x + 1$\n- $h2$: $x$ became $4$\n- **rfl**: $4 + 1 = 5$"
+  },
+  "swap-4": {
+    "story": "You never find out what $a$ and $b$ are. You don't need to.\n\n$h1$ says that $a + b$, taken as one piece, is $10$. A swap can replace a whole chunk at once.\n\n:::hint\nSwap $c$ for $a + b$ with $h2$. Then swap $a + b$ for $10$ with $h1$.\n:::",
+    "recap": "We never found $a$ or $b$: $a + b$ was swapped for $10$ as one piece.\n\n- $h2$: $c + c$ became $(a + b) + (a + b)$\n- $h1$: that became $10 + 10$, and **rfl** did the sum"
+  },
+  "swap-5": {
+    "story": "A fact says two things are equal, and equal works both ways round. $h1 : c = a + b$ lets you swap $c$ for $a + b$, **or** $a + b$ for $c$.\n\nClicking a fact picks the way round that fits the goal. Click it again to flip it.\n\n:::hint\nThere's no $c$ in the goal, but there is an $a + b$. Use $h1$ backwards ($← h1$), then $h2$.\n:::",
+    "recap": "Facts work both ways round:\n\n- $← h1$: $a + b$ became $c$\n- $h2$: $c$ became $7$, and $7 + 3 = 10$"
+  },
+  "swap-6": {
+    "story": "A new card: **exact**. It finishes the goal when the goal says exactly what one of your facts says, word for word.\n\n:::hint\nSwap $a$ for $b + c$. The goal is now $h2$: play **exact** with $h2$.\n:::",
+    "recap": "After one swap the goal was exactly $h2$, so **exact** finished it."
+  },
+  "swap-7": {
+    "story": "You don't know $x$, so you can't work the sum out.\n\nBut you don't have to: $h1$ already says $x + y = 10$. Can you make the goal look like $h1$?\n\n:::hint\nThe goal has a $3$ where $h1$ has a $y$. $h2$ backwards swaps the $3$ for $y$.\n:::",
+    "recap": "Instead of working anything out, we turned the goal into a fact:\n\n- $← h2$: the $3$ became $y$\n- the goal was then exactly $h1$"
+  },
+  "swap-8": {
+    "story": "Everything at once. Most swaps don't fit the goal as it is: try the cards and see. Only one does.\n\nAfter that, keep going: each swap opens up the next.\n\n:::hint\nOnly $h3$ backwards fits at first: the $5$ becomes $y$. Now the goal has $x + y$ in it, and that's in $h1$.\n:::\n\n:::example The whole route\n$← h3$, then $h1$, $h2$, $h3$, and **rfl** checks $2 × 5 = 10$.\n:::",
+    "recap": "We solved it backwards, then forwards:\n\n- $← h3$: $5$ became $y$, so the goal had $x + y$ in it\n- $h1$, $h2$, $h3$: $x + y$ became $z$, then $2 × y$, then $2 × 5$\n- **rfl**: $2 × 5 = 10$"
+  },
+  "laws-1": {
+    "story": "In this world there are no facts, only **laws**: the rules of arithmetic you learnt at school. $a + b = b + a$ is true whatever $a$ and $b$ are, and that includes whole chunks, like $(x × y)$.\n\nThe game shows every bracket, so you can always see what's inside what. $(a + b) + c$ is a sum of two things: $(a + b)$ and $c$.\n\n**add_comm** turns a sum round. Pick it up: the goal shows every place it fits. Which sum do you turn?\n\n:::hint\nTurn the whole left side round: $(a + b) + c$ becomes $c + (a + b)$.\n:::",
+    "recap": "**add_comm** turned the whole left side round: its $a$ was $(a + b)$ and its $b$ was $c$."
+  },
+  "laws-2": {
+    "story": "Products turn round too: **mul_comm** says $a × b = b × a$.\n\n:::hint\nTurn the sum round with **add_comm**, then the product with **mul_comm**.\n:::",
+    "recap": "Two turns: **add_comm** on the sum, **mul_comm** on the product."
+  },
+  "laws-3": {
+    "story": "**add_assoc** moves brackets: $(a + b) + c = a + (b + c)$.\n\nWhen you only add, the brackets don't change the answer. They do change which pieces sit together, and a law can only turn round two things in the same bracket.\n\n:::hint\nMove the brackets with **add_assoc**, then turn $b + c$ round.\n:::",
+    "recap": "- **add_assoc**: $(a + b) + c$ became $a + (b + c)$\n- **add_comm**: $b + c$ became $c + b$"
+  },
+  "laws-4": {
+    "story": "To swap $a$ and $b$, they have to be in the same bracket. Get them together, turn them round, then put the brackets back where they were.\n\n:::hint\n1. **add_assoc** backwards: $a + (b + c)$ becomes $(a + b) + c$.\n2. **add_comm** on $a + b$.\n3. **add_assoc** forwards again.\n:::",
+    "recap": "To swap two things, we first put them in the same bracket:\n\n- **add_assoc** backwards, then **add_comm** on $a + b$, then **add_assoc** forwards"
+  },
+  "laws-5": {
+    "story": "**mul_add** multiplies out a bracket: $a × (b + c) = a × b + a × c$. Every piece inside gets multiplied.\n\n**rfl** still does plain sums: it knows $3 × 2 = 6$.\n\n:::hint\nMultiply out the bracket with **mul_add**. Then **rfl**.\n:::",
+    "recap": "**mul_add** multiplied out the bracket, and **rfl** checked $3 × 2 = 6$."
+  },
+  "laws-6": {
+    "story": "Every law works both ways round. Read backwards, **mul_add** says $a × b + a × c = a × (b + c)$: it takes out a common factor.\n\nWith a law picked up, the goal shows every place it fits, either way round.\n\n:::hint\nUse **mul_add** backwards on the left side. Then turn $b + c$ round.\n:::",
+    "recap": "**mul_add** backwards took out the common factor $a$, then **add_comm** turned $b + c$ round."
+  },
+  "laws-7": {
+    "story": "You can change either side of the goal. Sometimes it's easiest to work on both until they meet in the middle.\n\n**two_mul** says $2 × a = a + a$.\n\n:::hint\nMultiply out the left side: it becomes $a × b + a × b$. Then use **two_mul** on the right side.\n:::",
+    "recap": "We worked on both sides until they met:\n\n- left: **mul_add** gave $a × b + a × b$\n- right: **two_mul** gave the same"
+  },
+  "laws-8": {
+    "story": "Two brackets multiplied together make four pieces. There are two ways to start: **add_mul** splits the first bracket, **mul_add** the second. One way is much shorter.\n\nProve this and it becomes your own card, **add_mul_add**, for the next level.\n\n:::hint\nSplit the first bracket with **add_mul**: you get $a × (c + d) + b × (c + d)$. Then multiply out each piece with **mul_add**.\n:::",
+    "recap": "We proved $(a + b) × (c + d) = a × c + a × d + (b × c + b × d)$:\n\n- **add_mul** split the first bracket\n- **mul_add**, twice, multiplied out what was left"
+  },
+  "laws-9": {
+    "story": "The famous one: $(a + b)$ squared is $a$ squared, plus $2ab$, plus $b$ squared.\n\nYour own theorem, **add_mul_add**, multiplies out both brackets in one go. After that, it's tidying up.\n\n:::hint\n1. **add_mul_add** on the left.\n2. **mul_comm**: make $b × a$ into $a × b$, so the two middle pieces are the same.\n3. **two_mul** on the right side: $2 × (a × b)$ becomes $a × b + a × b$.\n4. Now both sides have the same pieces in different brackets. Move brackets with **add_assoc** until they match.\n:::\n\nRefresher: [[add_mul_add]]: $(a + b) × (c + d) = a × c + a × d + (b × c + b × d)$",
+    "recap": "We proved $(a + b)^2 = a^2 + 2ab + b^2$, from the laws alone:\n\n- **add_mul_add** multiplied out both brackets\n- **mul_comm** and **two_mul** made the middle pieces match\n- **add_assoc** lined up the brackets"
+  },
+  "rules-6": {
+    "story": "You've used the laws all along. But why are they true? To find out, start from nothing.\n\nIn this world, a number is built from just two things: $0$, and **succ** (\"the next one\"). $succ 0$ is the number after $0$, which we call $1$. $succ (succ 0)$ is $2$, and so on.\n\nNothing else is known: not the laws, not even $1 + 1 = 2$. **rfl** can't do sums here. Everything comes from **rules**, which say what the symbols mean. The first says $1 = succ 0$.\n\n:::hint\nPlay the rule **one_eq_succ_zero** on the $1$. Then **rfl**.\n:::",
+    "recap": "$1$ is just a name for $succ 0$, the number after $0$."
+  },
+  "rules-7": {
+    "story": "Addition is defined by two rules. The first, **add_zero**, says adding $0$ changes nothing: $a + 0 = a$.\n\nIn Laws World that came for free. Here it's part of what $+$ means.\n\nCards can be played as often as you like.\n\n:::hint\nUse **add_zero** on each $+ 0$. Then **rfl**.\n:::",
+    "recap": "**add_zero**, twice: $a + 0$ became $a$, and $b + 0$ became $b$."
+  },
+  "rules-8": {
+    "story": "The second rule of addition, **add_succ**: $a + succ b = succ (a + b)$. Adding one more than $b$ gives one more than $a + b$.\n\nTogether, the two rules say how to add any number: peel off one **succ** at a time until you reach $0$.\n\nProve that adding $1$ gives the next number, and it becomes your own card, **add_one**.\n\n:::hint\n1. Turn the $1$ into $succ 0$.\n2. **add_succ** on $a + succ 0$.\n3. **add_zero** on what's inside.\n:::",
+    "recap": "We proved $a + 1 = succ a$ from the rules:\n\n- $1$ is $succ 0$\n- **add_succ**: $a + succ 0$ is $succ (a + 0)$\n- **add_zero**: that's $succ a$"
+  },
+  "add-1": {
+    "story": "In Laws World, $0 + n = n$ was obvious. Here the rules only say what happens with $0$ on the **right**: $a + 0 = a$. With $0$ on the left, no rule fits.\n\nThe way through is **induction**:\n\n1. **Base case:** prove it when $n$ is $0$.\n2. **Step:** prove it for $succ n$, assuming it's true for $n$. That assumption is a fact, called $ih$.\n\n:::example Why that covers every number\nThe base case proves it for $0$. The step then says: true for $0$, so true for $1$; true for $1$, so true for $2$; and so on, like a row of dominoes.\n:::\n\n:::hint\nPlay **induction** on $n$. Base case: **add_zero**, **rfl**. Step: **add_succ**, then **rw** with $ih$, then **rfl**.\n:::",
+    "recap": "We proved $0 + n = n$ by induction:\n\n- **Base case:** $0 + 0 = 0$, by **add_zero**\n- **Step:** $0 + succ n = succ (0 + n)$, by **add_succ**; then $ih$ says $0 + n = n$"
+  },
+  "add-2": {
+    "story": "Now a **succ** on the first number: $succ a + b = succ (a + b)$.\n\nThe rules only ever unpack the number on the **right** of a $+$. So which number should induction be on?\n\n:::hint\nInduction on $b$. In the step, use **add_succ** on both sides, with $ih$ in between.\n:::",
+    "recap": "We proved $succ a + b = succ (a + b)$ by induction on $b$, the number the rules unpack."
+  },
+  "add-3": {
+    "story": "The very first law of Laws World. Now prove it.\n\nYour theorems **zero_add** and **succ_add** are cards now, and they're exactly what this induction needs.\n\n:::hint\nInduction on $b$. Base case: **add_zero** on one side, **zero_add** on the other. Step: **add_succ**, **succ_add**, then $ih$.\n:::\n\nRefresher\n\n- [[zero_add]]: $0 + n = n$\n- [[succ_add]]: $succ a + b = succ (a + b)$",
+    "recap": "We proved $a + b = b + a$ by induction on $b$:\n\n- **Base case:** $a + 0 = 0 + a$, by **add_zero** and **zero_add**\n- **Step:** **add_succ** and **succ_add** pulled a $succ$ out of each side, then $ih$"
+  },
+  "add-4": {
+    "story": "Brackets. In Laws World, **add_assoc** was given. Here it's yours to prove.\n\n:::hint\nInduction on $c$, the last number. In the step, **add_succ** until no $succ$ is left inside a $+$, then $ih$.\n:::",
+    "recap": "We proved $(a + b) + c = a + (b + c)$ by induction on $c$."
+  },
+  "add-5": {
+    "story": "No induction this time. With **add_comm** and **add_assoc** proved, you can play this just as you did in Laws World.\n\n:::hint\nOpen the brackets with **add_assoc**, turn $b + c$ round, close them with **add_assoc** backwards.\n:::",
+    "recap": "We proved $(a + b) + c = (a + c) + b$ from theorems alone: **add_assoc**, **add_comm**, **add_assoc** backwards."
+  },
+  "add-6": {
+    "story": "Laws World's Shuffle again, now with your own theorems.\n\n:::hint\n**add_assoc** backwards, **add_comm** on $a + b$, **add_assoc** forwards.\n:::",
+    "recap": "We proved $a + (b + c) = b + (a + c)$: bring $a$ and $b$ together, turn them round, put the brackets back."
+  },
+  "mul-1": {
+    "story": "Multiplication has two rules too:\n\n- **mul_zero**: $a × 0 = 0$\n- **mul_succ**: $a × succ b = a × b + a$. One more lot of $a$.\n\n:::hint\nTurn the $1$ into $succ 0$, then **mul_succ**, **mul_zero** and **zero_add**.\n:::",
+    "recap": "We proved $a × 1 = a$ from the rules of $×$ and **zero_add**."
+  },
+  "mul-2": {
+    "story": "$0 × n = 0$ isn't a rule: the rules only unpack the number on the right. Induction again.\n\n:::hint\nInduction on $n$. In the step: **mul_succ**, then $ih$, then **add_zero**.\n:::",
+    "recap": "We proved $0 × n = 0$ by induction on $n$."
+  },
+  "mul-3": {
+    "story": "$1 × n = n$. Induction, with a card from Counting World doing the key step.\n\n:::hint\nInduction on $n$. In the step: **mul_succ**, $ih$, and then you have $n + 1$: **add_one** turns it into $succ n$.\n:::\n\nRefresher: [[add_one]]: $a + 1 = succ a$",
+    "recap": "We proved $1 × n = n$ by induction; **add_one** finished the step."
+  },
+  "mul-4": {
+    "story": "Multiplying out a bracket: the law **mul_add** from Laws World, now proved from the rules.\n\n:::hint\nInduction on $c$. In the step: unpack every $succ$, use $ih$, and then fix the brackets with **add_assoc**.\n:::",
+    "recap": "We proved $a × (b + c) = a × b + a × c$ by induction on $c$."
+  },
+  "mul-5": {
+    "story": "A $succ$ on the left of a $×$: $succ a × b = a × b + b$.\n\n:::hint\nInduction on $b$. Unpack every $succ$ you can, use $ih$, then swap the last two pieces with **add_right_comm**.\n:::",
+    "recap": "We proved $succ a × b = a × b + b$ by induction on $b$."
+  },
+  "mul-6": {
+    "story": "The same shape as **add_comm**. **zero_mul** and **succ_mul** play the parts that **zero_add** and **succ_add** played there.\n\n:::hint\nInduction on $b$. Base case: **mul_zero** and **zero_mul**. Step: **mul_succ**, **succ_mul**, then $ih$.\n:::",
+    "recap": "We proved $a × b = b × a$ by induction, just as for $+$."
+  },
+  "mul-7": {
+    "story": "Don't prove this one from scratch: turn it into something you've already proved.\n\n:::hint\nTurn the product round with **mul_comm** so **mul_add** fits. Then turn each piece back.\n:::",
+    "recap": "We proved $(a + b) × c = a × c + b × c$ by turning it into **mul_add**."
+  },
+  "mul-8": {
+    "story": "The last law of arithmetic. With **mul_add** in hand, one induction does it.\n\n:::hint\nInduction on $c$. In the step: **mul_succ**, $ih$, **mul_succ** again, and **mul_add** finishes it.\n:::",
+    "recap": "We proved $(a × b) × c = a × (b × c)$: the last law of arithmetic, built from nothing but $0$ and $succ$."
+  }
+}

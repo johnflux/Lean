@@ -1,16 +1,24 @@
 {
   "_about": "Our own short text for each game's page, shown in place of the game's long introduction (which stays available, collapsed). intro: what the game is, in a few sentences. before: what to know first. Markdown, $…$ for maths. emblem: the game's mark on its page (a glyph, with characters orbiting it). prereq: a few words for the pill. worlds: per world id, a symbol and a one-line subtitle. levels: per level id, the header shown above the board — title, up to two lines (the second quieter), and an optional note under the numbers.",
   "leancards": {
-    "intro": "Build arithmetic from nothing — numbers are just `0` and `succ` — then prove things about limits. Every theorem you prove becomes a card for the levels after it.",
+    "intro": "Start with the maths you already trust: swap things for what they equal, and rearrange with the laws from school. Then find out where those laws come from, building numbers from nothing. Every theorem you prove becomes a card for the levels after it.",
     "emblem": {
       "glyph": "∀",
       "orbit": "∃=+×→≤ε∞"
     },
     "prereq": "No prerequisites",
     "worlds": {
-      "Rules World": {
-        "symbol": "=",
-        "subtitle": "How a proof moves: rfl, rw, exact and symm."
+      "Swap World": {
+        "symbol": "⇄",
+        "subtitle": "Swap things for what they equal until both sides match."
+      },
+      "Laws World": {
+        "symbol": "ab",
+        "subtitle": "Rearrange, multiply out and factor with the laws from school."
+      },
+      "Counting World": {
+        "symbol": "0",
+        "subtitle": "Numbers from 0 and \"the next one\", and the two rules of +."
       },
       "Addition World": {
         "symbol": "+",
@@ -799,42 +807,6 @@
       "lines": [
         "The goal you've been building towards.",
         "Break the numbers down, add them, and build them back up."
-      ]
-    },
-    "rules-1": {
-      "title": "Your first proof",
-      "lines": [
-        "When both sides of an equation are exactly the same, rfl finishes it.",
-        "Prove that $x + y$ equals $x + y$."
-      ],
-      "note": "ℕ means a whole number: 0, 1, 2, …"
-    },
-    "rules-2": {
-      "title": "Use what you know",
-      "lines": [
-        "The assumption h says $y$ is $x + 1$, so every $y$ can be swapped for $x + 1$.",
-        "Make the two sides match."
-      ]
-    },
-    "rules-3": {
-      "title": "Match an assumption",
-      "lines": [
-        "When the goal says exactly what one of your assumptions says, exact finishes it.",
-        "Turn the goal into h2."
-      ]
-    },
-    "rules-4": {
-      "title": "Both directions",
-      "lines": [
-        "An assumption $a = b$ can swap $b$ for $a$ too: click it a second time to flip it.",
-        "There's no $y$ in the goal, so swap $x + 1$ the other way."
-      ]
-    },
-    "rules-5": {
-      "title": "Back to front",
-      "lines": [
-        "symm turns a goal around: $a = b$ becomes $b = a$.",
-        "The goal is h, the wrong way round."
       ]
     },
     "rules-6": {

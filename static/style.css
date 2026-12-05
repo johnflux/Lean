@@ -136,6 +136,9 @@ body {
    apart (intro, induction, cases…) is orange. */
 .kind-rule { --edge: #c8915a; background: linear-gradient(#3a2a1c, #20160e); }
 .kind-rule .card-title, .kind-rule .card-art { color: #f0c79a; }
+/* Laws (arithmetic from school, given) are steel blue. */
+.kind-law { --edge: #8fb0dc; background: linear-gradient(#233652, #121d2e); }
+.kind-law .card-title, .kind-law .card-art { color: #cfe0f8; }
 .kind-power { --edge: #f0a04b; background: linear-gradient(#45301a, #241809); }
 .kind-power .card-title, .kind-power .card-art { color: #ffc985; }
 .kind-mirror { --edge: #e08bd0; background: linear-gradient(#3d2347, #1f1226); }
