@@ -179,8 +179,8 @@ function lemmaCard(info) {
 const CARDS = {
   rw: {
     name: "rw", title: "Rewrite", art: "▲ ⇄ ●", kind: "swap",
-    text: "Replace something with what an assumption says it equals.",
-    help: "An assumption like h : y = x + 1 says two things are equal, so wherever y appears in the goal you can write x + 1 instead (or the other way round: ← h). Every copy changes at once.",
+    text: "Replace something with what a fact says it equals.",
+    help: "A fact like h : y = x + 1 says two things are equal, so wherever y appears in the goal you can write x + 1 instead (or the other way round: ← h). Every copy changes at once.",
     pickTitle: "Rewrite which way?", usesFacts: true,
     // Every equality fact, both ways round.
     choices: (goal) =>
@@ -200,9 +200,9 @@ const CARDS = {
   },
   exact: {
     name: "exact", title: "Match", art: "■ ≡ h", kind: "finish", usesFacts: true, glowGoal: true,
-    text: "Finish if the goal is one of your assumptions.",
-    help: "If one of your assumptions says exactly what the goal says, you're done: point at it. It has to match as written, so an assumption back to front (b = a for a goal a = b) needs symm first.",
-    pickTitle: "Which assumption?",
+    text: "Finish if the goal is one of your facts.",
+    help: "If one of your facts says exactly what the goal says, you're done: point at it. It has to match as written, so a fact back to front (b = a for a goal a = b) needs symm first.",
+    pickTitle: "Which fact?",
     choices: (goal) =>
       goal.hyps.filter((h) => !isThing(h)).flatMap((h) =>
         h.names.map((n) => ({ tag: n, fact: n, label: h.type, move: { card: "exact", hyp: n } }))),
@@ -212,7 +212,7 @@ const CARDS = {
     // (hovering lights what it takes: the ∀ x : T, or the A →)
     preview: forallPreview, countArgs: countNames,
     text: "For a goal that says \"for every x…\" or \"if… then…\": take one and go on.",
-    help: "When the goal says ∀ ε > 0, … (\"for every ε bigger than 0…\"), you have to deal with every possible ε at once. intro does it by taking one: \"let ε be any number bigger than 0\". That ε, and the assumption that it's bigger than 0, move into You — and since you didn't choose it, the proof works for all of them.",
+    help: "When the goal says ∀ ε > 0, … (\"for every ε bigger than 0…\"), you have to deal with every possible ε at once. intro does it by taking one: \"let ε be any number bigger than 0\". That ε, and the fact that it's bigger than 0, move into You — and since you didn't choose it, the proof works for all of them.",
     // Only in the hand while there's a ∀ or → to take apart.
     spent: ({ goal }) => !goal || !introNames(goal),
     choices: (goal) => {
@@ -223,13 +223,13 @@ const CARDS = {
   symm: {
     name: "symm", title: "Mirror", art: "▲=● ⇄ ●=▲", kind: "mirror", small: true, glowGoal: true,
     text: "Swap the left and right sides.",
-    help: "Turns the goal around: a = b becomes b = a. Useful when an assumption says the same thing as the goal, but back to front.",
+    help: "Turns the goal around: a = b becomes b = a. Useful when a fact says the same thing as the goal, but back to front.",
     choices: null,
   },
   induction: {
     name: "induction", title: "Induction", art: "0 … n ‹→› n+1", kind: "power", small: true, glowGoal: true,
     text: "Prove it for 0, then for one more.",
-    help: "To prove something for every number n: prove it for 0, then prove that if it's true for n, it's true for succ n (the next number). You get two goals; in the second, the assumption ih says it's true for n. Like dominoes: the first falls, and each one knocks over the next.",
+    help: "To prove something for every number n: prove it for 0, then prove that if it's true for n, it's true for succ n (the next number). You get two goals; in the second, the fact ih says it's true for n. Like dominoes: the first falls, and each one knocks over the next.",
     pickTitle: "Induction on which number?", usesVars: true,
     choices: (goal) =>
       goal.hyps.filter((h) => h.type === "ℕ").flatMap((h) =>
@@ -533,14 +533,14 @@ const TIPS = {
   "∘": "f ∘ g means \"do g, then f\".\nExample: (f ∘ g) 3 = 8\nWith ⟦g x = x + 1⟧ and ⟦f x = 2x⟧: ⟦g 3 = 4⟧, then ⟦f 4 = 8⟧.\nExample: (g ∘ f) 3 = 7\n⟦f 3 = 6⟧, then ⟦g 6 = 7⟧: the order matters.",
   "⇒": "⇒ means \"implies\": if the left is true, so is the right.\nExample: x = 2 ⇒ x + 1 = 3\nIf ⟦x⟧ is ⟦2⟧, then ⟦x + 1⟧ is ⟦3⟧.\nExample: n > 5 ⇒ n > 3\nIf ⟦n⟧ is bigger than ⟦5⟧, it's bigger than ⟦3⟧.",
   "⇔": "⇔ means \"if and only if\": each side gives the other.\nExample: x + 1 = 3 ⇔ x = 2\nExample: 2x = 6 ⇔ x = 3",
-  "⊢": "⊢ separates what you have from what you must prove: assumptions ⊢ goal.\nExample: h : x = 2 ⊢ x + 1 = 3\nKnowing ⟦x = 2⟧, show ⟦x + 1 = 3⟧.\nExample: ⊢ 2 + 2 = 4\nNothing assumed: just show ⟦2 + 2 = 4⟧.",
+  "⊢": "⊢ separates what you have from what you must prove: facts ⊢ goal.\nExample: h : x = 2 ⊢ x + 1 = 3\nKnowing ⟦x = 2⟧, show ⟦x + 1 = 3⟧.\nExample: ⊢ 2 + 2 = 4\nNo facts needed: just show ⟦2 + 2 = 4⟧.",
   "↑": "↑ turns a number into another kind of number: a cast.\nExample: ↑3\nThe whole number ⟦3⟧, seen as the real number ⟦3.0⟧.\nExample: (↑n : ℝ)\nThe whole number ⟦n⟧, as a real number.",
   "⌊": "⌊x⌋ is the floor of x: round down to a whole number.\nExample: ⌊2.7⌋ = 2\nExample: ⌊−2.7⌋ = −3\nDown means towards ⟦−∞⟧.",
   "⌈": "⌈x⌉ is the ceiling of x: round up to a whole number.\nExample: ⌈2.1⌉ = 3\nExample: ⌈−2.1⌉ = −2\nUp means towards ⟦+∞⟧.",
   max: "max a b is the larger of a and b.\nExample: max 3 7 = 7\nExample: max 5 5 = 5",
   min: "min a b is the smaller of a and b.\nExample: min 3 7 = 3\nExample: min (−1) 4 = −1",
   "∣": "a ∣ b means \"a divides b\": b is a times some whole number k (b = a × k), which may be negative.\nExample: 3 ∣ 12\nBecause ⟦12 = 3 × 4⟧.\nExample: 5 ∣ −15\nBecause ⟦−15 = 5 × (−3)⟧.\nExample: 5 ∤ 12\nNo whole number times ⟦5⟧ is ⟦12⟧.",
-  "≡": "≡ means \"is exactly the same as\".\nExample: ■ ≡ h\nOn a card: the goal is exactly the assumption ⟦h⟧.\nExample: 17 ≡ 2 (mod 5)\n⟦17⟧ and ⟦2⟧ leave the same remainder on dividing by ⟦5⟧.",
+  "≡": "≡ means \"is exactly the same as\".\nExample: ■ ≡ h\nOn a card: the goal is exactly the fact ⟦h⟧.\nExample: 17 ≡ 2 (mod 5)\n⟦17⟧ and ⟦2⟧ leave the same remainder on dividing by ⟦5⟧.",
   "ℚ": "ℚ: the rational numbers — fractions of whole numbers.\nExample: 1/2, −3/4, 5\nExample: q : ℚ\n⟦q⟧ is a fraction a/b of integers (b ≠ 0).",
   "ℂ": "ℂ: the complex numbers — a + bi, where i × i = −1.\nExample: 2 + 3i\nExample: z : ℂ\n⟦z⟧ has a real part and an imaginary part.",
   "ℤ": "ℤ: the integers — whole numbers, negative ones too.\nExample: …, −2, −1, 0, 1, 2, …\nExample: n : ℤ\n⟦n⟧ is a whole number, maybe negative.",
@@ -687,7 +687,7 @@ const IMPORTED = {
   cancel: { title: "Cancel", art: "x + 1 = y + 1 ‹→› x = y", kind: "mirror", args: "none", smaller: true },
   rw: { title: "Rewrite", text: "Replace something with what it equals.", art: "▲ ⇄ ●", kind: "swap", args: "required" },
   rewrite: { title: "Rewrite", text: "Replace something with what it equals.", art: "▲ ⇄ ●", kind: "swap", args: "required" },
-  rwa: { title: "Rewrite & match", text: "Rewrite, then finish with an assumption.", art: "▲ ⇄ ● ✓", kind: "swap", args: "required" },
+  rwa: { title: "Rewrite & match", text: "Rewrite, then finish with a fact.", art: "▲ ⇄ ● ✓", kind: "swap", args: "required" },
   nth_rewrite: { title: "Rewrite one", text: "Rewrite just one occurrence.", art: "2 [h]", kind: "swap", args: "required" },
   exact: { title: "Match", text: "Finish with something that is exactly the goal.", art: "■ ≡ h", kind: "finish", args: "required" },
   exact_mod_cast: { title: "Match (casts)", text: "Finish exactly, looking past casts.", art: "↑a ≡ a", kind: "finish", args: "required" },
@@ -711,7 +711,7 @@ const IMPORTED = {
   push_neg: { title: "Push ¬ in", text: "Move ¬ inwards: ¬∀ becomes ∃¬.", art: "¬∀ ‹→› ∃¬", kind: "mirror" },
   choose: { title: "Choose", text: "Turn ∀ … ∃ into a function.", art: "∀ ∃ ‹→› f", kind: "power", args: "required" },
   subst: { title: "Substitute", text: "Replace a variable by what it equals.", art: "x = 3 ‹⟹› 3", kind: "swap", args: "required" },
-  revert: { title: "Put back", text: "Put an assumption back into the goal.", art: "h ⊢ ‹→› (h → ⊢)", kind: "mirror", args: "required" },
+  revert: { title: "Put back", text: "Put a fact back into the goal.", art: "h ⊢ ‹→› (h → ⊢)", kind: "mirror", args: "required" },
   trans: { title: "Via", text: "Go through a middle step.", art: "a = b = c", kind: "split", args: "required" },
   apply_fun: { title: "Apply to both", text: "Apply a function to both sides.", art: "f a = f b", kind: "mirror", args: "required" },
   constructor: { title: "Split", text: "Split the goal into its parts.", art: "A ∧ B ‹→› A, B", kind: "split", args: "none" },
@@ -730,14 +730,14 @@ const IMPORTED = {
   ring_nf: { title: "Tidy algebra", text: "Tidy algebra into a standard form.", art: "(a+b)² ‹→› …", kind: "mirror" },
   field_simp: { title: "Clear fractions", text: "Clear the fractions.", art: "a/b = c ‹→› a = bc", kind: "mirror" },
   rfl: { title: "Same", text: "Both sides are the same.", art: "■ = ■", kind: "finish", args: "none" },
-  assumption: { title: "Already know", text: "The goal is already an assumption.", art: "h ⊢ h", kind: "finish", args: "none" },
-  contradiction: { title: "Contradiction", text: "Clashing assumptions finish anything.", art: "P, ¬P ⊢ …", kind: "finish", args: "none" },
+  assumption: { title: "Already know", text: "The goal is already one of your facts.", art: "h ⊢ h", kind: "finish", args: "none" },
+  contradiction: { title: "Contradiction", text: "Clashing facts finish anything.", art: "P, ¬P ⊢ …", kind: "finish", args: "none" },
   trivial: { title: "Trivial", text: "Finish something plainly true.", art: "⊢ True", kind: "finish", args: "none" },
   decide: { title: "Check it", text: "Works out if a concrete statement is true.", art: "2 + 2 = 4 ✓", kind: "finish", args: "none" },
   // (a few of the many things it knows, so it doesn't look like a one-trick card)
   tauto: { title: "Logic", text: "True by logic alone.", art: ["¬¬P ↔ P", "P ∨ ¬P ↔ True"], kind: "finish", args: "none" },
   simp: { title: "Simplify", text: "Simplify with rules Lean knows.", art: "x + 0 ‹→› x", kind: "mirror" },
-  simp_all: { title: "Simplify all", text: "Simplify everything, assumptions too.", art: "x + 0 ‹→› x", kind: "mirror" },
+  simp_all: { title: "Simplify all", text: "Simplify everything, facts too.", art: "x + 0 ‹→› x", kind: "mirror" },
   simpa: { title: "Simplify & match", text: "Simplify, then finish.", art: "x + 0 ≡ h", kind: "finish" },
   linarith: { title: "Add up", text: "Add up inequalities.", art: "a < b, b < c", kind: "finish" },
   norm_num: { title: "Calculate", text: "Does the arithmetic, on any kind of number.", art: "2 + 2 = 4", kind: "finish" },
@@ -1558,7 +1558,7 @@ const FAMILIES = {
     members: ["knight_or_knave", "knight_interp", "knave_interp", "all_possibilities"] },
   have: { name: "have", title: "A new fact", art: "‹+› h : P", text: "Bring in something new: a fact to prove on the way, or a name for a value.",
     members: ["have", "let", "suffices"] },
-  cases: { name: "cases", title: "Take apart", art: "h ‹→› h₁, h₂", text: "Take an assumption apart into its pieces.",
+  cases: { name: "cases", title: "Take apart", art: "h ‹→› h₁, h₂", text: "Take a fact apart into its pieces.",
     members: ["cases", "cases'", "rcases", "obtain"] },
   show: { name: "show", title: "Say it another way", art: "P ‹≡› P'", text: "Restate the goal in a form that means the same.",
     members: ["show", "change"] },
@@ -1774,7 +1774,7 @@ function importedCard(t, level) {
     card.text = "Cancel the same thing added on both sides: x + 1 = y + 1 becomes x = y.";
     card.help = "When both sides of an equation have the same thing added — x + 1 = y + 1, or 1 + x = 1 + y — it can go: they're equal exactly when what's left is. Works in the goal or a fact, and inside ∃ or ∀ too.";
   } else if (t === "rw" || t === "rewrite" || t === "rwa") {
-    card.pickTitle = "Rewrite with which assumption or theorem?";
+    card.pickTitle = "Rewrite with which fact or theorem?";
     // Each way to swap, in each place it can: the goal, or an assumption
     // (`at h`). A fact's swap goes only where its left side appears, so
     // the place usually follows from the fact; a theorem's can't be
@@ -1916,7 +1916,7 @@ function importedCard(t, level) {
     card.input = { placeholder: "or type: h1, ← h2 at h3", toArgs: (v) => (v.startsWith("[") ? v : v.replace(/^(.*?)(\s+at\s+.*)?$/, "[$1]$2")),
       suggest: (goal) => [...facts(goal).flatMap((h) => h.names), ...theorems.map((th) => th.name)] };
   } else if (t === "exact") {
-    card.pickTitle = "Which assumption?";
+    card.pickTitle = "Which fact?";
     card.factTitle = "Click the fact that says exactly what the goal says — or type a term below.";
     // A fact; or a proof built from what's on the board (h.1, h ha, ⟨a, b⟩,
     // Or.inr hr — see proofs); or a theorem whose conclusion is the goal,
@@ -1945,7 +1945,7 @@ function importedCard(t, level) {
     card.input = { placeholder: "or type a term, e.g. dvd_trans_int x y z h1 h2",
       suggest: (goal) => [...theorems.map((th) => th.name), ...goal.hyps.flatMap((h) => h.names)] };
   } else if (t === "obtain") {
-    card.pickTitle = "Unpack which assumption?";
+    card.pickTitle = "Unpack which fact?";
     card.factTitle = "Click a fact above to unpack it.";
     // ∃ / ∣ (which means ∃ k, b = a * k): a witness and its equation; ∧: both halves.
     card.choices = (goal) => facts(goal).flatMap((h) => h.names.flatMap((n) => {
@@ -2198,7 +2198,7 @@ function importedCard(t, level) {
     };
     card.input = { placeholder: "e.g. h 3", suggest: (goal) => goal.hyps.flatMap((h) => h.names) };
   } else if (t === "cases" || t === "rcases" || t === "cases'") {
-    card.pickTitle = "Split which assumption?";
+    card.pickTitle = "Split which fact?";
     card.factTitle = "Click a fact to split it into its cases — or type below.";
     card.choices = (goal) => facts(goal).filter((h) => /∧|∨|∃|↔|∣/.test(h.type)).flatMap((h) => h.names.map((n) => {
       const [a, b] = freshNames(goal, [`${n}a`, `${n}b`]);
