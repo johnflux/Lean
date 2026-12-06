@@ -1896,8 +1896,10 @@ async function resolve(slot, move) {
   else if (CARDS[S.level.cards[slot]].flies) flyIntoGoal(choiceLabel(slot, move));
   if (r.solved) {
     markSolved(LEVEL_ID);
+    const score = scoreOf(S.level.par, S.played.filter((p) => p.move.card !== "focus").length);
+    if (score) markStars(LEVEL_ID, score.stars);
     await victory(!!S.level.world_end);
-    showWin({ world: S.level.world_end, script: r.tactics.map(tidyTactic).join("\n"),
+    showWin({ world: S.level.world_end, script: r.tactics.map(tidyTactic).join("\n"), score,
       unlock: S.level.theorem ? `${S.level.imported ? "New theorem" : "New card"}: ${S.level.theorem}` : "",
       text: S.level.recap ? storyHTML(S.level.recap) : S.level.conclusion ? proseHTML(S.level.conclusion) : "" });
   }
@@ -1927,9 +1929,20 @@ function sayWhy(parts) {
   el.classList.remove("gone");
   whyGone = setTimeout(() => el.classList.add("gone"), 9000);
 }
+// Out of three: as few moves as the level's own solution (its par: the
+// moves that stand, so a move undone doesn't count, nor clicking a goal to
+// work on it), or fewer — three; within half as many again — two; else one.
+function scoreOf(par, moves) {
+  if (!par) return null;
+  return { moves, par, stars: moves <= par ? 3 : moves <= Math.ceil(par * 1.5) ? 2 : 1 };
+}
 // The level won: what proved it, what it unlocks, and on to the next.
-function showWin({ world, script, unlock = "", text = "" }) {
+function showWin({ world, script, unlock = "", text = "", score = null }) {
   $("winTitle").textContent = world ? "World complete!" : "Proved it!";
+  setHTML($("winScore"), score ? `<div class="win-stars" aria-label="${score.stars} out of 3">${[1, 2, 3].map((k) =>
+    `<span class="${k <= score.stars ? "on" : ""}" style="animation-delay:${0.25 + k * 0.18}s">★</span>`).join("")}</div>
+    <div class="win-moves">${score.moves} move${score.moves === 1 ? "" : "s"}${score.moves < score.par ? ` — fewer than our ${score.par}!`
+      : score.moves === score.par ? " — the fewest we know" : ` — it can be done in ${score.par}`}</div>` : "");
   $("winScript").textContent = script;
   $("winUnlock").textContent = unlock;
   $("winText").innerHTML = text;
@@ -1991,10 +2004,15 @@ function flingCards(cx) {
     const side = Math.sign(b.left + b.width / 2 - cx) || (Math.random() < .5 ? -1 : 1);
     const vx = side * (150 + Math.random() * 450), vy = -(900 + Math.random() * 600), G = 2600;
     const spin = (Math.random() < .5 ? -1 : 1) * (360 + Math.random() * 540);
+    // Spun about a point near its middle — a little off, each its own —
+    // not the slot's transform origin (below the card, for the fan), which
+    // swung it round like a door.
+    const px = 0.4 + Math.random() * 0.2, py = 0.35 + Math.random() * 0.3;
+    const dx = (px - 0.5) * el.offsetWidth, dy = (py - 1.2) * el.offsetHeight;
     const T = 1.6, frames = [];
     for (let i = 0; i <= 12; i++) {
       const t = (i / 12) * T;
-      frames.push({ transform: `translate(${vx * t}px, ${vy * t + G * t * t / 2}px) ${base} rotate(${spin * t / T}deg)` });
+      frames.push({ transform: `translate(${vx * t}px, ${vy * t + G * t * t / 2}px) ${base} translate(${dx}px, ${dy}px) rotate(${spin * t / T}deg) translate(${-dx}px, ${-dy}px)` });
     }
     el.animate(frames, { duration: T * 1000, delay: 120 + k * 45, easing: "linear", fill: "forwards" });
   });

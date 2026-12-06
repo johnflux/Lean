@@ -779,7 +779,12 @@ def script_info(name, level):
 
 def public_level(level):
     """What the client gets of a level: everything but the solution."""
-    return {k: v for k, v in level.items() if k not in ("solution", "solution_text") and not k.startswith("_")}
+    out = {k: v for k, v in level.items() if k not in ("solution", "solution_text") and not k.startswith("_")}
+    # (par: how many moves its own solution takes — the win screen's score)
+    sol = level.get("solution")
+    if not level.get("imported") and isinstance(sol, list) and sol and all(isinstance(m, dict) for m in sol):
+        out["par"] = sum(1 for m in sol if m.get("card") != "focus")
+    return out
 
 
 def card_infos(level):

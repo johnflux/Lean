@@ -1189,3 +1189,13 @@ body.fact-dragging, body.fact-dragging * { cursor: grabbing !important; user-sel
 .goal-after:empty { min-height: 0; margin: 0; }
 .goal-after .after-arrow { color: var(--gold); margin-right: .3em; }
 .goal-after .after-done { color: #8fe3a0; }
+
+/* The win screen's score: three stars, those won lit (popping in one by
+   one), and the moves it took against the level's own. */
+.win-score:empty { display: none; }
+.win-stars { font-size: 2.1rem; letter-spacing: .25em; margin: 2px 0 2px .25em; }
+.win-stars span { color: rgba(255, 255, 255, .16); display: inline-block; }
+.win-stars span.on { color: var(--gold); text-shadow: 0 0 12px rgba(232, 196, 106, .8); animation: star-pop .45s cubic-bezier(.2, 1.6, .4, 1) backwards; }
+@keyframes star-pop { from { transform: scale(0) rotate(-40deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .win-stars span.on { animation: none; } }
+.win-moves { font-size: .95rem; opacity: .8; margin-bottom: 6px; }

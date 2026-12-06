@@ -19,3 +19,21 @@ function markSolved(id) {
     // not remembered; nothing else to do
   }
 }
+
+// The most stars won on each level (out of 3: see scoreOf, game.js).
+const STARS_KEY = "leancards.stars";
+function starsWon() {
+  try {
+    return JSON.parse(localStorage.getItem(STARS_KEY) || "{}");
+  } catch {
+    return {};
+  }
+}
+function markStars(id, n) {
+  try {
+    const s = starsWon();
+    if ((s[id] ?? 0) < n) { s[id] = n; localStorage.setItem(STARS_KEY, JSON.stringify(s)); }
+  } catch {
+    // not remembered
+  }
+}
