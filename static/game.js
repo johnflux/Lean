@@ -1591,6 +1591,7 @@ let rawStuck = false;
 function showRaw(on) {
   const box = $("goalRaw"), raw = on && rawLean();
   box.hidden = !raw;
+  $("enemy").style.minHeight = "";
   box.classList.toggle("stuck", rawStuck);
   $("leanRaw").classList.toggle("on", rawStuck);
   $("leanRaw").title = rawStuck ? "Hover: the goal as drawn · Click: back to it" : "Hover: the Lean, and what Lean says · Click: keep it on";
@@ -1603,7 +1604,11 @@ function showRaw(on) {
   // for both halves to be readable, each scrolling within it)
   const you = $("you"), from = you.classList.contains("hidden") ? $("goals") : you;
   box.style.top = `${from.offsetTop}px`;
-  box.style.height = `${Math.max(220, $("goals").offsetTop + $("goals").offsetHeight - from.offsetTop)}px`;
+  const h = Math.max(220, $("goals").offsetTop + $("goals").offsetHeight - from.offsetTop);
+  box.style.height = `${h}px`;
+  // (a board too short for it grows to hold it, its padding below kept)
+  const enemy = $("enemy"), below = enemy.clientHeight - ($("goals").offsetTop + $("goals").offsetHeight);
+  if (from.offsetTop + h + Math.max(below, 10) > enemy.clientHeight) enemy.style.minHeight = `${from.offsetTop + h + Math.max(below, 10)}px`;
 }
 $("leanRaw").addEventListener("mouseenter", () => showRaw(!rawStuck));
 $("leanRaw").addEventListener("mouseleave", () => showRaw(rawStuck));
