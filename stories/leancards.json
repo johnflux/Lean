@@ -1,6 +1,10 @@
 {
+  "laws-comm": {
+    "story": "Prove that order doesn't matter when you add: $a + b = b + a$, for every $a$ and $b$.\n\nYou can't check every $b$, so use **induction** on $b$: prove it for $b = 0$, then for $b + 1$, using **ih**, the fact that it's true for $b$. Like dominoes, that covers every number.\n\nTwo laws help: **zero_add** and **succ_add**. (They're proved the same way, by induction.)\n\n:::hint\n- Base case: **add_zero**, then **zero_add**, then **rfl**.\n- Step: **add_succ**, then **succ_add**, so both sides end in $+ 1$. Then **rw** with **ih**, then **rfl**.\n:::",
+    "recap": "True for $b = 0$, and true for $b + 1$ whenever it's true for $b$: so true for every $b$. From now on it's the card **add_comm**."
+  },
   "laws-assoc": {
-    "story": "Prove that brackets don't matter when you add: $(a + b) + c = a + (b + c)$. Written without brackets, $a + b + c$ means $(a + b) + c$.\n\nYou can't check every $c$, so use **induction** on $c$: prove it for $c = 0$, then for $c + 1$, using **ih**, the fact that it's true for $c$. Like dominoes, that covers every number.\n\n:::hint\n- Base case: **add_zero** on both sides, then **rfl**.\n- Step: **add_succ** until both sides end in $+ 1$, then **rw** with **ih**, then **rfl**.\n:::",
+    "story": "Prove that brackets don't matter when you add: $(a + b) + c = a + (b + c)$. Written without brackets, $a + b + c$ means $(a + b) + c$.\n\nInduction again, this time on $c$.\n\n:::hint\n- Base case: **add_zero** on both sides, then **rfl**.\n- Step: **add_succ** until both sides end in $+ 1$, then **rw** with **ih**, then **rfl**.\n:::",
     "recap": "True for $0$, and true for $c + 1$ whenever it's true for $c$: so true for every $c$. From now on it's the card **add_assoc**."
   },
   "laws-1": {

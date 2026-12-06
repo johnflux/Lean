@@ -16,4 +16,6 @@ theorem two_mul (a : ℕ) : 2 * a = a + a := Nat.two_mul a
 theorem add_zero (a : ℕ) : a + 0 = a := Nat.add_zero a
 -- (what adding one more does: how + is defined, so true by rfl)
 theorem add_succ (a b : ℕ) : a + (b + 1) = a + b + 1 := rfl
+theorem zero_add (a : ℕ) : 0 + a = a := Nat.zero_add a
+theorem succ_add (a b : ℕ) : a + 1 + b = a + b + 1 := Nat.add_right_comm a 1 b
 theorem mul_one (a : ℕ) : a * 1 = a := Nat.mul_one a

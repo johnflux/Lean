@@ -89,6 +89,10 @@ LAWS = {
                  "text": "Adding 0 changes nothing."},
     "add_succ": {"binders": "(a b : ℕ)", "statement": "a + (b + 1) = (a + b) + 1",
                  "text": "Adding one more gives one more."},
+    "zero_add": {"binders": "(a : ℕ)", "statement": "0 + a = a",
+                 "text": "Adding to 0 gives the same thing."},
+    "succ_add": {"binders": "(a b : ℕ)", "statement": "(a + 1) + b = (a + b) + 1",
+                 "text": "Adding one first or last, it's the same."},
 }
 
 # ---------- worlds ----------
@@ -164,7 +168,16 @@ _SWAP_WORLD = [
 
 _LAWS_WORLD = [
     {
-        **NAT, "id": "laws-assoc", "title": "Brackets", "theorem": None,
+        **NAT, "id": "laws-comm", "title": "Turn it round", "theorem": None,
+        "binders": "(a b : ℕ)", "statement": "a + b = b + a",
+        "learn": "Induction proves something for every number: for 0, then for b + 1 if it's true for b.",
+        "hint": "Induction on b. Base case: add_zero, then zero_add. Step: add_succ, then succ_add, then ih.",
+        "cards": ["induction", "add_zero", "zero_add", "add_succ", "succ_add", "rw", "rfl"],
+        "solution": [IND("b"), L("add_zero", "a"), L("zero_add", "a"), RFL,
+                     L("add_succ", "a", "b"), L("succ_add", "b", "a"), RW("ih"), RFL],
+    },
+    {
+        **NAT, "id": "laws-assoc", "title": "Any brackets", "theorem": None,
         "binders": "(a b c : ℕ)", "statement": "a + b + c = a + (b + c)",
         "learn": "Induction proves something for every number: for 0, then for c + 1 if it's true for c.",
         "hint": "Induction on c. Base case: add_zero twice. Step: add_succ until the + 1s are outside, then ih.",
