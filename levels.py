@@ -1357,6 +1357,8 @@ for _k, (_world, _number, _lvl, _total, _parent) in enumerate(_ALL):
     _next = next((x for x in _ALL[_k + 1:] if not x[2].get("bonus")), None)
     _prev = next((x for x in reversed(_ALL[:_k]) if not x[2].get("bonus")), None)
     _branch = [x[2]["id"] for x in _ALL[_k + 1:] if x[4] == _lvl["id"]]
+    # (a bonus level: the next bonus off the same level, if there's one)
+    _sib = next((x[2]["id"] for x in _ALL[_k + 1:] if _parent and x[4] == _parent), None)
     LEVELS[_lvl["id"]] = {
         **_lvl,
         "world": _world,
@@ -1367,6 +1369,7 @@ for _k, (_world, _number, _lvl, _total, _parent) in enumerate(_ALL):
         "next": _next[2]["id"] if _next else None,
         "world_end": _next is None or _next[0] != _world,
         **({"parent": _parent} if _parent else {}),
+        **({"next_bonus": _sib} if _sib else {}),
         **({"branch": _branch[0]} if _branch else {}),
         # (every bonus off it, with its title, for the win screen's buttons)
         **({"branches": [{"id": b, "title": next(x[2]["title"] for x in _ALL if x[2]["id"] == b)} for b in _branch]}

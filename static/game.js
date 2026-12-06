@@ -2028,10 +2028,11 @@ function showWin({ world, script, unlock = "", text = "", score = null }) {
   $("winText").innerHTML = text;
   $("nextBtn").classList.toggle("hidden", !S.level.next);
   $("nextBtn").textContent = world ? "Next world →" : "Next level →";
-  // (an optional level branching off this one: offered, not in the way)
-  // (one button each, when there are several)
-  setHTML($("bonusBtns"), (S.level.branches ?? []).map((b) =>
-    `<button class="bonus" data-level="${esc(b.id)}" title="An optional level that branches off this one: ${esc(b.title)}">★ ${S.level.branches.length > 1 ? esc(b.title) : "Bonus level"}</button>`).join(""));
+  // (the optional levels branching off this one: one button, to the first
+  // not yet solved; on a bonus level, on to the next bonus off the same one)
+  const solved = solvedLevels(), branches = S.level.branches ?? [];
+  const bonus = S.level.next_bonus ?? (branches.find((b) => !solved.has(b.id)) ?? branches[0])?.id;
+  setHTML($("bonusBtns"), bonus ? `<button class="bonus" data-level="${esc(bonus)}" title="An optional level that branches off ${S.level.next_bonus ? "the same level" : "this one"}">★ ${S.level.next_bonus ? "Next bonus level" : "Bonus level"} →</button>` : "");
   $("win").classList.remove("hidden");
   celebrate(world ? 70 : 34);
   // (and more confetti, raining down over the box)
