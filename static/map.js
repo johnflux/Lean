@@ -1,6 +1,8 @@
 // The map: first every game, dealt out as cards; then a game's worlds,
 // laid out by what builds on what, each opening into its levels. Progress
-// lives in this browser only (see progress.js). ?game=… picks the game.
+// lives in this browser only (see progress.js). The front page is our own
+// game, Lean Cards; ?game=… picks another, and ?others lists the rest (the
+// imported games, not yet tested with cards).
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -34,7 +36,8 @@ function showHome() {
   const solved = solvedLevels();
   const deck = $("deck");
   deck.classList.remove("leaving");
-  deck.innerHTML = GAMES.map((g, i) => {
+  const others = GAMES.filter((g) => g.id !== "leancards");
+  deck.innerHTML = others.map((g, i) => {
     const done = g.levels.filter((id) => solved.has(id)).length;
     // The cover whole, never cropped; a blurred copy of it fills any space
     // its shape leaves.
@@ -60,7 +63,7 @@ function showHome() {
   // Pick up where you left off.
   const last = store.get("leancards.lastLevel");
   const r = $("resume");
-  const g = last && GAMES.find((x) => x.levels.includes(last));
+  const g = last && others.find((x) => x.levels.includes(last));
   r.classList.toggle("hidden", !g);
   if (g) {
     r.href = play(last);
@@ -100,12 +103,15 @@ document.addEventListener("click", (e) => {
   setTimeout(() => go(card.dataset.game), calm ? 0 : 520);
 });
 
+// (null: the list of other games; ours is the front page, "/")
 function go(gameId) {
-  history.pushState({}, "", gameId ? `?game=${encodeURIComponent(gameId)}` : "/");
+  history.pushState({}, "", gameId === "leancards" ? "/" : gameId ? `?game=${encodeURIComponent(gameId)}` : "?others");
   route();
 }
 addEventListener("popstate", route);
 $("backHome").addEventListener("click", (e) => { e.preventDefault(); go(null); });
+$("othersLink").addEventListener("click", (e) => { e.preventDefault(); go(null); });
+$("homeBack").addEventListener("click", (e) => { e.preventDefault(); go("leancards"); });
 
 // ---------- a game's worlds ----------
 
@@ -116,7 +122,10 @@ let STATES = {};    // world id -> {n, done, broken, complete}
 
 async function showGame(gameId) {
   GAME = await fetch(`/api/levels?game=${encodeURIComponent(gameId)}`).then((r) => r.json());
-  if (GAME.error) return go(null);
+  if (GAME.error) return go("leancards");
+  // (ours: a way to the others; theirs: back to the list of them)
+  $("backHome").classList.toggle("hidden", gameId === "leancards");
+  $("othersLink").classList.toggle("hidden", gameId !== "leancards");
   store.set("leancards.lastGame", gameId);
   PROSE_BASE = gameId === "leancards" ? "" : `/game-assets/${encodeURIComponent(gameId)}`;
   document.title = `${GAME.title} · Lean Cards`;
@@ -451,7 +460,7 @@ addEventListener("keydown", (e) => { if (e.key === "Escape") closePanel(); });
 async function route() {
   if (!GAMES) GAMES = await fetch("/api/games").then((r) => r.json());
   await PROSE_READY;
-  const gameId = new URLSearchParams(location.search).get("game");
-  if (gameId) showGame(gameId); else showHome();
+  const q = new URLSearchParams(location.search);
+  if (q.has("others")) showHome(); else showGame(q.get("game") || "leancards");
 }
 route();
