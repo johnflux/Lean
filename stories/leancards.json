@@ -47,104 +47,68 @@
     "story": "Meet **ε**. It isn't $0$, but $ε^2 = 0$. No ordinary number does that, but nothing in the laws forbids it.\n\nWhat is $(a + ε)^2$?\n\n:::hint\n**add_sq**, then **rw** with **hε**.\n:::",
     "recap": "$(a + ε)^2 = a^2 + 2aε$. Keep going and you'd find $(a + ε)^3 = a^3 + 3a^2ε$ and $(a + ε)^4 = a^4 + 4a^3ε$.\n\nThe number in front of $ε$ is the **derivative**: of $a^2$, $a^3$, $a^4$. These are **dual numbers**, and computers really use them to work out derivatives. It's called automatic differentiation."
   },
-  "swap-2": {
-    "story": "Above the goal are your **facts**: things you're told are true, and may use. $h : x = 3$ says $x$ is $3$.\n\nSo wherever there's an $x$, you can write $3$ instead. That's what **rw** (rewrite) does. Pick up **rw**, then click a fact to use it: the goal shows what it would swap.\n\n**rfl** does plain sums for you: it knows that $3 + 3 = 6$. It won't do algebra, though.\n\n:::hint\nPlay **rw** with $h$. Then **rfl**.\n:::",
-    "recap": "We swapped $x$ for $3$ with **rw**, and **rfl** checked that $3 + 3 = 6$."
+  "parity-1": {
+    "story": "Some numbers split into two equal halves: $14$ sweets share fairly between two people. Those are the **even** numbers. To prove $14$ is even, say how: $14 = ? + ?$",
+    "recap": "$14 = 7 + 7$. To prove something exists, you named it: **7**."
   },
-  "swap-3": {
-    "story": "Two facts this time. A swap only works on something that's in the goal, and there's no $x$ in $y = 5$.\n\nSo which swap opens the way for the next one?\n\n:::hint\nSwap $y$ for $x + 1$ with $h1$. Now there is an $x$, for $h2$.\n:::",
-    "recap": "One swap made the next possible:\n\n- $h1$: $y$ became $x + 1$\n- $h2$: $x$ became $4$\n- **rfl**: $4 + 1 = 5$"
+  "parity-1b": {
+    "story": "$15$ sweets won't share fairly: one is left over. **Odd** means one more than twice something.",
+    "recap": "$15 = 2 × 7 + 1$."
   },
-  "swap-4": {
-    "story": "You never find out what $a$ and $b$ are. You don't need to.\n\n$h1$ says that $a + b$, taken as one piece, is $10$. A swap can replace a whole chunk at once.\n\n:::hint\nSwap $c$ for $a + b$ with $h2$. Then swap $a + b$ for $10$ with $h1$.\n:::",
-    "recap": "We never found $a$ or $b$: $a + b$ was swapped for $10$ as one piece.\n\n- $h2$: $c + c$ became $(a + b) + (a + b)$\n- $h1$: that became $10 + 10$, and **rfl** did the sum"
+  "parity-2": {
+    "story": "Add two even numbers. Is the answer always even? You can't check every pair: you have to know *why*.\n\nYou don't know what $a$ and $b$ are. But $a$ is even, so $a = r + r$ for some $r$. Unpack that.",
+    "recap": "$a + b = (r + s) + (r + s)$. Even plus even is even, for every pair at once. **even_add_even** is yours."
   },
-  "swap-5": {
-    "story": "A fact says two things are equal, and equal works both ways round. $h1 : c = a + b$ lets you swap $c$ for $a + b$, **or** $a + b$ for $c$.\n\nHere both ways fit the goal, and only one helps. Click a fact again to flip it the other way round.\n\n:::hint\nYou know what $c$ is ($h2$), but not what $a + b$ is. So turn $a + b$ into $c$: use $h1$ backwards ($← h1$), then $h2$.\n:::",
-    "recap": "Facts work both ways round:\n\n- $← h1$: $a + b$ became $c$, so the goal was $c + c = 14$\n- $h2$: each $c$ became $7$, and $7 + 7 = 14$"
+  "parity-2b": {
+    "story": "Even plus odd: odd, surely. Prove it.",
+    "recap": "$(r + r) + (2k + 1) = 2(r + k) + 1$."
   },
-  "swap-6": {
-    "story": "A new card: **exact**. It finishes the goal when the goal says exactly what one of your facts says, word for word.\n\n(The game may write $×$ as a dot: $d · d$ means $d × d$.)\n\n:::hint\nSwap $a$ for $b + c$. The goal is now $h2$: play **exact** with $h2$.\n:::",
-    "recap": "After one swap the goal was exactly $h2$, so **exact** finished it. (Swapping with $h2$ and then **rfl** works too; **exact** saves a move.)"
+  "parity-3": {
+    "story": "Two odd numbers each have one left over. Add them, and the two spares pair up.",
+    "recap": "$(2j + 1) + (2k + 1) = (j + k + 1) + (j + k + 1)$. Odd plus odd is even: **odd_add_odd**."
   },
-  "swap-7": {
-    "story": "You don't know $x$, so you can't work the sum out.\n\nBut you don't have to: $h1$ already says $x + y = 10$. Can you make the goal look like $h1$?\n\n:::hint\nThe goal has a $3$ where $h1$ has a $y$. $h2$ backwards swaps the $3$ for $y$.\n:::",
-    "recap": "Instead of working anything out, we turned the goal into a fact:\n\n- $← h2$: the $3$ became $y$\n- the goal was then exactly $h1$"
+  "parity-3b": {
+    "story": "Odd plus even, the other way round.",
+    "recap": "$(2j + 1) + (s + s) = 2(j + s) + 1$."
   },
-  "swap-8": {
-    "story": "Everything at once. Most swaps don't fit the goal as it is: try the cards and see. Only one does.\n\nAfter that, keep going: each swap opens up the next.\n\n:::hint\nOnly $h3$ backwards fits at first: the $5$ becomes $y$. Now the goal has $x + y$ in it, and that's in $h1$.\n:::\n\n:::example The whole route\n$← h3$, then $h1$, $h2$, $h3$, and **rfl** checks $2 × 5 = 10$.\n:::",
-    "recap": "We solved it backwards, then forwards:\n\n- $← h3$: $5$ became $y$, so the goal had $x + y$ in it\n- $h1$, $h2$, $h3$: $x + y$ became $z$, then $2 × y$, then $2 × 5$\n- **rfl**: $2 × 5 = 10$"
+  "parity-4": {
+    "story": "Every number you've met so far was even or odd. Is *every* number? There are infinitely many to check.\n\nInduction checks them all: show $0$ is, then show that if $n$ is, so is $n + 1$.",
+    "recap": "$0$ is even; after an even number comes an odd one, and after an odd one an even one. So every number is even or odd: **even_or_odd**."
   },
-  "rules-6": {
-    "story": "You've used the laws all along. But why are they true? To find out, start from nothing.\n\nIn this world, a number is built from just two things: $0$, and **succ** (\"the next one\"). $succ 0$ is the number after $0$, which we call $1$. $succ (succ 0)$ is $2$, and so on.\n\nNothing else is known: not the laws, not even $1 + 1 = 2$. **rfl** can't do sums here. Everything comes from **rules**, which say what the symbols mean. The first says $1 = succ 0$.\n\n:::hint\nPlay the rule **one_eq_succ_zero** on the $1$. Then **rfl**.\n:::",
-    "recap": "$1$ is just a name for $succ 0$, the number after $0$."
+  "parity-4b": {
+    "story": "Obviously $7$ isn't even. But how do you *prove* something isn't so? Suppose it is, and show that's impossible.",
+    "recap": "If $7 = r + r$, then $r$ would be $3½$. No whole number works. That's proof by contradiction."
   },
-  "rules-7": {
-    "story": "Addition is defined by two rules. The first, **add_zero**, says adding $0$ changes nothing: $a + 0 = a$.\n\nIn ordinary arithmetic you'd never think twice about it. Here it's part of what $+$ means.\n\nCards can be played as often as you like.\n\n:::hint\nUse **add_zero** on each $+ 0$. Then **rfl**.\n:::",
-    "recap": "**add_zero**, twice: $a + 0$ became $a$, and $b + 0$ became $b$."
+  "parity-5": {
+    "story": "$3^2 = 9$, $5^2 = 25$, $7^2 = 49$: odd squares look odd. Is that always so? Algebra will say, and tell you why.",
+    "recap": "$(2k + 1)^2 = 4k^2 + 4k + 1 = 2(2k^2 + 2k) + 1$. Odd squared is odd: **odd_sq**."
   },
-  "two-plus-two": {
-    "story": "This says $2 + 2 = 4$, spelled out: $2$ is $succ (succ 0)$ and $4$ is $succ (succ (succ (succ 0)))$.\n\nYou need the second rule of addition, **add_succ**: $a + succ b = succ (a + b)$. Adding one more than $b$ gives one more than $a + b$. It moves a **succ** out of the second number.\n\nDo that until the second number is $0$, and **add_zero** finishes the job.\n\n:::hint\n1. **add_succ** on the whole left side.\n2. **add_succ** again, on the sum inside.\n3. **add_zero**, then **rfl**.\n:::",
-    "recap": "We proved $2 + 2 = 4$ from the two rules of $+$ alone:\n\n- **add_succ**, twice, moved each $succ$ out of the second $2$\n- **add_zero** finished it"
+  "parity-5b": {
+    "story": "And even numbers squared?",
+    "recap": "$(r + r)^2 = 4r^2 = 2r^2 + 2r^2$."
   },
-  "rules-8": {
-    "story": "Prove that adding $1$ gives the next number, and it becomes your own card, **add_one**.\n\nRemember that $1$ is just a name for $succ 0$.\n\n:::hint\n1. Turn the $1$ into $succ 0$.\n2. **add_succ** on $a + succ 0$.\n3. **add_zero** on what's inside.\n:::",
-    "recap": "We proved $a + 1 = succ a$ from the rules:\n\n- $1$ is $succ 0$\n- **add_succ**: $a + succ 0$ is $succ (a + 0)$\n- **add_zero**: that's $succ a$"
+  "parity-6": {
+    "story": "A number is even or odd. Could one be **both**? Suppose so, and find the clash.",
+    "recap": "$n = r + r$ and $n = 2k + 1$ can't both hold: one is even and one leaves a remainder. **not_even_and_odd** is yours."
   },
-  "add-1": {
-    "story": "In Laws World, $0 + n = n$ was obvious. Here the rules only say what happens with $0$ on the **right**: $a + 0 = a$. With $0$ on the left, no rule fits.\n\nThe way through is **induction**:\n\n1. **Base case:** prove it when $n$ is $0$.\n2. **Step:** prove it for $succ n$, assuming it's true for $n$. That assumption is a fact, called $ih$.\n\n:::example Why that covers every number\nThe base case proves it for $0$. The step then says: true for $0$, so true for $1$; true for $1$, so true for $2$; and so on, like a row of dominoes.\n:::\n\n:::hint\nPlay **induction** on $n$. Base case: **add_zero**, **rfl**. Step: **add_succ**, then **rw** with $ih$, then **rfl**.\n:::",
-    "recap": "We proved $0 + n = n$ by induction:\n\n- **Base case:** $0 + 0 = 0$, by **add_zero**\n- **Step:** $0 + succ n = succ (0 + n)$, by **add_succ**; then $ih$ says $0 + n = n$"
+  "parity-6b": {
+    "story": "Could a number be neither even nor odd? You've proved enough to answer.",
+    "recap": "Every number is even or odd, so it can't be neither."
   },
-  "add-2": {
-    "story": "Now a **succ** on the first number: $succ a + b = succ (a + b)$.\n\nThe rules only ever unpack the number on the **right** of a $+$. So which number should induction be on?\n\n:::hint\nInduction on $b$. In the step, use **add_succ** on both sides, with $ih$ in between.\n:::",
-    "recap": "We proved $succ a + b = succ (a + b)$ by induction on $b$, the number the rules unpack."
+  "parity-7": {
+    "story": "If $n^2$ is even, is $n$ even? There's no number to unpack from $n$.\n\nTurn it round: if $n$ **isn't** even, then $n^2$ isn't either. That way round, you already know everything you need.",
+    "recap": "Odd $n$ gives odd $n^2$, and $n^2$ can't be both. So if $n^2$ is even, $n$ is: **even_of_sq_even**. Turning it round is called the **contrapositive**."
   },
-  "add-3": {
-    "story": "The very first law of Laws World. Now prove it.\n\nYour theorems **zero_add** and **succ_add** are cards now, and they're exactly what this induction needs.\n\n:::hint\nInduction on $b$. Base case: **add_zero** on one side, **zero_add** on the other. Step: **add_succ**, **succ_add**, then $ih$.\n:::\n\nRefresher\n\n- [[zero_add]]: $0 + n = n$\n- [[succ_add]]: $succ a + b = succ (a + b)$",
-    "recap": "We proved $a + b = b + a$ by induction on $b$:\n\n- **Base case:** $a + 0 = 0 + a$, by **add_zero** and **zero_add**\n- **Step:** **add_succ** and **succ_add** pulled a $succ$ out of each side, then $ih$"
+  "parity-7b": {
+    "story": "If $a × a$ is even, $a$ is even. What about $a × b$? Must $a$ be even?",
+    "recap": "$3 × 2 = 6$ is even, but $3$ is odd. One counterexample is enough: the stronger claim is false."
   },
-  "add-4": {
-    "story": "Brackets. In Laws World, **add_assoc** was given. Here it's yours to prove.\n\n:::hint\nInduction on $c$, the last number. In the step, **add_succ** until no $succ$ is left inside a $+$, then $ih$.\n:::",
-    "recap": "We proved $(a + b) + c = a + (b + c)$ by induction on $c$."
+  "parity-8": {
+    "story": "The ancient Greeks believed every length was a fraction of a whole. Then someone looked at the diagonal of a square.\n\nIf $\\sqrt 2 = a/b$ then $a^2 = 2b^2$. Show no whole numbers do that.",
+    "recap": "From any pair you'd get a smaller one, and so on forever, which whole numbers can't do. So $\\sqrt 2$ isn't a fraction. This proof is about 2,400 years old."
   },
-  "add-5": {
-    "story": "No induction this time. With **add_comm** and **add_assoc** proved, you can play this just as you did in Laws World.\n\n:::hint\nOpen the brackets with **add_assoc**, turn $b + c$ round, close them with **add_assoc** backwards.\n:::",
-    "recap": "We proved $(a + b) + c = (a + c) + b$ from theorems alone: **add_assoc**, **add_comm**, **add_assoc** backwards."
-  },
-  "add-6": {
-    "story": "Laws World's Shuffle again, now with your own theorems.\n\n:::hint\n**add_assoc** backwards, **add_comm** on $a + b$, **add_assoc** forwards.\n:::",
-    "recap": "We proved $a + (b + c) = b + (a + c)$: bring $a$ and $b$ together, turn them round, put the brackets back."
-  },
-  "mul-1": {
-    "story": "Multiplication has two rules too:\n\n- **mul_zero**: $a × 0 = 0$\n- **mul_succ**: $a × succ b = a × b + a$. One more lot of $a$.\n\n:::hint\nTurn the $1$ into $succ 0$, then **mul_succ**, **mul_zero** and **zero_add**.\n:::",
-    "recap": "We proved $a × 1 = a$ from the rules of $×$ and **zero_add**."
-  },
-  "mul-2": {
-    "story": "$0 × n = 0$ isn't a rule: the rules only unpack the number on the right. Induction again.\n\n:::hint\nInduction on $n$. In the step: **mul_succ**, then $ih$, then **add_zero**.\n:::",
-    "recap": "We proved $0 × n = 0$ by induction on $n$."
-  },
-  "mul-3": {
-    "story": "$1 × n = n$. Induction, with a card from Counting World doing the key step.\n\n:::hint\nInduction on $n$. In the step: **mul_succ**, $ih$, and then you have $n + 1$: **add_one** turns it into $succ n$.\n:::\n\nRefresher: [[add_one]]: $a + 1 = succ a$",
-    "recap": "We proved $1 × n = n$ by induction; **add_one** finished the step."
-  },
-  "mul-4": {
-    "story": "Multiplying out a bracket: the law **mul_add** from Laws World, now proved from the rules.\n\n:::hint\nInduction on $c$. In the step: unpack every $succ$, use $ih$, and then fix the brackets with **add_assoc**.\n:::",
-    "recap": "We proved $a × (b + c) = a × b + a × c$ by induction on $c$."
-  },
-  "mul-5": {
-    "story": "A $succ$ on the left of a $×$: $succ a × b = a × b + b$.\n\n:::hint\nInduction on $b$. Unpack every $succ$ you can, use $ih$, then swap the last two pieces with **add_right_comm**.\n:::",
-    "recap": "We proved $succ a × b = a × b + b$ by induction on $b$."
-  },
-  "mul-6": {
-    "story": "The same shape as **add_comm**. **zero_mul** and **succ_mul** play the parts that **zero_add** and **succ_add** played there.\n\n:::hint\nInduction on $b$. Base case: **mul_zero** and **zero_mul**. Step: **mul_succ**, **succ_mul**, then $ih$.\n:::",
-    "recap": "We proved $a × b = b × a$ by induction, just as for $+$."
-  },
-  "mul-7": {
-    "story": "Don't prove this one from scratch: turn it into something you've already proved.\n\n:::hint\nTurn the product round with **mul_comm** so **mul_add** fits. Then turn each piece back.\n:::",
-    "recap": "We proved $(a + b) × c = a × c + b × c$ by turning it into **mul_add**."
-  },
-  "mul-8": {
-    "story": "The last law of arithmetic. With **mul_add** in hand, one induction does it.\n\n:::hint\nInduction on $c$. In the step: **mul_succ**, $ih$, **mul_succ** again, and **mul_add** finishes it.\n:::",
-    "recap": "We proved $(a × b) × c = a × (b × c)$: the last law of arithmetic, built from nothing but $0$ and $succ$."
+  "parity-8b": {
+    "story": "Does the same argument work for $\\sqrt 3$? For $\\sqrt 5$? Even meant \"divisible by 2\". Try \"divisible by $p$\", for any prime $p$.",
+    "recap": "The square root of every prime is irrational. Euclid's fact, that a prime dividing $n^2$ divides $n$, did the work that \"even\" did for 2."
   }
 }

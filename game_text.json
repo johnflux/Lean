@@ -1,32 +1,20 @@
 {
   "_about": "Our own short text for each game's page, shown in place of the game's long introduction (which stays available, collapsed). intro: what the game is, in a few sentences. before: what to know first. Markdown, $…$ for maths. emblem: the game's mark on its page (a glyph, with characters orbiting it). prereq: a few words for the pill. worlds: per world id, a symbol and a one-line subtitle. levels: per level id, the header shown above the board — title, up to two lines (the second quieter), and an optional note under the numbers.",
   "leancards": {
-    "intro": "Start with the maths you already trust: rearrange with the laws from school, and swap things for what they equal. Then find out where those laws come from, building numbers from nothing. Every theorem you prove becomes a card for the levels after it.",
+    "intro": "Start with the maths you already trust: the laws from school, where they come from, and where they break. Then even and odd numbers, all the way to the oldest proof there is: √2 isn't a fraction. Every theorem you prove becomes a card for the levels after it.",
     "emblem": {
       "glyph": "∀",
       "orbit": "∃=+×→≤ε∞"
     },
     "prereq": "No prerequisites",
     "worlds": {
-      "Swap World": {
-        "symbol": "⇄",
-        "subtitle": "Swap things for what they equal until both sides match."
-      },
       "Laws World": {
         "symbol": "ab",
         "subtitle": "Discover the laws of numbers, where they break, and what else obeys them."
       },
-      "Counting World": {
-        "symbol": "0",
-        "subtitle": "Numbers from 0 and \"the next one\", and the two rules of +."
-      },
-      "Addition World": {
-        "symbol": "+",
-        "subtitle": "Induction: prove that order and brackets don't matter for +."
-      },
-      "Multiplication World": {
-        "symbol": "×",
-        "subtitle": "Build × from + and prove its laws."
+      "Parity World": {
+        "symbol": "2n",
+        "subtitle": "Even and odd, all the way to √2."
       },
       "Limits World": {
         "symbol": "lim",

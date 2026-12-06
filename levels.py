@@ -115,65 +115,6 @@ def base(level):
     levels on the same numbers."""
     return level.get("base") or ("mathlib" if level.get("mathlib") else "peano")
 
-_SWAP_WORLD = [
-    {
-        **NAT, "id": "swap-2", "title": "Swap", "theorem": None,
-        "binders": "(x : ℕ) (h : x = 3)", "statement": "x + x = 6",
-        "learn": "rw swaps something for what a fact says it equals.",
-        "hint": "h says x is 3. Swap every x for 3, then rfl does the sum.",
-        "cards": ["rw", "rfl"],
-        "solution": [RW("h"), RFL],
-    },
-    {
-        **NAT, "id": "swap-3", "title": "One at a time", "theorem": None,
-        "binders": "(x y : ℕ) (h1 : y = x + 1) (h2 : x = 4)", "statement": "y = 5",
-        "learn": "You can only swap what's in the goal: one swap can make the next one possible.",
-        "hint": "There's no x in the goal yet. Get rid of y first.",
-        "cards": ["rw", "rfl"],
-        "solution": [RW("h1"), RW("h2"), RFL],
-    },
-    {
-        **NAT, "id": "swap-4", "title": "A whole chunk", "theorem": None,
-        "binders": "(a b c : ℕ) (h1 : a + b = 10) (h2 : c = a + b)", "statement": "c + c = 20",
-        "learn": "You never find out what a and b are, and you don't need to: a + b swaps as one piece.",
-        "hint": "Swap c for a + b, then swap a + b for 10.",
-        "cards": ["rw", "rfl"],
-        "solution": [RW("h2"), RW("h1"), RFL],
-    },
-    {
-        **NAT, "id": "swap-5", "title": "The other way", "theorem": None,
-        "binders": "(a b c : ℕ) (h1 : c = a + b) (h2 : c = 7)", "statement": "c + (a + b) = 14",
-        "learn": "A fact works both ways round: c = a + b also lets you swap a + b for c.",
-        "hint": "You know what c is, but not a + b. Use h1 backwards, so both pieces are c.",
-        "cards": ["rw", "rfl"],
-        "solution": [RW("h1", True), RW("h2"), RFL],
-    },
-    {
-        **NAT, "id": "swap-6", "title": "Already known", "theorem": None,
-        "binders": "(a b c d : ℕ) (h1 : a = b + c) (h2 : b + c = d * d)", "statement": "a = d * d",
-        "learn": "exact finishes when the goal is exactly one of your facts.",
-        "hint": "One swap turns the goal into h2.",
-        "cards": ["rw", "exact", "rfl"],
-        "solution": [RW("h1"), EXACT("h2")],
-    },
-    {
-        **NAT, "id": "swap-7", "title": "Into a fact", "theorem": None,
-        "binders": "(x y : ℕ) (h1 : x + y = 10) (h2 : y = 3)", "statement": "x + 3 = 10",
-        "learn": "You don't know x, so you can't work it out. Make the goal look like a fact instead.",
-        "hint": "The goal is h1 with a 3 where h1 has a y. Use h2 backwards.",
-        "cards": ["rw", "exact", "rfl"],
-        "solution": [RW("h2", True), EXACT("h1")],
-    },
-    {
-        **NAT, "id": "swap-8", "title": "Detective", "theorem": None,
-        "binders": "(x y z : ℕ) (h1 : x + y = z) (h2 : z = 2 * y) (h3 : y = 5)", "statement": "x + 5 = 10",
-        "learn": "Everything at once: backwards, a whole chunk, and one at a time.",
-        "hint": "Nothing fits the goal as it is, except one fact used backwards.",
-        "cards": ["rw", "exact", "rfl"],
-        "solution": [RW("h3", True), RW("h1"), RW("h2"), RW("h3"), RFL],
-    },
-]
-
 _LAWS_WORLD = [
     {
         # Three goals at once (the opening splits the ∧), and a strict rfl:
@@ -325,175 +266,6 @@ _LAWS_WORLD = [
         "hint": "add_sq, then the fact about ε.",
         "cards": ["add_sq", "sq", "mul_add", "add_mul", "add_zero", "rw", "rfl"],
         "solution": [L("add_sq", "a", "ε"), RW("hε"), L("add_zero", "a ^ 2"), RFL],
-    },
-]
-
-_COUNTING_WORLD = [
-    {
-        "id": "rules-6", "title": "What is 1?", "theorem": None,
-        "binders": "(x : N)", "statement": "succ 0 + x = 1 + x",
-        "learn": "These numbers are built from 0 and succ (\"the next one\"). Rule cards say what things mean: 1 is succ 0.",
-        "hint": "Rewrite 1 as succ 0.",
-        "cards": ["one_eq_succ_zero", "rfl"],
-        "solution": [L("one_eq_succ_zero"), RFL],
-    },
-    {
-        "id": "rules-7", "title": "Adding zero", "theorem": None,
-        "binders": "(a b : N)", "statement": "(a + 0) + (b + 0) = a + b",
-        "learn": "Addition is defined by two rules. The first: adding 0 changes nothing. Cards can be played again and again.",
-        "hint": "Use add_zero on each + 0.",
-        "cards": ["add_zero", "rfl"],
-        "solution": [L("add_zero", "a"), L("add_zero", "b"), RFL],
-    },
-    {
-        "id": "two-plus-two", "title": "Two and two", "theorem": None,
-        "binders": "", "statement": "succ (succ 0) + succ (succ 0) = succ (succ (succ (succ 0)))",
-        "learn": "The second rule of addition: a + succ b = succ (a + b). With both rules, any sum works out.",
-        "hint": "Use add_succ to move a succ out of the second number, until it's 0.",
-        "cards": ["add_succ", "add_zero", "rfl"],
-        "solution": [L("add_succ", "succ (succ 0)", "succ 0"), L("add_succ", "succ (succ 0)", "0"),
-                     L("add_zero", "succ (succ 0)"), RFL],
-    },
-    {
-        "id": "rules-8", "title": "One more", "theorem": "add_one",
-        "binders": "(a : N)", "statement": "a + 1 = succ a",
-        "learn": "Adding 1 gives the next number. Prove it and it becomes your own card.",
-        "hint": "Turn 1 into succ 0 first.",
-        "cards": ["one_eq_succ_zero", "add_zero", "add_succ", "rfl"],
-        "solution": [L("one_eq_succ_zero"), L("add_succ", "a", "0"), L("add_zero", "a"), RFL],
-    },
-]
-
-_ADDITION_WORLD = [
-    {
-        "id": "add-1", "title": "Induction", "theorem": "zero_add",
-        "binders": "(n : N)", "statement": "0 + n = n",
-        "learn": "Induction: prove it for 0, then prove it for succ n assuming it's true for n (that assumption is ih).",
-        "hint": "Play induction on n. In the second goal, add_succ then ih.",
-        "cards": ["induction", "rw", "add_zero", "add_succ", "rfl"],
-        "solution": [IND("n"), L("add_zero", "0"), RFL, L("add_succ", "0", "n"), RW("ih"), RFL],
-    },
-    {
-        "id": "add-2", "title": "Which variable?", "theorem": "succ_add",
-        "binders": "(a b : N)", "statement": "succ a + b = succ (a + b)",
-        "learn": "The rules only unfold the right-hand number of a +, so do induction on the one on the right.",
-        "hint": "Induction on b.",
-        "cards": ["induction", "rw", "add_zero", "add_succ", "rfl"],
-        "solution": [IND("b"), L("add_zero", "succ a"), L("add_zero", "a"), RFL,
-                     L("add_succ", "succ a", "b"), RW("ih"), L("add_succ", "a", "b"), RFL],
-    },
-    {
-        "id": "add-3", "title": "Order doesn't matter", "theorem": "add_comm",
-        "binders": "(a b : N)", "statement": "a + b = b + a",
-        "learn": "Your own theorems are cards now. zero_add and succ_add are exactly what this induction needs.",
-        "hint": "Induction on b. Unfold both sides of each goal until they match.",
-        "cards": ["induction", "rw", "add_zero", "add_succ", "zero_add", "succ_add", "rfl"],
-        "solution": [IND("b"), L("add_zero", "a"), L("zero_add", "a"), RFL,
-                     L("add_succ", "a", "b"), L("succ_add", "b", "a"), RW("ih"), RFL],
-    },
-    {
-        "id": "add-4", "title": "Brackets", "theorem": "add_assoc",
-        "binders": "(a b c : N)", "statement": "(a + b) + c = a + (b + c)",
-        "learn": "Brackets matter until you've proved they don't. Induction on the last number again.",
-        "hint": "Induction on c; add_succ three times in the second goal.",
-        "cards": ["induction", "rw", "add_zero", "add_succ", "rfl"],
-        "solution": [IND("c"), L("add_zero", "a + b"), L("add_zero", "b"), RFL,
-                     L("add_succ", "a + b", "c"), L("add_succ", "b", "c"), L("add_succ", "a", "b + c"),
-                     RW("ih"), RFL],
-    },
-    {
-        "id": "add-5", "title": "Standing on theorems", "theorem": "add_right_comm",
-        "binders": "(a b c : N)", "statement": "(a + b) + c = (a + c) + b",
-        "learn": "No induction needed: combine theorems you've already proved.",
-        "hint": "Open the brackets, swap b and c, close them again.",
-        "cards": ["add_assoc", "add_comm", "induction", "rfl"],
-        "solution": [L("add_assoc", "a", "b", "c"), L("add_comm", "b", "c"),
-                     L("add_assoc", "a", "c", "b", rev=True), RFL],
-    },
-    {
-        "id": "add-6", "title": "Aim carefully", "theorem": "add_left_comm",
-        "binders": "(a b c : N)", "statement": "a + (b + c) = b + (a + c)",
-        "learn": "add_comm can flip any +. Picking the right one is the whole proof.",
-        "hint": "Move the brackets so a and b are together, flip them, move the brackets back.",
-        "cards": ["add_assoc", "add_comm", "rfl"],
-        "solution": [L("add_assoc", "a", "b", "c", rev=True), L("add_comm", "a", "b"),
-                     L("add_assoc", "b", "a", "c"), RFL],
-    },
-]
-
-_MULTIPLICATION_WORLD = [
-    {
-        "id": "mul-1", "title": "Times one", "theorem": "mul_one",
-        "binders": "(a : N)", "statement": "a * 1 = a",
-        "learn": "Multiplication has two rules too: a × 0 = 0, and a × succ b = a × b + a.",
-        "hint": "1 is succ 0.",
-        "cards": ["one_eq_succ_zero", "mul_zero", "mul_succ", "zero_add", "rfl"],
-        "solution": [L("one_eq_succ_zero"), L("mul_succ", "a", "0"), L("mul_zero", "a"), L("zero_add", "a"), RFL],
-    },
-    {
-        "id": "mul-2", "title": "Zero times", "theorem": "zero_mul",
-        "binders": "(n : N)", "statement": "0 * n = 0",
-        "learn": "0 × n isn't a rule — the rules only unfold the right-hand number. Induction again.",
-        "hint": "Induction on n.",
-        "cards": ["induction", "rw", "mul_zero", "mul_succ", "add_zero", "rfl"],
-        "solution": [IND("n"), L("mul_zero", "0"), RFL, L("mul_succ", "0", "n"), RW("ih"), L("add_zero", "0"), RFL],
-    },
-    {
-        "id": "mul-3", "title": "One times", "theorem": "one_mul",
-        "binders": "(n : N)", "statement": "1 * n = n",
-        "learn": "add_one, from the very first world, is the key step here.",
-        "hint": "Induction on n. After ih, you'll have n + 1.",
-        "cards": ["induction", "rw", "mul_zero", "mul_succ", "add_one", "rfl"],
-        "solution": [IND("n"), L("mul_zero", "1"), RFL, L("mul_succ", "1", "n"), RW("ih"), L("add_one", "n"), RFL],
-    },
-    {
-        "id": "mul-4", "title": "Spreading out", "theorem": "mul_add",
-        "binders": "(a b c : N)", "statement": "a * (b + c) = a * b + a * c",
-        "learn": "A longer induction step: unfold both sides, use ih, then fix the brackets.",
-        "hint": "Induction on c. You'll need add_assoc at the end.",
-        "cards": ["induction", "rw", "add_zero", "add_succ", "mul_zero", "mul_succ", "add_assoc", "rfl"],
-        "solution": [IND("c"), L("add_zero", "b"), L("mul_zero", "a"), L("add_zero", "a * b"), RFL,
-                     L("add_succ", "b", "c"), L("mul_succ", "a", "b + c"), RW("ih"), L("mul_succ", "a", "c"),
-                     L("add_assoc", "a * b", "a * c", "a"), RFL],
-    },
-    {
-        "id": "mul-5", "title": "One more lot", "theorem": "succ_mul",
-        "binders": "(a b : N)", "statement": "succ a * b = a * b + b",
-        "learn": "Sometimes the induction step needs a theorem from another world: add_right_comm.",
-        "hint": "Induction on b. Unfold every succ you can, then swap the last two terms.",
-        "cards": ["induction", "rw", "add_zero", "add_succ", "mul_zero", "mul_succ", "add_right_comm", "rfl"],
-        "solution": [IND("b"), L("mul_zero", "succ a"), L("mul_zero", "a"), L("add_zero", "0"), RFL,
-                     L("mul_succ", "succ a", "b"), RW("ih"), L("mul_succ", "a", "b"),
-                     L("add_succ", "a * b + b", "a"), L("add_succ", "a * b + a", "b"),
-                     L("add_right_comm", "a * b", "b", "a"), RFL],
-    },
-    {
-        "id": "mul-6", "title": "Order doesn't matter, again", "theorem": "mul_comm",
-        "binders": "(a b : N)", "statement": "a * b = b * a",
-        "learn": "The same shape as add_comm — zero_mul and succ_mul play the parts zero_add and succ_add did.",
-        "hint": "Induction on b.",
-        "cards": ["induction", "rw", "mul_zero", "mul_succ", "zero_mul", "succ_mul", "rfl"],
-        "solution": [IND("b"), L("mul_zero", "a"), L("zero_mul", "a"), RFL,
-                     L("mul_succ", "a", "b"), L("succ_mul", "b", "a"), RW("ih"), RFL],
-    },
-    {
-        "id": "mul-7", "title": "From the other side", "theorem": "add_mul",
-        "binders": "(a b c : N)", "statement": "(a + b) * c = a * c + b * c",
-        "learn": "Don't prove it again — turn it into something you've already proved.",
-        "hint": "Flip the product so mul_add applies, then flip the pieces back.",
-        "cards": ["mul_comm", "mul_add", "induction", "rfl"],
-        "solution": [L("mul_comm", "a + b", "c"), L("mul_add", "c", "a", "b"), L("mul_comm", "c", "a"),
-                     L("mul_comm", "c", "b"), RFL],
-    },
-    {
-        "id": "mul-8", "title": "Last law", "theorem": "mul_assoc",
-        "binders": "(a b c : N)", "statement": "(a * b) * c = a * (b * c)",
-        "learn": "With mul_add in hand, the brackets of × fall to one induction.",
-        "hint": "Induction on c. mul_add finishes the second goal.",
-        "cards": ["induction", "rw", "mul_zero", "mul_succ", "mul_add", "rfl"],
-        "solution": [IND("c"), L("mul_zero", "a * b"), L("mul_zero", "b"), L("mul_zero", "a"), RFL,
-                     L("mul_succ", "a * b", "c"), RW("ih"), L("mul_succ", "b", "c"),
-                     L("mul_add", "a", "b * c", "b"), RFL],
     },
 ]
 
@@ -689,22 +461,349 @@ for _lvl in _LIMITS_WORLD:
         if _id == "nlinarith":
             _card["reuse"] = True
 
+# ---------- Parity World: even and odd, up to √2 ----------
+# Mathlib's own Even and Odd, on whole numbers: Even n means n = r + r for
+# some r, Odd n means n = 2 * k + 1 for some k. Cards are scripted, as in
+# Limits World; "Work it out" (omega) does any adding-up the facts allow.
+
+
+def _look(*what):
+    """Look inside: spell out Even / Odd (in the goal and every fact)."""
+    say = {"Even": "Even n means n = r + r, for some r", "Odd": "Odd n means n = 2 × k + 1, for some k"}
+    return {"name": "unfold", "title": "Look inside", "art": "Even n ⇔ ∃ r, n = r + r", "kind": "mirror",
+            "text": "Spell out what even or odd means.", "reuse": True, "when": {"any": "|".join(what)},
+            "help": "A number is even when it's something added to itself: 14 = 7 + 7. "
+                    "It's odd when it's one more than twice something: 15 = 2 × 7 + 1.",
+            "pickTitle": "Spell out…", "options": [{"label": say[w], "tactic": f"unfold {w} at *"} for w in what]}
+
+
+def _name(*ws, reuse=False):
+    """Name it: prove a "there is a number…" by naming one."""
+    return {"name": "use", "title": "Name it", "art": "∃ r", "kind": "power", "flies": True,
+            "pickTitle": "Which number?", "text": "Show there is a number by naming one.",
+            "help": "Even n says there's some r with n = r + r (odd: some k with n = 2 × k + 1). "
+                    "To prove it, name one: the goal then asks you to show your number works.",
+            **({"reuse": True} if reuse else {"once": "option"}),
+            "when": {"goal": "^(∃|Even|Odd)"},
+            "options": [{"label": w, "tactic": f"refine ⟨{w}, ?_⟩"} for w in ws]}
+
+
+def _unpack(*pairs):
+    """Unpack: a fact that says there is a number — give it a name."""
+    return {"name": "obtain", "title": "Unpack", "art": "∃ r ⇒ r", "kind": "power", "once": "option",
+            "pickTitle": "Unpack which fact?", "text": "A fact says there is such a number: give it a name.",
+            "help": "If you know a is even, there is some r with a = r + r. Unpack it: r gets a name, "
+                    "and that equation becomes a fact you can use.",
+            "options": [{"label": label, "tactic": tactic} for label, tactic in pairs]}
+
+
+def _suppose(label):
+    return {"name": "intro", "title": "Suppose", "art": "¬A: suppose A…", "kind": "power",
+            "text": "To show something can't happen, suppose it does, and find the clash.",
+            "help": "¬ A means \"A can't be true\". Prove it by supposing A and reaching something impossible: "
+                    "the goal then becomes False.",
+            "when": {"goal": "^¬"}, "options": [{"label": label, "tactic": "intro h"}]}
+
+
+def _apart(label, tactic):
+    return {"name": "obtain", "title": "Take apart", "art": "A ∧ B ⇒ A, B", "kind": "swap",
+            "text": "A fact that says two things: split it into two facts.",
+            "options": [{"label": label, "tactic": tactic}]}
+
+
+_WORK_OUT = {"name": "omega", "title": "Work it out", "art": "a = r + r ⊢ …", "kind": "finish", "reuse": True,
+             "text": "Finish anything that's just adding whole numbers up, using your facts. Or spot that your facts clash.",
+             "help": "Work it out does the adding up for you: if the goal follows from your facts by adding, "
+                     "subtracting and comparing whole numbers, it's done. It also spots facts that can't all be "
+                     "true at once, like n = r + r and n = 2 × k + 1. It can't multiply two unknowns together.",
+             "options": [{"label": "omega", "tactic": "omega"}]}
+_EXPAND = {"name": "ring", "title": "Expand", "art": "(x + y)² = x² + 2xy + y²", "kind": "finish", "reuse": True,
+           "text": "Finish an equation that's true by algebra: multiply out the brackets and collect terms.",
+           "help": "Expand multiplies out every bracket on both sides and collects terms. If the two sides then "
+                   "match, it's done. It only does algebra: it doesn't know your facts.",
+           "options": [{"label": "ring", "tactic": "ring"}]}
+_CLASH = {"name": "contradiction", "title": "Clash", "art": "A, ¬A", "kind": "finish", "reuse": True,
+          "text": "Finish when two of your facts say opposite things.",
+          "help": "If one fact says A and another says not A, they can't both be true, so this case can't happen. "
+                  "That finishes it.",
+          "options": [{"label": "contradiction", "tactic": "contradiction"}]}
+_SIDE = {"name": "left", "title": "Pick a side", "art": "A ∨ B", "kind": "power", "reuse": True,
+         "pickTitle": "Prove which side?", "when": {"goal": "∨"},
+         "text": "To prove \"A or B\", prove one of them.",
+         "help": "\"A ∨ B\" means A or B (or both). Choose the one you can prove. Choose wrong, and you're stuck.",
+         "options": [{"label": "Even", "tactic": "left"}, {"label": "Odd", "tactic": "right"}]}
+_EVEN_OR_ODD = {"name": "even_or_odd", "title": "Even or odd", "art": "Even n ∨ Odd n", "kind": "theorem",
+                "text": "Every number is even or odd (you proved it): split into the two cases.",
+                "help": "You proved every number is even or odd. Use it: one goal for when n is even (fact he), "
+                        "one for when it's odd (ho).",
+                "options": [{"label": "n is even or odd", "tactic": "rcases even_or_odd n with he | ho"}]}
+
+_PARITY_WORLD = [
+    {
+        "id": "parity-1", "title": "Even", "theorem": None, "mathlib": True,
+        "binders": "", "statement": "Even 14",
+        "learn": "A number is even when it's something added to itself. To prove that, name the something.",
+        "hint": "14 = ? + ?",
+        "cards": ["look", "name", "omega"],
+        "scripts": {"look": _look("Even"), "name": _name("2", "7", "14")},
+        "solution": [S("name", 1), S("omega")],
+    },
+    {
+        "id": "parity-1b", "title": "Odd", "theorem": None, "mathlib": True, "bonus": True,
+        "binders": "", "statement": "Odd 15",
+        "learn": "Odd: one more than twice something.",
+        "hint": "15 = 2 × ? + 1",
+        "cards": ["look", "name", "omega"],
+        "scripts": {"look": _look("Odd"), "name": _name("7", "8", "15")},
+        "solution": [S("name", 0), S("omega")],
+    },
+    {
+        "id": "parity-2", "title": "Even plus even", "theorem": "even_add_even", "mathlib": True,
+        "binders": "(a b : ℕ) (ha : Even a) (hb : Even b)", "statement": "Even (a + b)",
+        "learn": "A fact that says \"there is a number\" can be unpacked: give the number a name, and use it.",
+        "hint": "Unpack ha and hb. Then a + b = ? + ?",
+        "cards": ["look", "unpack", "name", "omega"],
+        "scripts": {"look": _look("Even"),
+                    "unpack": _unpack(("ha: a = r + r", "obtain ⟨r, hr⟩ := ha"), ("hb: b = s + s", "obtain ⟨s, hs⟩ := hb")),
+                    "name": _name("a + b", "r * s", "r + s")},
+        "solution": [S("unpack", 0), S("unpack", 1), S("name", 2), S("omega")],
+    },
+    {
+        "id": "parity-2b", "title": "Even plus odd", "theorem": None, "mathlib": True, "bonus": True,
+        "binders": "(a b : ℕ) (ha : Even a) (hb : Odd b)", "statement": "Odd (a + b)",
+        "learn": "Even plus odd: which number makes a + b = 2 × ? + 1?",
+        "hint": "a = r + r and b = 2k + 1.",
+        "cards": ["look", "unpack", "name", "omega"],
+        "scripts": {"look": _look("Even", "Odd"),
+                    "unpack": _unpack(("ha: a = r + r", "obtain ⟨r, hr⟩ := ha"), ("hb: b = 2 × k + 1", "obtain ⟨k, hk⟩ := hb")),
+                    "name": _name("r + k", "r + k + 1", "r * k")},
+        "solution": [S("unpack", 0), S("unpack", 1), S("name", 0), S("omega")],
+    },
+    {
+        "id": "parity-3", "title": "Odd plus odd", "theorem": "odd_add_odd", "mathlib": True,
+        "binders": "(a b : ℕ) (ha : Odd a) (hb : Odd b)", "statement": "Even (a + b)",
+        "learn": "Two odd numbers: the two spare 1s pair up.",
+        "hint": "(2j + 1) + (2k + 1) = ? + ?",
+        "cards": ["look", "unpack", "name", "omega"],
+        "scripts": {"look": _look("Even", "Odd"),
+                    "unpack": _unpack(("ha: a = 2 × j + 1", "obtain ⟨j, hj⟩ := ha"), ("hb: b = 2 × k + 1", "obtain ⟨k, hk⟩ := hb")),
+                    "name": _name("j + k", "j + k + 1", "2 * (j + k)")},
+        "solution": [S("unpack", 0), S("unpack", 1), S("name", 1), S("omega")],
+    },
+    {
+        "id": "parity-3b", "title": "Odd plus even", "theorem": None, "mathlib": True, "bonus": True,
+        "binders": "(a b : ℕ) (ha : Odd a) (hb : Even b)", "statement": "Odd (a + b)",
+        "learn": "The other way round. Same idea?",
+        "hint": "(2j + 1) + (s + s) = 2 × ? + 1",
+        "cards": ["look", "unpack", "name", "omega"],
+        "scripts": {"look": _look("Even", "Odd"),
+                    "unpack": _unpack(("ha: a = 2 × j + 1", "obtain ⟨j, hj⟩ := ha"), ("hb: b = s + s", "obtain ⟨s, hs⟩ := hb")),
+                    "name": _name("j + s + 1", "j + s", "j + 2 * s")},
+        "solution": [S("unpack", 0), S("unpack", 1), S("name", 1), S("omega")],
+    },
+    {
+        "id": "parity-4", "title": "Even or odd", "theorem": "even_or_odd", "mathlib": True,
+        "binders": "(n : ℕ)", "statement": "Even n ∨ Odd n",
+        "learn": "To prove something for every number: prove it for 0, then show each number's case gives the next.",
+        "hint": "Induction on n. For n + 1: was n even, or odd?",
+        "cards": ["induction", "cases", "side", "name", "omega"],
+        "scripts": {"cases": {"name": "rcases", "title": "Which is it?", "art": "A ∨ B ⇒ A | B", "kind": "swap",
+                              "text": "A fact says \"A or B\": take each case in turn.",
+                              "help": "ih says n is even or odd. You don't know which, so deal with both: "
+                                      "one goal where n = r + r, one where n = 2 × k + 1.",
+                              "options": [{"label": "ih: n is even, or odd", "tactic": "rcases ih with ⟨r, hr⟩ | ⟨k, hk⟩"}]},
+                    "side": _SIDE, "name": _name("0", "r", "r + 1", "k", "k + 1", reuse=True)},
+        "solution": [IND("n"), S("side", 0), S("name", 0), S("omega"),
+                     S("cases"), S("side", 1), S("name", 1), S("omega"),
+                     S("side", 0), S("name", 4), S("omega")],
+    },
+    {
+        "id": "parity-4b", "title": "Seven isn't even", "theorem": None, "mathlib": True, "bonus": True,
+        "binders": "", "statement": "¬ Even 7",
+        "learn": "To show something is impossible: suppose it, and find the clash.",
+        "hint": "Suppose 7 = r + r. What could r be?",
+        "cards": ["suppose", "unpack", "omega"],
+        "scripts": {"suppose": _suppose("Suppose 7 is even"), "unpack": _unpack(("h: 7 = r + r", "obtain ⟨r, hr⟩ := h"))},
+        "solution": [S("suppose"), S("unpack"), S("omega")],
+    },
+    {
+        "id": "parity-5", "title": "Odd squared", "theorem": "odd_sq", "mathlib": True,
+        "binders": "(n : ℕ) (h : Odd n)", "statement": "Odd (n ^ 2)",
+        "learn": "Algebra finds the number for you: multiply out (2k + 1)² and look.",
+        "hint": "(2k + 1)² = 4k² + 4k + 1 = 2 × (?) + 1",
+        "cards": ["unpack", "name", "swap", "expand", "omega"],
+        "scripts": {"unpack": _unpack(("h: n = 2 × k + 1", "obtain ⟨k, hk⟩ := h")),
+                    "name": _name("2 * k", "k ^ 2", "2 * k ^ 2 + 2 * k"),
+                    "swap": {"name": "rw", "title": "Swap in", "art": "n → 2k + 1", "kind": "swap",
+                             "text": "Swap n for what it equals.",
+                             "options": [{"label": "n → 2 × k + 1", "tactic": "rw [hk]"}]},
+                    "expand": _EXPAND},
+        "solution": [S("unpack"), S("name", 2), S("swap"), S("expand")],
+    },
+    {
+        "id": "parity-5b", "title": "Even squared", "theorem": None, "mathlib": True, "bonus": True,
+        "binders": "(n : ℕ) (h : Even n)", "statement": "Even (n ^ 2)",
+        "learn": "And an even number squared?",
+        "hint": "(r + r)² = 4r² = ? + ?",
+        "cards": ["unpack", "name", "swap", "expand", "omega"],
+        "scripts": {"unpack": _unpack(("h: n = r + r", "obtain ⟨r, hr⟩ := h")),
+                    "name": _name("2 * r", "r ^ 2", "2 * r ^ 2"),
+                    "swap": {"name": "rw", "title": "Swap in", "art": "n → r + r", "kind": "swap",
+                             "text": "Swap n for what it equals.",
+                             "options": [{"label": "n → r + r", "tactic": "rw [hr]"}]},
+                    "expand": _EXPAND},
+        "solution": [S("unpack"), S("name", 2), S("swap"), S("expand")],
+    },
+    {
+        "id": "parity-6", "title": "Not both", "theorem": "not_even_and_odd", "mathlib": True,
+        "binders": "(n : ℕ)", "statement": "¬ (Even n ∧ Odd n)",
+        "learn": "Proof by contradiction: suppose it, and show it can't be.",
+        "hint": "Suppose n is both. Then n = r + r and n = 2k + 1.",
+        "cards": ["suppose", "apart", "unpack", "omega"],
+        "scripts": {"suppose": _suppose("Suppose n is even and odd"),
+                    "apart": _apart("h: n is even, and odd", "obtain ⟨he, ho⟩ := h"),
+                    "unpack": _unpack(("he: n = r + r", "obtain ⟨r, hr⟩ := he"), ("ho: n = 2 × k + 1", "obtain ⟨k, hk⟩ := ho"))},
+        "solution": [S("suppose"), S("apart"), S("unpack", 0), S("unpack", 1), S("omega")],
+    },
+    {
+        "id": "parity-6b", "title": "Neither?", "theorem": None, "mathlib": True, "bonus": True,
+        "binders": "(n : ℕ)", "statement": "¬ (¬ Even n ∧ ¬ Odd n)",
+        "learn": "Can a number be neither even nor odd? Use what you've proved.",
+        "hint": "Every number is even or odd: take each case.",
+        "cards": ["suppose", "apart", "cases_eo", "clash"],
+        "scripts": {"suppose": _suppose("Suppose n is neither"),
+                    "apart": _apart("h: n isn't even, and isn't odd", "obtain ⟨h1, h2⟩ := h"),
+                    "cases_eo": _EVEN_OR_ODD, "clash": _CLASH},
+        "solution": [S("suppose"), S("apart"), S("cases_eo"), S("clash"), S("clash")],
+    },
+    {
+        "id": "parity-7", "title": "Turned round", "theorem": "even_of_sq_even", "mathlib": True,
+        "binders": "(n : ℕ) (h : Even (n ^ 2))", "statement": "Even n",
+        "learn": "\"If A then B\" is the same as \"if not B, then not A\". Sometimes that way round is easier.",
+        "hint": "Turn it round: if n isn't even, then n² isn't. Then: n is even or odd.",
+        "cards": ["flip", "cases_eo", "clash", "suppose", "use_odd_sq", "not_both"],
+        "scripts": {"flip": {"name": "contrapose", "title": "Turn it round", "art": "A ⇒ B  ⇔  ¬B ⇒ ¬A", "kind": "mirror",
+                             "text": "Prove \"if not the goal, then not the fact\" instead.",
+                             "help": "\"If n² is even, n is even\" says the same as \"if n isn't even, n² isn't even\". "
+                                     "Turn it round: h becomes ¬ Even n, and the goal ¬ Even (n²).",
+                             "options": [{"label": "h: n² even ⊢ n even  →  n not even ⊢ n² not even", "tactic": "contrapose h"}]},
+                    "cases_eo": _EVEN_OR_ODD, "clash": _CLASH,
+                    "suppose": _suppose("Suppose n² is even"),
+                    "use_odd_sq": {"name": "odd_sq", "title": "Odd squared", "art": "Odd n ⇒ Odd (n²)", "kind": "theorem",
+                               "text": "You proved it: an odd number squared is odd.",
+                               "options": [{"label": "ho: n is odd, so n² is odd", "tactic": "have hsq := odd_sq n ho"}]},
+                    "not_both": {"name": "not_even_and_odd", "title": "Not both", "art": "¬(Even ∧ Odd)", "kind": "finish",
+                                 "text": "You proved it: no number is both even and odd.",
+                                 "options": [{"label": "n² is even and odd: impossible",
+                                              "tactic": "exact not_even_and_odd (n ^ 2) ⟨h, hsq⟩"}]}},
+        "solution": [S("flip"), S("cases_eo"), S("clash"), S("suppose"), S("use_odd_sq"), S("not_both")],
+    },
+    {
+        "id": "parity-7b", "title": "Too strong", "theorem": None, "mathlib": True, "bonus": True,
+        "binders": "", "statement": "¬ ∀ a b : ℕ, Even (a * b) → Even a",
+        "learn": "If a² is even, a is even. But if a × b is even, must a be? One counterexample settles it.",
+        "hint": "Find a and b with a × b even, but a odd.",
+        "cards": ["suppose", "try", "check"],
+        "scripts": {"suppose": _suppose("Suppose it's always true"),
+                    "try": {"name": "have", "title": "Try numbers", "art": "a, b = ?", "kind": "power", "once": "option",
+                            "pickTitle": "Which a and b?",
+                            "text": "Try the claim on numbers where a × b is even.",
+                            "options": [{"label": "a = 2, b = 3", "tactic": "have h' := h 2 3 (by decide)"},
+                                        {"label": "a = 3, b = 3", "tactic": "have h' := h 3 3 (by decide)"},
+                                        {"label": "a = 3, b = 2", "tactic": "have h' := h 3 2 (by decide)"}]},
+                    "check": {"name": "decide", "title": "Check it", "art": "Even 3?", "kind": "finish",
+                              "text": "Check a fact about actual numbers: if it's false, you've found the clash.",
+                              "options": [{"label": "h' is false", "tactic": "exact absurd h' (by decide)"}]}},
+        "solution": [S("suppose"), S("try", 2), S("check")],
+    },
+    {
+        "id": "parity-8", "title": "√2", "theorem": None, "mathlib": True,
+        "binders": "", "statement": "¬ ∃ a b : ℕ, 0 < b ∧ a ^ 2 = 2 * b ^ 2",
+        "learn": "If √2 = a/b, then a² = 2b². Show no whole numbers do that: from any pair, you'd get a smaller one.",
+        "hint": "Take b as small as possible. a² is even, so a is; then b² is even, so b is: a smaller pair.",
+        "cards": ["suppose", "smallest", "is_even", "use_even_sq", "halve", "smaller"],
+        "scripts": {"suppose": {**_suppose("Suppose a² = 2b², with b > 0"), "options": [
+                        {"label": "Suppose a² = 2b², with b > 0", "tactic": "intro ⟨a, b, hb, h⟩"}]},
+                    "smallest": {"name": "induction", "title": "Smallest", "art": "b as small as can be", "kind": "power",
+                                 "text": "If there's a pair, there's one with b as small as possible. Take that one.",
+                                 "help": "Strong induction: you may assume there's no pair with a smaller b (ih). "
+                                         "Then find one, and that's impossible.",
+                                 "options": [{"label": "b as small as possible",
+                                              "tactic": "induction b using Nat.strong_induction_on generalizing a with | _ b ih => ?_"}]},
+                    "is_even": {"name": "have", "title": "That's even", "art": "x = 2y ⇒ Even x", "kind": "swap",
+                                "pickTitle": "Which is even?", "once": "option",
+                                "text": "Twice something is even.",
+                                "options": [{"label": "a² = 2b², so a² is even", "tactic": "have ha2 : Even (a ^ 2) := ⟨b ^ 2, by omega⟩"},
+                                            {"label": "b² = 2c², so b² is even", "tactic": "have hb2' : Even (b ^ 2) := ⟨c ^ 2, by omega⟩"}]},
+                    "use_even_sq": {"name": "even_of_sq_even", "title": "Turned round", "art": "Even (n²) ⇒ Even n",
+                                        "kind": "theorem", "pickTitle": "Which square?", "once": "option",
+                                        "text": "You proved it: if n² is even, n is even.",
+                                        "options": [{"label": "a² even, so a = c + c", "tactic": "obtain ⟨c, hc⟩ := even_of_sq_even a ha2"},
+                                                    {"label": "b² even, so b = d + d", "tactic": "obtain ⟨d, hd⟩ := even_of_sq_even b hb2'"}]},
+                    "halve": {"name": "nlinarith", "title": "Halve", "art": "4c² = 2b² ⇒ b² = 2c²", "kind": "swap",
+                              "pickTitle": "Swap in and halve…", "once": "option",
+                              "text": "Swap in what you know, and halve both sides.",
+                              "options": [{"label": "(c + c)² = 2b², so b² = 2c²", "tactic": "have hb2 : b ^ 2 = 2 * c ^ 2 := by subst hc; nlinarith"},
+                                          {"label": "(d + d)² = 2c²... so c² = 2d²", "tactic": "have hcd : c ^ 2 = 2 * d ^ 2 := by subst hd; nlinarith"}]},
+                    "smaller": {"name": "exact", "title": "Smaller!", "art": "d < b", "kind": "finish",
+                                "pickTitle": "A smaller pair:",
+                                "text": "A pair with a smaller b: but b was as small as possible.",
+                                "options": [{"label": "c² = 2d², and d < b", "tactic": "exact ih d (by omega) c (by omega) hcd"}]}},
+        "solution": [S("suppose"), S("smallest"), S("is_even", 0), S("use_even_sq", 0), S("halve", 0),
+                     S("is_even", 1), S("use_even_sq", 1), S("halve", 1), S("smaller")],
+    },
+    {
+        "id": "parity-8b", "title": "√p", "theorem": None, "mathlib": True, "bonus": True,
+        "binders": "(p : ℕ) (hp : Nat.Prime p)", "statement": "¬ ∃ a b : ℕ, 0 < b ∧ a ^ 2 = p * b ^ 2",
+        "learn": "The same argument works for √3, √5, √7… the square root of any prime p.",
+        "hint": "Even meant \"2 divides it\". Now p divides a², and a prime that divides a² divides a.",
+        "cards": ["suppose", "smallest", "divides", "euclid", "cancel", "smaller"],
+        "scripts": {"suppose": {**_suppose("Suppose a² = p × b², with b > 0"), "options": [
+                        {"label": "Suppose a² = p × b², with b > 0", "tactic": "intro ⟨a, b, hb, h⟩"}]},
+                    "smallest": {"name": "induction", "title": "Smallest", "art": "b as small as can be", "kind": "power",
+                                 "text": "If there's a pair, there's one with b as small as possible. Take that one.",
+                                 "options": [{"label": "b as small as possible",
+                                              "tactic": "induction b using Nat.strong_induction_on generalizing a with | _ b ih => ?_"}]},
+                    "divides": {"name": "have", "title": "p divides it", "art": "x = p × y ⇒ p ∣ x", "kind": "swap",
+                                "pickTitle": "Which does p divide?", "once": "option",
+                                "text": "p times something is divisible by p.",
+                                "options": [{"label": "a² = p × b², so p ∣ a²", "tactic": "have ha2 : p ∣ a ^ 2 := ⟨b ^ 2, h⟩"},
+                                            {"label": "b² = p × c², so p ∣ b²", "tactic": "have hb2' : p ∣ b ^ 2 := ⟨c ^ 2, hb2⟩"}]},
+                    "euclid": {"name": "Nat.Prime.dvd_of_dvd_pow", "title": "Euclid", "art": "p ∣ n² ⇒ p ∣ n",
+                               "kind": "theorem", "pickTitle": "Which square?", "once": "option",
+                               "text": "A prime that divides n² divides n. (For p = 2: n² even means n even.)",
+                               "options": [{"label": "p ∣ a², so a = p × c", "tactic": "obtain ⟨c, hc⟩ := hp.dvd_of_dvd_pow ha2"},
+                                           {"label": "p ∣ b², so b = p × d", "tactic": "obtain ⟨d, hd⟩ := hp.dvd_of_dvd_pow hb2'"}]},
+                    "cancel": {"name": "Nat.eq_of_mul_eq_mul_left", "title": "Cancel p", "art": "p²c² = pb² ⇒ b² = pc²",
+                               "kind": "swap", "pickTitle": "Swap in and cancel…", "once": "option",
+                               "text": "Swap in what you know, and divide both sides by p.",
+                               "options": [{"label": "(pc)² = pb², so b² = pc²",
+                                            "tactic": "have hb2 : b ^ 2 = p * c ^ 2 := by subst hc; exact (Nat.eq_of_mul_eq_mul_left hp.pos (by rw [← h]; ring)).symm"},
+                                           {"label": "(pd)² = pc², so c² = pd²",
+                                            "tactic": "have hcd : c ^ 2 = p * d ^ 2 := by subst hd; exact (Nat.eq_of_mul_eq_mul_left hp.pos (by rw [← hb2]; ring)).symm"}]},
+                    "smaller": {"name": "exact", "title": "Smaller!", "art": "d < b", "kind": "finish",
+                                "text": "A pair with a smaller b: but b was as small as possible.",
+                                "options": [{"label": "c² = p × d², and d < b",
+                                             "tactic": "exact ih d (by have := hp.two_le; rcases Nat.eq_zero_or_pos d with h0 | h0 <;> [simp [h0] at hd; skip] <;> [omega; nlinarith]) c (Nat.pos_of_ne_zero (by rintro rfl; simp at hd; omega)) hcd"}]}},
+        "solution": [S("suppose"), S("smallest"), S("divides", 0), S("euclid", 0), S("cancel", 0),
+                     S("divides", 1), S("euclid", 1), S("cancel", 1), S("smaller")],
+    },
+]
+for _lvl in _PARITY_WORLD:
+    for _c in ("omega", "expand", "clash"):
+        if _c in _lvl["cards"]:
+            _lvl["scripts"].setdefault(_c, {"omega": _WORK_OUT, "expand": _EXPAND, "clash": _CLASH}[_c])
+
 _WORLDS = [
     ("Laws World", _LAWS_WORLD),
-    ("Swap World", _SWAP_WORLD),
-    ("Counting World", _COUNTING_WORLD),
-    ("Addition World", _ADDITION_WORLD),
-    ("Multiplication World", _MULTIPLICATION_WORLD),
+    ("Parity World", _PARITY_WORLD),
     ("Limits World", _LIMITS_WORLD),
 ]
 
 # What each world is about, for the map.
 WORLD_BLURBS = {
-    "Swap World": "If x = 3, what's x + x? Swap things for what they equal until both sides match.",
+    "Parity World": "Even and odd: what they mean, how they add and square, and the oldest proof there is — √2 isn't a fraction.",
     "Laws World": "Where the laws of arithmetic come from, where they break, and what else obeys them: from 1 + 1 = 2 to (a + b)², and a strange number whose square is 0.",
-    "Counting World": "Forget everything. Numbers are built from 0 and \"the next one\", and + has two rules.",
-    "Addition World": "Induction. Prove that order and brackets don't matter for +.",
-    "Multiplication World": "The rules of ×, and the laws of arithmetic you've always taken for granted.",
     "Limits World": "Real numbers. What it means for a sequence to tend to a limit — and proving that it does.",
 }
 
