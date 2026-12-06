@@ -3,6 +3,10 @@
     "story": "Is $a + b$ always the same as $b + a$? You've always assumed so. **Commutativity** says it is: order doesn't matter.\n\nProve that addition is commutative, for every $a$ and $b$.\n\n:::hint\n- Induction on $b$.\n- Base case: **add_zero**, then **zero_add**, then **rfl**.\n- Step: **add_succ**, then **succ_add**, then **rw** with **ih**, then **rfl**.\n:::",
     "recap": "Addition is commutative. From now on it's the card **add_comm**."
   },
+  "laws-sub-comm": {
+    "story": "Is subtraction commutative too? Is $a - b$ always $b - a$?\n\nNo. Prove it: find numbers where they differ. These are whole numbers, so subtraction stops at $0$: $3 - 5$ is $0$.",
+    "recap": "$7 - 3 = 4$, but $3 - 7 = 0$. One counterexample is enough: subtraction isn't commutative."
+  },
   "laws-assoc": {
     "story": "**Associativity** says brackets don't matter: $(a + b) + c = a + (b + c)$. Without brackets, $a + b + c$ means $(a + b) + c$.\n\nProve that addition is associative.\n\n:::hint\n- Induction on $c$.\n- Base case: **add_zero** on both sides, then **rfl**.\n- Step: **add_succ** until both sides end in $+ 1$, then **rw** with **ih**, then **rfl**.\n:::",
     "recap": "Addition is associative. From now on it's the card **add_assoc**."

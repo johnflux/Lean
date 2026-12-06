@@ -983,6 +983,9 @@ if (typeof ResizeObserver === "function") {
 function renderHand() {
   const cards = hand();
   if (S.sel >= cards.length) S.sel = cards.length - 1;
+  // No card left to play, and the goal not done: a dead end. Undo lights up
+  // and pulses, to say that's the way out.
+  $("undoBtn").classList.toggle("stuck", !cards.length && S.played.length > 0 && !S.result?.solved);
   const el = $("hand");
   // Keep existing card elements so CSS transitions animate between layouts.
   const keep = new Map([...el.querySelectorAll(".card-slot")].map((c) => [c.dataset.slot, c]));

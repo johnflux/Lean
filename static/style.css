@@ -573,6 +573,13 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .win-box button:active, .entry-row button:active, .continue:active { transform: translateY(1px); }
 .ref-tabs button:hover:not(.on) { color: var(--text); border-bottom-color: #ffffff33; }
 .controls button:hover { color: var(--gold); }
+/* No card left to play: Undo is the way out, so it lights up and pulses. */
+#undoBtn.stuck { color: var(--gold); animation: undo-pulse 1.1s ease-in-out infinite; }
+@keyframes undo-pulse {
+  0%, 100% { text-shadow: 0 0 0 transparent; transform: scale(1); }
+  50% { text-shadow: 0 0 12px rgba(232, 196, 106, .9), 0 0 24px rgba(232, 196, 106, .5); transform: scale(1.12); }
+}
+@media (prefers-reduced-motion: reduce) { #undoBtn.stuck { animation: none; text-shadow: 0 0 10px rgba(232, 196, 106, .8); } }
 .continue:hover { box-shadow: 0 0 18px #eac66e88; }
 
 /* The game's hints, under the 💡 button. */
