@@ -397,19 +397,24 @@ function openPanel(worldId) {
   $("panelTitle").textContent = w.world;
   $("panelNum").textContent = s.complete ? "✓" : worldSymbol(w);
   $("panelRing").style.setProperty("--p", s.n ? 100 * s.done / s.n : 0);
-  $("panelProgress").textContent = `${s.done} of ${s.n} levels solved` + (s.broken ? ` · ${s.broken} can't run here` : "");
+  const starCount = w.levels.reduce((t, l) => t + (solved.has(l.id) ? starsWon()[l.id] || 0 : 0), 0);
+  $("panelProgress").textContent = `${s.done} of ${s.n} levels solved` + (starCount ? ` · ${starCount} ★` : "") + (s.broken ? ` · ${s.broken} can't run here` : "");
   const pb = $("panelPlay");
   pb.classList.toggle("hidden", !next);
   if (next) {
     pb.href = play(next.id);
     pb.innerHTML = s.done ? `Continue: ${esc(next.title)}` : `Start: ${esc(next.title)}`;
   }
+  const stars = starsWon();
   $("panelLevels").innerHTML = w.levels.map((l, i) => {
+    const n = solved.has(l.id) ? stars[l.id] || 0 : 0;
+    const won = n ? `<span class="lstars" title="Best: ${n} of 3 stars">${[1, 2, 3].map((k) => `<i class="${k <= n ? "on" : ""}">★</i>`).join("")}</span>` : "";
     const cls = (solved.has(l.id) ? "solved" : l === next ? "next" : l.broken ? "broken" : "") + (l.bonus ? " bonus" : "");
     const title = l.broken ? `Can't be checked on this version of Lean: ${l.broken}` : l.learn;
     return `<a class="level-step ${cls}" href="${play(l.id)}" title="${esc(title)}" style="--i:${i}">
         <span class="dot">${solved.has(l.id) ? "✓" : l.bonus ? "★" : l.number}</span>
         <span class="lt">${esc(l.title)}${l.theorem ? `<small>proves ${esc(l.theorem)}</small>` : ""}</span>
+        ${won}
       </a>`;
   }).join("");
   $("panelIntro").innerHTML = proseHTML(w.introduction || w.blurb || "");
