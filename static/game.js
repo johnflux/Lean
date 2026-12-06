@@ -1106,7 +1106,7 @@ function renderHand() {
       w = document.createElement("div");
       w.className = "card-slot";
       w.dataset.slot = c.slot;
-      w.innerHTML = `<div class="card card-${esc(c.id)} kind-${k.kind}${k.family ? " pack" : ""}">
+      w.innerHTML = `<div class="card kind-${k.kind}${k.family ? " pack" : ""}" data-card="${esc(c.id)}">
           ${k.family ? `<span class="pack-count" title="Cards in this pack you could play"></span>` : ""}
           <div class="card-corner">${esc(k.name)}</div>
           ${k.source ? `<div class="card-side">${esc(k.source)}</div>` : ""}
