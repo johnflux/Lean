@@ -35,6 +35,47 @@ CMD_SECONDS = int(os.environ.get("MATHLIB_CMD_SECONDS", 120))
 CMD_MEMORY_MB = int(os.environ.get("MATHLIB_CMD_MEMORY_MB", 12000))
 
 
+# Lean runs boxed in (lean/sandbox.sb, by macOS's sandbox-exec): it can read
+# the game, its toolchain and the system, write only temporary files, start
+# no other program and reach no network — so Lean code that runs things
+# (a tactic the server's filter missed, say) can't touch the rest of the
+# machine. Without sandbox-exec (not a Mac) it runs as it is, saying so once.
+# LEAN_SANDBOX=0 turns it off.
+SANDBOX_PROFILE = os.path.join(ROOT, "lean", "sandbox.sb")
+_SANDBOX = None
+
+
+def sandboxed(cmd):
+    """cmd, to run inside the sandbox when there is one."""
+    global _SANDBOX
+    if _SANDBOX is None:
+        import shutil
+        import tempfile
+        exe = shutil.which("sandbox-exec")
+        if os.environ.get("LEAN_SANDBOX") == "0":
+            _SANDBOX = []
+        elif not exe:
+            print("Note: no sandbox-exec here, so Lean runs unboxed", file=sys.stderr)
+            _SANDBOX = []
+        else:
+            elan = os.path.realpath(os.environ.get("ELAN_HOME", os.path.expanduser("~/.elan")))
+            _SANDBOX = [exe, "-f", SANDBOX_PROFILE, "-D", f"ROOT={os.path.realpath(ROOT)}",
+                        "-D", f"ELAN={elan}", "-D", f"TMP={os.path.realpath(tempfile.gettempdir())}"]
+    return _SANDBOX + list(cmd)
+
+
+def _repl_command():
+    """The REPL, run directly with the environment lake would give it
+    (lake itself runs git, which the sandbox doesn't allow)."""
+    out = subprocess.run(["lake", "env", "printenv"], cwd=PROJECT, capture_output=True, text=True, timeout=60).stdout
+    env = dict(os.environ)
+    for line in out.splitlines():
+        k, eq, v = line.partition("=")
+        if eq and (k.startswith(("LEAN", "LAKE", "ELAN")) or k == "PATH"):
+            env[k] = v
+    return [os.path.join(PROJECT, ".lake", "packages", "repl", ".lake", "build", "bin", "repl")], env
+
+
 class GaveUp(RuntimeError):
     """Lean was stopped on a move: too long, or too much memory."""
 
@@ -132,11 +173,13 @@ class Repl:
     # ---------- lifecycle ----------
 
     def _start(self):
-        # Run through lake so Mathlib's built files are on Lean's search path.
+        # With lake's environment, so Mathlib's built files are on Lean's search path.
         # Its own process group: lake starts the REPL as a child, and stopping
         # must take both down, or the REPL (and its memory) is left behind.
+        # (its environment from lake, as lake exe repl would; inside the sandbox)
+        cmd, env = _repl_command()
         self.proc = subprocess.Popen(
-            ["lake", "exe", "repl"], cwd=PROJECT, text=True, start_new_session=True,
+            sandboxed(cmd), cwd=PROJECT, env=env, text=True, start_new_session=True,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         self.level_envs = {}
         self.import_envs = {}

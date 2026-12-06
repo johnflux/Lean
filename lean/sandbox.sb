@@ -1,0 +1,54 @@
+;; The box Lean runs in (sandbox-exec, macOS): whatever a level's Lean
+;; does — a tactic the server's filter missed included — it can read the
+;; game, its Lean and the system's libraries, write only its own temporary
+;; files, start no program but Lean's own (no shell), and reach no network.
+;; Parameters (server.py, mathrepl.py: sandboxed()): ROOT the game's folder,
+;; ELAN the Lean toolchains', TMP the temporary folder.
+(version 1)
+(deny default)
+
+;; Lean's own programs, and only those: elan's lean/lake, the toolchain's,
+;; the REPL built in the game's folder
+(allow process-fork)
+(allow process-exec
+  (subpath "/opt/homebrew/Cellar/elan-init")
+  (subpath (param "ELAN"))
+  (subpath (param "ROOT")))
+
+;; Reading: the system, Homebrew, the toolchains and the game — not the
+;; rest of your home folder
+(allow file-read-metadata)
+(allow file-read*
+  (literal "/")
+  (subpath "/System")
+  (subpath "/usr/lib")
+  (subpath "/usr/share")
+  (subpath "/Library/Preferences")
+  (subpath "/private/etc")
+  (subpath "/private/var/db/timezone")
+  (subpath "/dev")
+  (subpath "/opt/homebrew")
+  (subpath (param "ELAN"))
+  (subpath (param "ROOT"))
+  (subpath (param "TMP")))
+
+;; Writing: its temporary files, and the usual devices
+(allow file-write*
+  (subpath (param "TMP"))
+  (literal "/dev/null")
+  (literal "/dev/stdout")
+  (literal "/dev/stderr")
+  (regex #"^/dev/fd/"))
+
+;; What any program needs to run: its own memory, the clock, system facts
+(allow sysctl-read)
+(allow mach-lookup
+  (global-name "com.apple.system.opendirectoryd.libinfo")
+  (global-name "com.apple.system.notification_center")
+  (global-name "com.apple.logd"))
+(allow ipc-posix-shm-read-data)
+(allow signal (target same-sandbox))
+(allow process-info* (target same-sandbox))
+
+;; No network at all (by default, denied: said again to be plain)
+(deny network*)

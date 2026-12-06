@@ -19,7 +19,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 from levels import GAMES, LEVELS, card_infos, game_map, lemma_info, public_level, script_info, world_map
 import gameimport
 import levels
-from mathrepl import REPL, errors
+from mathrepl import REPL, errors, sandboxed
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PORT = int(os.environ.get("PORT", 8765))
@@ -324,7 +324,7 @@ def run_lean(level, tactics):
         f.write(f"{head}\n{GOALS_CORE}\n{rest}\n{level_body(level, tactics)}  game_goals\n")
         path = f.name
     try:
-        proc = subprocess.run(["lean", "--json", path], capture_output=True, text=True, timeout=60)
+        proc = subprocess.run(sandboxed(["lean", "--json", path]), capture_output=True, text=True, timeout=60)
     finally:
         os.unlink(path)
     messages = [json.loads(l) for l in proc.stdout.splitlines() if l.startswith("{")]
