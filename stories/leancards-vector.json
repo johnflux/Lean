@@ -1,0 +1,78 @@
+{
+ "vector-1": {
+  "story": "Walk 1 step east and 2 steps north. Then 3 east and 1 north. Where are you? 4 east and 3 north.\n\nThat trip is a **vector**: an arrow, written by its coordinates. $![1, 2]$ is 1 along and 2 up. Adding vectors is walking one arrow, then the next: so you **add coordinates**, firsts with firsts, seconds with seconds.\n\n![Put v on the end of u: the sum u + v is the diagonal of the parallelogram they make.](art/vector-addition.svg)\n\n:::hint\nPlay **Add coordinates**, then **Check**.\n:::",
+  "recap": "$![1, 2] + ![3, 1] = ![1 + 3, 2 + 1] = ![4, 3]$. Vectors add one coordinate at a time: as arrows, the second starts where the first ends."
+ },
+ "vector-1b": {
+  "story": "Walk $u$ then $v$, or $v$ then $u$. Do you end up in the same place?\n\nThis time the vectors are unknown. But two vectors are equal exactly when each coordinate matches. So look at **one coordinate at a time**: an unknown coordinate $i$. There, it's adding numbers, and you know the order doesn't matter for that.\n\n:::hint\n**One coordinate at a time**, **Read coordinate**, then **Turn round**.\n:::",
+  "recap": "At any coordinate $i$, $(u + v) i = u i + v i = v i + u i = (v + u) i$. So $u + v = v + u$: the law for numbers, used in every coordinate at once."
+ },
+ "vector-2": {
+  "story": "Stretch an arrow to three times its length, pointing the same way. Every coordinate is three times as big.\n\nThis is a new kind of times: a **number** times a **vector**, written $3 • v$. A number goes in, a vector goes in, a vector comes out.\n\n:::hint\n**Stretch coordinates**, then **Check**.\n:::",
+  "recap": "$3 • ![1, 2] = ![3 × 1, 3 × 2] = ![3, 6]$. Stretching multiplies every coordinate by the same number."
+ },
+ "vector-2b": {
+  "story": "Stretch an arrow by $0$. What's left? An arrow of no length at all: the **zero vector**, $![0, 0]$, written $0$.\n\n:::hint\n**One coordinate at a time**, **Read coordinate**, then **Zero times**.\n:::",
+  "recap": "At every coordinate, $0 × u i = 0$. So $0 • u = 0$: stretching by nothing leaves nothing."
+ },
+ "vector-3": {
+  "story": "Add two arrows, then stretch the result. Or stretch each, then add. Same answer? Picture the parallelogram: stretch the whole thing and its diagonal stretches with it.\n\nIn each coordinate, it's a law you already know: **times spreads over plus**.\n\n:::hint\n**One coordinate at a time**, **Read coordinate**, then **Spread**.\n:::\n\n:::example Numbers\n$2 • (![1, 0] + ![0, 1]) = 2 • ![1, 1] = ![2, 2]$, and $2 • ![1, 0] + 2 • ![0, 1] = ![2, 0] + ![0, 2] = ![2, 2]$.\n:::",
+  "recap": "At coordinate $i$: $a × (u i + v i) = a × u i + a × v i$. So $a • (u + v) = a • u + a • v$. The laws of numbers, coordinate by coordinate, become laws of vectors."
+ },
+ "vector-4": {
+  "story": "Every trip on a grid is so many steps east plus so many steps north. East is $![1, 0]$, north is $![0, 1]$.\n\nThose two arrows are a **basis**: every vector is built from them, in exactly one way. The amounts, $x$ and $y$, are its **coordinates**.\n\n:::hint\n**Stretch coordinates**, **Add coordinates**, then **Tidy**.\n:::",
+  "recap": "$x • ![1, 0] + y • ![0, 1] = ![x × 1 + y × 0, x × 0 + y × 1] = ![x, y]$. The coordinates of a vector say how much of each basis arrow it takes."
+ },
+ "vector-4b": {
+  "story": "Turn the grid by 45°. Now the basic steps are $![1, 1]$ (north-east) and $![1, −1]$ (south-east).\n\nThe arrow $![3, 1]$ is still there, but in the tilted grid it has new coordinates. How many of each step does it take? **Name** them.",
+  "recap": "$![3, 1] = 2 • ![1, 1] + 1 • ![1, −1]$. In the tilted basis, the same arrow has coordinates $2$ and $1$. The arrow didn't change: only the grid you measure it with."
+ },
+ "vector-5": {
+  "story": "A new way to combine two vectors: multiply the matching coordinates, and add. It's called the **dot product**, $u · v$.\n\nTwo vectors go in, but out comes a **number**. Unlike $3 • v$, which gives a vector back.\n\n:::hint\n**Multiply and add**, then **Check**.\n:::",
+  "recap": "$![1, 2] · ![3, 4] = 1 × 3 + 2 × 4 = 11$. The dot product turns two vectors into one number."
+ },
+ "vector-5b": {
+  "story": "With numbers, if $2 × v = 2 × w$, then $v = w$: you can cancel the $2$.\n\nCan you cancel a dot product? Find two **different** vectors that give the same dot product with $![1, 0]$.",
+  "recap": "$![1, 0] · ![1, 2] = 1 = ![1, 0] · ![1, −2]$. The dot product with $![1, 0]$ only sees the first coordinate, so it can't tell these apart. You can't cancel a dot product."
+ },
+ "vector-6": {
+  "story": "Does the order in a dot product matter? Spell it out and look: each coordinate is plain multiplying, and for that the order never matters.\n\n:::hint\n**Multiply and add**. Then **Turn round** $u₀ × v₀$, and $u₁ × v₁$.\n:::",
+  "recap": "$u · v = u₀v₀ + u₁v₁ = v₀u₀ + v₁u₁ = v · u$. **dot_comm_vector** is yours: you can turn any dot product round."
+ },
+ "vector-7": {
+  "story": "$![1, 1]$ points up and to the right. $![1, −1]$ points down and to the right. They meet at a right angle.\n\nTheir dot product is $0$. That's no accident: the dot product is $0$ exactly when two arrows are at **right angles** (mathematicians say **orthogonal**).\n\n:::hint\n**Multiply and add**, then **Check**.\n:::",
+  "recap": "$![1, 1] · ![1, −1] = 1 × 1 + 1 × (−1) = 0$. A dot product of $0$ means a right angle: that's how you test for one without a protractor."
+ },
+ "vector-7b": {
+  "story": "With numbers, $a × b = 0$ only if $a$ or $b$ is $0$. Is that true of the dot product?\n\nFind two vectors, neither of them zero, whose dot product is $0$.",
+  "recap": "$![1, 0] · ![0, 1] = 0$, though neither is zero: they're at right angles. For the dot product, $0$ doesn't mean \"one of them is nothing\", it means \"at right angles\"."
+ },
+ "vector-8": {
+  "story": "How long is the arrow $![3, 4]$? Draw it: 3 along and 4 up make a right-angled triangle, and by Pythagoras its long side squared is $3^2 + 4^2 = 25$. So it's $5$ long.\n\nThat's exactly $u · u$: the **squared length**, $‖u‖^2$. No square roots needed. Can it ever be negative? It's a sum of squares.\n\n:::hint\n**Multiply and add**. Then **Never negative** for $u₀$ and for $u₁$, and **Add up**.\n:::\n\nRefresher: [[sq_nonneg_order]]: $0 ≤ x^2$",
+  "recap": "$u · u = u₀ × u₀ + u₁ × u₁$: two squares, neither negative, so their sum isn't either. The squared length of any vector is at least $0$."
+ },
+ "vector-8b": {
+  "story": "Two numbers with the same square are equal or opposite: $3$ and $−3$. Is it like that for arrows? Find two **different** vectors of the same length.",
+  "recap": "$![1, 0]$ and $![0, 1]$ are both $1$ long, but point different ways. Every arrow on a circle around $0$ has the same length."
+ },
+ "vector-8c": {
+  "story": "Which arrows have length $0$? If $x^2 + y^2 = 0$, both squares are never negative and they add to nothing. So each is $0$, and only $0$ squares to $0$.\n\n:::hint\n**Multiply and add** in $h$. **Never negative** twice. **Split**, and for each: **Only zero**, then **Add up**.\n:::",
+  "recap": "From $u₀^2 + u₁^2 = 0$ and both squares $≥ 0$, each square is $0$, so each coordinate is $0$. Only the zero vector has no length."
+ },
+ "vector-9": {
+  "story": "The boss: **Pythagoras**. If $u$ and $v$ are at right angles ($u · v = 0$), they make a right-angled triangle with $u + v$ as its long side. The square on the long side is the sum of the squares on the other two.\n\nNo coordinates this time. **Spread** the dot product over the sums, like multiplying out brackets: four pieces. Two of them are the cross terms. $h$ says one is $0$; **turn** the other round and it's $0$ too.\n\n![u and v at right angles: the squares on u and v add up to the square on u + v.](art/vector-pythagoras.svg)\n\n:::hint\n**Spread** $(u + v) · w$, then $u · (v + w)$ twice. **Turn** $v · u$ round. **Add up**.\n:::\n\nRefresher: [[dot_comm_vector]]: $u · v = v · u$",
+  "recap": "$(u + v) · (u + v) = u · u + u · v + v · u + v · v$. Turning $v · u$ round and using $u · v = 0$, the middle vanishes: $‖u + v‖^2 = ‖u‖^2 + ‖v‖^2$. Pythagoras, from multiplying out brackets."
+ },
+ "vector-9b": {
+  "story": "Now the other way. If the squares add up, must the angle be a right angle?\n\nSpread out $h$: everything cancels except the cross terms, $2 × (u · v) = 0$.",
+  "recap": "Spreading $h$ leaves $u · v + u · v = 0$, so $u · v = 0$. Pythagoras works both ways: the squares add up exactly when the angle is a right angle."
+ },
+ "vector-9c": {
+  "story": "A **matrix** is a grid of numbers: $!![a, b; c, d]$ has first row $a, b$ and second row $c, d$. It moves arrows around: stretches, turns, squashes. Multiplying two matrices means doing one move, then the other.\n\nFor numbers, $a × b = b × a$. Does the order of two moves matter? Find two matrices where it does.",
+  "recap": "$!![0, 1; 0, 0] × !![0, 0; 1, 0]$ and the other way round give different matrices. Moves done in a different order can end up in different places: matrix multiplication isn't commutative."
+ },
+ "vector-9d": {
+  "story": "Only $0$ squares to $0$ among the real numbers. You proved it. Matrices are different: find one that isn't zero, but done twice wipes everything out.",
+  "recap": "$!![0, 1; 0, 0]$ sends up to along and along to nothing. Do it twice and everything goes to nothing: $A × A = 0$, though $A ≠ 0$. Like the strange number in Laws World whose square is $0$."
+ }
+}
