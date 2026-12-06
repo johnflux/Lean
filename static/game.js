@@ -1596,8 +1596,8 @@ function showRaw(on) {
   $("leanRaw").title = rawStuck ? "Hover: the goal as drawn · Click: back to it" : "Hover: the Lean, and what Lean says · Click: keep it on";
   if (!raw) return;
   box.querySelector(".raw-code").textContent = raw.code;
-  box.querySelector(".raw-code").hidden = !raw.code;
-  box.querySelector(".raw-head").textContent = raw.head;
+  box.querySelector(".raw-sent").hidden = !raw.code;
+  box.querySelector(".raw-reply .raw-head").textContent = raw.head;
   box.querySelector(".raw-goals").textContent = raw.state;
   // (over what you have too: Lean's text says it, above the ⊢; tall enough
   // for both halves to be readable, each scrolling within it)
