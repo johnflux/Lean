@@ -87,8 +87,11 @@
     <button id="leanRaw" class="lean-raw" title="Hover: the goal as Lean prints it · Click: keep it on" aria-label="Lean"><!-- (LEAN as the front page's logo draws it: letters sharing their strokes) --><svg viewBox="8 22.25 283 95.5" aria-hidden="true"><path d="M12 25 V115 H127 V25 H70 M70 70 H127 M148.5 70 H191.5 M127 25 L170 115 L213 25 M213 115 V25 L287 115 V25" fill="none" stroke="currentColor" stroke-width="10" stroke-linejoin="miter"/></svg></button>
     <div id="goalRaw" class="goal-raw" hidden>
       <pre class="raw-code"></pre>
-      <div class="raw-reply"><div class="raw-head"></div><pre class="raw-goals"></pre></div>
+      <div class="raw-reply"><div class="raw-head"></div><pre class="raw-goals"></pre><pre class="raw-error" hidden></pre></div>
+      <label class="raw-input"><span aria-hidden="true">›</span><input id="leanInput" spellcheck="false" autocomplete="off" autocapitalize="off"
+        placeholder="Type a tactic and press Enter" aria-label="A Lean tactic to send"></label>
     </div>
+    <button id="fullBtn" class="full-btn" title="Fill the screen" aria-label="Fill the screen"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
     <!-- Every goal, in the order it first appeared (Goal 1 is always the 0
          case): finished ones ticked, the active one framed, the rest waiting.
          Each item's CSS order is its place, so switching the active goal

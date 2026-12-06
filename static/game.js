@@ -1600,12 +1600,22 @@ function showRaw(on) {
   box.querySelector(".raw-code").hidden = !raw.code;
   box.querySelector(".raw-head").textContent = `Response from Lean: ${raw.head}`;
   box.querySelector(".raw-goals").textContent = raw.state;
+  // (typing Lean: when the view's kept on, the proof's not done, and the
+  // level's one of ours — an imported game has its own typed cards)
+  box.querySelector(".raw-input").hidden = !rawStuck || !!S.result?.solved || !!S.level.imported;
+  const err = box.querySelector(".raw-error");
+  err.textContent = rawError ?? "";
+  err.hidden = !rawError;
   // (over what you have too: Lean's text says it, above the ⊢; tall enough
   // for both halves to be readable, each scrolling within it)
   const you = $("you"), from = you.classList.contains("hidden") ? $("goals") : you;
   box.style.top = `${from.offsetTop}px`;
-  const h = Math.max(220, $("goals").offsetTop + $("goals").offsetHeight - from.offsetTop);
+  // (filling the screen: down to the bottom of the board)
+  const full = $("enemy").classList.contains("full");
+  const h = full ? $("enemy").clientHeight - from.offsetTop - 16
+    : Math.max(220, $("goals").offsetTop + $("goals").offsetHeight - from.offsetTop);
   box.style.height = `${h}px`;
+  if (full) return;
   // (a board too short for it grows to hold it, its padding below kept)
   const enemy = $("enemy"), below = enemy.clientHeight - ($("goals").offsetTop + $("goals").offsetHeight);
   if (from.offsetTop + h + Math.max(below, 10) > enemy.clientHeight) enemy.style.minHeight = `${from.offsetTop + h + Math.max(below, 10)}px`;
@@ -1613,7 +1623,47 @@ function showRaw(on) {
 $("leanRaw").addEventListener("mouseenter", () => showRaw(!rawStuck));
 $("leanRaw").addEventListener("mouseleave", () => showRaw(rawStuck));
 // (just clicked, the view chosen shows, though the mouse is still on it)
-$("leanRaw").addEventListener("click", () => { rawStuck = !rawStuck; showRaw(rawStuck); });
+$("leanRaw").addEventListener("click", () => { rawStuck = !rawStuck; showRaw(rawStuck); if (rawStuck) $("leanInput").focus(); });
+// A tactic typed in the Lean view: a move like any card's (Undo takes it
+// back), but in Lean's own words. What Lean says against it shows under
+// the goals till the next try.
+let rawError = null;
+$("leanInput").addEventListener("keydown", async (e) => {
+  if (e.key === "Escape") { e.target.blur(); return; }
+  if (e.key !== "Enter" || S.busy) return;
+  e.preventDefault();
+  const tactic = e.target.value.trim();
+  if (!tactic) return;
+  const move = { card: "lean", tactic };
+  S.picking = S.active = null;
+  S.busy = true;
+  const r = await check([...moves(), move]);
+  S.busy = false;
+  rawError = r.ok ? null : (r.error ?? "That doesn't work here.");
+  if (!r.ok) return showRaw(rawStuck);
+  e.target.value = "";
+  const prevGoals = S.result?.goals ?? [];
+  S.played.push({ slot: null, move });
+  if ((r.solved ? 0 : r.goals.length) < prevGoals.length && prevGoals[0]) {
+    const g0 = prevGoals[0];
+    S.done.push({ target: S.origins[g0.case] ?? g0.target, case: g0.case, at: S.played.length - 1 });
+  }
+  S.result = r;
+  noteOrigins();
+  render();
+  if (r.solved) await won(r);
+});
+// The whole board, filling the screen (either view): for long proofs and
+// big goals. Again, or Escape, puts it back.
+function setFull(on) {
+  $("enemy").classList.toggle("full", on);
+  document.body.classList.toggle("board-full", on);
+  $("fullBtn").title = on ? "Back to normal size" : "Fill the screen";
+  $("fullBtn").setAttribute("aria-label", $("fullBtn").title);
+  render();
+}
+$("fullBtn").addEventListener("click", () => setFull(!$("enemy").classList.contains("full")));
+addEventListener("keydown", (e) => { if (e.key === "Escape" && $("enemy").classList.contains("full") && !e.target.closest?.("input")) setFull(false); });
 // Copying maths gives Lean: what's hidden comes back, what's only drawn
 // goes (display.js, leanCopy: from Lean's own text where the statement
 // has it, data-lean). (Prose copies as it is.)
@@ -1922,15 +1972,17 @@ async function resolve(slot, move) {
   const born = (goal()?.hyps ?? []).flatMap((h) => h.names).filter((n) => !before.has(n));
   if (born.length) flyIntoYou(born);
   else if (CARDS[S.level.cards[slot]].flies) flyIntoGoal(choiceLabel(slot, move));
-  if (r.solved) {
-    markSolved(LEVEL_ID);
-    const score = scoreOf(S.level.par, S.played.filter((p) => p.move.card !== "focus").length);
-    if (score) markStars(LEVEL_ID, score.stars);
-    await victory(!!S.level.world_end);
-    showWin({ world: S.level.world_end, script: r.tactics.map(tidyTactic).join("\n"), score,
-      unlock: S.level.theorem ? `${S.level.imported ? "New theorem" : "New card"}: ${S.level.theorem}` : "",
-      text: S.level.recap ? storyHTML(S.level.recap) : S.level.conclusion ? proseHTML(S.level.conclusion) : "" });
-  }
+  if (r.solved) await won(r);
+}
+// Solved: marked, scored and shown.
+async function won(r) {
+  markSolved(LEVEL_ID);
+  const score = scoreOf(S.level.par, S.played.filter((p) => p.move.card !== "focus").length);
+  if (score) markStars(LEVEL_ID, score.stars);
+  await victory(!!S.level.world_end);
+  showWin({ world: S.level.world_end, script: r.tactics.map(tidyTactic).join("\n"), score,
+    unlock: S.level.theorem ? `${S.level.imported ? "New theorem" : "New card"}: ${S.level.theorem}` : "",
+    text: S.level.recap ? storyHTML(S.level.recap) : S.level.conclusion ? proseHTML(S.level.conclusion) : "" });
 }
 // The proof as the win box shows it: Lean's own words, but as the cards say
 // them (our rfl is Lean's with_reducible rfl, our rw its rewrite, and
@@ -2298,6 +2350,7 @@ async function undo() {
   S.picking = S.active = null;
   S.busy = true;
   S.played.pop();
+  rawError = null;
   S.done = S.done.filter((d) => d.at < S.played.length);
   S.result = await check(moves());
   S.busy = false;
@@ -2321,6 +2374,7 @@ document.addEventListener("keydown", (e) => {
   }
   if (e.key === "Escape" && !$("ref").classList.contains("hidden")) return toggleRef(false);
   // Typing in a card's box: keys are letters, not shortcuts (Enter plays it).
+  if (e.target.closest?.("#leanInput")) return;
   if (e.target.closest?.("#pickEntry")) {
     if (e.key === "Escape") unstage();
     return;
@@ -3506,6 +3560,7 @@ $("replayBtn").onclick = async () => {
   $("hand").getAnimations({ subtree: true }).forEach((a) => a.cancel());
   $("hand").style.zIndex = "";
   S.played = [];
+  rawError = null;
   S.done = [];
   S.origins = {};
   S.rank = {};

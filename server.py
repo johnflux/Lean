@@ -135,6 +135,8 @@ def move_to_tactic(level, move):
         return f"rotate_left {k - 1}"
     if level.get("imported"):
         return imported_tactic(level, move)
+    if card == "lean":
+        return typed_tactic(move.get("tactic"))
     if card not in level["cards"]:
         raise BadMove(f"card not in this level: {card!r}")
     arrow = "← " if move.get("reverse") else ""
@@ -179,6 +181,27 @@ def move_to_tactic(level, move):
             raise BadMove(f"bad use of {card}: {args!r}")
         return f"rewrite [{arrow}{card}{''.join(' ' + term(a) for a in args)}]"
     raise BadMove(f"unknown card: {card!r}")
+
+
+# Typed in the Lean view: any one line of tactic — but nothing that skips
+# the proof (sorry, admit, stop) and none of Lean's ways to run code on this
+# machine (run_tac, native_decide, IO, unsafe, eval%, …) or to start a
+# command of its own (one line, no #). Not a sandbox, but Lean's escape
+# hatches are words, and those words are refused.
+TYPED_BANNED = re.compile(
+    r"\b(sorry|admit|stop|run_tac|run_cmd|run_elab|run_meta|native_decide|native|unsafe\w*|set_option|open|"
+    r"IO|EIO|BaseIO|ST|eval|by_elab|elab\w*|macro\w*|syntax|Lean|System|implemented_by|extern|import|"
+    r"dbg_trace|dbgTrace\w*|ofReduceBool|reduceBool|Kernel|Meta|Elab|Tactic)\b"
+    r"|\w%|[#\"«»\\]")
+
+
+def typed_tactic(t):
+    if not isinstance(t, str) or not t.strip() or len(t) > 300 or any(c < " " for c in t):
+        raise BadMove("one line of Lean, please")
+    m = TYPED_BANNED.search(t)
+    if m:
+        raise BadMove(f"{m.group(0).strip()!r} isn't allowed here")
+    return t.strip()
 
 
 # Imported games: a move is a tactic the level has unlocked plus its
