@@ -123,8 +123,23 @@ function prettyPowers(html, table) {
 //   ∑ k ∈ range n, f k   as  Σ with "k < n" underneath; Ico a b as
 //   k ∈ [a, b), Icc a b as k ∈ [a, b]; any other ∑ x ∈ S, … or ∑ i, …
 //   gets Σ with what it ranges over underneath
+// A whole number as written (not part of a name, nor a decimal)
+const NUMERAL = /(?<![\p{L}\p{N}_.'₀-₉])\d+(?![\p{L}\p{N}_.'])/gu;
+// Each number in Lean's text, in order: its clock's size when its type is
+// ZMod n (n ≠ 10), else null. Null if there are none.
+function clockNumbers(table) {
+  if (!table?.pieces?.some((q) => q.type?.startsWith("ZMod "))) return null;
+  const t = table.text;
+  const out = [...t.matchAll(NUMERAL)].map((m) => {
+    const s = [...t.slice(0, m.index)].length, e = s + m[0].length;  // (pieces count code points)
+    const z = table.pieces.find((q) => q.s === s && q.e === e)?.type?.match(/^ZMod (\d+)$/);
+    return z && z[1] !== "10" ? z[1] : null;
+  });
+  return out.some(Boolean) ? out : null;
+}
 function prettyGlyphs(html, table) {
-  if (!/=&gt;|!\[|↑|Real\.|∑|SeqLim|TendsTo|∫|partial[XY]|deriv|dot|cross|divergence|curl|gradient|length|var vec|Vec|Fin 3|ZMod|class="def/.test(html)) return html;
+  const clocks = clockNumbers(table);
+  if (!clocks && !/=&gt;|!\[|↑|Real\.|∑|SeqLim|TendsTo|∫|partial[XY]|deriv|dot|cross|divergence|curl|gradient|length|var vec|Vec|Fin 3|ZMod|class="def/.test(html)) return html;
   // (worked on in a document of its own, thrown away after: the Ranges used
   // here would otherwise live on in the page's, each one updated on every
   // change to the page until it's collected — slower and slower)
@@ -417,6 +432,13 @@ function prettyGlyphs(html, table) {
     // nested: dz dy dx, innermost first (each insert lands before the last)
     for (const v of vars) { insert(end, "d", "glyph dx var"); jobs[jobs.length - 1].push(v); }
     ints.push({ s: m.index, lo: [a0, dots], hi: [dots + 2, j] });
+  }
+  // A number on a clock — 3 : ZMod 12 — with its clock small after it, 3₁₂
+  // (but not on ZMod 10's, which would read as the base). Lean's numbers
+  // and the page's are the same ones in the same order: the k-th of each.
+  if (clocks) {
+    const here = [...text.matchAll(NUMERAL)];
+    if (here.length === clocks.length) here.forEach((m, k) => { if (clocks[k]) insert(m.index + m[0].length, clocks[k], "glyph clock-sub"); });
   }
   // (last to first; at one place: what hides or restyles Lean's character
   // first, then the glyphs inserted before it, in the order they were made —
