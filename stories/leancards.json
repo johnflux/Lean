@@ -110,5 +110,61 @@
   "parity-8b": {
     "story": "Does the same argument work for $\\sqrt 3$? For $\\sqrt 5$? Even meant \"divisible by 2\". Try \"divisible by $p$\", for any prime $p$.",
     "recap": "The square root of every prime is irrational. Euclid's fact, that a prime dividing $n^2$ divides $n$, did the work that \"even\" did for 2."
+  },
+  "lim-1": {
+    "story": "Welcome to the real numbers: decimals, negatives, everything in between. Here the important question is often not \"equal?\" but \"bigger or smaller?\"",
+    "recap": "If $x < 3$ and $y < 2$, then $x + y < 5$. Inequalities add up, and **linarith** does the adding for you."
+  },
+  "lim-1b": {
+    "story": "Inequalities add. Do they multiply? If $x < 3$ and $y < 2$, is $x × y < 6$?",
+    "recap": "$-10 < 3$ and $-10 < 2$, but $(-10) × (-10) = 100$. With negatives about, multiplying inequalities is dangerous."
+  },
+  "lim-dist": {
+    "story": "How far is $x$ from $5$? Subtract and forget the sign: $|x − 5|$. Everything about limits is about distances like this one.",
+    "recap": "Within $1$ of $5$ means between $4$ and $6$."
+  },
+  "lim-dist-b": {
+    "story": "And the other way round: if $x$ is between $4$ and $6$, it's within $1$ of $5$.",
+    "recap": "Distance and \"between\" are two ways of saying the same thing."
+  },
+  "lim-2": {
+    "story": "$0.9, 0.99, 0.999, …$ gets closer and closer to $1$. But what does \"closer and closer\" *mean*, exactly?\n\nIt's a game. Your opponent names any distance $ε > 0$, however tiny. You must name a point $N$ after which every term is within $ε$. If you can always answer, the sequence tends to its limit.\n\nStart with the easiest sequence there is: $c, c, c, …$",
+    "recap": "Every term is already $0$ away, so any $N$ wins. **tendsTo_const** is yours."
+  },
+  "lim-2b": {
+    "story": "A sequence that wanders about for a while, then settles at $7$ for good. Does it tend to $7$?",
+    "recap": "The first ten terms don't matter. A limit only cares about the end."
+  },
+  "lim-3": {
+    "story": "Once you know a limit, it works for you: it's a promise that, for any $ε$, there's an $N$. Use one to prove another.",
+    "recap": "Add $c$ to every term, and the limit goes up by $c$: **tendsTo_add_const**."
+  },
+  "lim-3b": {
+    "story": "Drop the first term of a sequence. Does the limit change?",
+    "recap": "No: $n + 1 ≥ N$ whenever $n ≥ N$. Skipping the start never changes the end."
+  },
+  "lim-4": {
+    "story": "$1, \\tfrac12, \\tfrac13, \\tfrac14, …$ heads for $0$. Prove it. The opponent names $ε$; you need $N$ with $1/N < ε$. Is there always one?",
+    "recap": "There's always a whole number bigger than $1/ε$ (Archimedes). So $1/n → 0$: **tendsTo_one_div**."
+  },
+  "lim-4b": {
+    "story": "$1/n + 5 → 5$. You could play the ε–N game again. Or not.",
+    "recap": "Two old theorems, put together: no ε in sight. That's what proving theorems is for."
+  },
+  "lim-5": {
+    "story": "If $a_n → s$ and $b_n → t$, surely $a_n + b_n → s + t$. But the errors add up: each could be nearly $ε$, making nearly $2ε$. How do you stay within $ε$?",
+    "recap": "Get each within $ε/2$, and wait until both have. **tendsTo_add** is yours."
+  },
+  "lim-5b": {
+    "story": "Add a sequence to itself.",
+    "recap": "A theorem about two sequences works fine when they're the same one."
+  },
+  "lim-6": {
+    "story": "Could a sequence tend to two different limits at once?\n\nIf $s ≠ t$, there's a gap between them. Late enough, the sequence must be within half the gap of $s$, *and* within half the gap of $t$. Can it?",
+    "recap": "Within half the gap of each, so the whole gap is less than itself. Impossible. A sequence has only one limit: **limit_unique**."
+  },
+  "lim-6b": {
+    "story": "If $c, c, c, …$ tends to $t$, what's $t$?",
+    "recap": "$c, c, c, …$ tends to $c$, and there's only one limit, so $t = c$. Proved without a single ε."
   }
 }

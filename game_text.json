@@ -1,7 +1,7 @@
 {
   "_about": "Our own short text for each game's page, shown in place of the game's long introduction (which stays available, collapsed). intro: what the game is, in a few sentences. before: what to know first. Markdown, $…$ for maths. emblem: the game's mark on its page (a glyph, with characters orbiting it). prereq: a few words for the pill. worlds: per world id, a symbol and a one-line subtitle. levels: per level id, the header shown above the board — title, up to two lines (the second quieter), and an optional note under the numbers.",
   "leancards": {
-    "intro": "Start with the maths you already trust: the laws from school, where they come from, and where they break. Then even and odd numbers, all the way to the oldest proof there is: √2 isn't a fraction. Every theorem you prove becomes a card for the levels after it.",
+    "intro": "Start with the maths you already trust: the laws from school, where they come from, and where they break. Then take either road: even and odd numbers, all the way to the oldest proof there is (√2 isn't a fraction), or limits, where \"as close as you like\" gets made exact. Every theorem you prove becomes a card for the levels after it.",
     "emblem": {
       "glyph": "∀",
       "orbit": "∃=+×→≤ε∞"
@@ -18,7 +18,7 @@
       },
       "Limits World": {
         "symbol": "lim",
-        "subtitle": "Prove that 1/n gets as close to 0 as you like."
+        "subtitle": "Get as close as you like: limits, from ε–N to why there's only one."
       }
     }
   },
