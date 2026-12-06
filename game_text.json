@@ -23,6 +23,22 @@
       "Limits World": {
         "symbol": "lim",
         "subtitle": "Get as close as you like: limits, from ε–N to why there's only one."
+      },
+      "Machine World": {
+        "symbol": "f∘g",
+        "subtitle": "Functions: compose them, compare them, run them backwards."
+      },
+      "Hotel World": {
+        "symbol": "ℵ₀",
+        "subtitle": "An infinite hotel that's always full and always has room."
+      },
+      "Order World": {
+        "symbol": "≤",
+        "subtitle": "Inequalities: what keeps the order, what flips it."
+      },
+      "Staircase World": {
+        "symbol": "aₙ",
+        "subtitle": "Sequences, step by step, and formulas for every step."
       }
     }
   },

@@ -4,7 +4,7 @@
     "recap": "You've gone from one sum to every number. **zero_add** ($0 + a = a$) and **succ_add** ($a + 1 + b = a + b + 1$) are cards from now on."
   },
   "laws-comm": {
-    "story": "Is $a + b$ always the same as $b + a$? You've always assumed so. **Commutativity** says it is: order doesn't matter.\n\nProve that addition is commutative, for every $a$ and $b$.\n\n:::hint\n- Induction on $b$.\n- Base case: **add_zero**, then **zero_add**, then **rfl**.\n- Step: **add_succ**, then **succ_add**, then **rw** with **ih**, then **rfl**.\n:::",
+    "story": "Is $a + b$ always the same as $b + a$? You've always assumed so. **Commutativity** says it is: order doesn't matter.\n\nProve that addition is commutative, for every $a$ and $b$.\n\n:::hint\n- Induction on $b$.\n- Base case: **add_zero**, then **zero_add**, then **rfl**.\n- Step: **add_succ**, then **succ_add**, then **rw** with **ih**, then **rfl**.\n:::\n\n![Swap the blocks round: the total stays the same.](art/laws-commutativity.svg)",
     "recap": "Addition is commutative. From now on it's the card **add_comm**."
   },
   "laws-sub-comm": {
@@ -12,7 +12,7 @@
     "recap": "$7 - 3 = 4$, but $3 - 7 = 0$. One counterexample is enough: subtraction isn't commutative."
   },
   "laws-assoc": {
-    "story": "**Associativity** says brackets don't matter: $(a + b) + c = a + (b + c)$. Without brackets, $a + b + c$ means $(a + b) + c$.\n\nProve that addition is associative.\n\n:::hint\n- Induction on $c$.\n- Base case: **add_zero** on both sides, then **rfl**.\n- Step: **add_succ** until both sides end in $+ 1$, then **rw** with **ih**, then **rfl**.\n:::",
+    "story": "**Associativity** says brackets don't matter: $(a + b) + c = a + (b + c)$. Without brackets, $a + b + c$ means $(a + b) + c$.\n\nProve that addition is associative.\n\n:::hint\n- Induction on $c$.\n- Base case: **add_zero** on both sides, then **rfl**.\n- Step: **add_succ** until both sides end in $+ 1$, then **rw** with **ih**, then **rfl**.\n:::\n\n![Group them differently, same order: same total.](art/laws-associativity.svg)",
     "recap": "Addition is associative. From now on it's the card **add_assoc**."
   },
   "laws-sub": {
@@ -28,7 +28,7 @@
     "recap": "Multiplying is repeated adding. **two_mul** ($2 × a = a + a$) is a card from now on."
   },
   "laws-5": {
-    "story": "**Distributivity**: multiplying a sum multiplies every piece, $a × (b + c) = a × b + a × c$. It's the law that breaks brackets apart.\n\n**rfl** still does plain sums, like $3 × 2 = 6$.\n\n:::hint\nMultiply out the bracket with **mul_add**. Then **rfl**.\n:::",
+    "story": "**Distributivity**: multiplying a sum multiplies every piece, $a × (b + c) = a × b + a × c$. It's the law that breaks brackets apart.\n\n**rfl** still does plain sums, like $3 × 2 = 6$.\n\n:::hint\nMultiply out the bracket with **mul_add**. Then **rfl**.\n:::\n\n![A 3 by (x + 2) rectangle is a 3 by x one and a 3 by 2 one.](art/laws-distributivity.svg)",
     "recap": "**mul_add** broke the bracket apart, and **rfl** checked $3 × 2 = 6$."
   },
   "laws-factor": {
@@ -40,15 +40,15 @@
     "recap": "Nothing used what $a$, $b$ and $c$ were: only the laws. Anything that obeys them gets every theorem you prove, for free."
   },
   "laws-sq": {
-    "story": "Time to put it all together: $(a + b)^2$, for anything that obeys the laws.\n\nNew card: **Shuffle** finishes when the two sides are the same pieces in a different order. No more swapping them one by one.\n\n:::hint\n- **sq**: a square is a product.\n- Multiply everything out with **mul_add** and **add_mul**.\n- **two_mul** for the $2$, then **add_mul** again.\n- Then **Shuffle**.\n:::",
-    "recap": "$(a + b)^2 = a^2 + b^2 + 2ab$. It's the card **add_sq** from now on, for anything that obeys the laws."
+    "story": "Time to put it all together: $(a + b)^2$, for anything that obeys the laws.\n\nNew card: **Shuffle** finishes when the two sides are the same pieces in a different order. No more swapping them one by one.\n\n:::hint\n- **sq**: a square is a product.\n- Multiply everything out with **mul_add** and **add_mul**.\n- **two_mul** for the $2$, then **add_mul** again.\n- Then **Shuffle**.\n:::\n\n![(a + b)²: a square of a, a square of b, and two a × b rectangles.](art/laws-binomial-square.svg)",
+    "recap": "$(a + b)^2 = a^2 + b^2 + 2ab$. It's the card **add_sq** from now on, for anything that obeys the laws.\n\n![Each law you proved became a card, and the cards together prove the square.](art/laws-proofs-become-cards.svg)"
   },
   "laws-eps": {
     "story": "Meet **ε**. It isn't $0$, but $ε^2 = 0$. No ordinary number does that, but nothing in the laws forbids it.\n\nWhat is $(a + ε)^2$?\n\n:::hint\n**add_sq**, then **rw** with **hε**.\n:::",
     "recap": "$(a + ε)^2 = a^2 + 2aε$. Keep going and you'd find $(a + ε)^3 = a^3 + 3a^2ε$ and $(a + ε)^4 = a^4 + 4a^3ε$.\n\nThe number in front of $ε$ is the **derivative**: of $a^2$, $a^3$, $a^4$. These are **dual numbers**, and computers really use them to work out derivatives. It's called automatic differentiation."
   },
   "parity-1": {
-    "story": "Some numbers split into two equal halves: $14$ sweets share fairly between two people. Those are the **even** numbers. To prove $14$ is even, say how: $14 = ? + ?$",
+    "story": "Some numbers split into two equal halves: $14$ sweets share fairly between two people. Those are the **even** numbers. To prove $14$ is even, say how: $14 = ? + ?$\n\n![14 in pairs: seven of them. 7 is the number to name.](art/parity-witness.svg)",
     "recap": "$14 = 7 + 7$. To prove something exists, you named it: **7**."
   },
   "parity-1b": {
@@ -64,7 +64,7 @@
     "recap": "$(r + r) + (2k + 1) = 2(r + k) + 1$."
   },
   "parity-3": {
-    "story": "Two odd numbers each have one left over. Add them, and the two spares pair up.",
+    "story": "Two odd numbers each have one left over. Add them, and the two spares pair up.\n\n![Two odd piles each have one left over, and those two make a pair.](art/parity-two-odds.svg)",
     "recap": "$(2j + 1) + (2k + 1) = (j + k + 1) + (j + k + 1)$. Odd plus odd is even: **odd_add_odd**."
   },
   "parity-3b": {
@@ -72,7 +72,7 @@
     "recap": "$(2j + 1) + (s + s) = 2(j + s) + 1$."
   },
   "parity-4": {
-    "story": "Every number you've met so far was even or odd. Is *every* number? There are infinitely many to check.\n\nInduction checks them all: show $0$ is, then show that if $n$ is, so is $n + 1$.",
+    "story": "Every number you've met so far was even or odd. Is *every* number? There are infinitely many to check.\n\nInduction checks them all: show $0$ is, then show that if $n$ is, so is $n + 1$.\n\n![A proof for every number is a staircase: a first step, and a way from each step to the next. Miss either and it falls.](art/induction-broken-staircase.svg)",
     "recap": "$0$ is even; after an even number comes an odd one, and after an odd one an even one. So every number is even or odd: **even_or_odd**."
   },
   "parity-4b": {
@@ -168,7 +168,7 @@
     "recap": "$c, c, c, …$ tends to $c$, and there's only one limit, so $t = c$. Proved without a single ε."
   },
   "clock-1": {
-    "story": "It's 10 o'clock. What time is it 5 hours later? Not 15 o'clock: the clock goes round, and 12 is back to 0.\n\nWelcome to arithmetic on a clock of 12, where there are only twelve numbers: 0 to 11.",
+    "story": "It's 10 o'clock. What time is it 5 hours later? Not 15 o'clock: the clock goes round, and 12 is back to 0.\n\nWelcome to arithmetic on a clock of 12, where there are only twelve numbers: 0 to 11.\n\n![Start at 10, go on 5: you land on 3.](art/clock-around.svg)",
     "recap": "$10 + 5 = 3$ on a clock of 12. Same adding, but the numbers wrap round."
   },
   "clock-1b": {
@@ -180,7 +180,7 @@
     "recap": "$6 + 6 = 12 = 0$. Halfway round, twice, is all the way round."
   },
   "clock-2": {
-    "story": "Whatever time it is now, twelve hours from now the clock shows the same. Prove it for **every** time $a$.",
+    "story": "Whatever time it is now, twelve hours from now the clock shows the same. Prove it for **every** time $a$.\n\n![Numbers in a column leave the same remainder: on a clock of 5, they are the same number.](art/clock-residues.svg)",
     "recap": "$a + 12 = a$ on a clock of 12. Adding 12 is adding 0."
   },
   "clock-2b": {
@@ -204,7 +204,7 @@
     "recap": "Here it is. What's true depends on where you are."
   },
   "clock-4": {
-    "story": "You've always known: if $a × b = 0$, then $a$ or $b$ must be $0$. Is that true on a clock of 6?",
+    "story": "You've always known: if $a × b = 0$, then $a$ or $b$ must be $0$. Is that true on a clock of 6?\n\n![On a clock of 6, times table: the highlighted products of two non-zero numbers are 0.](art/clock-zero-divisors.svg)",
     "recap": "$2 × 3 = 6 = 0$, though neither is 0. A rule you took for granted has broken."
   },
   "clock-4b": {
@@ -220,7 +220,7 @@
     "recap": "$1^2 = 1$ and $3^2 = 9 = 1$, but $3$ isn't $1$ or $-1$ ($7$)."
   },
   "clock-5": {
-    "story": "Dividing by 3 means multiplying by something that turns 3 into 1. In whole numbers, there's nothing. On a clock of 7, look.",
+    "story": "Dividing by 3 means multiplying by something that turns 3 into 1. In whole numbers, there's nothing. On a clock of 7, look.\n\n![Times 3 on a clock of 7 hits every number, 1 included. On a clock of 6 it never hits 1.](art/clock-missing-inverse.svg)",
     "recap": "$3 × 5 = 15 = 1$ on a clock of 7. So $5$ is \"one third\", and it's a whole number."
   },
   "clock-5b": {

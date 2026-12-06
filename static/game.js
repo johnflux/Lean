@@ -868,6 +868,9 @@ function storyHTML(md, refs = {}) {
   const text = String(md ?? "")
     .replace(/^:::(hint|example)[ \t]*(.*)\n([\s\S]*?)^:::[ \t]*$/gm, (_, kind, title, body) =>
       `\n\n${hold(`<details class="fold fold-${kind}"><summary>${esc(title.trim() || (kind === "hint" ? "Hint" : "Example"))}</summary>${storyHTML(body, refs)}</details>`)}\n\n`)
+    // (a picture, ![What it shows](art/name.svg): drawn, its caption under it)
+    .replace(/!\[([^\]]*)\]\((art\/[\w.-]+\.svg)\)/g, (_, cap, src) =>
+      `\n\n${hold(`<figure class="story-fig"><img src="${esc(src)}" alt="${esc(cap)}" loading="lazy">${cap ? `<figcaption>${esc(cap)}</figcaption>` : ""}</figure>`)}\n\n`)
     .replace(/\[\[[^\]]+\]\]/g, (m) => {
       const r = refs[m], name = m.slice(2, -2).split("|")[0].trim();
       return hold(r ? `<code class="refresher" tabindex="0" data-ref="${esc(m)}">${esc(name)}</code>` : `<code>${esc(name)}</code>`);

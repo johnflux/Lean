@@ -1302,22 +1302,39 @@ for _lvl in _LIMITS_WORLD:
         if _id == "nlinarith":
             _card["reuse"] = True
 
-_WORLDS = [
+# (worlds in files of their own: worlds/)
+from worlds import hotel, machine, order, staircase  # noqa: E402
+
+_WORLDS = [(w, lv) for w, lv in [
     ("Laws World", _LAWS_WORLD),
     ("Parity World", _PARITY_WORLD),
     ("Clockwork World", _CLOCK_WORLD),
+    ("Machine World", machine.WORLD),
+    ("Hotel World", hotel.WORLD),
+    ("Order World", order.WORLD),
+    ("Staircase World", staircase.WORLD),
     ("Limits World", _LIMITS_WORLD),
-]
+] if lv]
 
 # What each world builds on, for the map: Parity and Limits both branch off
-# Laws World (neither uses the other); Clockwork follows Parity.
-WORLD_DEPS = {"Parity World": ["Laws World"], "Clockwork World": ["Parity World"], "Limits World": ["Laws World"]}
+# Laws World (neither uses the other); Clockwork follows Parity. Functions
+# (Machine) follow Parity, and infinity (Hotel) needs functions; ordering
+# follows Laws, and sequences (Staircase) need ordering and induction.
+WORLD_DEPS = {"Parity World": ["Laws World"], "Clockwork World": ["Parity World"], "Limits World": ["Laws World"],
+              "Machine World": ["Parity World"], "Hotel World": ["Machine World"], "Order World": ["Laws World"],
+              "Staircase World": ["Order World", "Parity World"]}
+WORLD_DEPS = {w: [a for a in after if any(a == x for x, _ in _WORLDS)]
+              for w, after in WORLD_DEPS.items() if any(w == x for x, _ in _WORLDS)}
 
 # What each world is about, for the map.
 WORLD_BLURBS = {
     "Clockwork World": "Arithmetic on a clock, where 12 is 0. Rules you trusted break, rules that were false come true, and checking every case is a proof.",
     "Parity World": "Even and odd: what they mean, how they add and square, and the oldest proof there is — √2 isn't a fraction.",
     "Laws World": "Where the laws of arithmetic come from, where they break, and what else obeys them: from 1 + 1 = 2 to (a + b)², and a strange number whose square is 0.",
+    "Machine World": "Functions as things in their own right: machines that feed each other, when two are the same, and which ones can be run backwards.",
+    "Hotel World": "A hotel with infinitely many rooms, all full, that always has room for more — and the one guest list it can never take in.",
+    "Order World": "Proving one thing is bigger than another: what you can do to both sides, when it flips, and why a square is never negative.",
+    "Staircase World": "Sequences built a step at a time, and formulas for every step at once: powers of 2, odd numbers that make squares, and 1 + 2 + … + n.",
     "Limits World": "Real numbers: distance, what it means to get as close as you like, and why a sequence can't head for two places at once.",
 }
 

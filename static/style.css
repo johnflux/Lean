@@ -1248,3 +1248,7 @@ body.missing-level :is(.arena, .hand, .controls, header) { display: none !import
 .missing-back { margin-top: 14px; padding: 10px 22px; border-radius: 10px; background: var(--gold); color: #1d1405;
   text-decoration: none; font-weight: bold; }
 .missing-back:hover { filter: brightness(1.08); }
+/* A picture in a story (storyHTML: ![caption](art/name.svg)), its caption under it */
+.story-fig { margin: 12px 0 4px; }
+.story-fig img { display: block; width: 100%; height: auto; }
+.story-fig figcaption { margin-top: 4px; font-size: .85em; color: var(--dim); line-height: 1.35; }
