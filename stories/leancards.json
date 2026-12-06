@@ -166,5 +166,109 @@
   "lim-6b": {
     "story": "If $c, c, c, …$ tends to $t$, what's $t$?",
     "recap": "$c, c, c, …$ tends to $c$, and there's only one limit, so $t = c$. Proved without a single ε."
+  },
+  "clock-1": {
+    "story": "It's 10 o'clock. What time is it 5 hours later? Not 15 o'clock: the clock goes round, and 12 is back to 0.\n\nWelcome to arithmetic on a clock of 12, where there are only twelve numbers: 0 to 11.",
+    "recap": "$10 + 5 = 3$ on a clock of 12. Same adding, but the numbers wrap round."
+  },
+  "clock-1b": {
+    "story": "Three more clock sums.",
+    "recap": "$11 + 11 = 10$, $4 × 4 = 4$, and $3 + 9 = 0$: on this clock, 3 and 9 cancel out."
+  },
+  "clock-1c": {
+    "story": "On an ordinary number line, only $0$ is its own opposite: $x + x = 0$ means $x = 0$. On a clock?",
+    "recap": "$6 + 6 = 12 = 0$. Halfway round, twice, is all the way round."
+  },
+  "clock-2": {
+    "story": "Whatever time it is now, twelve hours from now the clock shows the same. Prove it for **every** time $a$.",
+    "recap": "$a + 12 = a$ on a clock of 12. Adding 12 is adding 0."
+  },
+  "clock-2b": {
+    "story": "On a clock of 5, $17$ lands on $2$: $17 = 5 + 5 + 5 + 2$. Different numbers, same place. Find one.",
+    "recap": "$2, 7, 12, 17, …$ all land in the same place. On a clock, they're the same number."
+  },
+  "clock-2c": {
+    "story": "Remember even numbers? On a clock of 2, every number lands on 0 or 1.",
+    "recap": "Even means landing on 0 on a clock of 2. Parity World was clockwork all along."
+  },
+  "clock-3": {
+    "story": "On a clock of 2 there are only two numbers, 0 and 1. And $1 + 1 = 2 = 0$.",
+    "recap": "$a + a = 0$ for every $a$. So $a$ is its own opposite: $-a = a$, and taking away is the same as adding. **z2_add_self** is yours."
+  },
+  "clock-3b": {
+    "story": "In Laws World, $a - b$ and $b - a$ were different. Here, taking away is adding…",
+    "recap": "$a - b = b - a$ on a clock of 2. A rule that was false is now true."
+  },
+  "clock-3c": {
+    "story": "Subtraction wasn't associative in Laws World either.",
+    "recap": "Here it is. What's true depends on where you are."
+  },
+  "clock-4": {
+    "story": "You've always known: if $a × b = 0$, then $a$ or $b$ must be $0$. Is that true on a clock of 6?",
+    "recap": "$2 × 3 = 6 = 0$, though neither is 0. A rule you took for granted has broken."
+  },
+  "clock-4b": {
+    "story": "In Laws World you met ε, not 0 but with $ε^2 = 0$. You had to imagine it. On a clock of 4, it's a real number.",
+    "recap": "$2^2 = 4 = 0$ on a clock of 4."
+  },
+  "clock-4c": {
+    "story": "Try to find two numbers, neither 0, that multiply to 0 on a clock of 5.",
+    "recap": "You can't: on a clock of 5, $a × b = 0$ really does mean $a$ or $b$ is 0. Checking every case was the proof. (5 is prime; 6 isn't.)"
+  },
+  "clock-4d": {
+    "story": "If $a^2 = b^2$, then $a = b$, or $a = -b$. Is that all, on a clock of 8?",
+    "recap": "$1^2 = 1$ and $3^2 = 9 = 1$, but $3$ isn't $1$ or $-1$ ($7$)."
+  },
+  "clock-5": {
+    "story": "Dividing by 3 means multiplying by something that turns 3 into 1. In whole numbers, there's nothing. On a clock of 7, look.",
+    "recap": "$3 × 5 = 15 = 1$ on a clock of 7. So $5$ is \"one third\", and it's a whole number."
+  },
+  "clock-5b": {
+    "story": "What's a half, on a clock of 7?",
+    "recap": "$2 × 4 = 8 = 1$, so $4$ is a half."
+  },
+  "clock-5c": {
+    "story": "$1 × 1 = 1$, and $(-1) × (-1) = 1$. Is there a $-1$ on a clock of 7?",
+    "recap": "$6 × 6 = 36 = 1$. And 6 is $-1$: one step back from 0."
+  },
+  "clock-5d": {
+    "story": "Is there a half on a clock of 6?",
+    "recap": "No: $2 × x$ always lands on an even number. On a clock of 6, you can't divide by 2."
+  },
+  "clock-6": {
+    "story": "If $3a = 3b$, can you cancel the 3s? Cancelling is really dividing, and on a clock of 7 you found how to divide by 3.",
+    "recap": "Multiply by 5, the inverse of 3, and the 3s are gone. **cancel_three** is yours."
+  },
+  "clock-6b": {
+    "story": "Try the same on a clock of 6. Is there a number that turns 3 into 1?",
+    "recap": "$3 × 1 = 3$ and $3 × 3 = 9 = 3$, but $1 ≠ 3$. With no inverse of 3, cancelling fails."
+  },
+  "clock-7": {
+    "story": "$(a + b)^2 = a^2 + b^2$ is the classic algebra mistake: you proved $(a + b)^2 = a^2 + 2ab + b^2$ in Laws World. On a clock of 2?",
+    "recap": "The $2ab$ vanishes, because 2 is 0. The mistake is a theorem here: **add_sq_z2**."
+  },
+  "clock-7b": {
+    "story": "On a clock of 3, try cubes.",
+    "recap": "$(a + b)^3 = a^3 + b^3$ on a clock of 3. On a clock of any prime $p$, $(a + b)^p = a^p + b^p$."
+  },
+  "clock-7c": {
+    "story": "Fourth powers, on a clock of 2. Use what you've proved.",
+    "recap": "Squaring twice, and the dream twice."
+  },
+  "clock-7d": {
+    "story": "Does the dream work on a clock of 3?",
+    "recap": "$(1 + 1)^2 = 4 = 1$, but $1^2 + 1^2 = 2$. The dream needs the clock of 2."
+  },
+  "clock-8": {
+    "story": "On a clock of 5: $2^5 = 32$, which lands on 2. $3^5 = 243$, which lands on 3. Every number comes back to itself!\n\nIs that always so? There are only five numbers on this clock: check them all.",
+    "recap": "$a^5 = a$ on a clock of 5. This is Fermat's little theorem, for 5.\n\nChecking every case is a real proof, when there are finitely many. It can't prove things about all whole numbers: there are infinitely many. That's what induction is for."
+  },
+  "clock-8b": {
+    "story": "Does the pattern hold on a clock of 7?",
+    "recap": "Yes: $a^7 = a$. Fermat's little theorem says it holds for every prime."
+  },
+  "clock-8c": {
+    "story": "And on a clock of 6?",
+    "recap": "$2^6 = 64$, which lands on 4, not 2. 6 isn't prime, and the pattern breaks."
   }
 }

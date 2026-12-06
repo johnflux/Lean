@@ -602,6 +602,357 @@ for _lvl in _PARITY_WORLD:
         if _c in _lvl["cards"]:
             _lvl["scripts"].setdefault(_c, {"omega": _WORK_OUT, "expand": _EXPAND, "clash": _CLASH}[_c])
 
+# ---------- Clockwork World: arithmetic on a clock (ZMod n) ----------
+# Mathlib's ZMod n: the numbers 0 … n − 1, where n is 0. "Add up" works out
+# actual numbers as if there were no clock (10 + 5 → 15); "Round the clock"
+# then swaps a number for where it lands (15 → 3).
+
+_ADD_UP = {"name": "norm_num", "title": "Add up", "art": "10 + 5 → 15", "kind": "mirror", "reuse": True,
+           "text": "Work out sums and products of actual numbers, as if there were no clock.",
+           "help": "Add up does the arithmetic you already know: 10 + 5 becomes 15, 4 × 4 becomes 16. "
+                   "It doesn't know about the clock: going round is a separate step.",
+           "options": [{"label": "work it out", "tactic": "norm_num"}]}
+
+
+def _clock(n, *pairs, at=""):
+    where = f" at {at}" if at else ""
+    return {"name": "rw", "title": "Round the clock", "art": f"{n} → 0", "kind": "swap", "reuse": True,
+            "pickTitle": "Which number goes round?",
+            "text": f"On this clock, {n} is 0: going round brings you back. Swap a number for where it lands.",
+            "help": f"On a clock of {n}, counting on {n} brings you back where you started: {n} is the same as 0. "
+                    f"So {n} + 3 is 3, and {2 * n} is 0 too.",
+            "options": [{"label": f"{x} → {y}", "tactic": f"rw [show ({x} : ZMod {n}) = {y} from rfl]{where}"} for x, y in pairs]}
+
+
+_CHECK = {"name": "decide", "title": "Check", "art": "2 × 3 = 0 ✓", "kind": "finish", "reuse": True,
+          "text": "Check a statement about actual numbers on the clock.",
+          "help": "Check works out a statement with no unknowns in it, like 2 ≠ 0 ∧ 2 × 3 = 0, and finishes "
+                  "the goal if it's true. If it's false, it says so.",
+          "options": [{"label": "check it", "tactic": "decide"}]}
+_ALL_CASES = {"name": "decide", "title": "Try them all", "art": "0, 1, 2, …", "kind": "finish",
+              "text": "There are only so many numbers on this clock: check every one.",
+              "help": "A clock has finitely many numbers. A statement about all of them can be proved by checking "
+                      "each one: that's a real proof. (It can't work for all whole numbers: there are infinitely many.)",
+              "options": [{"label": "check every number", "tactic": "decide"}]}
+_ZERO_MUL = {"name": "zero_mul", "title": "Zero times", "art": "0 × a = 0", "kind": "theorem",
+             "text": "Zero times anything is zero.", "options": [{"label": "0 × … → 0", "tactic": "simp only [zero_mul]"}]}
+_ADD_ZERO = {"name": "add_zero", "title": "Add zero", "art": "a + 0 = a", "kind": "theorem",
+             "text": "Adding zero changes nothing.", "options": [{"label": "… + 0 → …", "tactic": "simp only [add_zero]"}]}
+
+
+def _try_counter(prompt, *opts, args=1):
+    """Suppose / try numbers / check: a counterexample to a ∀."""
+    ex = " (by decide)" if args == 2 else ""
+    return {"suppose": _suppose(prompt),
+            "try": {"name": "have", "title": "Try numbers", "art": "= ?", "kind": "power", "once": "option",
+                    "pickTitle": "Try which?", "text": "Try the claim on some numbers.",
+                    "options": [{"label": label, "tactic": f"have h' := h {xs}{ex}"} for label, xs in opts]},
+            "check": {"name": "decide", "title": "Check it", "art": "false?", "kind": "finish",
+                      "text": "Check a fact about actual numbers: if it's false, you've found the clash.",
+                      "options": [{"label": "h' is false", "tactic": "exact absurd h' (by decide)"}]}}
+
+
+_CLOCK_WORLD = [
+    {
+        "id": "clock-1", "title": "Around the clock", "theorem": None, "mathlib": True,
+        "binders": "", "statement": "(10 + 5 : ZMod 12) = 3",
+        "learn": "On a 12-hour clock, 12 is 0. 5 hours after 10 o'clock is 3 o'clock.",
+        "hint": "Add up, then go round the clock.",
+        "cards": ["add_up", "clock"],
+        "scripts": {"add_up": _ADD_UP, "clock": _clock(12, (15, 3), (15, 5), (12, 0))},
+        "solution": [S("add_up"), S("clock", 0)],
+    },
+    {
+        "id": "clock-1b", "title": "Clock sums", "theorem": None, "mathlib": True, "bonus": True,
+        "binders": "", "statement": "(11 + 11 : ZMod 12) = 10 ∧ (4 * 4 : ZMod 12) = 4 ∧ (3 + 9 : ZMod 12) = 0",
+        "opening": "refine ⟨?eleven, ?four, ?three⟩",
+        "learn": "Three more, on the same clock.",
+        "hint": "Add up each, then go round.",
+        "cards": ["add_up", "clock"],
+        "scripts": {"add_up": _ADD_UP, "clock": _clock(12, (22, 10), (16, 4), (12, 0), (24, 0))},
+        "solution": [S("add_up"), S("clock", 0), S("add_up"), S("clock", 1), S("add_up"), S("clock", 2)],
+    },
+    {
+        "id": "clock-1c", "title": "Its own opposite", "theorem": None, "mathlib": True, "bonus": True,
+        "binders": "", "statement": "∃ x : ZMod 12, x ≠ 0 ∧ x + x = 0",
+        "learn": "Find a number, not 0, that adds to itself to make 0.",
+        "hint": "Halfway round.",
+        "cards": ["name", "check"],
+        "scripts": {"name": _name("3", "4", "6", "11"), "check": _CHECK},
+        "solution": [S("name", 2), S("check")],
+    },
+    {
+        "id": "clock-2", "title": "Twelve hours later", "theorem": None, "mathlib": True,
+        "binders": "(a : ZMod 12)", "statement": "a + 12 = a",
+        "learn": "Whatever the time, twelve hours later it's the same time.",
+        "hint": "12 is 0 on this clock.",
+        "cards": ["add_up", "clock", "plus_zero"],
+        "scripts": {"add_up": _ADD_UP, "clock": _clock(12, (12, 0)), "plus_zero": _ADD_ZERO},
+        "solution": [S("clock"), S("plus_zero")],
+    },
+    {
+        "id": "clock-2b", "title": "Same destination", "theorem": None, "mathlib": True, "bonus": True,
+        "binders": "", "statement": "∃ n : ℕ, 2 < n ∧ (n : ZMod 5) = 2",
+        "learn": "On a 5-hour clock, which bigger number lands on 2?",
+        "hint": "Go round once, or more.",
+        "cards": ["name", "check"],
+        "scripts": {"name": _name("5", "10", "17", "18"), "check": _CHECK},
+        "solution": [S("name", 2), S("check")],
+    },
+    {
+        "id": "clock-2c", "title": "Even, on a clock of 2", "theorem": None, "mathlib": True, "bonus": True,
+        "binders": "(n : ℕ)", "statement": "Even n ↔ n % 2 = 0",
+        "learn": "Even means landing on 0 on a clock of 2: the remainder after dividing by 2 is 0.",
+        "hint": "Prove each way. Even → unpack. Remainder 0 → name n / 2.",
+        "cards": ["both", "assume", "unpack", "name", "omega"],
+        "scripts": {"both": {"name": "constructor", "title": "Both ways", "art": "A ↔ B", "kind": "power",
+                             "text": "A ↔ B means A gives B, and B gives A. Prove each.", "when": {"goal": "↔"},
+                             "options": [{"label": "two goals", "tactic": "constructor"}]},
+                    "assume": {"name": "intro", "title": "Assume", "art": "A → B", "kind": "power", "reuse": True,
+                               "text": "To prove A → B, assume A.", "when": {"goal": "→"},
+                               "options": [{"label": "assume it", "tactic": "intro h"}]},
+                    "unpack": _unpack(("h: n = r + r", "obtain ⟨r, hr⟩ := h")),
+                    "name": _name("n", "n / 2", "2 * n"),
+                    "omega": _WORK_OUT},
+        "solution": [S("both"), S("assume"), S("unpack"), S("omega"), S("assume"), S("name", 1), S("omega")],
+    },
+    {
+        "id": "clock-3", "title": "Adding up to nothing", "theorem": "z2_add_self", "mathlib": True,
+        "binders": "(a : ZMod 2)", "statement": "a + a = 0",
+        "learn": "On a clock of 2, every number added to itself is 0.",
+        "hint": "a + a = 2 × a, and 2 is 0 here.",
+        "cards": ["double", "clock", "times_zero", "plus_zero"],
+        "scripts": {"double": {"name": "two_mul", "title": "Double", "art": "a + a = 2a", "kind": "theorem",
+                               "text": "Something added to itself is twice it.",
+                               "options": [{"label": "a + a → 2 × a", "tactic": "rw [← two_mul]"}]},
+                    "clock": _clock(2, (2, 0)), "times_zero": _ZERO_MUL, "plus_zero": _ADD_ZERO},
+        "solution": [S("double"), S("clock"), S("times_zero")],
+    },
+    {
+        "id": "clock-3b", "title": "Subtraction turned round, again", "theorem": None, "mathlib": True, "bonus": True,
+        "binders": "(a b : ZMod 2)", "statement": "a - b = b - a",
+        "learn": "In Laws World, subtraction wasn't commutative. On a clock of 2?",
+        "hint": "b + b = 0, so −b = b: taking away is adding.",
+        "cards": ["minus_plus", "comm"],
+        "scripts": {"minus_plus": {"name": "CharTwo.sub_eq_add", "title": "Minus is plus", "art": "a − b = a + b",
+                                   "kind": "theorem",
+                                   "text": "On a clock of 2, b + b = 0, so −b is b: taking away is the same as adding.",
+                                   "options": [{"label": "every − → +", "tactic": "simp only [CharTwo.sub_eq_add]"}]},
+                    "comm": {"name": "add_comm", "title": "Commutativity", "art": "a + b = b + a", "kind": "theorem",
+                             "text": "Order doesn't matter when you add.",
+                             "options": [{"label": "a + b → b + a", "tactic": "rw [add_comm]"}]}},
+        "solution": [S("minus_plus"), S("comm")],
+    },
+    {
+        "id": "clock-3c", "title": "Not subtraction, again", "theorem": None, "mathlib": True, "bonus": True,
+        "binders": "(a b c : ZMod 2)", "statement": "a - b - c = a - (b - c)",
+        "learn": "Subtraction wasn't associative either. Here?",
+        "hint": "Minus is plus.",
+        "cards": ["minus_plus", "assoc"],
+        "scripts": {"minus_plus": {"name": "CharTwo.sub_eq_add", "title": "Minus is plus", "art": "a − b = a + b",
+                                   "kind": "theorem",
+                                   "text": "On a clock of 2, b + b = 0, so −b is b: taking away is the same as adding.",
+                                   "options": [{"label": "every − → +", "tactic": "simp only [CharTwo.sub_eq_add]"}]},
+                    "assoc": {"name": "add_assoc", "title": "Associativity", "art": "(a + b) + c = a + (b + c)",
+                              "kind": "theorem", "text": "When you add three things, the brackets don't matter.",
+                              "options": [{"label": "(a + b) + c → a + (b + c)", "tactic": "rw [add_assoc]"}]}},
+        "solution": [S("minus_plus"), S("assoc")],
+    },
+    {
+        "id": "clock-4", "title": "Something times something is nothing", "theorem": None, "mathlib": True,
+        "binders": "", "statement": "∃ a b : ZMod 6, a ≠ 0 ∧ b ≠ 0 ∧ a * b = 0",
+        "learn": "Usually, if a × b = 0 then a or b is 0. Not on every clock.",
+        "hint": "Which two numbers multiply to 6?",
+        "cards": ["name", "check"],
+        "scripts": {"name": _name("1", "2", "3", "5", reuse=True), "check": _CHECK},
+        "solution": [S("name", 1), S("name", 2), S("check")],
+    },
+    {
+        "id": "clock-4b", "title": "Another ε", "theorem": None, "mathlib": True, "bonus": True,
+        "binders": "", "statement": "∃ a : ZMod 4, a ≠ 0 ∧ a ^ 2 = 0",
+        "learn": "Remember ε, not 0 but ε² = 0? There's one on a clock of 4.",
+        "hint": "Which number squared is 4?",
+        "cards": ["name", "check"],
+        "scripts": {"name": _name("1", "2", "3"), "check": _CHECK},
+        "solution": [S("name", 1), S("check")],
+    },
+    {
+        "id": "clock-4c", "title": "Not on a clock of 5", "theorem": None, "mathlib": True, "bonus": True,
+        "binders": "", "statement": "∀ a b : ZMod 5, a * b = 0 → a = 0 ∨ b = 0",
+        "learn": "Look for two numbers, not 0, that multiply to 0 on a clock of 5. Can you?",
+        "hint": "There are only 25 pairs.",
+        "cards": ["all"],
+        "scripts": {"all": _ALL_CASES},
+        "solution": [S("all")],
+    },
+    {
+        "id": "clock-4d", "title": "Same square", "theorem": None, "mathlib": True, "bonus": True,
+        "binders": "", "statement": "¬ ∀ a b : ZMod 8, a ^ 2 = b ^ 2 → a = b",
+        "learn": "If a² = b², must a = b? Not on a clock of 8, and not because of negatives.",
+        "hint": "1² = 1. What else squares to 1?",
+        "cards": ["suppose", "try", "check"],
+        "scripts": _try_counter("Suppose a² = b² always gives a = b",
+                                ("a = 1, b = 2", "1 2"), ("a = 1, b = 3", "1 3"), ("a = 2, b = 4", "2 4"), args=2),
+        "solution": [S("suppose"), S("try", 1), S("check")],
+    },
+    {
+        "id": "clock-5", "title": "Division without fractions", "theorem": None, "mathlib": True,
+        "binders": "", "statement": "∃ x : ZMod 7, 3 * x = 1",
+        "learn": "Dividing by 3 means multiplying by something that turns 3 into 1. On a clock of 7, there's a whole number that does.",
+        "hint": "3 × ? lands on 1: 1, 8, 15, …",
+        "cards": ["name", "check"],
+        "scripts": {"name": _name("2", "3", "4", "5", "6"), "check": _CHECK},
+        "solution": [S("name", 3), S("check")],
+    },
+    {
+        "id": "clock-5b", "title": "Half", "theorem": None, "mathlib": True, "bonus": True,
+        "binders": "", "statement": "∃ x : ZMod 7, 2 * x = 1",
+        "learn": "What's a half, on a clock of 7?",
+        "hint": "2 × ? lands on 1: 1, 8, 15, …",
+        "cards": ["name", "check"],
+        "scripts": {"name": _name("2", "3", "4", "5", "6"), "check": _CHECK},
+        "solution": [S("name", 2), S("check")],
+    },
+    {
+        "id": "clock-5c", "title": "Its own inverse", "theorem": None, "mathlib": True, "bonus": True,
+        "binders": "", "statement": "∃ x : ZMod 7, x ≠ 1 ∧ x * x = 1",
+        "learn": "1 × 1 = 1. Which other number, times itself, is 1?",
+        "hint": "Think of it as −1.",
+        "cards": ["name", "check"],
+        "scripts": {"name": _name("2", "3", "4", "5", "6"), "check": _CHECK},
+        "solution": [S("name", 4), S("check")],
+    },
+    {
+        "id": "clock-5d", "title": "No half", "theorem": None, "mathlib": True, "bonus": True,
+        "binders": "", "statement": "¬ ∃ x : ZMod 6, 2 * x = 1",
+        "learn": "Try to find a half on a clock of 6.",
+        "hint": "2 × anything is even, and the clock of 6 keeps it even.",
+        "cards": ["all"],
+        "scripts": {"all": _ALL_CASES},
+        "solution": [S("all")],
+    },
+    {
+        "id": "clock-6", "title": "Cancelling", "theorem": "cancel_three", "mathlib": True,
+        "binders": "(a b : ZMod 7) (h : 3 * a = 3 * b)", "statement": "a = b",
+        "learn": "To cancel the 3s, multiply both sides by 3's inverse: the number that turns 3 into 1.",
+        "hint": "On a clock of 7, 5 × 3 = 15, which is 1.",
+        "cards": ["multiply", "regroup", "add_up", "clock", "one_times", "exact"],
+        "scripts": {"multiply": {"name": "congrArg", "title": "Multiply both sides", "art": "x = y ⇒ kx = ky", "kind": "power",
+                                 "once": "option", "pickTitle": "Multiply both sides of h by…",
+                                 "text": "If two things are equal, they're still equal after multiplying both by the same number.",
+                                 "options": [{"label": f"× {k}", "tactic": f"have h' : {k} * (3 * a) = {k} * (3 * b) := by rw [h]"}
+                                             for k in (2, 3, 4, 5, 6)]},
+                    "regroup": {"name": "mul_assoc", "title": "Regroup", "art": "5 × (3a) = (5 × 3)a", "kind": "theorem",
+                                "text": "When you multiply three things, the brackets don't matter.",
+                                "options": [{"label": "in h'", "tactic": "rw [← mul_assoc, ← mul_assoc] at h'"}]},
+                    "add_up": {**_ADD_UP, "options": [{"label": "in h'", "tactic": "norm_num at h'"}]},
+                    "clock": _clock(7, (6, 6), (9, 2), (12, 5), (15, 1), (18, 4), at="h'"),
+                    "one_times": {"name": "one_mul", "title": "One times", "art": "1 × a = a", "kind": "theorem",
+                                "text": "One lot of a is a.",
+                                "options": [{"label": "in h'", "tactic": "rw [one_mul, one_mul] at h'"}]}},
+        "solution": [S("multiply", 3), S("regroup"), S("add_up"), S("clock", 3), S("one_times"), EXACT("h'")],
+    },
+    {
+        "id": "clock-6b", "title": "The cancellation trap", "theorem": None, "mathlib": True, "bonus": True,
+        "binders": "", "statement": "¬ ∀ a b : ZMod 6, 3 * a = 3 * b → a = b",
+        "learn": "On a clock of 6, there's no number that turns 3 into 1. So can you cancel the 3s?",
+        "hint": "3 × 1 = 3. What else does 3 × ? land on?",
+        "cards": ["suppose", "try", "check"],
+        "scripts": _try_counter("Suppose 3a = 3b always gives a = b",
+                                ("a = 1, b = 2", "1 2"), ("a = 1, b = 3", "1 3"), ("a = 2, b = 3", "2 3"), args=2),
+        "solution": [S("suppose"), S("try", 1), S("check")],
+    },
+    {
+        "id": "clock-7", "title": "The freshman's dream", "theorem": "add_sq_z2", "mathlib": True,
+        "binders": "(a b : ZMod 2)", "statement": "(a + b) ^ 2 = a ^ 2 + b ^ 2",
+        "learn": "(a + b)² = a² + b² is a classic mistake. On a clock of 2, it's true.",
+        "hint": "Expand the square. Where does the 2ab go?",
+        "cards": ["square", "clock", "times_zero", "plus_zero"],
+        "scripts": {"square": {"name": "add_sq", "title": "The square", "art": "(a + b)² = a² + 2ab + b²", "kind": "theorem",
+                               "text": "You proved it in Laws World.",
+                               "options": [{"label": "(a + b)² → a² + 2ab + b²", "tactic": "rw [add_sq]"}]},
+                    "clock": _clock(2, (2, 0)), "times_zero": _ZERO_MUL, "plus_zero": _ADD_ZERO},
+        "solution": [S("square"), S("clock"), S("times_zero"), S("plus_zero")],
+    },
+    {
+        "id": "clock-7b", "title": "The cube", "theorem": None, "mathlib": True, "bonus": True,
+        "binders": "(a b : ZMod 3)", "statement": "(a + b) ^ 3 = a ^ 3 + b ^ 3",
+        "learn": "And cubes, on a clock of 3?",
+        "hint": "Expand the cube: the middle terms have a 3 in front.",
+        "cards": ["cube", "clock", "times_zero", "plus_zero"],
+        "scripts": {"cube": {"name": "ring", "title": "The cube", "art": "(a + b)³ = a³ + 3a²b + 3ab² + b³", "kind": "theorem",
+                             "text": "Multiply out (a + b)³.",
+                             "options": [{"label": "(a + b)³ → a³ + 3a²b + 3ab² + b³",
+                                          "tactic": "rw [show (a + b) ^ 3 = a ^ 3 + 3 * a ^ 2 * b + 3 * a * b ^ 2 + b ^ 3 by ring]"}]},
+                    "clock": _clock(3, (3, 0)), "times_zero": _ZERO_MUL, "plus_zero": _ADD_ZERO},
+        "solution": [S("cube"), S("clock"), S("times_zero"), S("plus_zero")],
+    },
+    {
+        "id": "clock-7c", "title": "Fourth powers", "theorem": None, "mathlib": True, "bonus": True,
+        "binders": "(a b : ZMod 2)", "statement": "(a + b) ^ 4 = a ^ 4 + b ^ 4",
+        "learn": "A fourth power is a square, squared. Use your dream twice.",
+        "hint": "x⁴ = (x²)².",
+        "cards": ["square_square", "dream"],
+        "scripts": {"square_square": {"name": "pow_mul", "title": "Square of a square", "art": "x⁴ = (x²)²", "kind": "theorem",
+                                      "text": "Raising to the 4th is squaring, then squaring again.",
+                                      "options": [{"label": "every x⁴ → (x²)²",
+                                                   "tactic": "rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, pow_mul, pow_mul]"}]},
+                    "dream": {"name": "add_sq_z2", "title": "The freshman's dream", "art": "(a + b)² = a² + b²",
+                              "kind": "theorem", "once": "option", "pickTitle": "Which square?",
+                              "text": "You proved it: on a clock of 2, (a + b)² = a² + b².",
+                              "options": [{"label": "(a + b)²", "tactic": "rw [add_sq_z2 a b]"},
+                                          {"label": "(a² + b²)²", "tactic": "rw [add_sq_z2 (a ^ 2) (b ^ 2)]"}]}},
+        "solution": [S("square_square"), S("dream", 0), S("dream", 1)],
+    },
+    {
+        "id": "clock-7d", "title": "Still a mistake", "theorem": None, "mathlib": True, "bonus": True,
+        "binders": "", "statement": "¬ ∀ a b : ZMod 3, (a + b) ^ 2 = a ^ 2 + b ^ 2",
+        "learn": "On a clock of 3, is the dream still true?",
+        "hint": "Try small numbers.",
+        "cards": ["suppose", "try", "check"],
+        "scripts": _try_counter("Suppose it's always true",
+                                ("a = 0, b = 1", "0 1"), ("a = 1, b = 1", "1 1"), ("a = 0, b = 0", "0 0")),
+        "solution": [S("suppose"), S("try", 1), S("check")],
+    },
+    {
+        "id": "clock-8", "title": "A strange pattern", "theorem": "fermat_five", "mathlib": True,
+        "binders": "(a : ZMod 5)", "statement": "a ^ 5 = a",
+        "learn": "On a clock of 5, every number to the 5th power comes back to itself. There are only five numbers: check them all.",
+        "hint": "Split into every case, then check each.",
+        "cards": ["cases", "check"],
+        "scripts": {"cases": {"name": "rcases", "title": "Every case", "art": "a = 0, 1, 2, 3, 4", "kind": "swap",
+                              "text": "a is one of the five numbers on the clock: take each in turn.",
+                              "help": "You don't know which number a is, but there are only five it could be. "
+                                      "Prove it for each one, and you've proved it for a.",
+                              "options": [{"label": "a is 0, 1, 2, 3 or 4",
+                                           "tactic": "rcases (by decide : ∀ x : ZMod 5, x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3 ∨ x = 4) a with rfl | rfl | rfl | rfl | rfl"}]},
+                    "check": _CHECK},
+        "solution": [S("cases"), S("check"), S("check"), S("check"), S("check"), S("check")],
+    },
+    {
+        "id": "clock-8b", "title": "Seven", "theorem": None, "mathlib": True, "bonus": True,
+        "binders": "(a : ZMod 7)", "statement": "a ^ 7 = a",
+        "learn": "Does the pattern hold on a clock of 7?",
+        "hint": "Seven cases.",
+        "cards": ["cases", "check"],
+        "scripts": {"cases": {"name": "rcases", "title": "Every case", "art": "a = 0, 1, …, 6", "kind": "swap",
+                              "text": "a is one of the seven numbers on the clock: take each in turn.",
+                              "options": [{"label": "a is 0, 1, 2, 3, 4, 5 or 6",
+                                           "tactic": "rcases (by decide : ∀ x : ZMod 7, x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3 ∨ x = 4 ∨ x = 5 ∨ x = 6) a with rfl | rfl | rfl | rfl | rfl | rfl | rfl"}]},
+                    "check": _CHECK},
+        "solution": [S("cases")] + [S("check")] * 7,
+    },
+    {
+        "id": "clock-8c", "title": "Six", "theorem": None, "mathlib": True, "bonus": True,
+        "binders": "", "statement": "¬ ∀ a : ZMod 6, a ^ 6 = a",
+        "learn": "And on a clock of 6?",
+        "hint": "Try 2: 2⁶ = 64.",
+        "cards": ["suppose", "try", "check"],
+        "scripts": _try_counter("Suppose a⁶ = a always", ("a = 1", "1"), ("a = 2", "2"), ("a = 3", "3")),
+        "solution": [S("suppose"), S("try", 1), S("check")],
+    },
+]
+
 # ---------- Mathlib worlds: real numbers ----------
 # Cards here are mostly *scripted*: the level writes their Lean, and the
 # player picks which option to play. Shared ones live in SCRIPTS.
@@ -954,15 +1305,17 @@ for _lvl in _LIMITS_WORLD:
 _WORLDS = [
     ("Laws World", _LAWS_WORLD),
     ("Parity World", _PARITY_WORLD),
+    ("Clockwork World", _CLOCK_WORLD),
     ("Limits World", _LIMITS_WORLD),
 ]
 
 # What each world builds on, for the map: Parity and Limits both branch off
-# Laws World (neither uses the other).
-WORLD_DEPS = {"Parity World": ["Laws World"], "Limits World": ["Laws World"]}
+# Laws World (neither uses the other); Clockwork follows Parity.
+WORLD_DEPS = {"Parity World": ["Laws World"], "Clockwork World": ["Parity World"], "Limits World": ["Laws World"]}
 
 # What each world is about, for the map.
 WORLD_BLURBS = {
+    "Clockwork World": "Arithmetic on a clock, where 12 is 0. Rules you trusted break, rules that were false come true, and checking every case is a proof.",
     "Parity World": "Even and odd: what they mean, how they add and square, and the oldest proof there is — √2 isn't a fraction.",
     "Laws World": "Where the laws of arithmetic come from, where they break, and what else obeys them: from 1 + 1 = 2 to (a + b)², and a strange number whose square is 0.",
     "Limits World": "Real numbers: distance, what it means to get as close as you like, and why a sequence can't head for two places at once.",
