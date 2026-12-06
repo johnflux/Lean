@@ -544,11 +544,11 @@ function animateGoalChanges(count) {
 // Long goals must stay inside the Prove this box. In order of preference:
 // one line at full size; one line a bit smaller; split at "=" onto two lines
 // (as big as fits); smaller still; and finally ordinary wrapping.
-const GOAL_MAX_PX = 40, GOAL_SPLIT_BELOW_PX = 30, GOAL_MIN_PX = 18;
-const GOAL_SHRINK_PX = 22;  // (smallest a goal that fits its width is made, to fit the height)
+const GOAL_MAX_PX = 32, GOAL_SPLIT_BELOW_PX = 22, GOAL_MIN_PX = 16;
+const GOAL_SHRINK_PX = 20;  // (smallest a goal that fits its width is made, to fit the height)
 // (split as far as it goes and still under this, its lines wrap instead —
 // at a larger size, the box growing downwards)
-const GOAL_WRAP_BELOW_PX = 20;
+const GOAL_WRAP_BELOW_PX = 18;
 // The maths in a card's Markdown help — its `code` spans: A → B, ∀ x, P x —
 // gets the same hover tips (and variable colours) as the goal.
 const withTips = (html) => html.replace(/<code>([^<]*)<\/code>/g, (_, c) => `<code>${decorate(c, true)}</code>`);
