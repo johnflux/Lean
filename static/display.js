@@ -119,11 +119,12 @@ function prettyPowers(html, table) {
 //   fun x y => e   as  x y ↦ e
 //   ↑n           with the ↑ faint (a cast: the same number, another type)
 //   Real.cos x   as  cos x, Real.pi as π
+//   ZMod 7       as  ℤ₇
 //   ∑ k ∈ range n, f k   as  Σ with "k < n" underneath; Ico a b as
 //   k ∈ [a, b), Icc a b as k ∈ [a, b]; any other ∑ x ∈ S, … or ∑ i, …
 //   gets Σ with what it ranges over underneath
 function prettyGlyphs(html, table) {
-  if (!/=&gt;|!\[|↑|Real\.|∑|SeqLim|TendsTo|∫|partial[XY]|deriv|dot|cross|divergence|curl|gradient|length|var vec|Vec|Fin 3|class="def/.test(html)) return html;
+  if (!/=&gt;|!\[|↑|Real\.|∑|SeqLim|TendsTo|∫|partial[XY]|deriv|dot|cross|divergence|curl|gradient|length|var vec|Vec|Fin 3|ZMod|class="def/.test(html)) return html;
   // (worked on in a document of its own, thrown away after: the Ranges used
   // here would otherwise live on in the page's, each one updated on every
   // change to the page until it's collected — slower and slower)
@@ -290,6 +291,11 @@ function prettyGlyphs(html, table) {
   // The game's Vec — Fin 3 → ℝ, three real coordinates — as ℝ³, its usual name.
   for (const m of text.matchAll(/(?<![\w.'])(?:VectorCalculus\.)?Vec(?![\w'.])|(?<![\w.'])Fin 3 → ℝ(?![\w'³ ]| →)/g)) {
     glyph(m.index, "ℝ³");
+    for (let k = 1; k < m[0].length; k++) hide(m.index + k);
+  }
+  // Clock arithmetic, ZMod 7 (the numbers 0 … 6, where 7 is 0), as ℤ₇.
+  for (const m of text.matchAll(/(?<![\w.'])ZMod (\d+)(?![\w'.])/g)) {
+    glyph(m.index, "ℤ" + [...m[1]].map((d) => "₀₁₂₃₄₅₆₇₈₉"[d]).join(""));
     for (let k = 1; k < m[0].length; k++) hide(m.index + k);
   }
   // (fun a b => e as a b ↦ e: the ↦ says it's a function — curried, so no commas)
