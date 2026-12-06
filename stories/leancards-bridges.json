@@ -1,74 +1,74 @@
 {
   "bridges-1": {
-    "story": "Draw some dots for places, and lines between them for roads. That's a **graph**: the maths of maps, networks, friendships and the internet.\n\nIn the goal, $G$ is the map and $V$ its places. $G.Adj u v$ says a road joins $u$ and $v$: they're **adjacent**, next door.\n\nA road has no direction. If it joins $u$ to $v$, it joins $v$ to $u$. Take the road $h$, then **cross back**.\n\n:::hint\nPlay **intro** to take the road $h : G.Adj u v$. Then **Cross back**. (Playing **exact** $h$ won't do: $h$ goes from $u$ to $v$, the goal from $v$ to $u$.)\n:::",
-    "recap": "From a road $u$ to $v$ we got a road $v$ to $u$. Roads in a graph go both ways: adjacency is **symmetric**."
+    "story": "$G.Adj u v$ says a road joins $u$ and $v$. Roads have no direction: take the road $h$, then **cross back**.\n\n:::hint\n**intro** to take the road $h$, then **Cross back**. **exact** $h$ won't do: it goes the other way.\n:::",
+    "recap": "Roads in a graph go both ways: adjacency is **symmetric**."
   },
   "bridges-1b": {
-    "story": "Not every map is two-way. Think of one-way streets, or who follows whom online: a street from $0$ to $1$ needn't come back.\n\nHere $R a b$ says a street runs from $a$ to $b$, and there are two places, $0$ and $1$. Draw the streets so that one goes from $0$ to $1$, and none comes back.",
-    "recap": "With one street, from $0$ to $1$: $R 0 1$ holds and $R 1 0$ doesn't. One-way maps (**directed graphs**) needn't be symmetric. The graphs in this world are two-way."
+    "story": "Not every map is two-way: think of one-way streets. Draw streets $R$ so that one goes from $0$ to $1$ and none comes back.",
+    "recap": "One-way maps (**directed graphs**) needn't be symmetric."
   },
   "bridges-1c": {
-    "story": "A road joins two places. Could a road start and end at the same place, going round in a loop?\n\nIn a **simple graph**, the kind Lean's $SimpleGraph$ means, no. Suppose there were one, and find the clash.",
-    "recap": "A road from $v$ to $v$ breaks the rule for simple graphs: no loops. (They can't have two roads between the same two places either: that will matter in Königsberg.)"
+    "story": "In a **simple graph** no road goes round in a loop from a place to itself. Suppose there were one, and find the clash.",
+    "recap": "Simple graphs have no loops, and never two roads between the same two places."
   },
   "bridges-2": {
-    "story": "$G.Reachable a d$ says you can get from $a$ to $d$, one road after another. To prove it, walk the route.\n\nYou know four roads: $a$ to $b$, $b$ to $c$, $c$ to $d$, and $a$ to $e$. **Cross a road** from where you stand. When you get to $d$, you're there.\n\n:::hint\nCross $hab$, then $hbc$, then $hcd$. Then **You're there**. The road to $e$ is a dead end: nothing you know leads on from $e$.\n:::",
-    "recap": "$a$ to $b$ to $c$ to $d$: a **route** (a walk), one road at a time. Each road must start where the last one ended."
+    "story": "Prove you can get from $a$ to $d$ by walking the route, one road at a time.\n\n:::hint\nCross $hab$, then $hbc$, then $hcd$, then **You're there**. The road to $e$ is a dead end.\n:::",
+    "recap": "A **route** (a walk) goes one road at a time, each starting where the last ended."
   },
   "bridges-2b": {
-    "story": "Two places on opposite sides of a river, and no bridge across. How do you prove there's no route? You can't try every route: there may be endlessly many.\n\nInstead, find something no road changes. Here, $side$ says which side of the river a place is on, and `h_edge` says every road keeps you on your side. $a$ is on one side, $b$ on the other.\n\nSuppose there's a route, and **follow it**: road by road, the side never changes.",
-    "recap": "Every road keeps the side, so every route does: $side a = side b$. But $a$ is on side $true$ and $b$ on side $false$: a clash, so there's no route. Something no step can change is called an **invariant**."
+    "story": "No road changes which side of the river you're on, so no route can either. Suppose there's a route from $a$ to $b$, and **follow it**.",
+    "recap": "Something no step can change is an **invariant**: here it rules out every route at once."
   },
   "bridges-3": {
-    "story": "A route from $u$ to $v$, and a route from $v$ to $w$. Is there a route from $u$ to $w$? Of course: walk one, then the other.\n\n**Take the route** out of each fact (a $G.Walk$: roads one after another), and **glue** them.\n\n:::hint\nTake $p$ out of $h1$ and $q$ out of $h2$, then glue: $p$, then $q$. The other order fails: $q$ ends at $w$, but $p$ starts at $u$.\n:::",
-    "recap": "Walk $p$ from $u$ to $v$, then $q$ from $v$ to $w$: the glued walk $p.append q$ goes from $u$ to $w$. Reachability chains: it's **transitive**."
+    "story": "A route from $u$ to $v$ and one from $v$ to $w$ make one from $u$ to $w$. **Take the route** out of each fact and **glue** them.\n\n:::hint\nTake $p$ from $h1$ and $q$ from $h2$, then glue $p$, then $q$ (the other order fails).\n:::",
+    "recap": "Walk one route, then the other: reachability is **transitive**."
   },
   "bridges-3b": {
-    "story": "Routes chain together. Do roads? If a road joins $0$ and $1$, and another joins $1$ and $2$, must a road join $0$ and $2$?\n\nDraw a town with three places that shows it needn't.",
-    "recap": "In the row $0 — 1 — 2$, $0$ and $1$ are next door, $1$ and $2$ are next door, but $0$ and $2$ aren't. Adjacency isn't transitive. ($0$ can still reach $2$: a town can be connected without every pair being next door.)"
+    "story": "Routes chain together; do roads? Draw a town with three places where $0$–$1$ and $1$–$2$ are roads but $0$–$2$ isn't.",
+    "recap": "Adjacency isn't transitive: $0$ can reach $2$ without being next door."
   },
   "bridges-4": {
-    "story": "At a party, everyone shakes some hands. Add up how many hands each person shook. Whatever happened, the total is even.\n\nIn a graph, the number of roads meeting at a place is its **degree**, $G.degree v$. The claim: add up every degree, and you get twice the number of roads.\n\n![Each edge adds two to the degree sum: 3 + 3 + 4 + 3 + 3 = 16 = 2 × 8.](art/graph-handshake.svg)\n\nThe trick is to count one thing in two ways. Count **road-ends**: every road has two (Lean calls a road with one end picked out a $Dart$).\n\n1. **By place**: each place has as many road-ends as its degree. So the degrees add up to the number of road-ends.\n2. **By road**: each road has two ends. So there are twice as many road-ends as roads.\n\n:::hint\n**Count ends by place**, then **Count ends by road**. In the other order, the goal doesn't mention road-ends yet.\n:::",
-    "recap": "We counted road-ends twice: by place they add up to $∑ v, G.degree v$, by road they're twice the number of roads. So $∑ v, G.degree v$ is twice the number of roads: the **handshake lemma**, **handshake_bridges**. Counting one thing in two ways is called **double counting**."
+    "story": "The **degree** of a place is how many roads meet there. Count **road-ends** two ways: by place they add up to the degrees, by road there are two per road.\n\n![Each road adds two: 3 + 3 + 4 + 3 + 3 = 16 = 2 × 8.](art/graph-handshake.svg)\n\n:::hint\n**Count ends by place**, then **Count ends by road** (the other order fails).\n:::",
+    "recap": "The degrees add up to twice the roads: the **handshake lemma**, **handshake_bridges**."
   },
   "bridges-4b": {
-    "story": "A map's degrees add up to $16$. How many roads does it have? You don't need to see the map.\n\n![3 + 3 + 4 + 3 + 3 = 16 = 2 × 8.](art/graph-handshake.svg)\n\nRefresher: [[handshake_bridges]]: $∑ v, G.degree v$ is twice the number of roads",
-    "recap": "The handshake lemma turned $hsum$ into: twice the roads is $16$, so there are $8$ roads."
+    "story": "A map's degrees add up to $16$. How many roads does it have?\n\n![3 + 3 + 4 + 3 + 3 = 16 = 2 × 8.](art/graph-handshake.svg)\n\nRefresher: [[handshake_bridges]]: $∑ v, G.degree v$ is twice the number of roads",
+    "recap": "Twice the roads is $16$, so there are $8$ roads."
   },
   "bridges-5": {
-    "story": "Call a place **odd** if an odd number of roads meet there. Here's something surprising: in every map, there's an even number of odd places. They come in pairs.\n\nBack in Parity World, you added odd numbers: odd + odd is even. A sum of whole numbers is even exactly when an even number of its parts are odd. Apply that to the sum of degrees, which the handshake lemma says is even.\n\n:::hint\n**Odd parts** turns the goal into: the sum of degrees is even. **Handshakes** makes it twice the number of roads. Then **Twice is even**.\n:::\n\nRefresher: [[handshake_bridges]]: $∑ v, G.degree v$ is twice the number of roads",
-    "recap": "The degrees add up to twice the roads, which is even. A sum is even only when an even number of its parts are odd. So the number of odd places is even: **odd_pairs_bridges**."
+    "story": "In every map, the places with an odd number of roads come in pairs. A sum is even exactly when an even number of its parts are odd, and the sum of degrees is even.\n\n:::hint\n**Odd parts**, then **Handshakes**, then **Twice is even**.\n:::\n\nRefresher: [[handshake_bridges]]: $∑ v, G.degree v$ is twice the number of roads",
+    "recap": "The number of odd places is always even: **odd_pairs_bridges**."
   },
   "bridges-5b": {
-    "story": "Seven people at a party. Each shakes hands with exactly three of the others. Who shakes with whom?\n\nDon't try: it can't be done. People are places, handshakes are roads, and every degree is $3$.\n\nRefresher: [[handshake_bridges]]: $∑ v, G.degree v$ is twice the number of roads",
-    "recap": "Seven degrees of $3$ add up to $21$, but the handshake lemma says the total is twice something: even. $21$ isn't, so no such party exists."
+    "story": "Seven people each shake hands with exactly three others. Show it can't be done.\n\nRefresher: [[handshake_bridges]]: $∑ v, G.degree v$ is twice the number of roads",
+    "recap": "Seven $3$s add up to $21$, which is odd, so no such party exists."
   },
   "bridges-5c": {
     "story": "Could a map have exactly one odd place?\n\nRefresher: [[odd_pairs_bridges]]: the number of odd places is even",
-    "recap": "The number of odd places is $r + r$ for some $r$, and $r + r$ is never $1$. Odd places come in pairs, so they never come alone."
+    "recap": "Odd places come in pairs, so never alone."
   },
   "bridges-5d": {
-    "story": "Odd places come in pairs. So could every place be odd? Draw a town with four places where each has an odd number of roads.\n\nHere $(G.neighborSet v).ncard$ is how many neighbours $v$ has: its degree.",
-    "recap": "With a road between every two of the four places, each place has $3$ roads: all four are odd, and four is even, as it must be. (No roads gives degree $0$ everywhere; a row has ends of degree $1$ but middles of degree $2$.)"
+    "story": "Could every place be odd? Draw a town of four places, each with an odd number of roads.",
+    "recap": "Join every pair: each of the four places gets $3$ roads."
   },
   "bridges-6": {
-    "story": "Now, a walk through a town. Say you pass through a place, but don't start or finish there. Each time you arrive by one road, you leave by another.\n\nHere $ins$ counts the roads you arrived by, $outs$ the roads you left by, and $deg$ is all the roads there, each used once. Arrivals and departures match.\n\nThis is the key to the bridges of Königsberg.",
-    "recap": "$deg = ins + outs = ins + ins$: even. A place a walk only passes through uses its roads in pairs, in and out, so its degree is even. Only the start and the finish can be odd."
+    "story": "A walk that passes through a place arrives by one road and leaves by another. So arrivals and departures match.",
+    "recap": "A place a walk only passes through has even degree: only the start and finish can be odd."
   },
   "bridges-7": {
-    "story": "In the 1730s the city of Königsberg had seven bridges joining four pieces of land: an island (place $0$), the north bank ($1$), the south bank ($2$) and a second, eastern island ($3$).\n\n![The seven bridges: the island has degree 5, the other three places 3 each.](art/graph-konigsberg.svg)\n\nTwo bridges join the island to the north bank, and two more join it to the south bank. A simple graph can't have two roads between the same places, so here each bridge gets a number: $bridge i$ gives its two ends. Bridges $0$ and $1$ both join places $0$ and $1$, and they're still two bridges.\n\n$deg v$ counts the bridges with an end at $v$. Work it out for every place.\n\n:::hint\n**Place by place**, **List the bridges**, then **Check**. Check can't count until the bridges are listed.\n:::",
-    "recap": "The island has $5$ bridges; the north bank, the south bank and the eastern island have $3$ each. All four places are odd: **konigsberg_degrees_bridges**."
+    "story": "Königsberg's seven bridges join four pieces of land; since two bridges can join the same places, each bridge gets a number. Work out every place's degree.\n\n![The seven bridges: the island has degree 5, the others 3 each.](art/graph-konigsberg.svg)\n\n:::hint\n**Place by place**, **List the bridges**, then **Check**.\n:::",
+    "recap": "All four places are odd: **konigsberg_degrees_bridges**."
   },
   "bridges-8": {
-    "story": "The people of Königsberg liked a Sunday puzzle: walk through the city crossing every bridge exactly once. Nobody managed it. In 1736, Leonhard Euler proved nobody ever would, and graph theory began.\n\n$Trail s t$ means a walk from $s$ to $t$ crosses every bridge exactly once. You worked out in **In and out** that a place the walk only passes through uses its bridges in pairs: that's $pairing$. Every place other than the start and the finish has even degree.\n\n![Four odd-degree places, and a walk has only two ends.](art/graph-konigsberg.svg)\n\nBut all four places are odd, and a walk has only two ends.\n\n:::hint\n**Suppose** there's such a walk, **pass through** to get $key$, swap in **Königsberg's degrees**, then **try every start and finish**.\n:::\n\nRefresher: [[konigsberg_degrees_bridges]]: $deg = ![5, 3, 3, 3]$",
-    "recap": "Any such walk leaves at most two places odd: its start and its finish. Königsberg has four odd places, so the walk can't exist. Euler's insight: the puzzle isn't about routes at all, only about the **parity of degrees**."
+    "story": "Can a walk cross every Königsberg bridge exactly once? Only its start and finish can be odd, but all four places are.\n\n![Four odd places, and a walk has only two ends.](art/graph-konigsberg.svg)\n\n:::hint\n**Suppose**, **pass through** to get $key$, swap in **Königsberg's degrees**, then **try every start and finish**.\n:::\n\nRefresher: [[konigsberg_degrees_bridges]]: $deg = ![5, 3, 3, 3]$",
+    "recap": "Euler, 1736: it's not about routes but about the **parity of degrees**."
   },
   "bridges-8b": {
-    "story": "A gentler puzzle: a Sunday walk over every bridge once that ends back home. If the walk ends where it began, there's no special start or finish: every place is passed through, and every degree must be even. That's `all_even`.\n\nRefresher: [[konigsberg_degrees_bridges]]: $deg = ![5, 3, 3, 3]$",
-    "recap": "A round trip makes every degree even, but the island's degree is $5$. So there's no round trip either. (Every place is odd, so any place would have done.)"
+    "story": "A walk over every bridge once that ends back home makes every degree even. Is there one?\n\nRefresher: [[konigsberg_degrees_bridges]]: $deg = ![5, 3, 3, 3]$",
+    "recap": "The island's degree is $5$, so there's no round trip either."
   },
   "bridges-8c": {
-    "story": "Repair the puzzle. Knock down one bridge, and only two places are odd. Then the walk can start at one odd place and finish at the other: Euler also showed that's enough, as long as the town stays connected.\n\n$deg' i v$ is the degree of $v$ once bridge $i$ is gone.",
-    "recap": "Knocking down a bridge takes one road from each of its two ends, so both change from odd to even. Two odd places are left: the start and the finish of a walk over every remaining bridge. Any bridge works."
+    "story": "Knock down one bridge so only two places are odd. Then a walk can start at one and finish at the other.",
+    "recap": "Removing a bridge makes both its ends even: any bridge works."
   }
 }

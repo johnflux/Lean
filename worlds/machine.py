@@ -16,8 +16,7 @@ def _run(*opts):
     return {"name": "rw", "title": "Run the machine", "art": "f x → 2x + 1", "kind": "swap", "reuse": True,
             "pickTitle": "Run which machine?",
             "text": "Swap a machine's output for what its rule says it is.",
-            "help": "hf says what f does to any input: f x = 2 × x + 1. So wherever f is given an input, "
-                    "you can swap it for the rule's answer: f 3 becomes 2 × 3 + 1. (Lean writes f(3) as f 3.)",
+            "help": "Swaps f of anything for the rule's answer: f 3 becomes 2 × 3 + 1. Lean writes f(3) as f 3.",
             "options": [{"label": label, "tactic": tactic} for label, tactic in opts]}
 
 
@@ -27,17 +26,15 @@ def _chain(*opts):
     return {"name": "Function.comp_apply", "title": "Feed through", "art": "(g ∘ f) x → g (f x)", "kind": "mirror",
             "reuse": True, "when": {"any": "∘"}, "pickTitle": "Where?",
             "text": "g ∘ f is f, then g: the input goes through f, and f's output into g.",
-            "help": "g ∘ f (\"g after f\") is a machine made of two: put x in, f turns it into f x, and that goes "
-                    "straight into g. So (g ∘ f) x is g (f x). Feed through spells that out, everywhere it can.",
+            "help": "(g ∘ f) x is g (f x): x goes through f, then g. Feed through spells that out everywhere it can.",
             "options": [{"label": label, "tactic": tactic} for label, tactic in opts]}
 
 
 _SAME = {"name": "funext", "title": "Same everywhere", "art": "∀ x, f x = g x ⇒ f = g", "kind": "power",
          "reuse": True, "when": {"goal": "="},
          "text": "Two machines are the same if they give the same output for every input.",
-         "help": "To prove two functions are equal, you can't look inside them: you check what they do. "
-                 "Take any input x; if both give the same output for it, they're the same machine. "
-                 "The goal becomes: their outputs for x are equal.",
+         "help": "Two functions are equal if they give the same output for every input. The goal becomes: their "
+                 "outputs for any x are equal.",
          "options": [{"label": "any input x", "tactic": "funext x"}]}
 _ID = {"name": "id_eq", "title": "Do nothing", "art": "id x → x", "kind": "mirror", "reuse": True,
        "when": {"any": "id"},
@@ -62,9 +59,8 @@ def _look(*what):
     return {"name": "unfold", "title": "Look inside", "art": "Injective f ⇔ …", "kind": "mirror", "reuse": True,
             "when": {"any": "|".join(what)}, "pickTitle": "Spell out…",
             "text": "Spell out what injective or surjective means.",
-            "help": "Injective: no two inputs share an output (if f a = f b, then a = b). "
-                    "Surjective: every output is reached (for every y there's an x with f x = y). "
-                    "Bijective: both.",
+            "help": "Injective: if f a = f b, then a = b; surjective: every y has an x with f x = y. Bijective means"
+                    " both.",
             "options": [{"label": say[w][0], "tactic": f"unfold {say[w][1]} at *"} for w in what]}
 
 

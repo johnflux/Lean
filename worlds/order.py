@@ -17,8 +17,7 @@ def _both(*opts):
     return {"name": "have", "title": "Both sides", "art": "a ≤ b ⇒ a + c ≤ b + c", "kind": "swap", "reuse": True,
             "pickTitle": "Do what to both sides?",
             "text": "Add or take away the same amount on both sides: the order stays the same.",
-            "help": "If a ≤ b, then a + c ≤ b + c: lift both sides by the same amount and the lower one is still "
-                    "lower. Taking away the same amount works too. The new fact is called h2.",
+            "help": "If a ≤ b, then a + c ≤ b + c, and taking away c works too. The new fact is called h2.",
             "options": [{"label": label, "tactic": f"have h2 := {term}"} for label, term in opts]}
 
 
@@ -27,9 +26,7 @@ def _via(*opts):
     return {"name": "trans", "title": "Go via", "art": "a ≤ b ≤ c", "kind": "split", "reuse": True,
             "pickTitle": "Go via which?",
             "text": "To show a ≤ d, find something in between: show a ≤ b, then b ≤ d.",
-            "help": "If a ≤ b and b ≤ c, then a ≤ c: a chain of steps, each going up (or staying level), "
-                    "ends higher than it started. Pick the stepping stone in the middle: you get two goals, "
-                    "one for each step.",
+            "help": "If a ≤ b and b ≤ c, then a ≤ c. Pick the middle step: you get one goal for each side of it.",
             "options": [{"label": label, "tactic": tactic} for label, tactic in opts]}
 
 
@@ -43,10 +40,8 @@ def _multiply(*opts):
     return {"name": "mul_le_mul", "title": "Multiply both sides", "art": "a ≤ b ⇒ c·a ≤ c·b  (c ≥ 0)",
             "kind": "swap", "reuse": True, "pickTitle": "Multiply which fact, by what?",
             "text": "Multiply both sides by the same number. A positive number keeps the order; a negative one flips it.",
-            "help": "2 < 3, and doubling both gives 4 < 6: same order. But times −1 gives −2 and −3, and now "
-                    "−2 is the bigger one: multiplying by a negative number flips the order. So this card always "
-                    "asks for the sign. Keep the order and you must prove c ≥ 0; flip it and you must prove "
-                    "c ≤ 0. That proof comes first, as a goal of its own. The new fact is called h2.",
+            "help": "Multiplying by a negative flips the order, so this card asks for the sign. Keep the order and "
+                    "you first prove c ≥ 0; flip it and you first prove c ≤ 0.",
             "options": [{"label": label, "tactic": tactic(fact, c, keep)} for label, fact, c, keep in opts]}
 
 
@@ -59,10 +54,8 @@ _CHECK = {"name": "norm_num", "title": "Check", "art": "0 ≤ 2 ✓", "kind": "f
 _ADD_UP = {"name": "linarith", "title": "Add up", "art": "a ≤ b, c ≤ d ⊢ a + c ≤ b + d", "kind": "finish",
            "reuse": True,
            "text": "Finish when the goal follows from your facts by adding them up.",
-           "help": "Add up puts together the moves you know: adding facts, adding or taking away the same thing "
-                   "on both sides, chaining, multiplying by actual positive numbers. If the goal follows from your "
-                   "facts that way, it's done. It can't multiply two unknowns together: x × x is just a "
-                   "thing to it, and it knows nothing about it.",
+           "help": "Finishes the goal if it follows from your facts by adding, chaining, or multiplying by actual "
+                   "positive numbers. It can't multiply two unknowns: x × x is just a thing to it.",
            "options": [{"label": "linarith", "tactic": "linarith"}]}
 
 
@@ -70,8 +63,8 @@ def _pick(*ws):
     """Name a number for a "there are numbers…" goal (one at a time)."""
     return {"name": "use", "title": "Name it", "art": "∃ a", "kind": "power", "flies": True, "reuse": True,
             "pickTitle": "Which number?", "text": "Show there are such numbers by naming them, one at a time.",
-            "help": "The goal says there are numbers with some property. Prove it by naming them: the goal then "
-                    "asks you to show your numbers work. One counterexample is enough to break a rule.",
+            "help": "Name the numbers, and the goal asks you to show they work. One counterexample is enough to "
+                    "break a rule.",
             "when": {"goal": "^∃"},
             "options": [{"label": w.replace("-", "−"), "tactic": f"refine ⟨{w}, ?_⟩"} for w in ws]}
 

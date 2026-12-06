@@ -208,6 +208,9 @@ function layout() {
   // follows the world before it, so it doesn't pile up at the start)
   edges = [...edges, ...worlds.slice(1).filter((w) => !edges.some(([, b]) => b === w.id))
     .map((w) => [worlds[worlds.indexOf(w) - 1].id, w.id])];
+  // (a game with side worlds: the main road in a row, each side world just
+  // off the world it branches from, above or below by turns)
+  if (GAME.side?.length) return sideLayout(worlds, edges);
   const col = {};
   const colOf = (id, seen = new Set()) => {
     if (col[id] !== undefined) return col[id];
@@ -240,6 +243,23 @@ function layout() {
   }));
   const number = Object.fromEntries(cols.flat().map((w, i) => [w.id, i + 1]));
   return { edges, pos, number, width: 260 + (cols.length - 1) * COL, height };
+}
+
+function sideLayout(worlds, edges) {
+  const side = new Set(GAME.side), core = worlds.filter((w) => !side.has(w.id));
+  const height = Math.max($("worldMap").clientHeight, 2.4 * ROW + 140), mid = height / 2 - 30;
+  const sway = Math.min(30, (height - 200) / 5);
+  const pos = {}, number = {};
+  core.forEach((w, ci) => { pos[w.id] = { x: 130 + ci * COL, y: mid + Math.sin(ci * 1.35) * sway, col: ci }; });
+  let flip = -1;
+  worlds.filter((w) => side.has(w.id)).forEach((w) => {
+    const from = pos[edges.find(([, b]) => b === w.id)?.[0]] ?? pos[core[0].id];
+    pos[w.id] = { x: from.x + COL / 2, y: from.y + flip * ROW * 0.8, col: from.col + 0.5 };
+    flip = -flip;
+  });
+  // (numbered along the road, a side world just after the one it leaves from)
+  [...worlds].sort((a, b) => pos[a.id].col - pos[b.id].col).forEach((w, i) => { number[w.id] = i + 1; });
+  return { edges, pos, number, width: 260 + (core.length - 1) * COL, height };
 }
 
 // (bonus levels are optional: not counted, and never the one to do next)

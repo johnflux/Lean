@@ -43,9 +43,8 @@ _TWO_GUESTS = {"name": "intro", "title": "Two guests", "art": "f a = f b ⇒ a =
                "when": {"goal": "^Function.Injective"},
                "text": "Injective: no two guests share a room. Take two guests in the same room, "
                        "and show they're the same guest.",
-               "help": "Injective f means: if f a = f b then a = b. Two different guests never end up "
-                       "in the same room. To prove it, take any a and b with f a = f b (fact h), "
-                       "and show a = b.",
+               "help": "Two guests never share a room: if f a = f b, then a = b. Take any a and b with f a = f b (fact "
+                       "h), and show a = b.",
                "options": [{"label": "guests a and b, in the same room", "tactic": "intro a b h"}]}
 
 _EVERY = {"name": "intro", "title": "Every guest", "art": "∀ n", "kind": "power", "when": {"goal": "^∀"},
@@ -55,8 +54,7 @@ _EVERY = {"name": "intro", "title": "Every guest", "art": "∀ n", "kind": "powe
 _ANY_ROOM = {"name": "intro", "title": "Any room", "art": "∀ m, ∃ a, f a = m", "kind": "power",
              "when": {"goal": "^Function.Surjective"},
              "text": "Surjective: every room has a guest in it. Take any room m, and say who's in it.",
-             "help": "Surjective f means: for every room m, there's a guest a with f a = m. To prove it, "
-                     "take any room m; the goal becomes ∃ a, f a = m. Then name the guest.",
+             "help": "Every room m has a guest a with f a = m. Take any room m, then name its guest.",
              "options": [{"label": "any room m", "tactic": "intro m"}]}
 
 
@@ -65,10 +63,8 @@ def _no_sharing(pattern, *ctor):
     return {"name": "rintro", "title": "No sharing", "art": "f a = f b ⇒ a = b", "kind": "finish",
             "when": {"goal": "^Function.Injective"},
             "text": "Check no two guests share a room: every kind of guest against every kind.",
-            "help": "Injective: if f a = f b, then a = b. This card takes two guests a and b in the same "
-                    "room, works out each case of who they are (by following the rule) and checks they're "
-                    "the same guest. Any case it can't finish is left for you to look at: "
-                    "a sign the map puts two guests in one room.",
+            "help": "Takes two guests in the same room and follows the rule, case by case, to show they're the same "
+                    "guest. A case left over is a sign the map puts two guests in one room.",
             "options": [{"label": "check every pair",
                          "tactic": f"rintro {pattern} {pattern.replace('a', 'b')} h <;> "
                                    f"simp only [hf, {', '.join(ctor)}, reduceCtorEq] at h ⊢ <;> try omega"}]}
@@ -327,9 +323,8 @@ WORLD = [
                                  "when": {"goal": "^Function.Bijective"}, "pickTitle": "Room n goes back to…",
                                  "text": "Give a way back, g: each guest p goes to f p and back to p, "
                                          "and each room n goes to g n and back to n.",
-                                 "help": "If g undoes f (g (f p) = p), two guests can't share a room: g would "
-                                         "send that room back to both. If f undoes g (f (g n) = n), every room "
-                                         "n has a guest: g n. So f is a bijection.",
+                                 "help": "If g undoes f, no two guests share a room; if f undoes g, every room n has a guest, g n. So f "
+                                         "is a bijection.",
                                  "options": [{"label": "(n, 0)",
                                               "tactic": "refine Function.bijective_iff_has_inverse.mpr "
                                                         "⟨fun n => (n, 0), fun p => ?_, fun n => ?_⟩ <;> dsimp only"},

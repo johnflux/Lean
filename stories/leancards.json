@@ -1,126 +1,126 @@
 {
   "laws-start": {
-    "story": "Where do the rules of arithmetic come from? Start with counting: every number is one more than the one before. Here **rfl** won't do sums for you.\n\nProve $1 + 1 = 2$. Then prove things about **every** number, whatever it is.\n\n:::hint\n- $1 + 1 = 2$: what is $2$?\n- $0 + a = a$: induction on $a$.\n- $a + 1 + b = a + b + 1$: induction on $b$.\n:::",
-    "recap": "You've gone from one sum to every number. **zero_add** ($0 + a = a$) and **succ_add** ($a + 1 + b = a + b + 1$) are cards from now on."
+    "story": "Every number is one more than the one before, and here **rfl** won't do sums for you. Prove things about **every** number, whatever it is.\n\n:::hint\n- $1 + 1 = 2$: what is $2$?\n- $0 + a = a$: induction on $a$.\n- $a + 1 + b = a + b + 1$: induction on $b$.\n:::",
+    "recap": "From one sum to every number: **zero_add** and **succ_add** are cards from now on."
   },
   "laws-comm": {
-    "story": "Is $a + b$ always the same as $b + a$? You've always assumed so. **Commutativity** says it is: order doesn't matter.\n\nProve that addition is commutative, for every $a$ and $b$.\n\n:::hint\n- Induction on $b$.\n- Base case: **add_zero**, then **zero_add**, then **rfl**.\n- Step: **add_succ**, then **succ_add**, then **rw** with **ih**, then **rfl**.\n:::\n\n![Swap the blocks round: the total stays the same.](art/laws-commutativity.svg)",
+    "story": "Is $a + b$ always $b + a$? **Commutativity** says order doesn't matter.\n\n:::hint\n- Induction on $b$.\n- Base case: **add_zero**, **zero_add**, **rfl**.\n- Step: **add_succ**, **succ_add**, **rw** with **ih**, **rfl**.\n:::\n\n![Swap the blocks: same total.](art/laws-commutativity.svg)",
     "recap": "Addition is commutative. From now on it's the card **add_comm**."
   },
   "laws-sub-comm": {
-    "story": "Is subtraction commutative too? Is $a - b$ always $b - a$?\n\nNo. Prove it: find numbers where they differ. These are whole numbers, so subtraction stops at $0$: $3 - 5$ is $0$.",
-    "recap": "$7 - 3 = 4$, but $3 - 7 = 0$. One counterexample is enough: subtraction isn't commutative."
+    "story": "Is $a - b$ always $b - a$? Find numbers where they differ: with whole numbers, $3 - 5$ is $0$.",
+    "recap": "$7 - 3 = 4$, but $3 - 7 = 0$: one counterexample is enough."
   },
   "laws-assoc": {
-    "story": "**Associativity** says brackets don't matter: $(a + b) + c = a + (b + c)$. Without brackets, $a + b + c$ means $(a + b) + c$.\n\nProve that addition is associative.\n\n:::hint\n- Induction on $c$.\n- Base case: **add_zero** on both sides, then **rfl**.\n- Step: **add_succ** until both sides end in $+ 1$, then **rw** with **ih**, then **rfl**.\n:::\n\n![Group them differently, same order: same total.](art/laws-associativity.svg)",
+    "story": "**Associativity** says brackets don't matter. Without brackets, $a + b + c$ means $(a + b) + c$.\n\n:::hint\n- Induction on $c$.\n- Base case: **add_zero** on both sides, then **rfl**.\n- Step: **add_succ** until both sides end in $+ 1$, then **ih**, **rfl**.\n:::\n\n![Group them differently: same total.](art/laws-associativity.svg)",
     "recap": "Addition is associative. From now on it's the card **add_assoc**."
   },
   "laws-sub": {
-    "story": "Is subtraction associative too? Is $(a - b) - c$ always $a - (b - c)$?\n\nNo. Prove it: find numbers where they differ. These are whole numbers, so subtraction stops at $0$: $3 - 5$ is $0$.",
-    "recap": "$(9 - 4) - 1 = 4$, but $9 - (4 - 1) = 6$. One counterexample is enough: subtraction isn't associative."
+    "story": "Is $(a - b) - c$ always $a - (b - c)$? Find numbers where they differ (subtraction stops at $0$).",
+    "recap": "$(9 - 4) - 1 = 4$, but $9 - (4 - 1) = 6$: subtraction isn't associative."
   },
   "laws-1": {
-    "story": "Now use them. With **add_comm** and **add_assoc**, any sum can be rearranged.\n\n:::hint\nTurn the whole left side round, then $a + b$. Then move the brackets with **add_assoc**, backwards.\n:::",
-    "recap": "- **add_comm** on the whole side: $c + (a + b)$\n- **add_comm** on $a + b$: $c + (b + a)$\n- **add_assoc** backwards: $c + b + a$"
+    "story": "With **add_comm** and **add_assoc**, any sum can be rearranged.\n\n:::hint\nTurn the whole left side round, then $a + b$, then **add_assoc** backwards.\n:::",
+    "recap": "**add_comm** twice, then **add_assoc** backwards: $c + (a + b)$ became $c + b + a$."
   },
   "laws-mul": {
-    "story": "What is $3 × a$? Three lots of $a$: $a + a + a$. Multiplication is a shortcut for adding.\n\nProve it, one lot at a time.\n\n:::hint\n- Write the number as one more: **two_eq**, **three_eq**.\n- **succ_mul** takes off one lot: $(n + 1) × b = n × b + b$.\n- **one_mul**: one lot of $a$ is $a$.\n:::",
-    "recap": "Multiplying is repeated adding. **two_mul** ($2 × a = a + a$) is a card from now on."
+    "story": "Multiplication is repeated adding: $3 × a$ is $a + a + a$. Prove it one lot at a time.\n\n:::hint\n- Write the number as one more: **two_eq**, **three_eq**.\n- **succ_mul** takes off one lot.\n- **one_mul**: one lot of $a$ is $a$.\n:::",
+    "recap": "Multiplying is repeated adding: **two_mul** ($2 × a = a + a$) is a card from now on."
   },
   "laws-5": {
-    "story": "**Distributivity**: multiplying a sum multiplies every piece, $a × (b + c) = a × b + a × c$. It's the law that breaks brackets apart.\n\n**rfl** still does plain sums, like $3 × 2 = 6$.\n\n:::hint\nMultiply out the bracket with **mul_add**. Then **rfl**.\n:::\n\n![A 3 by (x + 2) rectangle is a 3 by x one and a 3 by 2 one.](art/laws-distributivity.svg)",
+    "story": "**Distributivity** is the law that breaks brackets apart. **rfl** still does plain sums like $3 × 2 = 6$.\n\n:::hint\nMultiply out the bracket with **mul_add**. Then **rfl**.\n:::\n\n![3 by (x + 2) is 3 by x plus 3 by 2.](art/laws-distributivity.svg)",
     "recap": "**mul_add** broke the bracket apart, and **rfl** checked $3 × 2 = 6$."
   },
   "laws-factor": {
-    "story": "Every law works both ways. Read backwards, **mul_add** puts a bracket back. That's **factoring**.",
+    "story": "Every law works both ways: read backwards, **mul_add** puts a bracket back.",
     "recap": "Backwards, **mul_add** took out the $7$."
   },
   "laws-ring": {
-    "story": "So far, we've been working with numbers. But none of the laws say what the things *are*.\n\nHere $a$, $b$ and $c$ are in **R**: things you know nothing about — numbers? functions? shapes? — except that they obey the laws. Do your cards still work?\n\n:::hint\nTurn $(a + b) × c$ round with **mul_comm**, multiply out with **mul_add**, then turn the pieces back.\n:::",
-    "recap": "Nothing used what $a$, $b$ and $c$ were: only the laws. Anything that obeys them gets every theorem you prove, for free."
+    "story": "Here $a$, $b$ and $c$ are in **R**: things you know nothing about except that they obey the laws. Do your cards still work?\n\n:::hint\nTurn $(a + b) × c$ round with **mul_comm**, multiply out with **mul_add**, then turn the pieces back.\n:::",
+    "recap": "Only the laws were used, so anything that obeys them gets this theorem for free."
   },
   "laws-sq": {
-    "story": "Time to put it all together: $(a + b)^2$, for anything that obeys the laws.\n\nNew card: **Shuffle** finishes when the two sides are the same pieces in a different order. No more swapping them one by one.\n\n:::hint\n- **sq**: a square is a product.\n- Multiply everything out with **mul_add** and **add_mul**.\n- **two_mul** for the $2$, then **add_mul** again.\n- Then **Shuffle**.\n:::\n\n![(a + b)²: a square of a, a square of b, and two a × b rectangles.](art/laws-binomial-square.svg)",
-    "recap": "$(a + b)^2 = a^2 + b^2 + 2ab$. It's the card **add_sq** from now on, for anything that obeys the laws.\n\n![Each law you proved became a card, and the cards together prove the square.](art/laws-proofs-become-cards.svg)"
+    "story": "Put it all together: $(a + b)^2$, for anything that obeys the laws. New card: **Shuffle** finishes when both sides are the same pieces in a different order.\n\n:::hint\n- **sq**: a square is a product.\n- Multiply out with **mul_add** and **add_mul**.\n- **two_mul** for the $2$, then **add_mul** again.\n- Then **Shuffle**.\n:::\n\n![(a + b)²: two squares and two a × b rectangles.](art/laws-binomial-square.svg)",
+    "recap": "$(a + b)^2 = a^2 + b^2 + 2ab$: it's the card **add_sq** from now on.\n\n![Each law you proved became a card, and the cards together prove the square.](art/laws-proofs-become-cards.svg)"
   },
   "laws-eps": {
-    "story": "Meet **ε**. It isn't $0$, but $ε^2 = 0$. No ordinary number does that, but nothing in the laws forbids it.\n\nWhat is $(a + ε)^2$?\n\n:::hint\n**add_sq**, then **rw** with **hε**.\n:::",
-    "recap": "$(a + ε)^2 = a^2 + 2aε$. Keep going and you'd find $(a + ε)^3 = a^3 + 3a^2ε$ and $(a + ε)^4 = a^4 + 4a^3ε$.\n\nThe number in front of $ε$ is the **derivative**: of $a^2$, $a^3$, $a^4$. These are **dual numbers**, and computers really use them to work out derivatives. It's called automatic differentiation."
+    "story": "Meet **ε**: not $0$, but $ε^2 = 0$. No ordinary number does that, but the laws don't forbid it.\n\n:::hint\n**add_sq**, then **rw** with **hε**.\n:::",
+    "recap": "The number in front of $ε$ is the **derivative** of $a^2$: computers use these **dual numbers** to work out derivatives."
   },
   "parity-1": {
-    "story": "Some numbers split into two equal halves: $14$ sweets share fairly between two people. Those are the **even** numbers. To prove $14$ is even, say how: $14 = ? + ?$\n\n![14 in pairs: seven of them. 7 is the number to name.](art/parity-witness.svg)",
-    "recap": "$14 = 7 + 7$. To prove something exists, you named it: **7**."
+    "story": "**Even** numbers split into two equal halves, like $14$ sweets shared between two. To prove $14$ is even, say how: $14 = ? + ?$\n\n![14 in pairs: seven of them.](art/parity-witness.svg)",
+    "recap": "$14 = 7 + 7$: to prove something exists, name it."
   },
   "parity-1b": {
-    "story": "$15$ sweets won't share fairly: one is left over. **Odd** means one more than twice something.",
+    "story": "**Odd** means one more than twice something: $15$ sweets leave one over.",
     "recap": "$15 = 2 × 7 + 1$."
   },
   "parity-2": {
-    "story": "Add two even numbers. Is the answer always even? You can't check every pair: you have to know *why*.\n\nYou don't know what $a$ and $b$ are. But $a$ is even, so $a = r + r$ for some $r$. Unpack that.",
-    "recap": "$a + b = (r + s) + (r + s)$. Even plus even is even, for every pair at once. **even_add_even** is yours."
+    "story": "Is even plus even always even? $a$ is even, so $a = r + r$ for some $r$: unpack that.",
+    "recap": "Even plus even is even, for every pair at once: **even_add_even** is yours."
   },
   "parity-2b": {
-    "story": "Even plus odd: odd, surely. Prove it.",
+    "story": "Even plus odd: odd, surely.",
     "recap": "$(r + r) + (2k + 1) = 2(r + k) + 1$."
   },
   "parity-3": {
-    "story": "Two odd numbers each have one left over. Add them, and the two spares pair up.\n\n![Two odd piles each have one left over, and those two make a pair.](art/parity-two-odds.svg)",
-    "recap": "$(2j + 1) + (2k + 1) = (j + k + 1) + (j + k + 1)$. Odd plus odd is even: **odd_add_odd**."
+    "story": "Two odd numbers each have one left over: add them, and the spares pair up.\n\n![The two left-overs make a pair.](art/parity-two-odds.svg)",
+    "recap": "Odd plus odd is even: **odd_add_odd**."
   },
   "parity-3b": {
     "story": "Odd plus even, the other way round.",
     "recap": "$(2j + 1) + (s + s) = 2(j + s) + 1$."
   },
   "parity-4": {
-    "story": "Every number you've met so far was even or odd. Is *every* number? There are infinitely many to check.\n\nInduction checks them all: show $0$ is, then show that if $n$ is, so is $n + 1$.\n\n![A proof for every number is a staircase: a first step, and a way from each step to the next. Miss either and it falls.](art/induction-broken-staircase.svg)",
-    "recap": "$0$ is even; after an even number comes an odd one, and after an odd one an even one. So every number is even or odd: **even_or_odd**."
+    "story": "Is *every* number even or odd? Induction checks them all: show $0$ is, then that if $n$ is, so is $n + 1$.\n\n![A first step, and a way from each step to the next.](art/induction-broken-staircase.svg)",
+    "recap": "Every number is even or odd: **even_or_odd**."
   },
   "parity-4b": {
-    "story": "Obviously $7$ isn't even. But how do you *prove* something isn't so? Suppose it is, and show that's impossible.",
-    "recap": "If $7 = r + r$, then $r$ would be $3½$. No whole number works. That's proof by contradiction."
+    "story": "How do you *prove* $7$ isn't even? Suppose it is, and show that's impossible.",
+    "recap": "If $7 = r + r$, $r$ would be $3½$: that's proof by contradiction."
   },
   "parity-5": {
-    "story": "$3^2 = 9$, $5^2 = 25$, $7^2 = 49$: odd squares look odd. Is that always so? Algebra will say, and tell you why.",
-    "recap": "$(2k + 1)^2 = 4k^2 + 4k + 1 = 2(2k^2 + 2k) + 1$. Odd squared is odd: **odd_sq**."
+    "story": "$3^2 = 9$, $5^2 = 25$, $7^2 = 49$: are odd squares always odd?",
+    "recap": "$(2k + 1)^2 = 2(2k^2 + 2k) + 1$, so odd squared is odd: **odd_sq**."
   },
   "parity-5b": {
     "story": "And even numbers squared?",
     "recap": "$(r + r)^2 = 4r^2 = 2r^2 + 2r^2$."
   },
   "parity-6": {
-    "story": "A number is even or odd. Could one be **both**? Suppose so, and find the clash.",
-    "recap": "$n = r + r$ and $n = 2k + 1$ can't both hold: one is even and one leaves a remainder. **not_even_and_odd** is yours."
+    "story": "Could a number be **both** even and odd? Suppose so, and find the clash.",
+    "recap": "No number is both: **not_even_and_odd** is yours."
   },
   "parity-6b": {
     "story": "Could a number be neither even nor odd? You've proved enough to answer.",
     "recap": "Every number is even or odd, so it can't be neither."
   },
   "parity-7": {
-    "story": "If $n^2$ is even, is $n$ even? There's no number to unpack from $n$.\n\nTurn it round: if $n$ **isn't** even, then $n^2$ isn't either. That way round, you already know everything you need.",
-    "recap": "Odd $n$ gives odd $n^2$, and $n^2$ can't be both. So if $n^2$ is even, $n$ is: **even_of_sq_even**. Turning it round is called the **contrapositive**."
+    "story": "If $n^2$ is even, is $n$? Turn it round: if $n$ **isn't** even, $n^2$ isn't either, and you already know that.",
+    "recap": "Turning it round is called the **contrapositive**: **even_of_sq_even** is yours."
   },
   "parity-7b": {
-    "story": "If $a × a$ is even, $a$ is even. What about $a × b$? Must $a$ be even?",
-    "recap": "$3 × 2 = 6$ is even, but $3$ is odd. One counterexample is enough: the stronger claim is false."
+    "story": "If $a × b$ is even, must $a$ be even?",
+    "recap": "$3 × 2 = 6$ is even but $3$ is odd: the claim is false."
   },
   "parity-8": {
-    "story": "The ancient Greeks believed every length was a fraction of a whole. Then someone looked at the diagonal of a square.\n\nIf $\\sqrt 2 = a/b$ then $a^2 = 2b^2$. Show no whole numbers do that.",
-    "recap": "From any pair you'd get a smaller one, and so on forever, which whole numbers can't do. So $\\sqrt 2$ isn't a fraction. This proof is about 2,400 years old."
+    "story": "The Greeks thought every length was a fraction, until they met the diagonal of a square. If $\\sqrt 2 = a/b$ then $a^2 = 2b^2$: show no whole numbers do that.",
+    "recap": "$\\sqrt 2$ isn't a fraction: a proof about 2,400 years old."
   },
   "parity-8b": {
-    "story": "Does the same argument work for $\\sqrt 3$? For $\\sqrt 5$? Even meant \"divisible by 2\". Try \"divisible by $p$\", for any prime $p$.",
-    "recap": "The square root of every prime is irrational. Euclid's fact, that a prime dividing $n^2$ divides $n$, did the work that \"even\" did for 2."
+    "story": "Does it work for $\\sqrt 3$, $\\sqrt 5$? Where you used \"divisible by 2\", try \"divisible by $p$\", for any prime $p$.",
+    "recap": "The square root of every prime is irrational."
   },
   "lim-1": {
-    "story": "Welcome to the real numbers: decimals, negatives, everything in between. Here the important question is often not \"equal?\" but \"bigger or smaller?\"",
-    "recap": "If $x < 3$ and $y < 2$, then $x + y < 5$. Inequalities add up, and **linarith** does the adding for you."
+    "story": "Welcome to the real numbers. Here the question is often not \"equal?\" but \"bigger or smaller?\"",
+    "recap": "Inequalities add up, and **linarith** does the adding for you."
   },
   "lim-1b": {
-    "story": "Inequalities add. Do they multiply? If $x < 3$ and $y < 2$, is $x × y < 6$?",
-    "recap": "$-10 < 3$ and $-10 < 2$, but $(-10) × (-10) = 100$. With negatives about, multiplying inequalities is dangerous."
+    "story": "Inequalities add. Do they multiply?",
+    "recap": "$(-10) × (-10) = 100$: with negatives about, multiplying inequalities is dangerous."
   },
   "lim-dist": {
-    "story": "How far is $x$ from $5$? Subtract and forget the sign: $|x − 5|$. Everything about limits is about distances like this one.",
+    "story": "$|x − 5|$ is how far $x$ is from $5$. Limits are all about distances like this.",
     "recap": "Within $1$ of $5$ means between $4$ and $6$."
   },
   "lim-dist-b": {
@@ -128,31 +128,31 @@
     "recap": "Distance and \"between\" are two ways of saying the same thing."
   },
   "lim-2": {
-    "story": "$0.9, 0.99, 0.999, …$ gets closer and closer to $1$. But what does \"closer and closer\" *mean*, exactly?\n\nIt's a game. Your opponent names any distance $ε > 0$, however tiny. You must name a point $N$ after which every term is within $ε$. If you can always answer, the sequence tends to its limit.\n\nStart with the easiest sequence there is: $c, c, c, …$",
-    "recap": "Every term is already $0$ away, so any $N$ wins. **tendsTo_const** is yours."
+    "story": "A sequence tends to a limit if, whatever distance $ε > 0$ your opponent names, you can name a point $N$ after which every term is within $ε$. Start with the easiest: $c, c, c, …$",
+    "recap": "Every term is already $0$ away, so any $N$ wins: **tendsTo_const** is yours."
   },
   "lim-2b": {
-    "story": "A sequence that wanders about for a while, then settles at $7$ for good. Does it tend to $7$?",
+    "story": "A sequence wanders, then settles at $7$ for good. Does it tend to $7$?",
     "recap": "The first ten terms don't matter. A limit only cares about the end."
   },
   "lim-3": {
-    "story": "Once you know a limit, it works for you: it's a promise that, for any $ε$, there's an $N$. Use one to prove another.",
+    "story": "A known limit is a promise: for any $ε$, there's an $N$. Use one to prove another.",
     "recap": "Add $c$ to every term, and the limit goes up by $c$: **tendsTo_add_const**."
   },
   "lim-3b": {
     "story": "Drop the first term of a sequence. Does the limit change?",
-    "recap": "No: $n + 1 ≥ N$ whenever $n ≥ N$. Skipping the start never changes the end."
+    "recap": "No: skipping the start never changes the end."
   },
   "lim-4": {
-    "story": "$1, \\tfrac12, \\tfrac13, \\tfrac14, …$ heads for $0$. Prove it. The opponent names $ε$; you need $N$ with $1/N < ε$. Is there always one?",
-    "recap": "There's always a whole number bigger than $1/ε$ (Archimedes). So $1/n → 0$: **tendsTo_one_div**."
+    "story": "$1, \\tfrac12, \\tfrac13, …$ heads for $0$. For any $ε$, is there always an $N$ with $1/N < ε$?",
+    "recap": "There's always a whole number bigger than $1/ε$, so $1/n → 0$: **tendsTo_one_div**."
   },
   "lim-4b": {
-    "story": "$1/n + 5 → 5$. You could play the ε–N game again. Or not.",
-    "recap": "Two old theorems, put together: no ε in sight. That's what proving theorems is for."
+    "story": "You could play the ε–N game again. Or not.",
+    "recap": "Two old theorems put together, with no ε in sight."
   },
   "lim-5": {
-    "story": "If $a_n → s$ and $b_n → t$, surely $a_n + b_n → s + t$. But the errors add up: each could be nearly $ε$, making nearly $2ε$. How do you stay within $ε$?",
+    "story": "The errors add up: each could be nearly $ε$, making nearly $2ε$. How do you stay within $ε$?",
     "recap": "Get each within $ε/2$, and wait until both have. **tendsTo_add** is yours."
   },
   "lim-5b": {
@@ -160,32 +160,32 @@
     "recap": "A theorem about two sequences works fine when they're the same one."
   },
   "lim-6": {
-    "story": "Could a sequence tend to two different limits at once?\n\nIf $s ≠ t$, there's a gap between them. Late enough, the sequence must be within half the gap of $s$, *and* within half the gap of $t$. Can it?",
-    "recap": "Within half the gap of each, so the whole gap is less than itself. Impossible. A sequence has only one limit: **limit_unique**."
+    "story": "Could a sequence tend to two different limits? Late enough, it would be within half the gap of $s$ *and* of $t$: can it?",
+    "recap": "The gap would be less than itself, so a sequence has only one limit: **limit_unique**."
   },
   "lim-6b": {
     "story": "If $c, c, c, …$ tends to $t$, what's $t$?",
-    "recap": "$c, c, c, …$ tends to $c$, and there's only one limit, so $t = c$. Proved without a single ε."
+    "recap": "There's only one limit, so $t = c$, without a single ε."
   },
   "clock-1": {
-    "story": "It's 10 o'clock. What time is it 5 hours later? Not 15 o'clock: the clock goes round, and 12 is back to 0.\n\nWelcome to arithmetic on a clock of 12, where there are only twelve numbers: 0 to 11.\n\n![Start at 10, go on 5: you land on 3.](art/clock-around.svg)",
+    "story": "It's 10 o'clock: what time is it 5 hours later? On a clock of 12, 12 is back to 0, so there are only twelve numbers, 0 to 11.\n\n![Start at 10, go on 5: you land on 3.](art/clock-around.svg)",
     "recap": "$10 + 5 = 3$ on a clock of 12. Same adding, but the numbers wrap round."
   },
   "clock-1b": {
     "story": "Three more clock sums.",
-    "recap": "$11 + 11 = 10$, $4 × 4 = 4$, and $3 + 9 = 0$: on this clock, 3 and 9 cancel out."
+    "recap": "On this clock, 3 and 9 cancel out: $3 + 9 = 0$."
   },
   "clock-1c": {
-    "story": "On an ordinary number line, only $0$ is its own opposite: $x + x = 0$ means $x = 0$. On a clock?",
+    "story": "On a number line, only $0$ is its own opposite. On a clock?",
     "recap": "$6 + 6 = 12 = 0$. Halfway round, twice, is all the way round."
   },
   "clock-2": {
-    "story": "Whatever time it is now, twelve hours from now the clock shows the same. Prove it for **every** time $a$.\n\n![Numbers in a column leave the same remainder: on a clock of 5, they are the same number.](art/clock-residues.svg)",
+    "story": "Twelve hours from now, the clock shows the same time.\n\n![Same remainder, same number.](art/clock-residues.svg)",
     "recap": "$a + 12 = a$ on a clock of 12. Adding 12 is adding 0."
   },
   "clock-2b": {
-    "story": "On a clock of 5, $17$ lands on $2$: $17 = 5 + 5 + 5 + 2$. Different numbers, same place. Find one.",
-    "recap": "$2, 7, 12, 17, …$ all land in the same place. On a clock, they're the same number."
+    "story": "On a clock of 5, $17$ lands on $2$: different numbers, same place. Find one.",
+    "recap": "On a clock of 5, $2, 7, 12, 17, …$ are all the same number."
   },
   "clock-2c": {
     "story": "Remember even numbers? On a clock of 2, every number lands on 0 or 1.",
@@ -193,7 +193,7 @@
   },
   "clock-3": {
     "story": "On a clock of 2 there are only two numbers, 0 and 1. And $1 + 1 = 2 = 0$.",
-    "recap": "$a + a = 0$ for every $a$. So $a$ is its own opposite: $-a = a$, and taking away is the same as adding. **z2_add_self** is yours."
+    "recap": "On a clock of 2, $a + a = 0$, so taking away is adding: **z2_add_self** is yours."
   },
   "clock-3b": {
     "story": "In Laws World, $a - b$ and $b - a$ were different. Here, taking away is adding…",
@@ -204,24 +204,24 @@
     "recap": "Here it is. What's true depends on where you are."
   },
   "clock-4": {
-    "story": "You've always known: if $a × b = 0$, then $a$ or $b$ must be $0$. Is that true on a clock of 6?\n\n![On a clock of 6, times table: the highlighted products of two non-zero numbers are 0.](art/clock-zero-divisors.svg)",
+    "story": "If $a × b = 0$, then $a$ or $b$ is $0$. True on a clock of 6?\n\n![Clock of 6: non-zero numbers multiplying to 0.](art/clock-zero-divisors.svg)",
     "recap": "$2 × 3 = 6 = 0$, though neither is 0. A rule you took for granted has broken."
   },
   "clock-4b": {
-    "story": "In Laws World you met ε, not 0 but with $ε^2 = 0$. You had to imagine it. On a clock of 4, it's a real number.",
+    "story": "Laws World's ε, not 0 but with $ε^2 = 0$, is a real number on a clock of 4.",
     "recap": "$2^2 = 4 = 0$ on a clock of 4."
   },
   "clock-4c": {
     "story": "Try to find two numbers, neither 0, that multiply to 0 on a clock of 5.",
-    "recap": "You can't: on a clock of 5, $a × b = 0$ really does mean $a$ or $b$ is 0. Checking every case was the proof. (5 is prime; 6 isn't.)"
+    "recap": "On a clock of 5, $a × b = 0$ really does mean $a$ or $b$ is 0, and checking every case proved it."
   },
   "clock-4d": {
     "story": "If $a^2 = b^2$, then $a = b$, or $a = -b$. Is that all, on a clock of 8?",
     "recap": "$1^2 = 1$ and $3^2 = 9 = 1$, but $3$ isn't $1$ or $-1$ ($7$)."
   },
   "clock-5": {
-    "story": "Dividing by 3 means multiplying by something that turns 3 into 1. In whole numbers, there's nothing. On a clock of 7, look.\n\n![Times 3 on a clock of 7 hits every number, 1 included. On a clock of 6 it never hits 1.](art/clock-missing-inverse.svg)",
-    "recap": "$3 × 5 = 15 = 1$ on a clock of 7. So $5$ is \"one third\", and it's a whole number."
+    "story": "Dividing by 3 means multiplying by something that turns 3 into 1. In whole numbers there's nothing; on a clock of 7, look.\n\n![Times 3 hits 1 on a clock of 7, never on a clock of 6.](art/clock-missing-inverse.svg)",
+    "recap": "$3 × 5 = 1$ on a clock of 7, so $5$ is \"one third\"."
   },
   "clock-5b": {
     "story": "What's a half, on a clock of 7?",
@@ -236,20 +236,20 @@
     "recap": "No: $2 × x$ always lands on an even number. On a clock of 6, you can't divide by 2."
   },
   "clock-6": {
-    "story": "If $3a = 3b$, can you cancel the 3s? Cancelling is really dividing, and on a clock of 7 you found how to divide by 3.",
-    "recap": "Multiply by 5, the inverse of 3, and the 3s are gone. **cancel_three** is yours."
+    "story": "Can you cancel the 3s? On a clock of 7 you found how to divide by 3.",
+    "recap": "Multiply by 5, the inverse of 3: **cancel_three** is yours."
   },
   "clock-6b": {
     "story": "Try the same on a clock of 6. Is there a number that turns 3 into 1?",
-    "recap": "$3 × 1 = 3$ and $3 × 3 = 9 = 3$, but $1 ≠ 3$. With no inverse of 3, cancelling fails."
+    "recap": "With no inverse of 3 on a clock of 6, cancelling fails."
   },
   "clock-7": {
-    "story": "$(a + b)^2 = a^2 + b^2$ is the classic algebra mistake: you proved $(a + b)^2 = a^2 + 2ab + b^2$ in Laws World. On a clock of 2?",
-    "recap": "The $2ab$ vanishes, because 2 is 0. The mistake is a theorem here: **add_sq_z2**."
+    "story": "$(a + b)^2 = a^2 + b^2$ is the classic algebra mistake. On a clock of 2?",
+    "recap": "The $2ab$ vanishes because 2 is 0: **add_sq_z2**."
   },
   "clock-7b": {
     "story": "On a clock of 3, try cubes.",
-    "recap": "$(a + b)^3 = a^3 + b^3$ on a clock of 3. On a clock of any prime $p$, $(a + b)^p = a^p + b^p$."
+    "recap": "On a clock of any prime $p$, $(a + b)^p = a^p + b^p$."
   },
   "clock-7c": {
     "story": "Fourth powers, on a clock of 2. Use what you've proved.",
@@ -257,18 +257,18 @@
   },
   "clock-7d": {
     "story": "Does the dream work on a clock of 3?",
-    "recap": "$(1 + 1)^2 = 4 = 1$, but $1^2 + 1^2 = 2$. The dream needs the clock of 2."
+    "recap": "$(1 + 1)^2 = 1$ but $1^2 + 1^2 = 2$ on a clock of 3."
   },
   "clock-8": {
-    "story": "On a clock of 5: $2^5 = 32$, which lands on 2. $3^5 = 243$, which lands on 3. Every number comes back to itself!\n\nIs that always so? There are only five numbers on this clock: check them all.",
-    "recap": "$a^5 = a$ on a clock of 5. This is Fermat's little theorem, for 5.\n\nChecking every case is a real proof, when there are finitely many. It can't prove things about all whole numbers: there are infinitely many. That's what induction is for."
+    "story": "On a clock of 5, $2^5 = 32$ lands on 2 and $3^5 = 243$ lands on 3. There are only five numbers: check them all.",
+    "recap": "$a^5 = a$ on a clock of 5: Fermat's little theorem, proved by checking every case."
   },
   "clock-8b": {
     "story": "Does the pattern hold on a clock of 7?",
-    "recap": "Yes: $a^7 = a$. Fermat's little theorem says it holds for every prime."
+    "recap": "Yes: Fermat's little theorem holds for every prime."
   },
   "clock-8c": {
     "story": "And on a clock of 6?",
-    "recap": "$2^6 = 64$, which lands on 4, not 2. 6 isn't prime, and the pattern breaks."
+    "recap": "$2^6 = 64$ lands on 4, not 2: 6 isn't prime."
   }
 }

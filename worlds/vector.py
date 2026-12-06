@@ -14,24 +14,21 @@ from levels import S, EXACT
 _ADD = {"name": "cons_add_cons", "title": "Add coordinates", "art": "![a, b] + ![c, d] = ![a + c, b + d]",
         "kind": "mirror", "reuse": True,
         "text": "Add two vectors one coordinate at a time: firsts with firsts, seconds with seconds.",
-        "help": "A vector is a list of coordinates: ![1, 2] is 1 along and 2 up. Adding two vectors adds the "
-                "matching coordinates: ![1, 2] + ![3, 1] = ![1 + 3, 2 + 1]. As arrows: put the second on the end "
-                "of the first.",
+        "help": "![1, 2] is 1 along and 2 up; adding vectors adds matching coordinates. As arrows: put the "
+                "second on the end of the first.",
         "options": [{"label": "in the goal", "tactic": "simp only [Matrix.cons_add_cons, Matrix.empty_add_empty]"}]}
 
 _STRETCH = {"name": "smul_cons", "title": "Stretch coordinates", "art": "c • ![a, b] = ![c × a, c × b]",
             "kind": "mirror", "reuse": True,
             "text": "Stretch a vector by a number: every coordinate gets multiplied by it.",
-            "help": "c • v is v stretched c times: 2 • ![1, 3] = ![2 × 1, 2 × 3], twice as long, the same "
-                    "way. A negative number turns it round as well. The • is there because this isn't "
-                    "multiplying two numbers: a number and a vector go in, a vector comes out.",
+            "help": "c • v is v stretched c times: 2 • ![1, 3] = ![2 × 1, 2 × 3]. A negative number turns it round "
+                    "as well.",
             "options": [{"label": "in the goal", "tactic": "simp only [Matrix.smul_cons, Matrix.smul_empty, smul_eq_mul]"}]}
 
 _CHECK = {"name": "norm_num", "title": "Check", "art": "![1 + 3, 2 + 1] = ![4, 3] ✓", "kind": "finish", "reuse": True,
           "text": "Work out the sums with actual numbers in them, and finish if both sides then match.",
-          "help": "Check works out arithmetic on actual numbers, like 1 + 3 or 2 × 4, wherever it is, even "
-                  "inside a vector. If both sides then match, the goal is done. It doesn't know what a vector "
-                  "sum or a dot product is: spell those out first.",
+          "help": "Works out arithmetic on actual numbers, even inside a vector, and finishes if both sides match."
+                  " It doesn't know vector sums or dot products: spell those out first.",
           "options": [{"label": "check it", "tactic": "norm_num only"}]}
 
 _TIDY = {"name": "mul_one", "title": "Tidy", "art": "x × 1 + y × 0 → x", "kind": "finish", "reuse": True,
@@ -42,9 +39,8 @@ _TIDY = {"name": "mul_one", "title": "Tidy", "art": "x × 1 + y × 0 → x", "ki
 
 _COORDS = {"name": "funext", "title": "One coordinate at a time", "art": "u = v ⇐ uᵢ = vᵢ", "kind": "power",
            "text": "Two vectors are equal when every coordinate matches. Pick any coordinate i, and show that one.",
-           "help": "A vector is its coordinates, nothing more. So to show two vectors are equal, show they "
-                   "agree at an unknown coordinate i (it could be the first or the second): then they agree "
-                   "everywhere. (v i is coordinate i of v.)",
+           "help": "Two vectors are equal if they agree at every coordinate. So show they agree at an unknown "
+                   "coordinate i (v i is coordinate i of v).",
            "options": [{"label": "pick a coordinate i", "tactic": "ext i"}]}
 
 
@@ -61,9 +57,8 @@ def _read(*lemmas, extra=""):
 _SPELL = {"name": "dotProduct", "title": "Multiply and add", "art": "u · v = u₀v₀ + u₁v₁", "kind": "mirror",
           "reuse": True, "pickTitle": "Where?",
           "text": "The dot product: multiply the matching coordinates, then add.",
-          "help": "u · v multiplies the first coordinates, multiplies the second coordinates, and adds: "
-                  "![1, 2] · ![3, 4] = 1 × 3 + 2 × 4 = 11. Two vectors go in, but a number comes out, not a "
-                  "vector. (Lean writes u ⬝ᵥ v.)",
+          "help": "u · v multiplies matching coordinates and adds: ![1, 2] · ![3, 4] = 1 × 3 + 2 × 4 = 11. A "
+                  "number comes out, not a vector (Lean writes u ⬝ᵥ v).",
           "options": [{"label": "in the goal",
                        "tactic": "simp only [dotProduct, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, "
                                  "Matrix.cons_val_fin_one]"},
@@ -74,9 +69,8 @@ _SPELL = {"name": "dotProduct", "title": "Multiply and add", "art": "u · v = u�
 _ADD_UP = {"name": "linarith", "title": "Add up", "art": "a ≤ b, c ≤ d ⊢ a + c ≤ b + d", "kind": "finish",
            "reuse": True,
            "text": "Finish when the goal follows from your facts by adding them up.",
-           "help": "Add up puts together what you know: adding facts, taking the same thing from both sides, "
-                   "multiplying by actual numbers. If the goal follows from your facts that way, it's done. A "
-                   "dot product like u · v is just a number to it: it can't look inside.",
+           "help": "Finishes the goal if it follows from your facts by adding them or multiplying by actual "
+                   "numbers. A dot product like u · v is just a number to it.",
            "options": [{"label": "linarith", "tactic": "linarith"}]}
 
 
@@ -96,8 +90,7 @@ def _name(*ws, check=None):
     """Name a vector (or a number) for a "there is…" goal, one at a time."""
     return {"name": "use", "title": "Name it", "art": "∃ v", "kind": "power", "flies": True, "reuse": True,
             "pickTitle": "Which?", "text": "Show there is such a thing by naming it, one at a time.",
-            "help": "The goal says there are vectors (or numbers) with some property. Prove it by naming "
-                    "them: the goal then asks you to show your choice works. One example is enough.",
+            "help": "Name them, and the goal asks you to show your choice works. One example is enough.",
             "when": {"goal": "^∃"},
             "options": [{"label": w.replace("-", "−"), "tactic": f"refine ⟨{w}, ?_⟩"} for w in ws]}
 
@@ -106,9 +99,8 @@ def _check_all(*lemmas):
     """Check, knowing how vectors (or matrices) are built: for a bonus's named example."""
     return {"name": "norm_num", "title": "Check", "art": "![1, 2] ≠ ![1, −2] ✓", "kind": "finish", "reuse": True,
             "text": "Work it all out with the actual vectors, coordinate by coordinate.",
-            "help": "Check works out everything about actual vectors: sums, stretches, dot products, which "
-                    "coordinates differ. If your example works, the goal is done. If it doesn't, you're left "
-                    "with False: try another.",
+            "help": "Works out everything about actual vectors and finishes if your example works. If it doesn't, "
+                    "you're left with False: try another.",
             "options": [{"label": "check it", "tactic": f"norm_num [{', '.join(lemmas)}]"}]}
 
 
@@ -137,9 +129,8 @@ def _turn(at=""):
 _MATRIX_CHECK = _check_all("Matrix.mul_fin_two", "← Matrix.ext_iff", "Fin.forall_fin_two")
 _MATRIX_CHECK = {**_MATRIX_CHECK, "art": "!![a, b; c, d] × … ✓",
                  "text": "Work out the matrix products with the actual numbers, entry by entry.",
-                 "help": "Check multiplies out actual matrices (row times column, for each entry) and compares "
-                         "them entry by entry. If your example works, the goal is done. If not, you're left "
-                         "with False: try another."}
+                 "help": "Multiplies out actual matrices and compares them entry by entry. If your example doesn't work, "
+                         "you're left with False: try another."}
 
 # ---------- levels ----------
 

@@ -1,50 +1,50 @@
 {
   "hotel-1": {
-    "story": "The Infinite Hotel has a room for every number: room $0$, room $1$, room $2$, and so on forever. Tonight every room is taken. A traveller walks in and asks for a room.\n\nThe manager doesn't turn her away. He announces one rule for every guest at once: a **map** $f$, sending the guest in room $n$ to room $f n$. Choose it so that no two guests end up sharing (that's **injective**), and room $0$ comes free.\n\n:::hint\nPlay **Move everyone**: room $n + 1$. Then **Both**. For injective: **Two guests**, **Follow the rule**, **Work it out**. Then **Every guest**, **Follow the rule**, **Work it out**.\n:::\n\n![Every guest moves one room along. Nobody is left without a room, and room 0 is free.](art/hotel-shift.svg)",
-    "recap": "Guest $n$ moves to room $n + 1$. If $a + 1 = b + 1$ then $a = b$, so nobody shares; and $n + 1$ is never $0$. A full hotel with a free room: only infinity can do that. **room_for_one_hotel** is yours."
+    "story": "Every room in the Infinite Hotel is taken, and a traveller wants one. Choose a map $f$ moving every guest at once, so nobody shares (**injective**) and room $0$ comes free.\n\n:::hint\n- **Move everyone**: room $n + 1$, then **Both**.\n- Injective: **Two guests**, **Follow the rule**, **Work it out**.\n- Room $0$: **Every guest**, **Follow the rule**, **Work it out**.\n:::\n\n![Everyone moves one room along.](art/hotel-shift.svg)",
+    "recap": "A full hotel with a free room: only infinity can do that. **room_for_one_hotel** is yours."
   },
   "hotel-1b": {
-    "story": "Down the road is a small inn with five rooms. Six walkers arrive. Can the innkeeper give each their own room?\n\nOf course not, and here's why in a sentence: if nobody shares, there must be at least as many rooms as guests. That's the **pigeonhole principle**.",
-    "recap": "Six guests can't fit in five rooms without sharing, because $6 ≤ 5$ is false. A finite hotel that's full has no room for one more. The Infinite Hotel does."
+    "story": "Six walkers, five rooms: can each have their own? If nobody shares, there must be at least as many rooms as guests: the **pigeonhole principle**.",
+    "recap": "$6 ≤ 5$ is false, so a full finite hotel has no room for one more."
   },
   "hotel-2": {
-    "story": "Last night one room came free. Tonight the manager wants to free **infinitely many** rooms, without asking anyone to leave or share.\n\nThe trick: send everyone to an **even** room. Then every odd room is empty.\n\n:::hint\n**Move everyone** to room $2 × n$. Injective as before. For **Every guest**: follow the rule, then $2 × n = n + n$: **Name it** $n$.\n:::\n\nRefresher: Even $m$ means $m = r + r$ for some $r$.",
-    "recap": "Guest $n$ goes to room $2n$: nobody shares, and every room used is even. The even numbers are only some of the numbers, yet there are just as many of them. Infinite sets can do that. **even_rooms_hotel** is yours."
+    "story": "Free **infinitely many** rooms, with nobody leaving or sharing. Send everyone to an **even** room.\n\n:::hint\n- **Move everyone** to room $2 × n$; injective as before.\n- **Every guest**: follow the rule, then $2 × n = n + n$: **Name it** $n$.\n- Even $m$ means $m = r + r$ for some $r$.\n:::",
+    "recap": "There are just as many even numbers as numbers. **even_rooms_hotel** is yours."
   },
   "hotel-3": {
-    "story": "Back to the full hotel and one newcomer. Last time we only checked nobody shares. Now check something stronger: after the move, **every room has someone in it**. No room wasted. That's called **surjective**. Injective and surjective together is **bijective**: guests and rooms pair up exactly, so there are exactly as many of each.\n\nIn the goal, the newcomer is $none$ (no old room) and the guest from room $n$ is $some n$.\n\n:::hint\n**Move everyone**: newcomer to room $0$, old guest $n$ to room $n + 1$. **Both**, then **No sharing**. Then **Any room** $m$: it's room $0$ or room $k + 1$. Name who's in it, and **Follow the rule**.\n:::",
-    "recap": "Room $0$ has the newcomer; room $k + 1$ has the old guest from room $k$. Every room is full, and nobody shares. So the old guests plus one more are exactly as many as the rooms: one more than infinity is still the same infinity. **one_more_guest_hotel** is yours."
+    "story": "Now also check **every room has someone in it** (**surjective**); with injective, that makes it **bijective**. The newcomer is $none$, and the guest from room $n$ is $some n$.\n\n:::hint\n- **Move everyone**: newcomer to $0$, guest $n$ to $n + 1$; **Both**, then **No sharing**.\n- **Any room** $m$ is $0$ or $k + 1$: name who's in it, then **Follow the rule**.\n:::",
+    "recap": "One more than infinity is still the same infinity. **one_more_guest_hotel** is yours."
   },
   "hotel-4": {
-    "story": "A coach pulls up with infinitely many passengers, in seats $0$, $1$, $2$, … The hotel is still full. Moving everyone along one room at a time would take forever.\n\nInstead: old guests to the **even** rooms, passengers to the **odd** rooms. In the goal, old guest $n$ is $Sum.inl n$ and passenger $n$ is $Sum.inr n$.\n\nTo show every room is full, you need to know which kind of room it is: you proved every number is even or odd.\n\n:::hint\n**Move everyone**: $2n$ and $2n + 1$. **Both**, **No sharing**, **Any room**, **Even or odd**. If $m = r + r$, it's old guest $r$; if $m = 2k + 1$, passenger $k$. Then **Follow the rule** and **Work it out**.\n:::\n\nRefresher: [[even_or_odd]]: $Even n ∨ Odd n$",
-    "recap": "Even rooms for the old guests, odd rooms for the coach. Every room is full and nobody shares: twice infinity is still the same infinity. **busload_hotel** is yours."
+    "story": "An endless coach arrives: old guests to the **even** rooms, passengers to the **odd**. Old guest $n$ is $Sum.inl n$, and passenger $n$ is $Sum.inr n$.\n\n:::hint\n- **Move everyone**: $2n$ and $2n + 1$; **Both**, **No sharing**.\n- **Any room**, then **Even or odd** ([[even_or_odd]]).\n- $m = r + r$ is old guest $r$; $m = 2k + 1$ is passenger $k$. **Follow the rule**, **Work it out**.\n:::",
+    "recap": "Twice infinity is still the same infinity. **busload_hotel** is yours."
   },
   "hotel-4b": {
-    "story": "Two coaches this time, A and B, both endless. Three groups, one hotel. Even and odd won't do: count in **threes**.\n\n:::hint\nOld guests to $3n$, coach A to $3n + 1$, coach B to $3n + 2$. Any room $m$ is $3q$, $3q + 1$ or $3q + 2$.\n:::",
-    "recap": "Remainders $0$, $1$ and $2$ on dividing by $3$ give three groups of rooms, one for each group of guests. Any number of coaches works the same way."
+    "story": "Two endless coaches: even and odd won't do. Count in **threes**.\n\n:::hint\n- Old guests to $3n$, coach A to $3n + 1$, coach B to $3n + 2$.\n- Any room $m$ is $3q$, $3q + 1$ or $3q + 2$.\n:::",
+    "recap": "Remainders on dividing by $3$ give a group of rooms for each group of guests."
   },
   "hotel-5": {
-    "story": "The hotel builds a basement: rooms $-1$, $-2$, $-3$, … going down forever, as well as $0$, $1$, $2$, … going up. The manager has his guests $0$, $1$, $2$, … and wants **every** room filled, above and below.\n\nSending guest $n$ to room $n$ fills the top half and never reaches the basement. **Take turns**: up, down, up, down: $0$, $-1$, $1$, $-2$, $2$, …\n\n:::hint\nChoose the map $0, −1, 1, −2, 2, …$. **Any room** $z$: it's $k$ or $-(k + 1)$. Room $k$ has guest $2k$; room $-(k + 1)$ has guest $2k + 1$. **Follow the rule** after each.\n:::",
-    "recap": "Even guests go up, odd guests go down, and every room, above or below, gets someone. Listing the integers by taking turns misses none of them. **every_integer_hotel** is yours."
+    "story": "A basement adds rooms $-1$, $-2$, …, and every room must be filled. **Take turns**: $0$, $-1$, $1$, $-2$, $2$, …\n\n:::hint\n- Choose the map $0, −1, 1, −2, 2, …$.\n- **Any room** $z$ is $k$ (guest $2k$) or $-(k + 1)$ (guest $2k + 1$).\n- **Follow the rule** after each.\n:::",
+    "recap": "Taking turns lists every integer. **every_integer_hotel** is yours."
   },
   "hotel-5b": {
-    "story": "The night porter says: \"Easy! Guest $n$ goes to room $n$. There are infinitely many guests and infinitely many rooms, so it all fills up.\"\n\nShow him a room that stays empty.",
-    "recap": "Nobody goes to room $-1$: room $n$ is never negative. Infinitely many guests isn't enough. Your map has to actually reach every room."
+    "story": "The porter sends guest $n$ to room $n$ and says it all fills up. Show him a room that stays empty.",
+    "recap": "Room $-1$ stays empty: the map has to reach every room."
   },
   "hotel-6": {
-    "story": "The Infinite Hotel buys up the whole street: infinitely many hotels just like it. Guest $(a, b)$ is in hotel $a$, room $b$. They all close for repairs, and every guest comes to stay with us.\n\nHotel by hotel never finishes the first hotel. Instead, **walk round in squares**: $(0, 0)$, then everyone with $1$ as the bigger number, then $2$, … Each square is finite, so everyone's turn comes. Lean calls this walk $Nat.pair$, and walking it backwards $Nat.unpair$.\n\nThis time, prove the move is bijective in a new way: give **a way back**. If every guest can be sent back where they came from, and every room back to its guest, then nobody shares and no room is empty.\n\n:::hint\n**Move everyone** round the squares. **A way back**: $unpair$. Then for each goal, **Follow the rule** and **There and back**.\n:::",
-    "recap": "Walking round the squares lists every pair $(a, b)$, once each, and $unpair$ walks it back. Infinitely many infinite hotels fit in one. A way back that works both ways is the same as a bijection. **grid_hotel** is yours."
+    "story": "Guest $(a, b)$ from hotel $a$, room $b$ comes to stay: **walk round in squares** ($Nat.pair$). Prove it's bijective by giving **a way back** ($Nat.unpair$) for every guest and every room.\n\n:::hint\n- **Move everyone** round the squares; **A way back**: $unpair$.\n- Each goal: **Follow the rule**, then **There and back**.\n:::",
+    "recap": "Infinitely many infinite hotels fit in one. **grid_hotel** is yours."
   },
   "hotel-6b": {
-    "story": "The porter tries again: \"Hotel $0$ first: $(0, 0)$, $(0, 1)$, $(0, 2)$, …, then on to hotel $1$.\"\n\nThat list never gets to hotel $1$. Show it.",
-    "recap": "No one on the list is $(1, 0)$: every pair on it starts with $0$. A list that does one endless row first never gets to the next one. That's why we walked round the squares."
+    "story": "The porter lists hotel $0$ first, then hotel $1$. Show the list never gets to hotel $1$.",
+    "recap": "Every pair on that list starts with $0$: that's why we walked round the squares."
   },
   "hotel-7": {
-    "story": "A last coach arrives. Each passenger wears an endless row of lights, each on or off: true or false at place $0$, $1$, $2$, … Every possible row is on the coach, one per passenger.\n\nThe manager claims he can list them all: a list $f$ where $f n$ is the row of whoever gets room $n$. You'll show some row is always missing.\n\nThe trick is **Cantor's diagonal**: build a new row $d$ that differs from row $n$ at place $n$, for every $n$. Then $d$ can't be anyone's row.\n\n:::hint\n**Suppose**, then **Build a sequence**: the diagonal, flipped. **Find it on the list**: it's guest $k$'s. **Look at** place $k$, **Follow the rule**, and **True or false?**\n:::\n\n![Flip the diagonal: the new row differs from every row on the list somewhere.](art/hotel-cantor-diagonal.svg)",
-    "recap": "If $d$ were guest $k$'s row, place $k$ would be both $f k k$ and its flip: impossible. So no list has every endless row of trues and falses. There are **more** of them than there are rooms: some infinities are bigger than others. **cantor_hotel** is yours."
+    "story": "The manager claims he can list every endless row of trues and falses as $f$. Build a row $d$ that differs from row $n$ at place $n$ (**Cantor's diagonal**), so it can't be on the list.\n\n:::hint\n- **Suppose**, then **Build a sequence**: the diagonal, flipped.\n- **Find it on the list**: it's guest $k$'s.\n- **Look at** place $k$, **Follow the rule**, **True or false?**\n:::\n\n![Flip the diagonal.](art/hotel-cantor-diagonal.svg)",
+    "recap": "Some infinities are bigger than others. **cantor_hotel** is yours."
   },
   "hotel-7b": {
-    "story": "Nothing in that proof used numbers. Take any set of guests $X$, finite or infinite, and any $f$ giving each guest a row of trues and falses, one place for each guest. Is every row someone's?",
-    "recap": "The same diagonal works for any $X$: flip guest $x$'s value at place $x$. A row of trues and falses with a place for each guest is a way of picking some of the guests. So there are always more ways to pick some of the guests than there are guests, even when there are infinitely many."
+    "story": "Nothing in that proof used numbers. For any set of guests $X$, is every row of trues and falses someone's?",
+    "recap": "There are always more ways to pick some guests than there are guests."
   }
 }

@@ -321,14 +321,13 @@ def _apart(label, tactic):
 
 _WORK_OUT = {"name": "omega", "title": "Work it out", "art": "a = r + r ⊢ …", "kind": "finish", "reuse": True,
              "text": "Finish anything that's just adding whole numbers up, using your facts. Or spot that your facts clash.",
-             "help": "Work it out does the adding up for you: if the goal follows from your facts by adding, "
-                     "subtracting and comparing whole numbers, it's done. It also spots facts that can't all be "
-                     "true at once, like n = r + r and n = 2 × k + 1. It can't multiply two unknowns together.",
+             "help": "Finishes the goal if it follows from your facts by adding, subtracting and comparing whole "
+                     "numbers, or if your facts clash. It can't multiply two unknowns together.",
              "options": [{"label": "omega", "tactic": "omega"}]}
 _EXPAND = {"name": "ring", "title": "Expand", "art": "(x + y)² = x² + 2xy + y²", "kind": "finish", "reuse": True,
            "text": "Finish an equation that's true by algebra: multiply out the brackets and collect terms.",
-           "help": "Expand multiplies out every bracket on both sides and collects terms. If the two sides then "
-                   "match, it's done. It only does algebra: it doesn't know your facts.",
+           "help": "Multiplies out every bracket and collects terms; if the two sides then match, it's done. It "
+                   "doesn't know your facts.",
            "options": [{"label": "ring", "tactic": "ring"}]}
 _CLASH = {"name": "contradiction", "title": "Clash", "art": "A, ¬A", "kind": "finish", "reuse": True,
           "text": "Finish when two of your facts say opposite things.",
@@ -338,7 +337,7 @@ _CLASH = {"name": "contradiction", "title": "Clash", "art": "A, ¬A", "kind": "f
 _SIDE = {"name": "left", "title": "Pick a side", "art": "A ∨ B", "kind": "power", "reuse": True,
          "pickTitle": "Prove which side?", "when": {"goal": "∨"},
          "text": "To prove \"A or B\", prove one of them.",
-         "help": "\"A ∨ B\" means A or B (or both). Choose the one you can prove. Choose wrong, and you're stuck.",
+         "help": "\"A ∨ B\" means A or B (or both). Choose the one you can prove: choose wrong, and you're stuck.",
          "options": [{"label": "Even", "tactic": "left"}, {"label": "Odd", "tactic": "right"}]}
 _EVEN_OR_ODD = {"name": "even_or_odd", "title": "Even or odd", "art": "Even n ∨ Odd n", "kind": "theorem",
                 "text": "Every number is even or odd (you proved it): split into the two cases.",
@@ -631,8 +630,7 @@ _CHECK = {"name": "decide", "title": "Check", "art": "2 × 3 = 0 ✓", "kind": "
           "options": [{"label": "check it", "tactic": "decide"}]}
 _ALL_CASES = {"name": "decide", "title": "Try them all", "art": "0, 1, 2, …", "kind": "finish",
               "text": "There are only so many numbers on this clock: check every one.",
-              "help": "A clock has finitely many numbers. A statement about all of them can be proved by checking "
-                      "each one: that's a real proof. (It can't work for all whole numbers: there are infinitely many.)",
+              "help": "A clock has finitely many numbers, so checking every one of them is a real proof.",
               "options": [{"label": "check every number", "tactic": "decide"}]}
 _ZERO_MUL = {"name": "zero_mul", "title": "Zero times", "art": "0 × a = 0", "kind": "theorem",
              "text": "Zero times anything is zero.", "options": [{"label": "0 × … → 0", "tactic": "simp only [zero_mul]"}]}
@@ -1263,10 +1261,9 @@ _LIMITS_WORLD = [
 # Plain-language explanations for the Limits World's cards, shown when you
 # pick one up, and how each card behaves in the hand.
 _LIMIT_HELP = {
-    "use_N": "The goal says ∃ N, … (\"there is some N such that …\"). You prove that by naming one. "
-             "Pick a value: the goal then asks you to show that your N really works.",
-    "ask_h": "h is a limit you already know, and a limit is a promise: give it any ε > 0 and it hands back an N "
-             "after which the sequence is within ε of its limit. Ask it, and its N and its promise (hN) join You.",
+    "use_N": "∃ N, … means \"there is some N such that …\". Name one: the goal then asks you to show it works.",
+    "ask_h": "h promises: for any ε > 0 there's an N after which the sequence is within ε of its limit. Ask "
+             "it, and its N and promise (hN) join You.",
     "ask_ha": "ha is a limit you already know: give it any ε > 0 and it hands back an N₁ after which aₙ is within "
               "that ε of s. Which ε do you ask it for?",
     "ask_hb": "hb is a limit you already know: give it any ε > 0 and it hands back an N₂ after which bₙ is within "
@@ -1274,8 +1271,8 @@ _LIMIT_HELP = {
     "cancel": "(x + c) − (y + c) is just x − y: adding c to both and then subtracting changes nothing.",
     "apply_hN": "hN promises that every n from N onwards is close enough. Your n is one of those, so the promise "
                 "covers it — and that's exactly the goal.",
-    "archimedes": "However big a real number is, some whole number is bigger. You want N so large that 1/N is "
-                  "smaller than ε. Which number should N beat?",
+    "archimedes": "You want N so large that 1/N is smaller than ε. Some whole number beats any real number: which "
+                  "should N beat?",
     "drop_abs": "|x| is the size of x, ignoring its sign. 1/n − 0 is never negative, so its size is just 1/n.",
     "to_real": "hn says n ≥ N for whole numbers. The goal is about real numbers, so say the same thing there.",
     "n_pos": "1/n only behaves when n > 0. And it is: 1/ε is positive, N is bigger than 1/ε, and n is at least N.",
@@ -1318,31 +1315,27 @@ _WORLDS = [(w, lv) for w, lv in [
     ("Limits World", _LIMITS_WORLD),
 ] if lv]
 
-# What each world builds on, for the map: Parity and Order both branch off
-# Laws World; Clockwork follows Parity. Functions (Machine) follow Parity,
-# and infinity (Hotel) needs functions; sequences (Staircase) need ordering
-# and induction; vectors lean on ordering (lengths are never negative);
-# limits are inequalities all the way down. Graphs (Bridges) turn on parity:
-# odd places come in pairs.
-WORLD_DEPS = {"Parity World": ["Laws World"], "Clockwork World": ["Parity World"], "Limits World": ["Order World"],
-              "Machine World": ["Parity World"], "Hotel World": ["Machine World"], "Order World": ["Laws World"],
-              "Staircase World": ["Order World", "Parity World"], "Bridges World": ["Parity World"],
-              "Vector World": ["Order World"]}
+# The map: a main road everyone walks, in order, and a few side worlds off
+# it to take or skip (like a course's core and its electives).
+WORLD_CORE = ["Laws World", "Parity World", "Machine World", "Order World", "Staircase World",
+              "Vector World", "Limits World"]
+WORLD_SIDE = {"Clockwork World": "Parity World", "Hotel World": "Machine World", "Bridges World": "Staircase World"}
+WORLD_DEPS = {b: [a] for a, b in zip(WORLD_CORE, WORLD_CORE[1:])} | {w: [a] for w, a in WORLD_SIDE.items()}
 WORLD_DEPS = {w: [a for a in after if any(a == x for x, _ in _WORLDS)]
               for w, after in WORLD_DEPS.items() if any(w == x for x, _ in _WORLDS)}
 
 # What each world is about, for the map.
 WORLD_BLURBS = {
-    "Clockwork World": "Arithmetic on a clock, where 12 is 0. Rules you trusted break, rules that were false come true, and checking every case is a proof.",
-    "Parity World": "Even and odd: what they mean, how they add and square, and the oldest proof there is — √2 isn't a fraction.",
-    "Laws World": "Where the laws of arithmetic come from, where they break, and what else obeys them: from 1 + 1 = 2 to (a + b)², and a strange number whose square is 0.",
-    "Machine World": "Functions as things in their own right: machines that feed each other, when two are the same, and which ones can be run backwards.",
-    "Hotel World": "A hotel with infinitely many rooms, all full, that always has room for more — and the one guest list it can never take in.",
-    "Order World": "Proving one thing is bigger than another: what you can do to both sides, when it flips, and why a square is never negative.",
-    "Staircase World": "Sequences built a step at a time, and formulas for every step at once: powers of 2, odd numbers that make squares, and 1 + 2 + … + n.",
-    "Bridges World": "Places joined by roads: routes, handshakes, why odd places come in pairs, and the seven bridges of Königsberg that no walk can cross once each.",
-    "Vector World": "Arrows in the plane: adding them, stretching them, a product that gives a number, right angles, and Pythagoras.",
-    "Limits World": "Real numbers: distance, what it means to get as close as you like, and why a sequence can't head for two places at once.",
+    "Laws World": "Where the laws of arithmetic come from, and where they break.",
+    "Parity World": "Even and odd, all the way to why √2 isn't a fraction.",
+    "Clockwork World": "Arithmetic on a clock, where 12 is 0.",
+    "Machine World": "Functions as machines: chain them, compare them, run them backwards.",
+    "Hotel World": "An infinite hotel that's full, yet always has room.",
+    "Order World": "Proving one thing is bigger than another.",
+    "Staircase World": "Sequences built one step at a time.",
+    "Bridges World": "Places joined by roads, and Königsberg's seven bridges.",
+    "Vector World": "Arrows in the plane, up to Pythagoras.",
+    "Limits World": "What \"as close as you like\" means, exactly.",
 }
 
 
@@ -1512,10 +1505,9 @@ import gameimport  # noqa: E402
 NOT_TACTICS = {"Not", "ite"}
 
 BUILTIN_GAME = {"id": "leancards", "title": "Lean Cards",
-                "caption": "Shuffle algebra, swap facts, then build arithmetic from nothing — every theorem you prove becomes a card.",
+                "caption": "Real maths as cards: every theorem you prove joins your hand.",
                 "cover": "img/leancards-cover.svg",  # (ours is served from static/)
-                "introduction": "Build arithmetic from nothing, then prove things about limits — every step "
-                                "checked by Lean. Each theorem you prove becomes a card."}
+                "introduction": "Real maths as cards, every step checked by Lean."}
 GAMES = {"leancards": BUILTIN_GAME}
 
 
@@ -1771,7 +1763,8 @@ def game_map(game_id):
     if game_id == "leancards":
         worlds = [{**w, "id": w["world"], "introduction": w["blurb"]} for w in world_map()]
         deps = [(a, b) for b, after in WORLD_DEPS.items() for a in after]
-        return {**BUILTIN_GAME, "worlds": worlds, "dependencies": deps}
+        side = [w for w in WORLD_SIDE if w in WORLD_DEPS]
+        return {**BUILTIN_GAME, "worlds": worlds, "dependencies": deps, "side": side}
     g = GAMES[game_id]
     worlds = []
     for w in g["_game"]["worlds"]:

@@ -37,8 +37,7 @@ def _cross(*pairs):
     return {"name": "SimpleGraph.Reachable.trans", "title": "Cross a road", "art": "a — b ⋯ d", "kind": "power",
             "reuse": True, "when": {"goal": "Reachable"}, "pickTitle": "Cross which road?",
             "text": "Take one road from where you stand. Then you only need a route from the other end.",
-            "help": "G.Reachable a d says there's a route from a to d. If a road joins a and b, take it: "
-                    "now you need a route from b to d. A road that doesn't start where you are can't be taken.",
+            "help": "Take a road from a to b: now you need a route from b to d. The road must start where you are.",
             "options": _opts(*pairs)}
 
 
@@ -53,8 +52,8 @@ def _build(*pairs, title="Build a town"):
     return {"name": "use", "title": title, "art": "∃ G", "kind": "power", "once": "option",
             "when": {"goal": "^∃"}, "pickTitle": "Which roads?",
             "text": "Show there is such a map by drawing one.",
-            "help": "The goal says there's a map (a graph) with some property. Prove it by drawing one: say which "
-                    "places a road joins. The goal then asks you to show your map works.",
+            "help": "Draw a map (a graph) by saying which places a road joins. The goal then asks you to show your "
+                    "map works.",
             "options": _opts(*pairs)}
 
 
@@ -82,9 +81,7 @@ def _count(*pairs):
     return {"name": "rw", "title": "List the bridges", "art": "deg v → #{bridges at v}", "kind": "swap",
             "reuse": True, "pickTitle": "Where?",
             "text": "Swap deg for its meaning (the bridges with an end there), and bridge for the actual list.",
-            "help": "hdeg says what deg v is: the number of bridges i with an end at v. hb says what the "
-                    "bridges are: bridge 0 joins place 0 and place 1, and so on. Swap both in, and "
-                    "everything is plain counting.",
+            "help": "Swaps in what deg v means (hdeg) and what the bridges are (hb). Then it's plain counting.",
             "options": _opts(*pairs)}
 
 
@@ -159,9 +156,8 @@ WORLD = [
         "scripts": {"suppose": _suppose("Suppose a route leads from a to b"),
                     "follow": {"name": "have", "title": "Follow the route", "art": "side a = side b", "kind": "swap",
                                "text": "Walk the route one road at a time: no road changes the side, so the walk ends where it started.",
-                               "help": "h_edge says a road never crosses the river: its two ends have the same side. "
-                                       "A route is roads one after another, so its two ends have the same side too. "
-                                       "The new fact is h'.",
+                               "help": "No road crosses the river, so no route does: a route's two ends are on the same side. The new "
+                                       "fact is h'.",
                                "options": _opts(("along h: side a = side b",
                                                  "have h' : side a = side b := by obtain ⟨w⟩ := h; clear ha hb; "
                                                  "induction w with | nil => rfl | cons hadj _ ih => exact (h_edge _ _ hadj).trans ih"))},

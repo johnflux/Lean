@@ -44,9 +44,8 @@ _ADD_UP = {"name": "norm_num", "title": "Add up", "art": "2 × (2 × 2) → 8", 
 
 _COMPARE = {"name": "linarith", "title": "Compare", "art": "x ≥ y ⇒ 2x ≥ 2y", "kind": "finish", "reuse": True,
             "text": "Finish an inequality that follows from your facts by adding them up, or doubling them.",
-            "help": "Compare finishes a goal like x × 2 ≥ n + 2 when it follows from your facts by adding them, "
-                    "and multiplying them by positive numbers: x ≥ n + 1 doubled is x × 2 ≥ 2n + 2, which is "
-                    "at least n + 2. It treats anything it can't add up, like 2ⁿ, as a single unknown.",
+            "help": "Finishes the goal if it follows from your facts by adding them and multiplying by positive "
+                    "numbers. Anything it can't add up, like 2ⁿ, is just an unknown to it.",
             "options": [{"label": "linarith", "tactic": "linarith"}]}
 
 # ---------- levels ----------

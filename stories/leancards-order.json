@@ -1,66 +1,66 @@
 {
   "order-1": {
-    "story": "Welcome to the real numbers: decimals, negatives, everything in between. Here the question is often not \"equal?\" but \"which is bigger?\"\n\nIf Ann is no taller than Ben, and both stand on the same box, Ann is still no taller. **Do the same to both sides**, and the order stays.",
-    "recap": "From $a ≤ b$, adding $c$ to both sides gave $a + c ≤ b + c$. Adding (or taking away) the same amount keeps the order."
+    "story": "Here the question is often not \"equal?\" but \"which is bigger?\" If Ann is no taller than Ben and both stand on the same box, Ann is still no taller.",
+    "recap": "Adding (or taking away) the same amount on both sides keeps the order."
   },
   "order-1b": {
-    "story": "Now the box comes off. If $a + c ≤ b + c$, take $c$ away from both sides.",
-    "recap": "Take $c$ from both sides, cancel, and $a ≤ b$ is left. Equal amounts on both sides can be added or taken away."
+    "story": "Now the box comes off: take $c$ away from both sides.",
+    "recap": "Equal amounts can be taken from both sides, and the order stays."
   },
   "order-2": {
-    "story": "Three steps up a staircase: $a$ to $b$, $b$ to $c$, $c$ to $d$. Each step goes up or stays level. So the top is at least as high as the bottom.\n\nTo get from $a$ to $d$, **go via** a stepping stone: one goal becomes two shorter ones.",
-    "recap": "Via $b$, then via $c$: $a ≤ b ≤ c ≤ d$. Inequalities chain, and a long chain is just short steps."
+    "story": "Each step goes up or stays level, so the top is at least as high as the bottom. **Go via** a stepping stone: one goal becomes two shorter ones.",
+    "recap": "Inequalities chain: a long chain is just short steps."
   },
   "order-2b": {
-    "story": "One of the steps is strictly up ($b < c$). Then the whole climb is strictly up. But be careful which step you call strict.",
-    "recap": "$a ≤ b$ and $b < c$ give $a < c$. One strict step makes the chain strict, but you can't make a $≤$ step strict by wishing."
+    "story": "One strictly-up step makes the whole climb strictly up. But be careful which step you call strict.",
+    "recap": "One strict step makes the chain strict."
   },
   "order-3": {
-    "story": "$2 < 3$. Double both: $4 < 6$, same order. Now multiply both by $−1$: $−2$ and $−3$. Which is bigger now?\n\nMultiplying by a **negative number flips** the order. So the multiply card always asks: keep the order (prove the number is $≥ 0$) or flip it (prove it's $≤ 0$)?",
-    "recap": "$a ≤ b$, times $−2$, flipped: $−2b ≤ −2a$. Multiply by a positive number and the order stays; by a negative one and it flips. Getting that wrong is the most common slip with inequalities."
+    "story": "Multiplying by a **negative number flips** the order: $2 < 3$, but $−2 > −3$. So the multiply card asks you to prove the number is $≥ 0$ (keep the order) or $≤ 0$ (flip it).",
+    "recap": "Multiply by a positive number and the order stays; by a negative one, it flips."
   },
   "order-3b": {
-    "story": "Taking the negative of a number is multiplying it by $−1$. So it must flip the order too.",
-    "recap": "If $a ≤ b$ then $−b ≤ −a$: the mirror image reverses the order. On a number line, reflecting through $0$ swaps left and right."
+    "story": "Taking the negative is multiplying by $−1$, so it flips the order too.",
+    "recap": "Reflecting through $0$ swaps left and right: $a ≤ b$ gives $−b ≤ −a$."
   },
   "order-3c": {
-    "story": "If $a < b$, then surely $a^2 < b^2$? It's true for $2 < 3$. Is it true for every pair?\n\nTo break a rule, one **counterexample** is enough.",
-    "recap": "$−2 < −1$, but $(−2)^2 = 4$ is bigger than $(−1)^2 = 1$. Squaring keeps the order only when both numbers are $≥ 0$."
+    "story": "If $a < b$, is $a^2 < b^2$ for every pair? One **counterexample** is enough to break a rule.",
+    "recap": "$−2 < −1$, but $(−2)^2 > (−1)^2$: squaring keeps the order only for numbers $≥ 0$."
   },
   "order-3d": {
-    "story": "$2 < 4$ and $1/2 > 1/4$: turning both upside down flips the order. A handy rule. Does it always work?",
-    "recap": "$−1 < 1$, but $1/(−1) = −1$ isn't bigger than $1/1 = 1$. The rule needs both numbers on the same side of $0$."
+    "story": "$2 < 4$ and $1/2 > 1/4$: turning both upside down flips the order. Does it always work?",
+    "recap": "$−1 < 1$, but $1/(−1)$ isn't bigger than $1/1$: the rule needs both numbers on the same side of $0$."
   },
   "order-4": {
-    "story": "Positive times positive is positive. Negative times negative is positive too: that's the flip, with $x$ itself as the negative number.\n\nYou don't know whether $x$ is positive or negative, so **take both cases**. In each, multiply $x ≥ 0$ (or $x ≤ 0$) by $x$.\n\n![The graph of y = x² never dips below the axis.](art/order-squares-nonnegative.svg)",
-    "recap": "If $x ≥ 0$, multiply $0 ≤ x$ by $x$ and keep the order. If $x ≤ 0$, multiply $x ≤ 0$ by $x$ and flip it. Either way $0 ≤ x^2$. **sq_nonneg_order** is yours: no square is negative."
+    "story": "You don't know whether $x$ is positive or negative, so **take both cases**. In each, multiply by $x$.\n\n![y = x² never dips below the axis.](art/order-squares-nonnegative.svg)",
+    "recap": "**sq_nonneg_order** is yours: no square is negative."
   },
   "order-4b": {
-    "story": "On a clock of 4, $2^2 = 0$. Can a real number other than $0$ square to $0$?\n\nReal numbers have no such trick: if a product is $0$, one of the factors is $0$.",
-    "recap": "$x × x = 0$ means $x = 0$ or $x = 0$. Only $0$ squares to $0$, because real numbers have no zero divisors."
+    "story": "On a clock of 4, $2^2 = 0$. Real numbers can't do that: if a product is $0$, one of the factors is $0$.",
+    "recap": "Only $0$ squares to $0$: real numbers have no zero divisors."
   },
   "order-5": {
-    "story": "$|x|$ is the **size** of $x$: its distance from $0$, ignoring the sign. $|3| = |−3| = 3$.\n\nWalk $a$ steps, then $b$ steps. If they're in opposite directions, you end up nearer than $|a| + |b|$. Never further.\n\nThe method: **bound** each number from both sides, $−|a| ≤ a ≤ |a|$, and add the bounds.",
-    "recap": "$−|a| ≤ a ≤ |a|$ and $−|b| ≤ b ≤ |b|$. Add them: $a + b$ is between $−(|a| + |b|)$ and $|a| + |b|$. That's the **triangle inequality**, **abs_add_order**: you'll need it in Limits World."
+    "story": "$|x|$ is the size of $x$, ignoring its sign. **Bound** each number from both sides, $−|a| ≤ a ≤ |a|$, and add the bounds.",
+    "recap": "That's the **triangle inequality**, **abs_add_order**: you'll need it in Limits World."
   },
   "order-5b": {
-    "story": "$|a + b| ≤ |a| + |b|$. Sometimes it's equal: $|2 + 3| = |2| + |3|$. Is it always?",
-    "recap": "$|1 + (−1)| = 0$, but $|1| + |−1| = 2$. When the steps go opposite ways, they cancel."
+    "story": "Sometimes it's equal: $|2 + 3| = |2| + |3|$. Is it always?",
+    "recap": "$|1 + (−1)| = 0$, but $|1| + |−1| = 2$: steps in opposite directions cancel."
   },
   "order-5c": {
-    "story": "When nothing cancels, the sizes just add. If $a$ and $b$ are both $≥ 0$, every $|…|$ can go.",
-    "recap": "A number that's $≥ 0$ is its own size. So $|a + b| = a + b = |a| + |b|$."
+    "story": "If $a$ and $b$ are both $≥ 0$, nothing cancels, and every $|…|$ can go.",
+    "recap": "A number that's $≥ 0$ is its own size."
   },
   "order-6": {
-    "story": "The boss: $a^2 + b^2 ≥ 2ab$, for every pair of real numbers.\n\nNothing in it is a square you can use. The trick is to **invent one**: which square, multiplied out, has $a^2$, $b^2$ and $−2ab$ in it?\n\nRefresher: [[sq_nonneg_order]]: $0 ≤ x^2$",
-    "recap": "$(a − b)^2 = a^2 − 2ab + b^2$ is never negative, so $2ab ≤ a^2 + b^2$. The gap between the two sides was a square all along. **two_mul_le_add_sq_order** is yours.\n\n![The gap between a² + b² and 2ab is (a − b)²: never negative, and 0 exactly when a = b.](art/order-gap.svg)"
+    "story": "Nothing here is a square you can use, so **invent one**: which square, multiplied out, has $a^2$, $b^2$ and $−2ab$ in it?\n\nRefresher: [[sq_nonneg_order]]: $0 ≤ x^2$",
+    "recap": "The gap between the sides is $(a − b)^2$, never negative: **two_mul_le_add_sq_order** is yours.\n\n![The gap is (a − b)², never negative.](art/order-gap.svg)"
   },
   "order-6b": {
-    "story": "When are $a^2 + b^2$ and $2ab$ exactly equal? The gap between them is $(a − b)^2$. When is that $0$?",
-    "recap": "Equal exactly when $a = b$: the gap $(a − b)^2$ is $0$, and only $0$ squares to $0$."
+    "story": "The gap between $a^2 + b^2$ and $2ab$ is $(a − b)^2$. When is that $0$?",
+    "recap": "Equal exactly when $a = b$, since only $0$ squares to $0$."
   },
   "order-6c": {
-    "story": "A field with sides $a$ and $b$, and a square field with the same fence: sides $(a + b)/2$. Which holds more?\n\nIt's the boss in disguise.\n\nRefresher: [[two_mul_le_add_sq_order]]: $a^2 + b^2 ≥ 2ab$",
-    "recap": "$((a + b)/2)^2 = (a^2 + 2ab + b^2)/4$, and $a^2 + b^2 ≥ 2ab$ makes that at least $ab$. The square always wins: the average of two numbers, squared, beats their product."
+    "story": "A field with sides $a$ and $b$, or a square one with the same fence, sides $(a + b)/2$: which holds more? It's the boss in disguise.\n\nRefresher: [[two_mul_le_add_sq_order]]: $a^2 + b^2 ≥ 2ab$",
+    "recap": "The square always wins: the average of two numbers, squared, beats their product."
   }
 }

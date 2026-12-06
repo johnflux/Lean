@@ -1,7 +1,7 @@
 {
   "_about": "Our own short text for each game's page, shown in place of the game's long introduction (which stays available, collapsed). intro: what the game is, in a few sentences. before: what to know first. Markdown, $…$ for maths. emblem: the game's mark on its page (a glyph, with characters orbiting it). prereq: a few words for the pill. worlds: per world id, a symbol and a one-line subtitle. levels: per level id, the header shown above the board — title, up to two lines (the second quieter), and an optional note under the numbers.",
   "leancards": {
-    "intro": "Start with the maths you already trust: the laws from school, where they come from, and where they break. Then take a road. Even and odd numbers lead to the oldest proof there is (√2 isn't a fraction), to arithmetic on a clock, to functions as machines, and to a hotel with infinitely many rooms. Or inequalities lead to sequences built a step at a time, to arrows in the plane and Pythagoras, and to limits, where \"as close as you like\" gets made exact. Every theorem you prove becomes a card for the levels after it.",
+    "intro": "Real maths, from 1 + 1 = 2 to infinity, played as cards: every theorem you prove joins your hand.",
     "emblem": {
       "glyph": "∀",
       "orbit": "∃=+×→≤ε∞"
@@ -52,7 +52,7 @@
   },
   "LEAN-Server-Vector-Calculus-Game": {
     "intro": "Explore vectors, curves, multivariable derivatives, multiple integrals, and vector integral theorems across **16 worlds and 96 challenges**.",
-    "before": "You should have completed the Natural Number Game and studied single-variable calculus. New calculus notation and a small set of additional tactics are explained where you need them.",
+    "before": "The Natural Number Game, and single-variable calculus.",
     "emblem": {
       "glyph": "∇",
       "orbit": "∂∫∮×·∬→∑"
@@ -126,8 +126,8 @@
     }
   },
   "ProgramVerificationGame": {
-    "intro": "Most programmers test. This game is about the other thing you can do: **prove**. Describe what a program *does* — states, transitions, runs — then what it *should* do, then prove that it does, using CSlib, Lean's library of computer-science abstractions.\n\nWorlds 1–4 are the core path; World 5, on refinement and simulation, is optional.",
-    "before": "No formal-methods, automata or CSlib knowledge is assumed. Some basic Lean helps: `intro`, `exact`, `rw`, `simp` and simple induction.",
+    "intro": "Describe what a program does, then **prove** it does what it should, with Lean's CSlib.",
+    "before": "Basic Lean: `intro`, `exact`, `rw`, `simp`, simple induction.",
     "emblem": {
       "glyph": "⊢",
       "orbit": "∀λ→{}✓∃⊤⊥"
@@ -184,7 +184,7 @@
     }
   },
   "knightsandknaves-lean4game": {
-    "intro": "Learn the basics of Lean and logic, then solve knights-and-knaves puzzles: from what the islanders say, work out who is a knight (always truthful) and who is a knave (always lying).",
+    "intro": "Work out who's a knight (always truthful) and who's a knave (always lying) from what they say.",
     "emblem": {
       "glyph": "♞",
       "orbit": "TF¬∧∨→?↔"
@@ -217,7 +217,7 @@
     }
   },
   "lean4game-logic": {
-    "intro": "A mostly self-contained introduction to constructive logic. For each connective — and, or, implies, not, iff — learn how to build evidence for it and how to use it, with both proof terms and tactics.\n\nEach tutorial world has an optional **Redux** world: the same levels, solved a different way.",
+    "intro": "Constructive logic: how to build and use evidence for and, or, implies, not and iff.",
     "emblem": {
       "glyph": "∧",
       "orbit": "∨→¬↔⊤⊥∀∃"
@@ -266,7 +266,7 @@
     }
   },
   "linearalgebragame": {
-    "intro": "Linear algebra through theorem proving, following Axler's *Linear Algebra Done Right*: vector spaces, linear independence, span and inner products, up to the Cauchy–Schwarz inequality.",
+    "intro": "Linear algebra after Axler's *Linear Algebra Done Right*, up to Cauchy–Schwarz.",
     "emblem": {
       "glyph": "⊕",
       "orbit": "αβvw⟨⟩·λ"
@@ -295,7 +295,7 @@
     }
   },
   "nng4": {
-    "intro": "**What if you had to prove that 2 + 2 = 4?**\n\nStarting with just a handful of fundamental rules, discover addition, multiplication, powers and more. Build mathematics from the ground up.",
+    "intro": "**What if you had to prove that 2 + 2 = 4?** Build arithmetic from a handful of rules.",
     "emblem": {
       "glyph": "ℕ",
       "orbit": "0123456789"
@@ -341,7 +341,7 @@
     }
   },
   "numbertheorygame": {
-    "intro": "Start from the definition of divisibility and build a toolkit for modular arithmetic: work with congruences, prove the classic divisibility rules, and reach the Chinese Remainder Theorem.",
+    "intro": "From divisibility to congruences and the Chinese Remainder Theorem.",
     "emblem": {
       "glyph": "≡",
       "orbit": "0123456789"
@@ -382,7 +382,7 @@
     }
   },
   "realanalysisgame": {
-    "intro": "Real analysis through the crises that forced mathematicians to rebuild calculus in the 19th century: the real numbers, rigorous $\\varepsilon$–$\\delta$ calculus and basic point-set topology.\n\nWritten for Rutgers Math 311H by [Alex Kontorovich](https://math.rutgers.edu/~alexk), with [lecture notes and videos](https://alexkontorovich.github.io/2025F311H) to follow along.",
+    "intro": "Rigorous calculus — the real numbers, ε–δ and a little topology — from [Alex Kontorovich](https://math.rutgers.edu/~alexk)'s Rutgers course.",
     "emblem": {
       "glyph": "ε",
       "orbit": "δ∞∑∫√ℝ<|"
@@ -567,7 +567,7 @@
     }
   },
   "reintroductiontoproofs": {
-    "intro": "Learn to write proofs in the precise language of dependent type theory — the same language states theorems and defines mathematical objects — with skills that carry over to proofs on paper, in conversation, or in your head.",
+    "intro": "Learn to write proofs in the language of dependent type theory.",
     "emblem": {
       "glyph": "Π",
       "orbit": "Σλ→=∀∃×+"
@@ -644,8 +644,8 @@
     }
   },
   "robo": {
-    "intro": "Theorem proving with Lean and mathlib, on topics from a first year of mathematics: sum formulas by induction, surjective maps and right inverses, the uncountably many sequences of natural numbers, and the trace among maps on square matrices.",
-    "before": "Some first-year mathematics: linear algebra, analysis, set theory and logic.",
+    "intro": "First-year maths in Lean and Mathlib: induction, inverses, uncountability and traces.",
+    "before": "First-year linear algebra, analysis, set theory and logic.",
     "emblem": {
       "glyph": "∑",
       "orbit": "ℕℝ∀∃∫∈⊆f"
