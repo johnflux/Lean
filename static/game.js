@@ -3707,10 +3707,39 @@ const loading = (() => {
   };
 })();
 
+// The page for a level that can't be loaded: gone (404), or the server
+// can't be reached. Not remembered as the level to carry on from.
+function showMissing(res) {
+  try { if (localStorage.getItem("leancards.lastLevel") === LEVEL_ID) localStorage.removeItem("leancards.lastLevel"); } catch { /* fine */ }
+  // (an imported game's level, game.World.3: back to that game's map)
+  const game = /^([\w-]+)\.[^.]+\.\d+$/.exec(LEVEL_ID)?.[1];
+  const map = game ? `/?game=${encodeURIComponent(game)}` : "/";
+  const gone = res?.status === 404;
+  document.title = gone ? "No such level · Lean Cards" : "Can't reach the game · Lean Cards";
+  document.body.classList.add("missing-level");
+  const box = document.createElement("div");
+  box.className = "missing";
+  box.innerHTML = gone
+    ? `<div class="missing-card" aria-hidden="true">?</div>
+       <h1>There's no level here</h1>
+       <p>“${esc(LEVEL_ID)}” isn't a level, or it's been taken out of the game.</p>
+       <a class="missing-back" href="${map}">Back to the map ›</a>`
+    : `<div class="missing-card" aria-hidden="true">!</div>
+       <h1>Can't reach the game</h1>
+       <p>The server didn't answer. Check it's running, then try again.</p>
+       <a class="missing-back" href="${esc(location.href)}">Try again ›</a>`;
+  document.body.append(box);
+  loading.done();
+}
+
 (async function init() {
   if (!LEVEL_ID) return;  // (on its way to the map)
   loading.start();
-  S.level = await fetch(`/api/level/${LEVEL_ID}`).then((r) => r.json());
+  const res = await fetch(`/api/level/${LEVEL_ID}`).catch(() => null);
+  S.level = res?.ok ? await res.json() : null;
+  // No such level (an old link, or one since removed), or no server: say so,
+  // with a way back, rather than an empty board.
+  if (!S.level) return showMissing(res);
   // (so the front page can offer to carry on from here)
   try { localStorage.setItem("leancards.lastLevel", LEVEL_ID); } catch { /* not remembered */ }
   // The game's definitions (divergence, dot, …): their docs, on hover in the maths.
