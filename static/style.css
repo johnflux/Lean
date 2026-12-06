@@ -1137,7 +1137,9 @@ body.fact-dragging, body.fact-dragging * { cursor: grabbing !important; user-sel
 /* A card into the holder: it comes over a little big (held above it),
    is pressed down past where it sits, and springs back — clicked in; the
    holder's corner lips catch the light as it does. */
-.card-slot.clicking .card { animation: click-in .5s ease-out; }
+/* (dealIn kept in the list, already finished: dropped and put back when
+   .clicking goes, it would start again — the card jumping 40px down) */
+.card-slot.clicking .card { animation: dealIn .3s ease-out, click-in .5s ease-out; }
 @keyframes click-in {
   /* (from where it was, raised in the hand — one movement, no jump) */
   0% { transform: translateY(-50px) scale(1.15); }
@@ -1147,4 +1149,4 @@ body.fact-dragging, body.fact-dragging * { cursor: grabbing !important; user-sel
 }
 .play-grip.snap { animation: grip-snap .7s ease-out; }
 @keyframes grip-snap { 0%, 38% { filter: none; } 52% { filter: brightness(3) drop-shadow(0 0 4px #cfe0f5aa); } 100% { filter: none; } }
-@media (prefers-reduced-motion: reduce) { .card-slot.clicking .card, .play-grip.snap { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .card-slot.clicking .card { animation: dealIn .3s ease-out; } .play-grip.snap { animation: none; } }

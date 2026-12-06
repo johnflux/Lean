@@ -898,8 +898,13 @@ function renderPick() {
   const where = cur?.tag ? opts.filter((x) => x.tag === cur.tag) : [];
   const whereRow = where.length > 1 ? `<div class="pick-where">At: ${where.map((x) =>
     `<button class="${x === cur ? "selected" : ""}" data-i="${opts.indexOf(x)}">${x.at ? esc(x.at) : "the goal"}</button>`).join("")}</div>` : "";
-  // (lit as if hovered when its place in the goal is: P.aim, game.js)
-  const option = (c, i) => `<button class="pick-opt ${i === P.idx ? "selected" : ""} ${i === P.aim ? "aimed" : ""}" data-i="${i}">
+  // (lit as if hovered when its place in the goal is: P.aim, game.js — but
+  // not when the chosen one is its other way round, flipped to by a click:
+  // they share a place, and only the chosen one is lit)
+  const twin = (a, b) => a && b && ((a.fact && a.fact === b.fact && a.at === b.at)
+    || (a.span && b.span && String(a.span) === String(b.span)));
+  const aimed = (i) => i === P.aim && !(P.idx >= 0 && P.idx !== i && twin(opts[i], opts[P.idx]));
+  const option = (c, i) => `<button class="pick-opt ${i === P.idx ? "selected" : ""} ${aimed(i) ? "aimed" : ""}" data-i="${i}">
         ${c.tag ? `<span class="name">${tag(c.tag)}</span>` : ""}<span>${mathHTML(c.label, [], { tips: false })}</span>${c.at && opts.filter((x) => x.tag === c.tag).length < 2 ? `<span class="in">at ${esc(c.at)}</span>` : ""}</button>`;
   if (factMode(P) || opts.some((c) => c.var)) {
     // The facts in You are the choice: no second list of them here — just
