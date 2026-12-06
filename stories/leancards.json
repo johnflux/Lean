@@ -1,7 +1,7 @@
 {
-  "swap-1": {
-    "story": "Every level gives you a **goal** to prove: the big line on the right, after the $⊢$.\n\nHere the two sides are already exactly the same. All you have to do is say so, with the **rfl** card (\"both sides the same\").\n\n**How to play:** click a card to pick it up, then click it again to play it. If a move doesn't work, the card bounces back and nothing is lost. **Undo** takes back the last move.",
-    "recap": "Both sides were the same, so **rfl** finished it."
+  "laws-1": {
+    "story": "Your goal is the line after $⊢$: two sides you must show are equal. Your cards are **laws**, rules of arithmetic true for every number. **add_comm** says $x + y = y + x$: any sum can be turned round. **add_assoc** says $(x + y) + z = x + (y + z)$: brackets can move.\n\nThe $x$, $y$ and $z$ in a law can be anything, even a whole bracket. The game shows every bracket: $((a + b) + c) + d$ is a sum of just two things, $((a + b) + c)$ and $d$. Turn it round and $d$ jumps to the front in one go.\n\nClick a card to pick it up: the goal lights every place it fits. Click a place to use it there. When both sides are written exactly the same, finish with **rfl**. **Undo** takes back a move.\n\n:::hint\nFirst turn the left side round, piece by piece, until the letters are in the order $d, c, b, a$. Then the brackets are in the wrong places: move them with **add_assoc**, backwards.\n:::",
+    "recap": "A law's letters can be whole brackets:\n\n- **add_comm**, three times: the left side became $d + (c + (b + a))$\n- **add_assoc** backwards, twice: the brackets moved left, to $((d + c) + b) + a$\n- **rfl**: both sides the same"
   },
   "swap-2": {
     "story": "Above the goal are your **facts**: things you're told are true, and may use. $h : x = 3$ says $x$ is $3$.\n\nSo wherever there's an $x$, you can write $3$ instead. That's what **rw** (rewrite) does. Pick up **rw**, then click a fact to use it: the goal shows what it would swap.\n\n**rfl** does plain sums for you: it knows that $3 + 3 = 6$. It won't do algebra, though.\n\n:::hint\nPlay **rw** with $h$. Then **rfl**.\n:::",
@@ -30,10 +30,6 @@
   "swap-8": {
     "story": "Everything at once. Most swaps don't fit the goal as it is: try the cards and see. Only one does.\n\nAfter that, keep going: each swap opens up the next.\n\n:::hint\nOnly $h3$ backwards fits at first: the $5$ becomes $y$. Now the goal has $x + y$ in it, and that's in $h1$.\n:::\n\n:::example The whole route\n$← h3$, then $h1$, $h2$, $h3$, and **rfl** checks $2 × 5 = 10$.\n:::",
     "recap": "We solved it backwards, then forwards:\n\n- $← h3$: $5$ became $y$, so the goal had $x + y$ in it\n- $h1$, $h2$, $h3$: $x + y$ became $z$, then $2 × y$, then $2 × 5$\n- **rfl**: $2 × 5 = 10$"
-  },
-  "laws-1": {
-    "story": "In this world there are no facts, only **laws**: the rules of arithmetic you learnt at school. $a + b = b + a$ is true whatever $a$ and $b$ are, and that includes whole chunks, like $(x × y)$.\n\nThe game shows every bracket, so you can always see what's inside what. $(a + b) + c$ is a sum of two things: $(a + b)$ and $c$.\n\n**add_comm** turns a sum round. Pick it up: the goal shows every place it fits. Which sum do you turn?\n\n:::hint\nTurn the whole left side round: $(a + b) + c$ becomes $c + (a + b)$.\n:::",
-    "recap": "**add_comm** turned the whole left side round: its $a$ was $(a + b)$ and its $b$ was $c$."
   },
   "laws-2": {
     "story": "Products turn round too: **mul_comm** says $a × b = b × a$. And like every law, it works on whole chunks: $(a + b) × c$ is a product of two things.\n\n:::hint\nTurn the product round with **mul_comm**, then the sum inside with **add_comm**.\n:::",

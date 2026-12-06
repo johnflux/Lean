@@ -1,7 +1,7 @@
 {
   "_about": "Our own short text for each game's page, shown in place of the game's long introduction (which stays available, collapsed). intro: what the game is, in a few sentences. before: what to know first. Markdown, $…$ for maths. emblem: the game's mark on its page (a glyph, with characters orbiting it). prereq: a few words for the pill. worlds: per world id, a symbol and a one-line subtitle. levels: per level id, the header shown above the board — title, up to two lines (the second quieter), and an optional note under the numbers.",
   "leancards": {
-    "intro": "Start with the maths you already trust: swap things for what they equal, and rearrange with the laws from school. Then find out where those laws come from, building numbers from nothing. Every theorem you prove becomes a card for the levels after it.",
+    "intro": "Start with the maths you already trust: rearrange with the laws from school, and swap things for what they equal. Then find out where those laws come from, building numbers from nothing. Every theorem you prove becomes a card for the levels after it.",
     "emblem": {
       "glyph": "∀",
       "orbit": "∃=+×→≤ε∞"

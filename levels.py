@@ -101,14 +101,6 @@ def base(level):
 
 _SWAP_WORLD = [
     {
-        **NAT, "id": "swap-1", "title": "Both sides the same", "theorem": None,
-        "binders": "(x : ℕ)", "statement": "x + 2 = x + 2",
-        "learn": "rfl finishes the goal when both sides are exactly the same.",
-        "hint": "Play rfl.",
-        "cards": ["rfl"],
-        "solution": [RFL],
-    },
-    {
         **NAT, "id": "swap-2", "title": "Swap", "theorem": None,
         "binders": "(x : ℕ) (h : x = 3)", "statement": "x + x = 6",
         "learn": "rw swaps something for what a fact says it equals.",
@@ -168,12 +160,13 @@ _SWAP_WORLD = [
 
 _LAWS_WORLD = [
     {
-        **NAT, "id": "laws-1", "title": "Turn it round", "theorem": None,
-        "binders": "(a b c : ℕ)", "statement": "a + b + c = c + (a + b)",
-        "learn": "A law swaps a pattern for another, and the pattern can be a whole chunk.",
-        "hint": "add_comm can turn round the whole of the left side: (a + b) is one piece.",
-        "cards": ["add_comm", "rfl"],
-        "solution": [L("add_comm", "a + b", "c"), RFL],
+        **NAT, "id": "laws-1", "title": "Back to front", "theorem": None,
+        "binders": "(a b c d : ℕ)", "statement": "a + b + c + d = d + c + b + a",
+        "learn": "A law fits any pattern of its shape, and its letters can stand for whole brackets.",
+        "hint": "The whole left side is one sum: (a + b + c) + d. Turn it round to bring d to the front.",
+        "cards": ["add_comm", "add_assoc", "rfl"],
+        "solution": [L("add_comm", "(a + b) + c", "d"), L("add_comm", "a + b", "c"), L("add_comm", "a", "b"),
+                     L("add_assoc", "d", "c", "b + a", rev=True), L("add_assoc", "d + c", "b", "a", rev=True), RFL],
     },
     {
         **NAT, "id": "laws-2", "title": "Times too", "theorem": None,
@@ -608,8 +601,8 @@ for _lvl in _LIMITS_WORLD:
             _card["reuse"] = True
 
 _WORLDS = [
-    ("Swap World", _SWAP_WORLD),
     ("Laws World", _LAWS_WORLD),
+    ("Swap World", _SWAP_WORLD),
     ("Counting World", _COUNTING_WORLD),
     ("Addition World", _ADDITION_WORLD),
     ("Multiplication World", _MULTIPLICATION_WORLD),
@@ -760,7 +753,7 @@ import gameimport  # noqa: E402
 NOT_TACTICS = {"Not", "ite"}
 
 BUILTIN_GAME = {"id": "leancards", "title": "Lean Cards",
-                "caption": "Swap facts, shuffle algebra, then build arithmetic from nothing — every theorem you prove becomes a card.",
+                "caption": "Shuffle algebra, swap facts, then build arithmetic from nothing — every theorem you prove becomes a card.",
                 "cover": "img/leancards-cover.svg",  # (ours is served from static/)
                 "introduction": "Build arithmetic from nothing, then prove things about limits — every step "
                                 "checked by Lean. Each theorem you prove becomes a card."}
