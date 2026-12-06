@@ -49,6 +49,7 @@ body {
 .enemy h2 { color: var(--enemy); }
 /* (the statement in "Prove …" in the maths font, like the goal below it) */
 .title-stmt { font-family: var(--math); }
+.title-where { font-family: var(--math); color: var(--dim); white-space: nowrap; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; }
 .chips:empty { min-height: 0; }  /* (no assumptions: no empty row under You) */

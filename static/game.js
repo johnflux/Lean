@@ -325,7 +325,12 @@ function render() {
   // that; then — or if the statement is long — the header doesn't repeat
   // the goal shown just below it.)
   const say = L.imported && (L.task || (S.start ?? "").length > 40);
-  $("enemyTitle").innerHTML = say || !S.start ? "Prove this" : `Prove <span class="title-stmt">${prettyGlyphs(mathHTML(S.start, seqs, { tips: false }))}</span>`;
+  // (clock arithmetic: which clock, when the goal itself doesn't say —
+  // 10 + 5 = 3 is only true in ℤ₁₂)
+  const clock = /ZMod (\d+)/.exec(`${L.binders ?? ""} ${L.statement ?? ""}`)?.[1];
+  const where = clock && !/ZMod/.test(S.start ?? "")
+    ? ` <span class="title-where">in ℤ${[...clock].map((d) => "₀₁₂₃₄₅₆₇₈₉"[d]).join("")}</span>` : "";
+  $("enemyTitle").innerHTML = say || !S.start ? "Prove this" : `Prove <span class="title-stmt">${prettyGlyphs(mathHTML(S.start, seqs, { tips: false }))}</span>${where}`;
   $("enemyTitle").title = L.theorem ? `Proving this unlocks the card ${L.theorem}` : "";
   $("varsTitle").classList.toggle("hidden", !hyps.some(isObject));
   // (named for what's there: numbers, statements, or a mixture — or, with
