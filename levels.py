@@ -1316,11 +1316,11 @@ _WORLDS = [(w, lv) for w, lv in [
     ("Limits World", _LIMITS_WORLD),
 ] if lv]
 
-# What each world builds on, for the map: Parity and Limits both branch off
-# Laws World (neither uses the other); Clockwork follows Parity. Functions
-# (Machine) follow Parity, and infinity (Hotel) needs functions; ordering
-# follows Laws, and sequences (Staircase) need ordering and induction.
-WORLD_DEPS = {"Parity World": ["Laws World"], "Clockwork World": ["Parity World"], "Limits World": ["Laws World"],
+# What each world builds on, for the map: Parity and Order both branch off
+# Laws World; Clockwork follows Parity. Functions (Machine) follow Parity,
+# and infinity (Hotel) needs functions; sequences (Staircase) need ordering
+# and induction; limits are inequalities all the way down.
+WORLD_DEPS = {"Parity World": ["Laws World"], "Clockwork World": ["Parity World"], "Limits World": ["Order World"],
               "Machine World": ["Parity World"], "Hotel World": ["Machine World"], "Order World": ["Laws World"],
               "Staircase World": ["Order World", "Parity World"]}
 WORLD_DEPS = {w: [a for a in after if any(a == x for x, _ in _WORLDS)]

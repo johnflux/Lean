@@ -139,7 +139,7 @@ function clockNumbers(table) {
 }
 function prettyGlyphs(html, table) {
   const clocks = clockNumbers(table);
-  if (!clocks && !/=&gt;|!\[|↑|Real\.|∑|SeqLim|TendsTo|∫|partial[XY]|deriv|dot|cross|divergence|curl|gradient|length|var vec|Vec|Fin 3|ZMod|class="def/.test(html)) return html;
+  if (!clocks && !/=&gt;|!\[|↑|Real\.|∑|SeqLim|TendsTo|∫|partial[XY]|deriv|dot|cross|divergence|curl|gradient|length|var vec|Vec|Fin 3|ZMod|Function\.|class="def/.test(html)) return html;
   // (worked on in a document of its own, thrown away after: the Ranges used
   // here would otherwise live on in the page's, each one updated on every
   // change to the page until it's collected — slower and slower)
@@ -308,6 +308,10 @@ function prettyGlyphs(html, table) {
     glyph(m.index, "ℝ³");
     for (let k = 1; k < m[0].length; k++) hide(m.index + k);
   }
+  // Function.Injective f as Injective f (and Surjective, Bijective): the
+  // namespace is Lean's filing, not part of the idea
+  for (const m of text.matchAll(/(?<![\w.'])Function\.(?=(?:Injective|Surjective|Bijective)(?![\w'.]))/g))
+    for (let k = 0; k < m[0].length; k++) hide(m.index + k);
   // Clock arithmetic, ZMod 7 (the numbers 0 … 6, where 7 is 0), as ℤ₇.
   for (const m of text.matchAll(/(?<![\w.'])ZMod (\d+)(?![\w'.])/g)) {
     glyph(m.index, "ℤ" + [...m[1]].map((d) => "₀₁₂₃₄₅₆₇₈₉"[d]).join(""));

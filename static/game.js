@@ -295,7 +295,8 @@ function render() {
   vecNames = new Set(hyps.filter((h) => isVecType(h.type)).flatMap((h) => h.names));
   // Facts: purple name tag, then the statement.
   // Sequences (ℕ → ℝ) print with subscripts: a n → aₙ.
-  const seqs = hyps.filter((h) => h.type === "ℕ → ℝ").flatMap((h) => h.names);
+  // (and, on a level of sequences — Staircase World's, of whole numbers — ℕ → ℕ)
+  const seqs = hyps.filter((h) => h.type === "ℕ → ℝ" || (S.level.seqs && h.type === "ℕ → ℕ")).flatMap((h) => h.names);
   // A fact's statement. While a rw is picked up, the chosen fact shows which
   // way it swaps: y → x + 1 replaces y with x + 1; y ← x + 1 the reverse.
   const factLit = new Map();

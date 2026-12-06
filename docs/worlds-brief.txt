@@ -1,0 +1,814 @@
+Lean Proof Game — Curriculum & Implementation BriefGame design / curriculum specification
+Mathematics as an adventure
+A card-based Lean proof game: three established world designs, six candidate follow-on worlds, and a reusable visual language.
+Implementation handoff · Standalone HTML · Inline SVG · Draft for review
+How to use this report
+Preserve the existing game architecture. Treat the first three worlds as curriculum designs and the six candidates as independently selectable expansions, not as an instruction to implement them all in a fixed order. Each core level introduces an idea or a distinct proof use; bonus levels reinforce, reveal a boundary, or diagnose failure. Goals are mathematical specifications, not claimed-to-compile Lean source.
+Recommended route: Arithmetic → Parity → Modular arithmetic → Functions → Infinite Hotel. Inequalities and Sequences then provide a bridge to limits; Graph theory and Linear algebra can be parallel branches or later worlds.
+Existing world 1The rules of arithmeticExisting world 2Odd, even and impossibleExisting world 3Clockwork mathematicsCandidate A · InfinityThe Infinite HotelCandidate B · InequalitiesThe Art of OrderingCandidate C · FunctionsMachines Within MachinesCandidate D · SequencesThe Infinite StaircaseCandidate E · Graph theoryBridges and NetworksCandidate F · Linear algebraThe Geometry of NumbersEngineeringImplementation guidanceChoosing the next world
+CandidateNovelty / funProof mechanicsVisual potentialRelative effortSuggested prerequisites
+A · Infinite HotelVery highHighHighMedium–highFunctions
+B · InequalitiesMediumHighMediumLowArithmetic
+C · FunctionsHighVery highHighLowArithmetic, parity
+D · SequencesHighMediumHighLow–mediumInduction; inequalities helpful
+E · Graph theoryVery highHighVery highHighParity, finite case analysis
+F · Linear algebraHighHighVery highMedium–highArithmetic; inequalities helpful
+These are qualitative estimates, not measured engineering effort. The visual and proof-library support already present in the game will affect the actual cost.
+Back to index ↑Existing world 1
+The rules of arithmetic
+Build a small algebraic toolkit from definitions and elementary laws. End by showing that familiar identities apply far beyond ordinary numbers. Start with ℕ; explicitly switch to ℤ or a commutative ring when subtraction is required.
+[SVG]
+CommutativityReorder the same objects; their total does not change.[SVG]
+AssociativityRegroup the same objects without changing their order.[SVG]
+DistributivityA 3 × (x + 2) rectangle splits into two smaller rectangles.[SVG]
+The binomial squareThe two mixed rectangles have equal area in a commutative setting. This geometric picture is illustrative; the algebraic proof works more generally.[SVG]
+Proofs become cardsA theorem earned in one level becomes a reusable action in a later level.
+Core path and optional branches
+1 · The rules of numbers
+1 + 1 = 2;  0 + a = a  (a : ℕ)
+New learning: Rewriting, identity, moving from a concrete equality to a universal statement.
+Proof route: Use the defining equations for natural addition; introduce a variable for the universal goal if necessary.
+Optional branches
+Quick reinforcement
+0 + 1 = 1;  a + 0 = a
+Resolution: Use the appropriate identity or defining rule. Keep these short.
+2 · Does order matter?
+∀ a b : ℕ, a + b = b + a
+New learning: Commutativity.
+Proof route: If the player is deriving arithmetic from Peano definitions, provide the needed successor lemmas and induction scaffolding; otherwise treat commutativity as an available law and practice rewriting.
+Optional branches
+Counterexample · subtraction
+∃ a b : ℤ, a − b ≠ b − a
+Resolution: Choose a=3, b=1. Results are 2 and −2. This is a failure of the operation, not a noncommutative additive group.
+3 · Do brackets matter?
+∀ a b c : ℕ, (a + b) + c = a + (b + c)
+New learning: Associativity.
+Proof route: Use the previously available addition lemmas, or an associativity law if the world is about applying rather than deriving it.
+Optional branches
+Counterexample · subtraction
+∃ a b c : ℤ, (a−b)−c ≠ a−(b−c)
+Resolution: Choose 5, 2, 1: 2 ≠ 4.
+4 · Multiplication is a shortcut
+∀ a : ℕ, 2a = a + a
+New learning: Connect multiplication and repeated addition.
+Proof route: Expand the numeral using the multiplication and identity laws. If recursive multiplication is oriented differently, provide the appropriate lemma.
+Optional branches
+Reinforce
+3a = a + a + a
+Resolution: Repeated addition.
+Combine familiar laws
+(a+b)c = c(b+a)  (ℕ)
+Resolution: Apply addition and multiplication commutativity; no new idea, so keep optional.
+5 · Break things apart
+3(x+2) = 3x + 6  (x : ℕ)
+New learning: Distributivity.
+Proof route: Distribute once; evaluate 3×2 automatically or with one arithmetic card.
+Optional branches
+Reverse direction
+7a+7b = 7(a+b)
+Resolution: Use the distributivity theorem backwards.
+False analogy
+∃ x : ℕ, (x+2)² ≠ x²+4
+Resolution: Choose x=1. The missing mixed term matters.
+6 · What if numbers weren’t numbers?
+∀ a b c : R, a(b+c) = ab+ca  [CommSemiring R]
+New learning: Typeclass abstraction and transfer across algebraic structures.
+Proof route: Distribute then commute ca. Introduce R as a structure with laws, not a mysterious new number type. Offer short examples in ℕ, ℤ, polynomials, or pointwise function rings.
+Optional branches
+Transfer to sets
+(A△B)∩C = (A∩C)△(B∩C)
+Resolution: Boolean ring of subsets of a fixed universe: addition is symmetric difference, multiplication is intersection. Use ring law or set membership proof if available.
+7 · Boss: the binomial square
+∀ a b : R, (a+b)² = a²+b²+2ab  [CommSemiring R]
+New learning: Combine earlier laws; earn a reusable theorem.
+Proof route: Expand the square, distribute twice, commute the mixed terms, combine them, and normalize. Compress routine associativity rearrangements once learned.
+Optional branches
+Remove commutativity
+(a+b)² = a²+ab+ba+b²  [Semiring R]
+Resolution: This general expansion does not assume ab=ba.
+Matrix counterexample
+Find A,B in 2×2 integer matrices with (A+B)² ≠ A²+B²+2AB.
+Resolution: A=E₁₂, B=E₂₁. A²=B²=0, AB=E₁₁, BA=E₂₂. Left side is I; right side is 2E₁₁.
+Function-ring transfer
+(sin+cos)² = 1+2 sin cos  (pointwise functions ℝ → ℝ)
+Resolution: Reuse the binomial theorem and sin²+cos²=1. Supply that trigonometric identity rather than requiring its proof.
+8 · The strange infinitesimal (epilogue)
+(x+ε)² = x²+2xε  in ℝ[ε]/(ε²)
+New learning: Reuse a proved theorem in a surprising ring; preview automatic differentiation.
+Proof route: Use ε²=0 and simplify. ε is nonzero, but its square vanishes. Treat the relation as supplied; do not require quotient-ring construction.
+Optional branches
+One more power
+(x+ε)³ = x³+3x²ε
+Resolution: Expand or reuse the square, then remove ε² and higher powers.
+Discovery
+(x+ε)⁴ = x⁴+4x³ε
+Resolution: The ε coefficient is the derivative of x⁴. Keep this a teaser, not a calculus proof.
+Implementation notes
+Choose one consistent approach to initial arithmetic: derive laws from Peano recursion, or expose laws as cards and teach their application. The former may require induction earlier than World 2; if so World 2 should deepen, not re-introduce it.
+Commutative semirings suffice for the binomial theorem; negatives require rings. For the counterexamples explicitly use subtraction on integers, not a “nonassociative group.”
+If dual numbers are too expensive to implement now, move level 8 to a bonus branch.
+Back to index ↑Existing world 2
+Odd, even and impossible
+Shift from rewriting expressions to reasoning about facts, existential witnesses, cases, induction and contradiction. Use natural numbers for parity and a short, scaffolded irrationality proof.
+[SVG]
+Choose a witnessPairing 14 objects provides a witness for evenness: k = 7.[SVG]
+Two odds make an evenThe two leftover objects form an extra pair, giving the symbolic witness a+b+1.[SVG]
+The broken staircaseAn induction proof requires both a valid base case and a valid implication for every step.
+Core path and optional branches
+1 · Find the hidden number
+∃ k : ℕ, 14 = 2k
+New learning: Existential goals: choose a witness.
+Proof route: Choose k=7, then evaluate the equality.
+Optional branches
+Odd witness
+∃ k : ℕ, 15 = 2k+1
+Resolution: Choose 7.
+2 · Even plus even
+Even(a) ∧ Even(b) → Even(a+b)  (ℕ)
+New learning: Unpack existential facts and name their witnesses.
+Proof route: Obtain a=2u, b=2v. Choose u+v and factor.
+Optional branches
+Mixed parity
+Even(a) → Odd(b) → Odd(a+b)
+Resolution: Choose u+v for a=2u, b=2v+1.
+3 · Two odds make an even
+Odd(a) → Odd(b) → Even(a+b)  (ℕ)
+New learning: Construct a witness from multiple hypotheses.
+Proof route: Unpack a=2u+1, b=2v+1. Choose u+v+1; normalize.
+Optional branches
+False closure
+∃ a b : ℕ, Odd(a) ∧ Odd(b) ∧ ¬Odd(a+b)
+Resolution: Choose 1,1; once parity exclusivity is available, prove the sum is not odd. Place bonus after level 6 if needed.
+4 · Every number has a parity
+∀ n : ℕ, Even(n) ∨ Odd(n)
+New learning: Disjunction and induction.
+Proof route: Base: 0 is even. Step: case split on the induction hypothesis; successor flips parity. Reuse witness construction.
+Optional branches
+Proof lab · step fails
+Attempt induction on ∀ n : ℕ, 2ⁿ=n+1.
+Resolution: Base and the first transition succeed. At n=1 the induction hypothesis is true, but the next claim gives 4=3.
+Proof lab · base fails
+Attempt induction on ∀ n : ℕ, n=n+1.
+Resolution: The implication P(n)→P(n+1) can be proved by adding 1 to both sides, yet P(0) is false.
+Neither?
+∃ n : ℕ, ¬Even(n) ∧ ¬Odd(n)  — refute.
+Resolution: Use the parity exhaustiveness theorem; neither is impossible.
+5 · Odd squares
+Odd(n) → Odd(n²)  (ℕ)
+New learning: Reuse a previously earned binomial theorem to construct a witness.
+Proof route: For n=2k+1 choose 2k²+2k; expand and factor.
+Optional branches
+Even squares
+Even(n) → Even(n²)
+Resolution: Choose 2k² for n=2k.
+Parity of a product
+Odd(a) → Odd(b) → Odd(ab)
+Resolution: Choose 2uv+u+v for odd factors.
+6 · Both is impossible
+∀ n : ℕ, ¬(Even(n) ∧ Odd(n))
+New learning: Negation, contradiction.
+Proof route: Introduce both witnesses, derive 2u=2v+1 and contradict parity of the remainders. Supply a simple modulo-2 or arithmetic lemma to avoid a long foundational detour.
+Optional branches
+Exact dichotomy
+∀ n : ℕ, Even(n) ↔ ¬Odd(n)
+Resolution: Combine exhaustiveness and exclusivity.
+Find the error
+“Every n is even or odd, therefore no n can be both.”
+Resolution: An inclusive disjunction alone does not prove exclusivity.
+7 · Reason backwards
+Even(n²) → Even(n)  (ℕ)
+New learning: Contraposition or contradiction using a previous theorem.
+Proof route: Assume n is not even; infer odd, use odd-square theorem, contradict evenness of n².
+Optional branches
+Converse
+Odd(n²) → Odd(n)
+Resolution: Use the even-square theorem and parity dichotomy.
+False strengthening
+∃ n : ℕ, 4 ∣ n² ∧ ¬(4 ∣ n)
+Resolution: Choose 2. A squared factor can gain multiplicity.
+True strengthening
+Even(n) → 4 ∣ n²
+Resolution: Choose the divisibility witness k² when n=2k.
+Boss · An impossible number
+¬∃ q : ℚ, (q : ℝ)² = 2  (equivalently √2 is irrational)
+New learning: Combine parity, contradiction and a representation invariant.
+Proof route: Provide the reduced-fraction representation with positive denominator and coprime numerator/denominator. Squaring yields p²=2q²; prove p even, then q even, contradict coprimality. Use natural magnitudes if needed.
+Optional branches
+Nearby true claim
+√4 is rational
+Resolution: Witness 2.
+Optional stretch · prime roots
+√p is irrational for prime p
+Resolution: Only after supplying prime-divisibility lemmas; this is a generalization, not required to finish the world.
+Implementation notes
+Use one consistent definition of Even and Odd (Mathlib may express even as k+k rather than 2*k); adapt display and bridge lemmas to the real formal statements.
+The irrationality boss is deliberately scaffolded; do not force the player to derive rational reduction, coprimality, divisibility infrastructure or ℝ coercion facts.
+For false universal statements, create a counterexample goal or diagnose the exact false subgoal. Never interpret “a tactic did not close the goal” as a proof of falsity.
+Back to index ↑Existing world 3
+Clockwork mathematics
+Use finite modular rings to revisit earlier algebra. Show that assumptions about cancellation, subtraction and powers are properties of structures, not universal rules.
+[SVG]
+Around the clockStarting at 10 and advancing by 5 lands on 3 in ℤ₁₂.[SVG]
+Equivalence classesNumbers in the same column have the same remainder modulo 5. This is a static example; the implementation may make the selected residue interactive.[SVG]
+Zero divisors in ℤ₆The highlighted entries are precisely the products of two nonzero residues that equal zero.[SVG]
+The missing inverseCompare the outputs of x ↦ 3x in ℤ₇ and ℤ₆. Each cell shows input above output.
+Core path and optional branches
+1 · Around the clock
+(10 : ZMod 12) + 5 = 3
+New learning: Modular arithmetic; a finite number system.
+Proof route: Reduce modulo 12. Display ℤ₁₂, with zero at the top of the clock.
+Optional branches
+Wraparound
+11+11=10;  4×4=4  (ℤ₁₂)
+Resolution: Reduce modulo 12.
+Self-inverse
+∃ a : ℤ₁₂, a≠0 ∧ a=−a
+Resolution: Choose 6.
+2 · Same destination
+∀ a : ℤ₁₂, a+12=a
+New learning: Residues and equality of representatives.
+Proof route: Numeral 12 is zero in this ring. Reuse add-zero.
+Optional branches
+Link to parity
+n even ↔ n mod 2=0  (n : ℕ)
+Resolution: Use the parity witnesses and division-with-remainder lemma.
+Equivalence
+17 ≡ 2 (mod 5)
+Resolution: 17−2 is divisible by 5.
+3 · Addition becomes subtraction
+∀ a : ℤ₂, a+a=0; hence a=−a
+New learning: Characteristic two.
+Proof route: Use 2=0 or enumerate the two elements. Derive a−b=a+b.
+Optional branches
+Old rule becomes true
+Subtraction is commutative in ℤ₂.
+Resolution: Rewrite subtraction as addition.
+Old rule becomes true again
+Subtraction is associative in ℤ₂.
+Resolution: Rewrite subtraction as addition, then associate.
+4 · Multiplying into nothing
+∃ a b : ℤ₆, a≠0 ∧ b≠0 ∧ ab=0
+New learning: Zero divisors.
+Proof route: Choose 2 and 3, verify both nonzero and the product zero.
+Optional branches
+Nilpotent
+∃ a : ℤ₄, a≠0 ∧ a²=0
+Resolution: Choose 2; connect to ε in World 1.
+No such pair
+¬∃ a b : ℤ₅, a≠0 ∧ b≠0 ∧ ab=0
+Resolution: Use field/no-zero-divisors property or small finite analysis.
+Extra square roots
+∃ a b : ℤ₈, a²=b² ∧ a≠b ∧ a≠−b
+Resolution: Choose 1 and 3. Both squares are 1. Stronger than the ordinary ± ambiguity.
+5 · Division without fractions
+∃ x : ℤ₇, 3x=1
+New learning: Multiplicative inverses.
+Proof route: Choose 5. Reveal 3⁻¹=5.
+Optional branches
+Another inverse
+∃ x : ℤ₇, 2x=1
+Resolution: Choose 4.
+Self-inverse
+∃ x : ℤ₇, x≠1 ∧ x²=1
+Resolution: Choose 6.
+Impossible inverse
+¬∃ x : ℤ₆, 2x=1
+Resolution: All outputs of multiplication by 2 are even residues; or enumerate 0,2,4.
+6 · Cancellation
+∀ a b : ℤ₇, 3a=3b → a=b
+New learning: Multiply an equality by an inverse.
+Proof route: Multiply both sides by 5, associate, use 5×3=1.
+Optional branches
+Cancellation trap
+∃ a b : ℤ₆, 3a=3b ∧ a≠b
+Resolution: Choose 1 and 3. Attempting the previous proof fails because 3 has no inverse.
+Find the missing card
+¬∃ x : ℤ₆, 3x=1
+Resolution: Outputs are only 0 and 3.
+7 · An algebra mistake becomes true
+∀ a b : ℤ₂, (a+b)²=a²+b²
+New learning: Specialization of a general theorem to characteristic two.
+Proof route: Use World 1 binomial card and 2=0; the mixed term vanishes.
+Optional branches
+Characteristic three
+∀ a b : ℤ₃, (a+b)³=a³+b³
+Resolution: Use a supplied cubic expansion, or distribute and collect terms; both mixed coefficients are 3.
+Iterate
+∀ a b : ℤ₂, (a+b)⁴=a⁴+b⁴
+Resolution: Use the square theorem twice.
+It fails again
+∃ a b : ℤ₃, (a+b)²≠a²+b²
+Resolution: Choose 1,1: 1≠2.
+Boss · A strange pattern
+∀ a : ℤ₅, a⁵=a
+New learning: Finite exhaustive proof; a special case of Fermat’s little theorem.
+Proof route: Split into exactly five cases. Compute each by a small arithmetic card. The remainders of 0,1,32,243,1024 are 0,1,2,3,4.
+Optional branches
+Another prime
+∀ a : ℤ₇, a⁷=a
+Resolution: Use seven finite cases, or an already available Fermat theorem for a short proof.
+Composite counterexample
+∃ a : ℤ₆, a⁶≠a
+Resolution: Choose 2: 2⁶=4 mod 6.
+Limits of exhaustion
+Why can’t five or a million checked cases prove ∀ n : ℕ, P(n)?
+Resolution: Finite exhaustion requires covering the entire domain.
+Implementation notes
+Use actual Lean ZMod n types, with numeral coercion resolved by the goal. Never present congruence and ordinary integer equality as interchangeable.
+For inverses in composite moduli, phrase goals as existence of a multiplicative inverse. Lean’s total inverse operations can have conventions for nonunits; do not interpret an arbitrary inverse notation as evidence of invertibility.
+Reserve finite case analysis for bounded, tiny types. The boss should teach the method, not arithmetic endurance.
+Back to index ↑Candidate A · Infinity
+The Infinite Hotel
+Explore the sizes of infinite sets through explicit maps. Surprising and visually memorable, but it benefits substantially from a prior functions world.
+[SVG]
+Hilbert’s infinite hotelEvery occupied room shifts its guest one place to the right, freeing the first room.[SVG]
+Cantor’s diagonalFor an alleged list of infinite binary sequences, flip its diagonal to construct a sequence missing from the list.
+Core path and optional branches
+1 · Even rooms
+Construct a bijection ℕ ≃ {n : ℕ // Even(n)}.
+New learning: Bijections measure cardinality.
+Proof route: Send n to 2n; inverse halves the even number. Supply subtype arithmetic facts if needed.
+Optional branches
+Proper subset, same size
+The even naturals form a proper subset of ℕ with a bijection to ℕ.
+Resolution: Show 1 is missing, but use the existing bijection.
+2 · One extra guest
+Construct a bijection Option ℕ ≃ ℕ.
+New learning: Adding one element to a countably infinite type.
+Proof route: Map the extra guest to 0, and existing guest n to n+1.
+Optional branches
+Finite hotel failure
+There is no bijection between 6 guests and 5 rooms.
+Resolution: Supply a finite cardinality or pigeonhole lemma.
+3 · Infinitely many extra guests
+Construct a bijection ℕ ⊕ ℕ ≃ ℕ.
+New learning: Interleaving two countably infinite sets.
+Proof route: Send the two groups to even and odd rooms; reuse the parity partition.
+Optional branches
+Three arrivals
+Fit three countable groups into one hotel.
+Resolution: Use residues 0,1,2 modulo 3; supply division algorithm.
+4 · Negative rooms
+Construct a bijection ℕ ≃ ℤ.
+New learning: Enumerating a two-sided infinite set.
+Proof route: Use 0,−1,1,−2,2,… or an equivalent alternating enumeration.
+Optional branches
+Wrong enumeration
+Does n ↦ n enumerate every integer?
+Resolution: No: −1 is missing. Infinite domain alone is not enough for surjectivity.
+5 · A two-dimensional hotel
+Show ℕ×ℕ is countable (or construct ℕ×ℕ ≃ ℕ).
+New learning: Diagonal enumeration.
+Proof route: Traverse diagonals of constant x+y. Provide the pairing/unpairing arithmetic or use a prebuilt pairing lemma.
+Optional branches
+Stretch · rationals
+Show ℚ is countable.
+Resolution: Encode numerator and positive denominator using a pair; account for duplicate fractions. Requires a countability-transfer lemma, so gate after prerequisites.
+Boss · The missing sequence
+There is no surjection f : ℕ → (ℕ → Bool).
+New learning: Cantor diagonal argument.
+Proof route: Construct d(n)=not(f(n)(n)); for any proposed index k of d, evaluation at k yields a Boolean contradiction.
+Optional branches
+Bad listing
+Why does listing finite binary strings by length not enumerate infinite sequences?
+Resolution: Every listed object is finite; an infinite sequence is a different kind of object. Even padding finite strings with zeros misses sequences with infinitely many ones.
+Implementation notes
+Recommended prerequisite: Candidate C (Functions). If selected earlier, scaffold injectivity, surjectivity and function equality explicitly.
+Avoid requiring quotient or cardinal library internals. A goal stated as an explicit bijection or no-surjection is often clearer than cardinal notation.
+Back to index ↑Candidate B · Inequalities
+The Art of Ordering
+Teach proofs about bounds rather than exact values. A strong foundation for analysis and limits; elementary ordered real arithmetic keeps implementation costs low.
+[SVG]
+Squares are nonnegativeOver the real numbers, the square function stays on or above the horizontal axis.[SVG]
+The nonnegative gapThe difference between the two sides of the inequality is a square; equality occurs precisely when a=b.
+Core path and optional branches
+1 · Move both sides
+a≤b → a+c≤b+c  (ℝ)
+New learning: Order-preserving transformations.
+Proof route: Introduce the hypothesis; apply an addition-monotonicity rule.
+Optional branches
+Reverse
+a+c≤b+c → a≤b
+Resolution: Cancel the same added quantity.
+2 · Connect bounds
+a≤b → b≤c → a≤c  (ℝ)
+New learning: Transitivity and intermediate expressions.
+Proof route: Chain the two facts using a transitivity card.
+Optional branches
+One strict step
+a≤b → b<c → a<c
+Resolution: Use mixed strict/non-strict transitivity.
+3 · The sign reversal
+a≤b → −b≤−a  (ℝ)
+New learning: Antitone transformations.
+Proof route: Negate both sides and reverse the relation.
+Optional branches
+Negative multiplier
+a≤b → (−2)b≤(−2)a
+Resolution: Multiply by a negative value.
+Square trap
+∃ a b : ℝ, a<b ∧ ¬(a²<b²)
+Resolution: Choose −2,−1; 4 is not less than 1.
+Reciprocal trap
+∃ a b : ℝ, a≠0 ∧ b≠0 ∧ a<b ∧ ¬(1/a>1/b)
+Resolution: Choose −1,1. The familiar reciprocal rule needs same-sign nonzero assumptions.
+4 · Squares cannot be negative
+∀ x : ℝ, 0≤x²
+New learning: Reasoning by signs or a supplied nonnegativity theorem.
+Proof route: Split x≥0 versus x≤0, then apply appropriate multiplication rules; or introduce a square-nonnegative theorem as the key card.
+Optional branches
+Zero case
+x²=0 ↔ x=0  (ℝ)
+Resolution: Use no zero divisors; contrast with ℤ₄ from World 3.
+5 · Bound a sum
+|a+b|≤|a|+|b|  (ℝ)
+New learning: Absolute value and bounding from both sides.
+Proof route: Use −|a|≤a≤|a| and the corresponding bounds for b. Add upper and lower bounds; conclude with an absolute-value lemma.
+Optional branches
+Equality trap
+∃ a b : ℝ, |a+b|≠|a|+|b|
+Resolution: Choose 1,−1.
+Special case
+a≥0 → b≥0 → |a+b|=|a|+|b|
+Resolution: Remove absolute values using nonnegativity.
+Boss · A hidden square
+∀ a b : ℝ, a²+b²≥2ab
+New learning: Invent an intermediate expression and use a previously earned fact.
+Proof route: Recognize that the gap is (a−b)². Apply square nonnegativity, then normalize.
+Optional branches
+Equality condition
+a²+b²=2ab ↔ a=b  (ℝ)
+Resolution: Gap equals zero iff a−b=0.
+AM–GM, squared form
+ab≤((a+b)/2)²  (ℝ)
+Resolution: Rearrange the boss theorem. No square roots needed.
+Implementation notes
+Use ℝ or a suitable ordered ring; modular rings generally lack a compatible linear order with these laws.
+Provide a “multiply inequality” action with its sign side condition visibly generated; it must not silently preserve direction when the multiplier is negative.
+An arithmetic solver may close routine side conditions, but should not automatically solve the central insight of the boss.
+Back to index ↑Candidate C · Functions
+Machines Within Machines
+Make functions first-class mathematical objects. This is the recommended immediate next world: it fits a proof-card interface, introduces higher-order reasoning, and unlocks the Infinite Hotel.
+[SVG]
+Compose two functionsFollow the arrows through f and then g: (g ∘ f)(x) = g(f(x)).[SVG]
+Injection versus surjectionLeft: an unused codomain element. Right: two inputs share one output. Neither example is bijective.
+Core path and optional branches
+1 · The machine
+Given f(x)=2x+1, prove f(3)=7.
+New learning: Function application and unfolding definitions.
+Proof route: Unfold f; evaluate arithmetic.
+Optional branches
+Same machine, different input
+f(0)=1
+Resolution: Unfold and simplify.
+2 · Machines in series
+(g ∘ f)(x)=g(f(x))
+New learning: Function composition.
+Proof route: Unfold composition. Use f(x)=x+1 and g(x)=2x for a concrete follow-up.
+Optional branches
+Order matters
+∃ x : ℕ, (g∘f)(x)≠(f∘g)(x) for f(x)=x+1, g(x)=2x.
+Resolution: Choose 0: 2≠1.
+3 · Equality of functions
+f ∘ id = f  (f : A → B)
+New learning: Function extensionality: two functions are equal if their outputs agree everywhere.
+Proof route: Use a funext card, introduce arbitrary x, unfold definitions, finish by reflexivity.
+Optional branches
+Other identity
+id ∘ f=f
+Resolution: Same method.
+Associativity
+h ∘ (g ∘ f) = (h ∘ g) ∘ f
+Resolution: Use extensionality and unfolding; composition is associative, unlike commutativity.
+4 · No collisions
+Injective(fun x : ℕ => 2*x)
+New learning: Injectivity and equality of inputs.
+Proof route: Introduce x,y and the equality 2x=2y. Use a supplied nonzero multiplication cancellation rule for ℕ.
+Optional branches
+Not onto
+The same f : ℕ→ℕ is not surjective.
+Resolution: Choose target 1; no natural input maps to it. This bonus may follow level 5.
+5 · Reach every destination
+Surjective(fun x : ℝ => x³)
+New learning: Surjectivity; choose a preimage depending on the target.
+Proof route: Introduce arbitrary y and choose real cube root of y. Supply a cube-root existence lemma; if that is unavailable or distracting, replace with the simpler x↦x+1 on ℤ (preimage y−1).
+Optional branches
+Onto but not injective
+f : ℤ→ℤ, f(x)=⌊x/2⌋ is surjective but not injective.
+Resolution: For y choose 2y; 0 and 1 collide. Specify floor/Euclidean division.
+6 · Reverse the machine
+Construct a two-sided inverse to f : ℤ→ℤ, f(x)=x+1.
+New learning: Left and right inverse laws; constructing a function witness.
+Proof route: Choose g(y)=y−1; prove g(f(x))=x and f(g(y))=y.
+Optional branches
+No inverse
+Prove x↦x² on ℝ is not injective.
+Resolution: −1 and 1 collide.
+Fix the domain
+x↦x² gives a bijection of nonnegative reals to nonnegative reals.
+Resolution: Use the nonnegative square root as inverse; supply square-root facts.
+One-sided inverse
+f(n)=n+1; g(n)=n−1 on ℕ.
+Resolution: g∘f=id, but f∘g≠id at 0. Truncated natural subtraction is essential.
+Boss · Bijections compose
+Bijective(f) → Bijective(g) → Bijective(g∘f)
+New learning: Compose abstract proofs, using injectivity and surjectivity together.
+Proof route: Split the bijectivity goal. Injectivity: apply g-injectivity then f-injectivity. Surjectivity: choose a g-preimage then an f-preimage.
+Optional branches
+Injectivity only
+Injective(f) → Injective(g) → Injective(g∘f)
+Resolution: Reuse boss proof fragment.
+Converse fails
+g∘f can be bijective even when f and g individually are not.
+Resolution: Use the natural successor and predecessor pair: predecessor∘successor=id; successor is not onto, predecessor is not injective.
+Implementation notes
+A player-facing “choose a function” action can be implemented using typed expression candidates, lambda templates or the existing virtual keyboard.
+Use the existing card vocabulary for intro, exact/apply, choose witness, rewrite, split. Add funext and unfolding only when they are truly new.
+If using a real cube root introduces unnecessary library dependencies, the integer translation alternative is equally good pedagogically.
+Back to index ↑Candidate D · Sequences
+The Infinite Staircase
+Move from individual numbers to entire sequences, recursive definitions and general formulas. Induction is already familiar, so the main path should focus on new applications rather than repeat its basics.
+[SVG]
+The infinite staircaseThe first n columns have heights 1 through n. A recursive sum counts the blocks.[SVG]
+Odd numbers build squaresEvery new L-shaped layer adds 2n+1 blocks to an n × n square.[SVG]
+The broken staircaseAn induction proof requires both a valid base case and a valid implication for every step.
+Core path and optional branches
+1 · Define a sequence
+Given a₀=1 and aₙ₊₁=2aₙ, prove a₃=8.
+New learning: Recursive sequence definitions.
+Proof route: Unfold the recursive rule three times; evaluate.
+Optional branches
+Next term
+a₄=16
+Resolution: Reuse the same rule; make optional.
+2 · The closed form
+∀ n : ℕ, aₙ=2ⁿ
+New learning: Connect recursive and explicit forms.
+Proof route: Induct: base 1=2⁰; step uses recursion and power-succ.
+Optional branches
+Different start
+If b₀=3 and bₙ₊₁=2bₙ, then bₙ=3·2ⁿ.
+Resolution: Same induction shape.
+3 · Growth beats counting
+∀ n : ℕ, 2ⁿ≥n+1
+New learning: Induction with inequalities.
+Proof route: Base 1≥1. Multiply the hypothesis by 2 and use n≥0 to bound 2(n+1)≥n+2.
+Optional branches
+False equality
+Attempt induction on 2ⁿ=n+1.
+Resolution: At n=1 the next equality is 4=3. Reuse the proof-lab example only if not already mastered.
+4 · Odd numbers build squares
+S(n)=n², where S(0)=0 and S(n+1)=S(n)+2n+1.
+New learning: Recursive summation and a geometric invariant.
+Proof route: Induct; use the binomial theorem on (n+1)².
+Optional branches
+Check a layer
+S(5)=25
+Resolution: Use the new formula in one move.
+5 · Always increasing
+∀ n : ℕ, aₙ≤aₙ₊₁  (aₙ=2ⁿ)
+New learning: Monotonic sequences; adjacent versus global order.
+Proof route: Use nonnegativity and 2·aₙ≥aₙ. Optionally derive global monotonicity using an adjacent-step lemma.
+Optional branches
+Bounded but not constant
+bₙ = n/(n+1) over ℝ is bounded above by 1 and not constant.
+Resolution: Supply division and positivity facts. Preview limits.
+Boss · The triangular number
+2T(n)=n(n+1), with T(0)=0 and T(n+1)=T(n)+n+1.
+New learning: Discover and prove a closed-form sum using algebra and induction.
+Proof route: Double the staircase; prove the division-free equality first. Present T(n)=n(n+1)/2 afterward (with exact natural division).
+Optional branches
+Proof lab · base fails
+Attempt induction on n=n+1.
+Resolution: The induction implication is provable, but the base is false. Reuse only if not already explored.
+Proof lab · horses
+Find the faulty step in the claim that every nonempty finite group of horses is monochromatic.
+Resolution: At the 1→2 transition the two one-horse subsets have empty overlap; the argument needs a common horse.
+Pattern trap
+Refute “n²+n+41 is prime for every n : ℕ”.
+Resolution: n=40 gives 1681=41² (it is prime for n=0,…,39). Provide a factorization card, not a long primality test.
+Implementation notes
+Candidate B is a useful prerequisite for inequality-based sequence levels; supply a small set of order lemmas if B has not been played.
+Prefer recursive sums or transparent finite sums with a supplied recurrence. Lean natural-number division truncates; the doubled identity avoids division complications.
+Proof-lab cases should identify exact logical failures, not simply stop at an unclosed goal.
+Back to index ↑Candidate E · Graph theory
+Bridges and Networks
+Introduce discrete objects with a strong visual identity. This world has a memorable payoff: the parity theorems from World 2 explain an apparently unrelated bridge puzzle.
+[SVG]
+The handshaking lemmaEach edge contributes two to the degree sum. Amber vertices have odd degree.[SVG]
+Seven bridges of KönigsbergThe schematic preserves all seven edges, including parallel bridges. An Euler trail can have at most two odd-degree vertices.
+Core path and optional branches
+1 · Neighbors
+For an undirected graph, Adj(u,v) → Adj(v,u).
+New learning: Binary relations and symmetry.
+Proof route: Use the symmetry property of the graph definition.
+Optional branches
+Directed failure
+Find a directed graph with u→v but no v→u.
+Resolution: Two vertices, one directed edge.
+2 · Find a route
+Construct a path between two marked vertices of a small graph.
+New learning: Path witnesses and graph reachability.
+Proof route: Select a sequence of adjacent vertices; check each edge.
+Optional branches
+Disconnected
+Prove two vertices in different components have no path.
+Resolution: Use a supplied component invariant or a finite reachability check.
+3 · Connect the connections
+Reachable(u,v) → Reachable(v,w) → Reachable(u,w)
+New learning: Transitivity and equivalence relations.
+Proof route: Concatenate walks (or use a reachability composition theorem).
+Optional branches
+Adjacency is different
+Find Adj(u,v) and Adj(v,w) with ¬Adj(u,w).
+Resolution: A chain of three vertices with no closing edge.
+Connected ≠ complete
+Exhibit a connected graph that is not complete.
+Resolution: The same three-vertex chain.
+4 · Count every handshake
+∑ᵥ deg(v)=2|E|  (finite undirected simple graph)
+New learning: Double counting.
+Proof route: Count incidences: each edge contributes one at each endpoint. Supply finite-sum rearrangement lemmas rather than requiring bookkeeping.
+Optional branches
+Concrete check
+Verify the illustrated graph has degree sum 16 and 8 edges.
+Resolution: Count the endpoints or sum 3+3+4+3+3.
+5 · Odd vertices come in pairs
+The number of odd-degree vertices in a finite undirected graph is even.
+New learning: Reuse parity in a different domain.
+Proof route: Degree sum is even. Split even-degree and odd-degree vertices; use a supplied lemma that the parity of a finite sum is the parity of its odd summands.
+Optional branches
+Impossible graph
+No finite undirected graph has exactly one odd-degree vertex.
+Resolution: Apply the theorem to the cardinality 1.
+All odd
+Construct a graph in which every vertex has odd degree.
+Resolution: A single edge is the simplest example; a four-vertex complete graph also works.
+Boss · Seven bridges
+Prove the Königsberg multigraph has no walk traversing each edge exactly once.
+New learning: Structural impossibility via a necessary condition.
+Proof route: A trail using every edge must have at most two odd-degree vertices (only endpoints may be odd). Supply/prove this lemma via entry/exit pairing. The illustrated graph has degrees 5,3,3,3.
+Optional branches
+Repair the puzzle
+Remove one bridge so that an Euler trail becomes possible.
+Resolution: Removing any one edge toggles its endpoint parities. The remaining graph stays connected and has two odd vertices; use the sufficiency theorem if supplied, or build a trail.
+Closed tour
+Why can’t the original graph have an Euler circuit?
+Resolution: An Euler circuit requires all degrees even.
+Implementation notes
+Ordinary Lean SimpleGraph cannot distinguish parallel edges; the Königsberg graph must use a multigraph/edge-ID representation or a custom finite graph with distinct bridge IDs. Do not collapse duplicate bridges.
+A path often means no repeated vertices; reachability is more conveniently represented by walks or a standard reachability relation closed under concatenation. Euler trails forbid repeated edges, not repeated vertices.
+Bespoke visual support is valuable here: vertex/edge selection, highlighting witnesses, and stable IDs for parallel edges. If that is out of scope, use static SVGs and typed witness choices first.
+Back to index ↑Candidate F · Linear algebra
+The Geometry of Numbers
+Revisit arithmetic with vectors, scalar multiplication and geometric interpretations. A good bridge toward geometry, physics, gradients and matrices.
+[SVG]
+Vector additionThe diagonal of a parallelogram represents the sum of two vectors.[SVG]
+Pythagoras from orthogonalityIf u·v=0, the squared norm of u+v is the sum of the squared norms.
+Core path and optional branches
+1 · Move in two directions
+(1,2)+(3,1)=(4,3)  in ℝ²
+New learning: Vector representation and componentwise operations.
+Proof route: Expand vector addition; simplify both coordinates.
+Optional branches
+Reverse directions
+u+v=v+u
+Resolution: Reuse scalar commutativity componentwise.
+2 · Stretch a vector
+a(u+v)=au+av  (a : ℝ; u,v : ℝ²)
+New learning: Distinguish scalar multiplication from vector addition.
+Proof route: Apply scalar distributivity in each coordinate or use a module law.
+Optional branches
+Zero scalar
+0·u=0
+Resolution: Use a module axiom.
+Not a vector product
+Explain why u·v as a dot product returns a scalar, unlike a·u.
+Resolution: Distinguish input/output types; unlock after level 4 if needed.
+3 · Build from a basis
+(x,y)=x(1,0)+y(0,1)  (ℝ²)
+New learning: Basis and coordinates.
+Proof route: Use vector extensionality and simplify components.
+Optional branches
+Change basis
+Express (3,1) in basis (1,1),(1,−1).
+Resolution: Coordinates (2,1) in that basis represent the same vector as (3,1) in the standard basis.
+4 · A product with a new meaning
+(1,2)·(3,4)=11
+New learning: Dot product, scalar-valued operation.
+Proof route: Unfold the dot product and calculate 1×3+2×4.
+Optional branches
+Symmetry
+u·v=v·u  (real vectors)
+Resolution: Use scalar commutativity.
+Equal products do not force orthogonality
+Find distinct unit vectors u,v,w in ℝ² with u·v=u·w≠0.
+Resolution: u=(1,0), v=(3/5,4/5), w=(3/5,−4/5).
+5 · At right angles
+(1,1)·(1,−1)=0
+New learning: Orthogonality.
+Proof route: Compute the dot product; connect the zero result to perpendicular directions.
+Optional branches
+Zero without zero vectors
+Find nonzero u,v with u·v=0.
+Resolution: Choose standard basis vectors.
+Equal dot products
+For three distinct vectors, equal pairwise dot products need not be zero.
+Resolution: Three unit vectors 120° apart have dot products −1/2; supply coordinates or geometric facts.
+6 · Measure length
+∀ u : ℝ², 0≤u·u
+New learning: Squared norm and nonnegativity.
+Proof route: Write u=(x,y). Then u·u=x²+y²; use square nonnegativity twice.
+Optional branches
+Same length, different vectors
+Find u≠v with ‖u‖=‖v‖.
+Resolution: Use (1,0) and (0,1).
+Zero length
+u·u=0 → u=0
+Resolution: Both squares are nonnegative, so both must be zero.
+Boss · Pythagoras
+u·v=0 → ‖u+v‖²=‖u‖²+‖v‖²  (real inner-product space)
+New learning: Combine bilinearity, symmetry and orthogonality.
+Proof route: Expand (u+v)·(u+v); remove the two mixed terms using orthogonality and symmetry. Identify dot self-product as squared norm.
+Optional branches
+Converse
+‖u+v‖²=‖u‖²+‖v‖² → u·v=0
+Resolution: Expand and cancel; use 2≠0 over ℝ.
+Matrix preview
+2×2 matrix multiplication is not commutative.
+Resolution: Use E₁₂ and E₂₁ from World 1.
+Matrix preview · nilpotent
+Find nonzero A with A²=0.
+Resolution: Choose E₁₂; connect to dual numbers and ℤ₄.
+Implementation notes
+Choose a consistent vector representation, e.g. Fin 2 → ℝ with componentwise operations and explicit dot product, or Mathlib’s EuclideanSpace. Do not mix raw function norms (which may be sup norms) with Euclidean norms.
+The boss can use squared length defined as u·u until the full norm theory is introduced; this avoids unnecessary square roots and coercions.
+Candidate B provides helpful positivity lemmas. Start with 2D diagrams but keep proofs type-correct when generalized.
+Back to index ↑Cross-world system design
+Implementation guidance for Claude
+1. Design principles
+New idea on the main path. If a level only repeats an existing operation, make it optional or combine it with a level that introduces something new.
+Knowledge becomes equipment. Expose earlier proved results as reusable cards with explicit types, assumptions and applicability. The same theorem can work in multiple mathematical structures when its typeclass constraints allow it.
+Boundaries are part of mathematics. A true law should often have a nearby false analogue, a valid converse, a false converse, a missing hypothesis, or a structure where it behaves differently.
+Keep the proof interesting. Give the player meaningful choices; compress numeral evaluation, low-level associativity cleanup and coercions into narrowly scoped automation. Do not auto-solve the new conceptual step.
+Use Lean as ground truth. Every level’s formal proposition and every accepted proof action must be checked against the actual environment. An attractive rendered formula is not a substitute for a correctly typed goal.
+No forced textbook detours. Supply prerequisite library lemmas when their proof would distract from the level’s new idea. Make them visible and inspectable.
+2. Recommended challenge types
+TypePlayer taskEngine acceptance
+ProveBuild a proof using cards.Lean closes the stated goal without untrusted placeholders.
+CounterexampleChoose values violating a proposed universal claim.Construct a witness of ∃ x, ¬P(x), or a specialized equivalent with required hypotheses.
+RefuteShow that a proposed witness or property is impossible.Prove ¬P, rather than merely fail to prove P.
+Proof labTry a technique and identify the exact invalid step or missing condition.Check a formal subclaim or counterexample to that step; use structured explanation only as an educational supplement.
+TransferUse an earlier theorem in a new structure.Verify theorem instantiation and all typeclass assumptions.
+3. Card and UI requirements
+Keep the existing card-based workflow and virtual keyboard. Use the proof outline for subgoals and prior steps; use the story/context area for short explanations and the associated SVG. Keep existing typography and type-color conventions rather than imposing a second game UI. The report’s palette is illustrative and can be mapped to the application theme.
+ActionWhen neededDesign note
+Rewrite / reverse rewriteWorld 1 onwardPermit targeting an occurrence or hypothesis, with visible direction.
+Introduce / exact / applyUniversal and implication goalsShow the new goal or hypothesis immediately.
+Choose witness / unpackParity, functions, finite structuresSupport expressions, not just numerals; for functions support typed templates.
+Split / cases / inductionParity and subsequent worldsKeep branches visible; show base and step separately.
+Contradiction / contrapositionParity onwardExplain the changed proof goal without silently strengthening assumptions.
+Finite exhaustionModular arithmeticOnly enumerate certified finite domains; batch routine calculations.
+Function extensionality / unfoldFunctionsShow pointwise goal after extensionality.
+Transitivity / monotonicityInequalitiesDisplay sign side conditions explicitly.
+Graph or vector witnessesGraph theory / linear algebraUse typed symbolic choices first; interactive graphics are optional later extensions.
+4. Suggested level metadata
+This is a conceptual interface, not a mandate to replace the current schema. Map these fields onto the existing project. Stable IDs in this report are anchors that can be reused for tracking.
+type ChallengeKind = 'prove' | 'counterexample' | 'refute' | 'proofLab' | 'transfer';
+interface CurriculumLevel {
+  id: string;
+  worldId: string;
+  title: string;
+  optional: boolean;
+  parentLevelId?: string;
+  kind: ChallengeKind;
+  learningObjective: string;
+  prerequisites: string[];
+  leanStatement: string; // checked in the project's actual Lean environment
+  setupRef: string;      // shared definitions/imports, not repeated setup
+  allowedCardIds: string[];
+  unlockedTheoremIds?: string[];
+  hintSteps?: string[];
+  illustrationIds?: string[];
+  // For proof labs: explicitly specify the false base/step or missing hypothesis.
+}
+5. Engineering and proof validation
+Inspect existing level formats, proof-card contracts, renderer conventions and Lean imports before changing architecture. Prefer adding data and small capabilities to a rewrite of the system.
+Use shared, precompiled world definitions and lemma libraries. Cache checked proof states by setup/environment version and proof prefix; invalidate caches when dependencies change.
+Precompute intended correct moves and a bounded set of plausible wrong moves if consistent with the existing caching plan. Allow legal unexpected proof paths to be checked on demand. A missing cache entry is not a mathematical failure.
+Test every core level and bonus in the project’s pinned Lean/Mathlib version. Verify negative goals using explicit witnesses or genuine negation proofs; reject sorry/admit and unapproved axioms.
+Include at least one reference proof per level and several meaningful alternative paths when appropriate. Verify that displayed expressions agree with formal goals, including coercions, domains and implicit parameters.
+Separate the intended player-facing proof from the engine’s checking tactics. Avoid exposing broad automation that skips the main pedagogical insight, even when such a tactic is used in test verification.
+Keep optional branches non-blocking unless a clearly indicated prerequisite is essential. Candidate worlds should remain separately gated until the user selects their order.
+6. Illustration system
+All illustrations in this file are original, inline, scalable SVGs. No external images, scripts, fonts or network dependencies are required. Each diagram has an accessible title and an explanatory caption. Reuse the SVG element itself, or extract it into a component or asset; the figure IDs combine world and concept names.
+ColorDefault meaning in diagramsHex
+BluePrimary quantity or mapping#79adf0
+GreenSuccessful condition / second quantity#69c7a3
+AmberContrast, mixed term or noteworthy object#f0bd70
+PurpleNew application or additional group#b6a1f3
+RoseFailure or missing condition#ef9aa8
+Colors distinguish roles within a diagram, not Lean types. Preserve the game’s existing type-specific colors separately. Use thin neutral connector lines, rounded blocks, restrained fills, mathematical labels and a consistent dark background. For game integration, use a transparent SVG root and let the surrounding UI provide the background. Static SVGs can later become interactive components where interaction improves comprehension, especially residues, function maps and graph paths.
+7. Decisions and limitations
+This report consolidates the conversation and adds implementation scaffolding, explicit domains, worked counterexamples and dependency gates. I have retained the three earlier world designs and all six alternatives rather than choosing a mandatory order. Some earlier repeated or underspecified challenges have been clarified: subtraction is an operation on integers rather than a group law, the binomial identity needs commutativity for all pairs, the square-root-of-two proof needs a reduced fraction, and the seven bridges require a multigraph. The parity contradiction is scaffolded with a modulo-2 fact rather than assuming it from a later world. The original visuals have been recreated in a unified SVG style; the hotel image is a new SVG rather than a copy of an external illustration. Interactive examples are static illustrations in this report. No project source or Lean installation was supplied or inspected, so the proposed formal goals, card availability and proof routes must be verified against the actual project before integration.
+Lean proof game · Curriculum and implementation handoff · All artwork embedded in this document.

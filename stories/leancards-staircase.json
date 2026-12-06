@@ -1,1 +1,58 @@
-{}
+{
+  "stair-1": {
+    "story": "A staircase of numbers: the bottom step is $1$, and each step is twice the one below. $1, 2, 4, 8, …$\n\nA rule like this is a **sequence**: $a 0$ is the bottom step, $a 1$ the next, and so on. The facts say where it starts ($h0$) and how each step is built from the one before ($hs$). How high is step $3$? Walk **down** the staircase to the bottom, then add it up.",
+    "recap": "$a 3 = 2 × a 2 = 2 × (2 × a 1) = 2 × (2 × (2 × a 0))$, and $a 0 = 1$: so $a 3 = 8$. A rule only tells you about one step, but steps chain together."
+  },
+  "stair-1b": {
+    "story": "A pair of newborn rabbits. After a month they grow up; every month after that, each grown-up pair has a new pair. Count the pairs each month: $0, 1, 1, 2, 3, 5, …$\n\nEach number is the sum of the **two** before it: the Fibonacci numbers. This rule needs two bottom steps.",
+    "recap": "Stepping back from $f 5$ until only $f 1$ and $f 0$ were left: $f 5 = 5$. A rule may look back two steps, as long as the first two are given."
+  },
+  "stair-2": {
+    "story": "Walking down works for step $3$, or step $30$. But what about step $n$, for **every** $n$? Guess: step $n$ is $2^n$. That's a formula for every step at once.\n\nYou've climbed this kind of staircase before: **induction**. Check the bottom step, then show the rule carries the formula from step $n$ to step $n + 1$.",
+    "recap": "By **induction**: $a 0 = 1 = 2^0$, and if $a n = 2^n$ then $a (n + 1) = 2 × a n = 2 × 2^n = 2 ^ (n + 1)$. So the rule and the formula agree everywhere: **doubling_stair**."
+  },
+  "stair-2b": {
+    "story": "The same doubling, but the bottom step is $3$: $3, 6, 12, 24, …$ Each term is $3$ times the one before? No: $3$ times a power of $2$.",
+    "recap": "By induction again: $b 0 = 3 = 3 × 2^0$, and doubling $3 × 2^n$ gives $3 × 2 ^ (n + 1)$. The start changes the formula, not the proof."
+  },
+  "stair-3": {
+    "story": "Doubling grows fast: $1, 2, 4, 8, 16$. Counting, $1, 2, 3, 4, 5$, is slow. Is $2^n$ always at least $n + 1$?\n\nInduction works for inequalities too. If $2^n ≥ n + 1$, then one step up, $2 ^ (n + 1)$ is **twice** $2^n$, so at least $2n + 2$: plenty for $n + 2$.",
+    "recap": "By induction: $2^0 = 1 ≥ 1$; and $2 ^ (n + 1) = 2^n × 2 ≥ 2(n + 1) ≥ n + 2$. Doubling beats adding one: **two_pow_ge_stair**."
+  },
+  "stair-3b": {
+    "story": "Look: $2^0 = 0 + 1$, and $2^1 = 1 + 1$. Two steps in a row! Is $2^n = n + 1$ for every $n$?\n\nA staircase needs every step from one to the next. Here the step from $1$ to $2$ is missing, so climb no further: find where it breaks.\n\n![Induction needs a bottom step, and a way from every step to the next. One missing link, and the climb stops.](art/induction-broken-staircase.svg)",
+    "recap": "$2^2 = 4$, but $2 + 1 = 3$. True for $0$ and $1$, false for $2$: a few true cases are not a proof. Induction would have needed the step from $1$ to $2$, and it isn't there."
+  },
+  "stair-3c": {
+    "story": "Here's an odd claim: $n = n + 1$. Silly, but watch: **if** $n = n + 1$, then adding $1$ to both sides, $n + 1 = n + 2$. So the step from each number to the next works!\n\nProve both halves of the story: the step works, and the bottom step doesn't.",
+    "recap": "The step works: if $n = n + 1$ then $n + 1 = n + 1 + 1$. But $0 ≠ 1$, so there's no bottom step to start from. Induction needs **both**: a staircase with no bottom step gets you nowhere."
+  },
+  "stair-4": {
+    "story": "Add up the odd numbers: $1$, $1 + 3 = 4$, $1 + 3 + 5 = 9$, $1 + 3 + 5 + 7 = 16$. Squares, every time!\n\nThe picture says why: each new odd number is an L-shaped layer, $2n + 1$ blocks, that turns an $n × n$ square into an $(n + 1) × (n + 1)$ one. The running total $S$ is a staircase: $S (n + 1) = S n + (2n + 1)$. Prove $S n = n^2$ by **induction**.\n\n![Each odd number is an L-shaped layer that makes the square one bigger.](art/staircase-odd-squares.svg)",
+    "recap": "By induction: $S 0 = 0 = 0^2$, and $S (n + 1) = n^2 + 2n + 1 = (n + 1)^2$. The first $n$ odd numbers add up to $n^2$: **odd_sum_stair**."
+  },
+  "stair-4b": {
+    "story": "How many blocks in the first five odd layers: $1 + 3 + 5 + 7 + 9$? You could climb down five steps and add up. Or use the formula you just proved.",
+    "recap": "$S 5 = 5^2 = 25$, in one move. That's what a formula is for: no climbing."
+  },
+  "stair-5": {
+    "story": "A staircase where every step goes up, or at least not down: $a n ≤ a (n + 1)$. Then surely going $k$ steps on can't take you lower: $a m ≤ a (m + k)$.\n\nThe fact $hs$ is about one step at a time. To go $k$ steps, use **induction on $k$**: zero steps, then one more step at a time, **chaining** the inequalities.",
+    "recap": "By induction on the number of steps $k$: $0$ steps goes nowhere, and $a m ≤ a (m + k) ≤ a (m + k + 1)$. One step at a time, a staircase that never goes down never goes down: **climb_stair**."
+  },
+  "stair-5b": {
+    "story": "Does the doubling staircase go up at every step? Each step is twice the last. Twice a number is never less than it.",
+    "recap": "$a n ≤ 2 × a n = a (n + 1)$. (If $a 0 = 0$, every step is $0$: level, but never down.)"
+  },
+  "stair-6": {
+    "story": "Stack columns of blocks of heights $1, 2, 3, …, n$: a staircase. How many blocks? $T 0 = 0$, and each column adds $n + 1$: $T (n + 1) = T n + (n + 1)$.\n\nTake two copies of the staircase, turn one upside down, and they fit together into a rectangle, $n$ wide and $n + 1$ high. So $2 × T n = n × (n + 1)$. Prove it for every $n$.\n\n![Columns of height 1 to n: count the blocks.](art/staircase-columns.svg)",
+    "recap": "By induction: $2 × T 0 = 0$, and $2 × T (n + 1) = 2 × T n + 2(n + 1) = n(n + 1) + 2(n + 1) = (n + 1)(n + 2)$. Two staircases make a rectangle: **triangle_stair**."
+  },
+  "stair-6b": {
+    "story": "So $1 + 2 + … + n$ is half of $n(n + 1)$: $1 + 2 + … + 100 = 5050$. Lean's division of whole numbers rounds down, which is why you proved the doubled version first. Here halving is exact.",
+    "recap": "$n(n + 1) = 2 × T n$, and half of $2 × T n$ is $T n$. So $T n = n(n + 1) / 2$."
+  },
+  "stair-6c": {
+    "story": "$n^2 + n + 41$: for $n = 0$ it's $41$, prime. For $n = 1$, $43$, prime. $47$, $53$, $61$, $71$… all prime, all the way to $n = 39$. Forty in a row! Surely it's always prime?\n\nForty steps is not a staircase. A pattern is not a proof: find where it breaks.",
+    "recap": "At $n = 40$: $40^2 + 40 + 41 = 1681 = 41 × 41$. (And $n = 41$ gives $41 × 43$.) Forty true cases, and still false. Only a proof covers every step."
+  }
+}

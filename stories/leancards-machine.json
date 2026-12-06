@@ -1,1 +1,78 @@
-{}
+{
+  "machine-1": {
+    "story": "Picture a machine with a slot on top and a chute at the bottom. Drop in a number, and out comes another. This one doubles what you give it and adds one: put in $3$, get $7$.\n\nIn maths, a machine like this is a **function**. Call it $f$. Its rule is the fact $hf$: $f x = 2 × x + 1$, for every $x$. Lean writes $f(3)$ as $f 3$.\n\n**Run the machine**: swap $f 3$ for what the rule says, then work out the sum.",
+    "recap": "$f 3 = 2 × 3 + 1 = 7$. To find a machine's output, **run it**: swap $f x$ for its rule."
+  },
+  "machine-1b": {
+    "story": "Now the other way round. You want $11$ out of the chute. What do you drop in?\n\nName the input first. Only then is there something to run.",
+    "recap": "$f 5 = 2 × 5 + 1 = 11$. Running a machine backwards means guessing the input, then checking it."
+  },
+  "machine-1c": {
+    "story": "Drop in anything at all: what comes out is odd. Every time.\n\nTake any input $x$. Run the machine, and the output already looks odd: twice something, plus one.",
+    "recap": "$f x = 2 × x + 1$, which is odd for every $x$: name $x$ itself."
+  },
+  "machine-2": {
+    "story": "Put two machines in a row: the first one's chute feeds the second one's slot. $f$ adds one, $g$ doubles. Together they make a new machine, written $g ∘ f$ (say \"$g$ after $f$\"). Careful: $f$ goes first, though it's written second.\n\n**Feed through** to see what the chain does to $x$, then run each machine.\n\n![Follow the arrows through f and then g: (g ∘ f)(x) = g(f(x)).](art/machine-compose.svg)",
+    "recap": "$(g ∘ f) x = g (f x) = 2 × (x + 1) = 2x + 2$. A chain of machines is a machine: to run it, **feed through**, inside first."
+  },
+  "machine-2b": {
+    "story": "Add one, then square. Or square, then add one. Same machine?\n\nOne input where they differ is enough to show they're not. But pick with care: for one input, the two orders happen to agree.",
+    "recap": "At $1$: $(1 + 1)^2 = 4$, but $1^2 + 1 = 2$. So $g ∘ f ≠ f ∘ g$: unlike $+$ and $×$, the order of machines matters. (At $0$ both give $1$: one agreement proves nothing.)"
+  },
+  "machine-3": {
+    "story": "One machine doubles. The other adds a number to itself. Inside, they're built differently. From outside, you can't tell them apart: every input gives the same output.\n\nThat's what equal means for functions. Two machines are the same when they give the same output for **every** input. So: **same everywhere**. Take any input $x$, and show both outputs agree.",
+    "recap": "For every $x$, $2 × x = x + x$, so the two machines are equal. To prove two functions equal, check they agree on every input: this is called **function extensionality**."
+  },
+  "machine-3b": {
+    "story": "$id$ is the laziest machine there is: it hands back whatever you put in. Put it before $f$, or after: does anything change?\n\nHere $f$ could be any machine at all, between any two kinds of thing: $A$ and $B$.",
+    "recap": "$(f ∘ id) x = f x$ and $(id ∘ f) x = f x$, for every $x$. Doing nothing changes nothing: $id$ is to $∘$ what $0$ is to $+$."
+  },
+  "machine-3c": {
+    "story": "$g ∘ f ≠ f ∘ g$: order matters. But do brackets? Three machines in a row: join the last two first, or the first two first.",
+    "recap": "Both send $x$ to $h (g (f x))$. So $∘$ is associative, but not commutative."
+  },
+  "machine-3d": {
+    "story": "$x × x$ and $2 × x$: at $0$ both give $0$, and at $2$ both give $4$. Is that enough to make them the same machine?\n\nTo show two machines are **not** the same: suppose they are. Then they agree on every input. Find one where they don't.",
+    "recap": "At $1$: $1 × 1 = 1$, but $2 × 1 = 2$. Agreeing on some inputs isn't enough: equal machines agree on all of them."
+  },
+  "machine-4": {
+    "story": "A coat check gives you a ticket. If two coats ever got the same ticket, someone would go home with the wrong coat. A good coat check is **injective**: different coats, different tickets.\n\nFor a function: no two inputs share an output. If $f a = f b$, then $a = b$.\n\nTo prove it: take two inputs whose outputs are the same, and show they were the same input.",
+    "recap": "If $2a = 2b$ then $a = b$: doubling has no collisions. It's **injective**."
+  },
+  "machine-4b": {
+    "story": "Squaring, on whole numbers that can be negative. Does every output come from just one input?\n\nTo show it's **not** injective: suppose it is, and find two different inputs with the same output.",
+    "recap": "$1^2 = (-1)^2 = 1$, but $1 ≠ -1$. One collision is enough: squaring isn't injective."
+  },
+  "machine-5": {
+    "story": "Here's a different worry. Does the machine hit every possible output? If you want a particular number out, can you always find something to put in?\n\nA machine that reaches every target is **surjective** (or **onto**). To prove it: take any target $y$, and name an input that lands on it. The input can depend on $y$.\n\n![Left: one output nothing reaches, so it isn't surjective. Right: two inputs share an output, so it isn't injective.](art/machine-injective-surjective.svg)",
+    "recap": "For any $y$, $f (y - 1) = y$. Adding one reaches every whole number: it's **surjective**."
+  },
+  "machine-5b": {
+    "story": "Doubling has no collisions. But surely it misses something. Suppose it reaches every number, and ask it for one it can't make.",
+    "recap": "If $2 × n = 1$, then $1$ would be even. Doubling only reaches even numbers: it isn't surjective. Injective and surjective are different questions."
+  },
+  "machine-5c": {
+    "story": "Halve a whole number and round down: $5 / 2 = 2$, $4 / 2 = 2$. This one goes the other way: it reaches everything, but it has collisions.\n\nProve both.",
+    "recap": "$2y / 2 = y$, so every $y$ is reached. But $0 / 2 = 1 / 2 = 0$: a collision. Surjective, not injective."
+  },
+  "machine-6": {
+    "story": "Some machines can be run backwards. $f$ adds one. Build a machine $g$ that **undoes** it: $g$ after $f$ gets you back where you started, and so does $f$ after $g$.\n\nThis time the thing you name is a machine. Say what it does to any input $y$.",
+    "recap": "$g y = y - 1$ undoes $f$ both ways: $(x + 1) - 1 = x$ and $(y - 1) + 1 = y$. $g$ is $f$'s **inverse**."
+  },
+  "machine-6b": {
+    "story": "Do the same on $ℕ$, where there's nothing below $0$: $0 - 1$ is just $0$.\n\nTaking one away still undoes adding one. Does adding one undo taking one away?",
+    "recap": "$g (f n) = n$ always, but $f (g 0) = 1$. $g$ undoes $f$ from one side only: on $ℕ$, adding one has no inverse."
+  },
+  "machine-7": {
+    "story": "Two machines, each with no collisions. Chain them. Could the chain have a collision?\n\nSuppose two inputs $a$ and $b$ come out of the chain the same. Work backwards: $g$ has no collisions, so what went into $g$ was the same. And $f$ has none either…\n\nThis time $f$ and $g$ have no rules: all you know is that they're injective.",
+    "recap": "If $g (f a) = g (f b)$, then $f a = f b$ (as $g$ is injective), so $a = b$ (as $f$ is). The chain of two injective machines is injective: **injective_comp_machine**."
+  },
+  "machine-8": {
+    "story": "A machine that's injective and surjective is a **bijection**: every output is reached, by exactly one input. It pairs up its inputs and outputs perfectly.\n\nChain two bijections. Is the result one?\n\nNo collisions: you've proved that. Every target $c$: $g$ reaches $c$ from some $b$, and $f$ reaches $b$ from some $a$.\n\nRefresher: [[injective_comp_machine]]: if $f$ and $g$ are injective, so is $g ∘ f$.",
+    "recap": "Two bijections chain to a bijection. No collisions: [[injective_comp_machine]]. Every target $c$: ask $g$ for $b$, ask $f$ for $a$, and $g (f a) = g b = c$. This is **bijective_comp_machine**."
+  },
+  "machine-8b": {
+    "story": "If two bijections chain to a bijection, must a bijection come from two? Take $f$, adding one, and $g$, taking one away, on $ℕ$. Together they do nothing at all, and doing nothing is certainly a bijection.\n\nShow $g ∘ f$ is $id$, and that $f$ is still not surjective.",
+    "recap": "$g ∘ f = id$, a bijection. But $f$ never reaches $0$, so it isn't one. (Nor is $g$: $g 0 = g 1$.) The converse is false."
+  }
+}
