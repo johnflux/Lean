@@ -1013,9 +1013,22 @@ body.pad input.pad-on { outline-offset: 0; }
 .lean-raw:focus { outline: none; }  /* (no box left round it after a click) */
 .lean-raw.on { opacity: 1; color: var(--enemy); }
 .goal-raw { position: absolute; left: 10px; right: 10px; z-index: 5; margin: 0; padding: 10px 12px; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 10px;
   background: var(--panel); color: var(--text); font: 14px/1.45 ui-monospace, Menlo, monospace;
-  white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; pointer-events: none; }
+  user-select: text; pointer-events: none; }
+.goal-raw[hidden] { display: none; }
 .goal-raw.stuck { pointer-events: auto; }
+.goal-raw pre { margin: 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* what we send: the code, scrolling once it's long (Lean's reply keeps at
+   least 40% of the height) */
+.raw-code { flex: 0 1 auto; min-height: 2.9em; overflow: auto; }
+/* what Lean sends back, as its infoview shows it */
+.raw-reply { flex: 1 0 40%; min-height: 0; display: flex; flex-direction: column; border: 1px solid #7cc4f544;
+  border-radius: 8px; background: #0b1524; }
+.raw-head { flex: none; padding: 5px 10px; border-bottom: 1px solid #7cc4f533; color: var(--enemy);
+  font: bold 12px ui-monospace, Menlo, monospace; letter-spacing: .5px; }
+.raw-goals { flex: 1; min-height: 0; overflow: auto; padding: 8px 10px; }
+.raw-goals:empty { display: none; }
 
 /* Our own story text (storyHTML): hints and examples folded shut, a click
    away; refreshers, which show where a fact was proved when hovered. */

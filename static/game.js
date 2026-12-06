@@ -1563,40 +1563,47 @@ $("bigClose").addEventListener("click", () => unstage());
 // (a click on the table around the card puts it back too)
 // The Lean button (top right of Prove this): the goal as Lean printed it —
 // its assumptions, then ⊢ the goal, as in Lean's infoview — over the
-// board's drawing. Mostly for debugging.
-// Above it, the Lean being checked: the theorem as written (where the
-// infoview leaves things out: 10 + 5 = 3 is (10 + 5 : ZMod 12) = 3) and the
-// tactics the cards played so far — exactly what Lean checks (server.py,
-// level_body: skip when there are none yet).
-function rawGoal() {
-  const L = S.level, g = goal();
-  const tactics = [...(L.opening ? [L.opening] : []), ...(S.result?.tactics ?? [])];
+// board's drawing. Mostly for debugging. Laid out as in Lean's own editor:
+// what we send (the code), then, in a box of its own, what Lean sends back
+// (its goals, headed "1 goal" / "No goals", as its infoview prints them).
+// Each half scrolls on its own, so Lean's reply stays in view under long code.
+// The code is exactly what Lean checks (server.py, level_body): the theorem
+// as written (where the goals leave things out: 10 + 5 = 3 is
+// (10 + 5 : ZMod 12) = 3), then the tactics played so far, skip if none.
+function rawLean() {
+  const L = S.level;
+  if (!S.result) return null;
+  const tactics = [...(L.opening ? [L.opening] : []), ...(S.result.tactics ?? [])];
   const code = L.statement
     ? [`theorem level${L.binders ? ` ${L.binders}` : ""} : ${L.statement} := by`,
       ...(tactics.length ? tactics : ["skip"]).map((t) => t.split("\n").map((l) => `  ${l}`).join("\n"))].join("\n")
     : "";
-  if (S.result?.solved) return code;
-  if (!g) return code;
-  const hyps = g.hyps.map((h) => `${h.names.join(" ")} : ${h.lean ?? h.type}`);
-  const state = [...(g.case ? [`case ${g.case}`] : []), ...hyps, `⊢ ${g.lean ?? g.target}`].join("\n");
-  return code ? `${code}\n\n${state}` : state;
+  const goals = S.result.solved ? [] : S.result.goals ?? [];
+  const state = goals.map((g) => [...(g.case ? [`case ${g.case}`] : []),
+    ...g.hyps.map((h) => `${h.names.join(" ")} : ${h.lean ?? h.type}`), `⊢ ${g.lean ?? g.target}`].join("\n")).join("\n\n");
+  const head = goals.length ? `${goals.length} goal${goals.length > 1 ? "s" : ""}` : "No goals";
+  return { code, head, state };
 }
 // Either way round: hovered, a preview of the other view (Lean's text over
 // the drawing, or the drawing back from under it); clicked, that view stays
 // — Lean's kept up to date by render, and can be selected and copied.
 let rawStuck = false;
 function showRaw(on) {
-  const box = $("goalRaw"), raw = on && rawGoal();
+  const box = $("goalRaw"), raw = on && rawLean();
   box.hidden = !raw;
   box.classList.toggle("stuck", rawStuck);
   $("leanRaw").classList.toggle("on", rawStuck);
-  $("leanRaw").title = rawStuck ? "Hover: the goal as drawn · Click: back to it" : "Hover: the goal as Lean prints it · Click: keep it on";
+  $("leanRaw").title = rawStuck ? "Hover: the goal as drawn · Click: back to it" : "Hover: the Lean, and what Lean says · Click: keep it on";
   if (!raw) return;
-  box.textContent = raw;
-  // (over what you have too: Lean's text says it, above the ⊢)
+  box.querySelector(".raw-code").textContent = raw.code;
+  box.querySelector(".raw-code").hidden = !raw.code;
+  box.querySelector(".raw-head").textContent = raw.head;
+  box.querySelector(".raw-goals").textContent = raw.state;
+  // (over what you have too: Lean's text says it, above the ⊢; tall enough
+  // for both halves to be readable, each scrolling within it)
   const you = $("you"), from = you.classList.contains("hidden") ? $("goals") : you;
   box.style.top = `${from.offsetTop}px`;
-  box.style.minHeight = `${$("goals").offsetTop + $("goals").offsetHeight - from.offsetTop}px`;
+  box.style.height = `${Math.max(220, $("goals").offsetTop + $("goals").offsetHeight - from.offsetTop)}px`;
 }
 $("leanRaw").addEventListener("mouseenter", () => showRaw(!rawStuck));
 $("leanRaw").addEventListener("mouseleave", () => showRaw(rawStuck));
