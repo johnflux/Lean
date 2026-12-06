@@ -760,7 +760,7 @@ import gameimport  # noqa: E402
 NOT_TACTICS = {"Not", "ite"}
 
 BUILTIN_GAME = {"id": "leancards", "title": "Lean Cards",
-                "caption": "Arithmetic from nothing, then limits — every theorem you prove becomes a card.",
+                "caption": "Swap facts, shuffle algebra, then build arithmetic from nothing — every theorem you prove becomes a card.",
                 "cover": "img/leancards-cover.svg",  # (ours is served from static/)
                 "introduction": "Build arithmetic from nothing, then prove things about limits — every step "
                                 "checked by Lean. Each theorem you prove becomes a card."}
