@@ -71,19 +71,21 @@ function parseTerm(text, { equation }) {
 }
 const parseGoal = (text) => parseTerm(text, { equation: true });
 
-// Print a node with every grouping shown: a sum inside a sum (or a product
-// inside a product) always gets its brackets, so (a + b) + c and a + (b + c)
-// look different — Lean itself hides the first pair as a + b + c. Usual
-// precedence still applies between + and ×, and succ binds tightest.
+// Print a node with only the brackets it needs, as Lean does: + and ×
+// group from the left, so (a + b) + c is a + b + c, and a + (b + c) keeps
+// its brackets. Keep it that way: don't show every bracket. (The game once
+// did, so add_assoc wouldn't seem to make brackets appear; the owner
+// prefers ordinary maths writing, where they do.) × binds tighter than +,
+// and succ tightest.
 function show(n, need = 0) {
   if (n.t === "num" || n.t === "var") return n.v;
-  const [p, s] = n.t === "add" ? [1, `${show(n.a, 2)} + ${show(n.b, 2)}`]
-    : n.t === "mul" ? [2, `${show(n.a, 3)} × ${show(n.b, 3)}`]
+  const [p, s] = n.t === "add" ? [1, `${show(n.a, 1)} + ${show(n.b, 2)}`]
+    : n.t === "mul" ? [2, `${show(n.a, 2)} × ${show(n.b, 3)}`]
     : [4, `succ ${show(n.a, 5)}`];
   return p < need ? `(${s})` : s;
 }
 
-// How the game shows a Lean statement: × for *, all brackets visible, and
+// How the game shows a Lean statement: × for *, only needed brackets, and
 // the game's numbers N as ℕ.
 // The board's text for what Lean prints: imported games as Lean writes it
 // (but × for *), ours prettified (display). Either way, a ∀ over one group

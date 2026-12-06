@@ -37,8 +37,9 @@ function lineUp(el, text, why) {
     // (a space not drawn; a / — a stacked fraction draws a line, not the /;
     // or a bracket — ∀ (x : ℝ), is drawn ∀ x : ℝ,)
     if (/[\s/()]/.test(ch)) { at.push(chars[j] ?? chars[chars.length - 1]); continue; }
-    // (our own levels draw every bracket: (x + 1) + (x + 1) for Lean's
-    // x + 1 + (x + 1) — skip the extra ones, and their spaces)
+    // (a bracket drawn that Lean's text doesn't have — skip it, and its
+    // spaces; our own levels once drew every bracket, (x + 1) + (x + 1)
+    // for Lean's x + 1 + (x + 1), and they no longer do: cards.js, show)
     let k = j;
     while (k < chars.length && /[()\s]/.test(chr(chars[k]))) k++;
     if (k > j && chars[k] && sameChar(ch, chr(chars[k]))) {

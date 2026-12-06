@@ -165,7 +165,7 @@ _LAWS_WORLD = [
         "learn": "A law fits any pattern of its shape, and its letters can stand for whole brackets.",
         "hint": "The whole left side is one sum: (a + b + c) + d. Turn it round to bring d to the front.",
         "cards": ["add_comm", "add_assoc", "rfl"],
-        "solution": [L("add_comm", "(a + b) + c", "d"), L("add_comm", "a + b", "c"), L("add_comm", "a", "b"),
+        "solution": [L("add_comm", "a + b + c", "d"), L("add_comm", "a + b", "c"), L("add_comm", "a", "b"),
                      L("add_assoc", "d", "c", "b + a", rev=True), L("add_assoc", "d + c", "b", "a", rev=True), RFL],
     },
     {
@@ -179,7 +179,7 @@ _LAWS_WORLD = [
     {
         **NAT, "id": "laws-3", "title": "Brackets", "theorem": None,
         "binders": "(a b c : ℕ)", "statement": "a + b + c = a + (c + b)",
-        "learn": "add_assoc moves brackets. The game shows every bracket, so you can see which sum is inside which.",
+        "learn": "add_assoc moves brackets. a + b + c means (a + b) + c: sums are worked out from the left.",
         "hint": "Move the brackets so b and c are together, then turn them round.",
         "cards": ["add_assoc", "add_comm", "rfl"],
         "solution": [L("add_assoc", "a", "b", "c"), L("add_comm", "b", "c"), RFL],
