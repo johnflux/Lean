@@ -50,12 +50,13 @@ function parseTerm(text, { equation }) {
   }
   function prod() {
     let a = atom();
-    while (peek() === "*" || peek() === "×") { i++; const b = atom(); a = { t: "mul", a, b, s: a.s, e: b.e }; }
+    // (o: where its operator sits — a place in the goal is marked there)
+    while (peek() === "*" || peek() === "×") { const o = toks[i++].s; const b = atom(); a = { t: "mul", a, b, o, s: a.s, e: b.e }; }
     return a;
   }
   function sum() {
     let a = prod();
-    while (peek() === "+") { i++; const b = prod(); a = { t: "add", a, b, s: a.s, e: b.e }; }
+    while (peek() === "+") { const o = toks[i++].s; const b = prod(); a = { t: "add", a, b, o, s: a.s, e: b.e }; }
     return a;
   }
   try {
@@ -151,9 +152,18 @@ function lemmaChoices(info, goal) {
       // One option per distinct change: a + b = b + a used either way round
       // makes the same change, so it's listed once.
       const label = `${show(n)} → ${show(out_)}`;
-      if (seen.has(label)) continue;
+      // (another copy of the same piece: Lean rewrites every copy at once,
+      // so it's the same move — remembered, to light them all)
+      const copy = { span: [n.s, n.e], ...(n.o != null ? { op: [n.o, n.o + 1], sides: [[n.a.s, n.a.e], [n.b.s, n.b.e]] } : {}) };
+      if (seen.has(label)) { out.find((c) => c.label === label)?.copies.push(copy); continue; }
       seen.add(label);
-      out.push({ label, span: [n.s, n.e], move });
+      // Where it's marked (its operator: the + of a + b — of the two +s in
+      // a + b + c, the second is (a + b) + c), its two sides, and what each
+      // letter of the law stands for there — a side's colour when it's one.
+      const side = (v) => (from.a?.t === "var" && from.a.v === v ? 0 : from.b?.t === "var" && from.b.v === v ? 1 : null);
+      out.push({ label, span: [n.s, n.e], move, copies: [copy],
+        ...(n.o != null ? { op: [n.o, n.o + 1], sides: [[n.a.s, n.a.e], [n.b.s, n.b.e]] } : {}),
+        binds: info.vars.map((v) => ({ v, text: show(env[v]), side: n.o != null ? side(v) : null })) });
     }
   }
   return out;

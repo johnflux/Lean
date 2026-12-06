@@ -1166,3 +1166,26 @@ body.fact-dragging, body.fact-dragging * { cursor: grabbing !important; user-sel
 .play-grip.snap { animation: grip-snap .7s ease-out; }
 @keyframes grip-snap { 0%, 38% { filter: none; } 52% { filter: brightness(3) drop-shadow(0 0 4px #cfe0f5aa); } 100% { filter: none; } }
 @media (prefers-reduced-motion: reduce) { .card-slot.clicking .card { animation: dealIn .3s ease-out; } .play-grip.snap { animation: none; } }
+
+/* A law's places in the goal: a dot under each one's operator (a line under
+   one with none); the aimed one bright, its two sides coloured as the law's
+   letters are in the label above the card. Under the goal, what it'd leave. */
+#active { position: relative; }
+#placeMarks { position: absolute; inset: 0; pointer-events: none; }
+.place-mark { position: absolute; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%;
+  background: var(--gold); opacity: .6; box-shadow: 0 0 6px rgba(232,196,106,.8);
+  transition: transform .15s ease-out, opacity .15s; }
+.place-mark.whole { height: 3px; margin-left: 0; border-radius: 2px; }
+.place-mark.on { opacity: 1; transform: scale(1.6); }
+.place-mark.whole.on { transform: scaleY(1.6); }
+#placeMarks.dim .place-mark { opacity: .3; box-shadow: none; }
+::highlight(side-0) { color: #ffd84a; background-color: rgba(255, 200, 60, .16); }
+::highlight(side-1) { color: #8fd8ff; background-color: rgba(90, 180, 255, .2); }
+.side-0, .side-1 { border-radius: 4px; padding: 0 3px; }
+.side-0 { color: #ffd84a; background: rgba(255, 200, 60, .16); }
+.side-1 { color: #8fd8ff; background: rgba(90, 180, 255, .2); }
+.aim-bind { white-space: nowrap; margin-left: .35em; }
+.goal-after { text-align: center; color: #c9d6ea; font-size: 1.4rem; min-height: 1.5em; margin-top: 2px; opacity: .8; }
+.goal-after:empty { min-height: 0; margin: 0; }
+.goal-after .after-arrow { color: var(--gold); margin-right: .3em; }
+.goal-after .after-done { color: #8fe3a0; }

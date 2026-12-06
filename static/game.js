@@ -37,6 +37,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // move you could make next is checked in the background (see prefetch) so a
 // play usually has its answer ready before the card finishes moving.
 const checks = new Map();
+// (the answers already in, by the same key: the board can show what a move
+// would do without waiting — see afterHTML)
+const checked = new Map();
 function check(moves, { prefetch = false } = {}) {
   // (the debug screen can make the next real move slow — even one already
   // looked ahead at — with the waiting note, to see it)
@@ -52,7 +55,7 @@ function check(moves, { prefetch = false } = {}) {
     checks.set(key, p);
     // A skipped look-ahead (Lean asleep or busy) isn't an answer: forget
     // it — after a while, so it isn't asked again on every redraw.
-    p.then((r) => { if (r.skipped) setTimeout(() => checks.delete(key), 3000); });
+    p.then((r) => { if (r.skipped) setTimeout(() => checks.delete(key), 3000); else checked.set(key, r); });
   }
   // A real play never takes a skipped look-ahead for its answer.
   if (!prefetch) {
@@ -402,13 +405,16 @@ function render() {
   let lit = null;
   if (S.result?.solved) html = `<span class="defeated">✓</span>`;
   else if (g) {
-    if (choice?.span) lit = [choice.span];
+    // (a law's place: its operator lit, its two sides coloured — see sides)
+    // (every copy it changes: Lean rewrites them all)
+    if (choice?.copies) lit = choice.copies.map((x) => x.op ?? x.span);
+    else if (choice?.span) lit = [choice.op ?? choice.span];
     // (several pieces: Cancel lights the + 1 on each side)
     else if (choice?.spans && !choice.at) lit = choice.spans;
     else if (choice?.from && !choice.at) lit = nameRanges(g.target, [choice.from]);
     // induction focused, nothing chosen: every number it could be on
     else if (card?.usesVars && !choice) lit = nameRanges(g.target, g.hyps.filter(isThing).flatMap((h) => h.names));
-    else if (card?.pickTitle === "Where?" && !choice) lit = card.choices(g, moves()).map((c) => c.span);
+    // (a law with nothing chosen: no glow — each place is marked instead, see marks)
     // a card that shows what it would do to the goal (use: the ∃ it collapses)
     let text = g.target;
     if (preview) {
@@ -421,6 +427,15 @@ function render() {
     lit = lit?.length ? { text, ranges: lit.filter(Boolean) } : null;
   }
   $("goal").lit = lit;
+  // A law's places, marked under their operators (placeMarks): the one
+  // aimed at lit, its two sides coloured as the letters they stand for.
+  const lawOpts = !g || solved ? [] : P ? P.choices ?? [] : card?.pickTitle === "Where?" ? card.choices(g, moves()) : [];
+  const marks = [...new Map(lawOpts.filter((c) => c.binds && c.span && !c.at).map((c) => [String(c.span), c])).values()];
+  $("goal").marks = marks.length ? { text: g.target, dim: !P, on: choice?.span && String(choice.span),
+    list: marks.flatMap((c) => (c.copies ?? [c]).map((x) => ({ key: String(c.span), at: x.op ?? x.span, whole: !x.op }))) } : null;
+  $("goal").sides = g && !solved && choice?.sides
+    ? { text: g.target, ranges: [0, 1].map((k) => (choice.copies ?? [choice]).filter((x) => x.sides).map((x) => x.sides[k])) } : null;
+  setHTML($("goalAfter"), afterHTML(P, choice, seqs));
   stopTypes();
   // (split into lines at its connectives, should it need to be: fitGoal)
   if (g && !S.result?.solved) html = `<span class="gs groot">${goalTree(html)}</span>`;
@@ -647,6 +662,50 @@ function fitGoal() {
   fitGoalSize();
   tallBrackets($("goal"));
   paintLit(litMark.goal, [[$("goal"), $("goal").lit]]);
+  drawMarks();
+}
+// The two sides of the place a law is aimed at: the first in gold, the
+// second in blue — as the law's letters are in the label above the card
+// (a = a + b, b = c: aimText).
+const sideMarks = [null, null];
+if (typeof Highlight === "function") [0, 1].forEach((k) => CSS.highlights.set(`side-${k}`, (sideMarks[k] = new Highlight())));
+// A dot under each place a law fits — under its operator, so a + b + c's
+// two places are its two +s — or a line under a place with none (2 → 1 + 1).
+let marksAt = 0;
+function drawMarks() {
+  marksAt = performance.now();
+  const m = $("goal").marks, sides = $("goal").sides, box = $("placeMarks");
+  sideMarks.forEach((h, k) => { h?.clear(); if (h && sides) for (const r of drawnRanges($("goal"), sides.text, sides.ranges[k])) if (r) h.add(r); });
+  box.classList.toggle("dim", !!m?.dim);
+  if (!m) { setHTML(box, ""); return; }
+  const host = $("active").getBoundingClientRect();
+  const rs = drawnRanges($("goal"), m.text, m.list.map((x) => x.at));
+  setHTML(box, m.list.map((x, k) => {
+    const r = rs[k]?.getBoundingClientRect();
+    if (!r?.width) return "";
+    const left = r.left - host.left + (x.whole ? 0 : r.width / 2), top = r.bottom - host.top + 3;
+    return `<span class="place-mark${x.whole ? " whole" : ""}${x.key === m.on ? " on" : ""}" style="left:${left.toFixed(1)}px;top:${top.toFixed(1)}px${x.whole ? `;width:${r.width.toFixed(1)}px` : ""}"></span>`;
+  }).join(""));
+}
+// What the move aimed at would leave, under the goal: "→ c + (a + b) = …",
+// from Lean's answer (asked for, if it isn't in yet, and drawn when it is).
+// For a law's place or a fact to rewrite with — not one in another fact.
+const afterWanted = new Set();
+function afterHTML(P, choice, seqs) {
+  if (!P || !choice?.move || choice.at || !(choice.binds || choice.fact) || S.result?.solved) return "";
+  const ms = [...moves(), choice.move], key = JSON.stringify(ms), r = checked.get(key);
+  if (!r) {
+    if (!afterWanted.has(key)) {
+      afterWanted.add(key);
+      check(ms, { prefetch: true }).then(() => { afterWanted.delete(key); if (S.picking) render(); });
+    }
+    return "";
+  }
+  if (!r.ok) return "";
+  const done = r.solved || (r.goals?.length ?? 0) < (S.result?.goals?.length ?? 0);
+  const what = done ? `<span class="after-done">✓ ${r.solved ? "proved" : "this goal is done"}</span>`
+    : prettyGlyphs(mathHTML(r.goals[0].target, seqs, { tips: false }));
+  return `<span class="after-arrow">→</span> ${what}`;
 }
 function fitGoalSize() {
   const el = $("goal");
@@ -2631,7 +2690,7 @@ function goalChoicesAt(e) {
   if (!under) return [];
   let best = [], size = Infinity;
   P.choices.forEach((ch, i) => {
-    for (const [s0, e0] of ch.span ? [ch.span] : ch.at ? [] : ch.spans ?? []) {
+    for (const [s0, e0] of ch.copies ? ch.copies.map((x) => x.span) : ch.span ? [ch.span] : ch.at ? [] : ch.spans ?? []) {
       if (!(s0 <= under.c && under.c < e0)) continue;
       if (e0 - s0 < size) { best = [i]; size = e0 - s0; } else if (e0 - s0 === size && !best.includes(i)) best.push(i);
     }
@@ -2718,7 +2777,8 @@ function placeRects() {
   if (!P || !g) return [];
   if (placeCache.P === P && now - placeCache.at < 200) return placeCache.list;
   const list = [];
-  const spans = P.choices.map((ch, i) => [i, ch.span ?? (!ch.at && ch.spans?.[0])]).filter(([, sp]) => sp);
+  // (a law's place: its operator, where its dot is)
+  const spans = P.choices.map((ch, i) => [i, ch.op ?? ch.span ?? (!ch.at && ch.spans?.[0])]).filter(([, sp]) => sp);
   drawnRanges($("goal"), g.target, spans.map(([, sp]) => sp)).forEach((r, k) => {
     const box = r?.getBoundingClientRect();
     if (box?.width) list.push({ kind: "place", i: spans[k][0], r: box });
@@ -2803,8 +2863,12 @@ function aimText(P, t) {
   if (!t) return `${name} <span class="aim-ask">${esc(aimQuestion(P, k))}</span>`;
   if (t.kind === "entry") return `${name} <span class="aim-ask">type it in</span>`;
   const c = P.choices[t.i];
-  const what = t.kind === "var" ? `on ${mathHTML(t.name, [], { tips: false })}`
-    : `${t.kind === "fact" || c?.tag ? `<span class="aim-fact">${esc(t.kind === "fact" ? t.name : c.tag)}</span> ` : ""}${c?.label && c.label !== c.tag ? mathHTML(c.label, [], { tips: false }) : ""}`;
+  // (a law: what each of its letters stands for there, coloured as its side)
+  const binds = t.kind === "place" && c?.binds?.length
+    ? c.binds.map((b) => `<span class="aim-bind">${mathHTML(b.v, [], { tips: false })} = <span class="${b.side != null ? `side-${b.side}` : ""}">${mathHTML(b.text, [], { tips: false })}</span></span>`).join(" ")
+    : null;
+  const what = binds ?? (t.kind === "var" ? `on ${mathHTML(t.name, [], { tips: false })}`
+    : `${t.kind === "fact" || c?.tag ? `<span class="aim-fact">${esc(t.kind === "fact" ? t.name : c.tag)}</span> ` : ""}${c?.label && c.label !== c.tag ? mathHTML(c.label, [], { tips: false }) : ""}`);
   // (a fact with another way round: say how to get it)
   const flips = t.kind === "fact" && P.choices.filter((x) => x.fact === t.name && x.at === c?.at).length > 1;
   // (a place in the goal it fits two ways: the same)
@@ -2864,8 +2928,10 @@ function aimDraw() {
     lab.style.left = `${Math.max(6, Math.min(innerWidth - lab.offsetWidth - 6, x))}px`;
     lab.style.top = `${Math.max(6, Math.min(innerHeight - lab.offsetHeight - 6, y))}px`;
   };
-  // (the mouse on the card: no arrow, the question just above the card)
-  if (!tip || distTo(cr, tip.x, tip.y) === 0) {
+  // (the mouse on the card: no arrow, the question just above the card —
+  // nor for a law's place: its dot, coloured sides and the label say where,
+  // and an arrow would cross them and what it'd leave, under the goal)
+  if (!tip || distTo(cr, tip.x, tip.y) === 0 || (t?.kind === "place" && P.choices[t.i]?.binds)) {
     svg.classList.add("hidden");
     placeLabel(centre.x - lab.offsetWidth / 2, above - lab.offsetHeight - 12);
     return;
@@ -2894,6 +2960,7 @@ function aimDraw() {
 let aimFrame = 0;
 function aimLoop() {
   aimFrame = 0;
+  if (performance.now() - marksAt > 150) drawMarks();
   aimUpdate();
   aimDraw();
   if (S.picking) aimFrame = requestAnimationFrame(aimLoop);
