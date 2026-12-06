@@ -82,7 +82,8 @@ class BadMove(Exception):
 
 
 # Lemma arguments are subterms of the goal: names, numbers, + * and brackets.
-TERM = re.compile(r"^[A-Za-z0-9_' +*()]{1,200}$")
+# (^ for powers, Greek letters for names like ε)
+TERM = re.compile(r"^[A-Za-z0-9_' +*()^α-ωΑ-Ω]{1,200}$")
 PRELUDE = open(os.path.join(ROOT, "lean", "Prelude.lean"), encoding="utf-8").read()
 # For the first worlds, on Lean's own ℕ: the laws from school as cards.
 LAWS = open(os.path.join(ROOT, "lean", "Laws.lean"), encoding="utf-8").read()

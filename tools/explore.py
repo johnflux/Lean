@@ -13,7 +13,7 @@ designing a level. Lean has the last word: test_levels.py and the routes.
 Only ordinary-number levels (base "nat"): + and ×, numerals, letters.
 
 Usage:
-  python3 tools/explore.py laws-3 swap-8
+  python3 tools/explore.py laws-1 swap-8
   python3 tools/explore.py --try '(a b c : ℕ)' 'a + b + c = c + (b + a)' add_comm add_assoc rfl
 """
 import argparse

@@ -1907,7 +1907,7 @@ async function resolve(slot, move) {
 // induction's case lines are left out).
 function tidyTactic(t) {
   return t.replace(/^with_reducible /, "").replace(/^rewrite \[/, "rw [").replace(/^(induction \S+) with\n[\s\S]*$/, "$1")
-    .replace(/\((\w+)\)/g, "$1");   // add_zero (0) as add_zero 0
+    .replace(/\(([\p{L}\p{N}_']+)\)/gu, "$1");   // add_zero (0) as add_zero 0
 }
 // Why a move didn't work, in the middle of the table where the card was:
 // parts alternate words and maths. It goes after a while, or with the next
@@ -1936,7 +1936,9 @@ function showWin({ world, script, unlock = "", text = "" }) {
   $("nextBtn").classList.toggle("hidden", !S.level.next);
   $("nextBtn").textContent = world ? "Next world →" : "Next level →";
   // (an optional level branching off this one: offered, not in the way)
-  $("bonusBtn").classList.toggle("hidden", !S.level.branch);
+  // (one button each, when there are several)
+  setHTML($("bonusBtns"), (S.level.branches ?? []).map((b) =>
+    `<button class="bonus" data-level="${esc(b.id)}" title="An optional level that branches off this one: ${esc(b.title)}">★ ${S.level.branches.length > 1 ? esc(b.title) : "Bonus level"}</button>`).join(""));
   $("win").classList.remove("hidden");
   celebrate(world ? 70 : 34);
   // (and more confetti, raining down over the box)
@@ -3450,7 +3452,7 @@ function renderDots(L) {
   }));
 }
 $("nextBtn").onclick = () => goToLevel(S.level.next);
-$("bonusBtn").onclick = () => goToLevel(S.level.branch);
+$("bonusBtns").onclick = (e) => { const b = e.target.closest("button[data-level]"); if (b) goToLevel(b.dataset.level); };
 $("mapBtn").onclick = () => leaveTo($("world").href);
 $("replayBtn").onclick = async () => {
   $("win").classList.add("hidden");

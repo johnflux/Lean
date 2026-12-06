@@ -93,9 +93,14 @@ LAWS = {
                  "text": "Adding to 0 gives the same thing."},
     "succ_add": {"binders": "(a b : ℕ)", "statement": "(a + 1) + b = (a + b) + 1",
                  "text": "Adding one first or last, it's the same."},
+    "one_eq": {"binders": "", "statement": "1 = 0 + 1", "text": "1 is one more than 0."},
     "two_eq": {"binders": "", "statement": "2 = 1 + 1", "text": "2 is one more than 1."},
     "three_eq": {"binders": "", "statement": "3 = 2 + 1", "text": "3 is one more than 2."},
     "four_eq": {"binders": "", "statement": "4 = 3 + 1", "text": "4 is one more than 3."},
+    "succ_mul": {"binders": "(a b : ℕ)", "statement": "(a + 1) * b = a * b + b",
+                 "text": "One more lot of b is b more."},
+    "one_mul": {"binders": "(a : ℕ)", "statement": "1 * a = a", "text": "One lot of a is a."},
+    "sq": {"binders": "(a : ℕ)", "statement": "a ^ 2 = a * a", "text": "Squaring is multiplying by itself."},
 }
 
 # ---------- worlds ----------
@@ -172,15 +177,15 @@ _SWAP_WORLD = [
 _LAWS_WORLD = [
     {
         # Three goals at once (the opening splits the ∧), and a strict rfl:
-        # it won't work out 2 + 2 = 4 by itself.
-        **NAT, "id": "laws-start", "title": "Two and two", "theorem": None,
-        "binders": "(a b : ℕ)", "statement": "2 + 2 = 4 ∧ 0 + a = a ∧ a + 1 + b = a + b + 1",
-        "opening": "refine ⟨?two_plus_two, ?zero_add, ?succ_add⟩", "strict": True,
+        # it won't work out 1 + 1 = 2 by itself. The leap: from one number
+        # (1 + 1 = 2) to every number (0 + a = a, by induction).
+        **NAT, "id": "laws-start", "title": "Rules of numbers", "theorem": None,
+        "binders": "(a b : ℕ)", "statement": "1 + 1 = 2 ∧ 0 + a = a ∧ a + 1 + b = a + b + 1",
+        "opening": "refine ⟨?one_plus_one, ?zero_add, ?succ_add⟩", "strict": True,
         "learn": "Numbers are counting: each is one more than the last. Induction proves something for every number.",
-        "hint": "2 + 2 = 4: write every number as one more than the last, then add_succ. "
-                "The others: induction, then add_zero or add_succ until ih fits.",
-        "cards": ["four_eq", "three_eq", "two_eq", "add_zero", "add_succ", "induction", "rw", "rfl"],
-        "solution": [L("four_eq"), L("three_eq"), L("two_eq"), L("add_succ", "1 + 1", "1"), RFL,
+        "hint": "1 + 1 = 2: what is 2? The others: induction, then add_zero or add_succ until ih fits.",
+        "cards": ["one_eq", "two_eq", "add_zero", "add_succ", "induction", "rw", "rfl"],
+        "solution": [L("two_eq"), RFL,
                      IND("a"), L("add_zero", "0"), RFL, L("add_succ", "0", "a"), RW("ih"), RFL,
                      IND("b"), L("add_zero", "a"), L("add_zero", "a + 1"), RFL,
                      L("add_succ", "a + 1", "b"), L("add_succ", "a", "b"), RW("ih"), RFL],
@@ -250,7 +255,8 @@ _LAWS_WORLD = [
         "solution": [S("try_nums", 3), S("check")],
     },
     {
-        **NAT, "id": "laws-1", "title": "Back to front", "theorem": None,
+        # (a bonus level: optional, a branch off Associativity)
+        **NAT, "id": "laws-1", "title": "Back to front", "theorem": None, "bonus": True,
         "binders": "(a b c : ℕ)", "statement": "a + b + c = c + b + a",
         "learn": "A law's letters can stand for whole sums.",
         "hint": "Turn the whole left side round: it's (a + b) + c.",
@@ -258,73 +264,67 @@ _LAWS_WORLD = [
         "solution": [L("add_comm", "a + b", "c"), L("add_comm", "a", "b"), L("add_assoc", "c", "b", "a", rev=True), RFL],
     },
     {
-        **NAT, "id": "laws-2", "title": "Times too", "theorem": None,
-        "binders": "(a b c : ℕ)", "statement": "(a + b) * c = c * (b + a)",
-        "learn": "Products turn round too, and a law works on whole chunks.",
-        "hint": "Turn the product round, then the sum inside.",
-        "cards": ["add_comm", "mul_comm", "rfl"],
-        "solution": [L("mul_comm", "a + b", "c"), L("add_comm", "a", "b"), RFL],
-    },
-    {
-        **NAT, "id": "laws-3", "title": "Brackets", "theorem": None,
-        "binders": "(a b c : ℕ)", "statement": "a + b + c = a + (c + b)",
-        "learn": "add_assoc moves brackets. a + b + c means (a + b) + c: sums are worked out from the left.",
-        "hint": "Move the brackets so b and c are together, then turn them round.",
-        "cards": ["add_assoc", "add_comm", "rfl"],
-        "solution": [L("add_assoc", "a", "b", "c"), L("add_comm", "b", "c"), RFL],
-    },
-    {
-        **NAT, "id": "laws-4", "title": "Shuffle", "theorem": None,
-        "binders": "(a b c : ℕ)", "statement": "a + (b + c) = b + (a + c)",
-        "learn": "To swap two things, first get them into the same bracket.",
-        "hint": "Move the brackets so a and b are together, turn them round, then move the brackets back.",
-        "cards": ["add_assoc", "add_comm", "rfl"],
-        "solution": [L("add_assoc", "a", "b", "c", rev=True), L("add_comm", "a", "b"),
-                     L("add_assoc", "b", "a", "c"), RFL],
+        # Multiplication meets addition: 3 lots of a, unfolded one lot at a time.
+        **NAT, "id": "laws-mul", "title": "Repeated addition", "theorem": None,
+        "binders": "(a : ℕ)", "statement": "2 * a = a + a ∧ 3 * a = a + a + a",
+        "opening": "refine ⟨?two_lots, ?three_lots⟩", "strict": True,
+        "learn": "Multiplying is repeated adding: one more lot of b is b more.",
+        "hint": "Write the number as one more, then succ_mul takes off a lot. Again, until one_mul.",
+        "cards": ["three_eq", "two_eq", "succ_mul", "one_mul", "add_comm", "rfl"],
+        "solution": [L("two_eq"), L("succ_mul", "1", "a"), L("one_mul", "a"), RFL,
+                     L("three_eq"), L("succ_mul", "2", "a"), L("two_eq"), L("succ_mul", "1", "a"), L("one_mul", "a"), RFL],
     },
     {
         **NAT, "id": "laws-5", "title": "Distributivity", "theorem": None,
         "binders": "(x : ℕ)", "statement": "3 * (x + 2) = 3 * x + 6",
-        "learn": "mul_add multiplies out a bracket. rfl does the plain arithmetic, like 3 × 2.",
+        "learn": "Distributivity: multiplying a sum multiplies each piece. rfl does plain sums, like 3 × 2.",
         "hint": "Multiply out the bracket.",
         "cards": ["mul_add", "mul_comm", "add_comm", "rfl"],
         "solution": [L("mul_add", "3", "x", "2"), RFL],
     },
     {
-        **NAT, "id": "laws-6", "title": "Factor", "theorem": None,
-        "binders": "(a b c : ℕ)", "statement": "a * b + a * c = a * (c + b)",
-        "learn": "A law works backwards too: mul_add backwards takes out a common factor.",
-        "hint": "Both pieces on the left have an a. Use mul_add backwards.",
-        "cards": ["mul_add", "add_comm", "rfl"],
-        "solution": [L("mul_add", "a", "b", "c", rev=True), L("add_comm", "b", "c"), RFL],
+        # (a bonus level: optional, a branch off Distributivity)
+        **NAT, "id": "laws-factor", "title": "Factor it", "theorem": None, "bonus": True,
+        "binders": "(a b : ℕ)", "statement": "7 * a + 7 * b = 7 * (a + b)",
+        "learn": "A law works both ways: read backwards, mul_add puts a bracket back.",
+        "hint": "mul_add, the other way round.",
+        "cards": ["mul_add", "mul_comm", "add_comm", "rfl"],
+        "solution": [L("mul_add", "7", "a", "b", rev=True), RFL],
     },
     {
-        **NAT, "id": "laws-7", "title": "Meet in the middle", "theorem": None,
-        "binders": "(a b : ℕ)", "statement": "a * (b + b) = 2 * (a * b)",
-        "learn": "You can work on either side. Change both until they meet.",
-        "hint": "Multiply out the left side. Then look at the right side.",
-        "cards": ["mul_add", "two_mul", "mul_comm", "rfl"],
-        "solution": [L("mul_add", "a", "b", "b"), L("two_mul", "a * b"), RFL],
+        # The reveal: R is things we know nothing about but the laws (Laws.lean).
+        **NAT, "id": "laws-ring", "title": "Not numbers", "theorem": None,
+        "binders": "(a b c : R)", "statement": "(a + b) * c = a * c + b * c",
+        "learn": "The laws don't care what the things are: the same cards work on anything that obeys them.",
+        "hint": "Turn the product round, multiply out, turn the pieces back.",
+        "cards": ["mul_add", "mul_comm", "add_comm", "rfl"],
+        "solution": [L("mul_comm", "a + b", "c"), L("mul_add", "c", "a", "b"), L("mul_comm", "c", "a"),
+                     L("mul_comm", "c", "b"), RFL],
     },
     {
-        **NAT, "id": "laws-8", "title": "Four pieces", "theorem": "add_mul_add",
-        "binders": "(a b c d : ℕ)", "statement": "(a + b) * (c + d) = a * c + a * d + (b * c + b * d)",
-        "learn": "Two brackets multiplied: which one you multiply out first decides how long it takes.",
-        "hint": "Split (a + b) first, with add_mul. Then each piece has one bracket left.",
-        "cards": ["mul_add", "add_mul", "add_comm", "rfl"],
-        "solution": [L("add_mul", "a", "b", "c + d"), L("mul_add", "a", "c", "d"), L("mul_add", "b", "c", "d"), RFL],
+        # The boss: every law at once. Shuffle does the dull reordering.
+        **NAT, "id": "laws-sq", "title": "The square", "theorem": "add_sq",
+        "binders": "(a b : R)", "statement": "(a + b) ^ 2 = a ^ 2 + b ^ 2 + 2 * a * b",
+        "learn": "A real proof: expand both sides with the laws, then shuffle.",
+        "hint": "sq turns a square into a product. Multiply everything out on both sides — two_mul for the 2 — then Shuffle.",
+        "cards": ["sq", "mul_add", "add_mul", "two_mul", "mul_comm", "add_comm", "add_assoc", "shuffle", "rfl"],
+        "scripts": {"shuffle": {"name": "ac_rfl", "title": "Shuffle", "art": "a+b ≡ b+a", "kind": "finish",
+                      "text": "Finish if both sides are the same, in any order.", "reuse": True,
+                      "help": "Finishes the goal if its two sides are the same up to order and brackets: "
+                              "a × b + c = c + b × a counts. It does no multiplying out for you.",
+                      "options": [{"label": "shuffle", "tactic": "ac_rfl"}]}},
+        "solution": [L("sq", "a + b"), L("mul_add", "a + b", "a", "b"), L("add_mul", "a", "b", "a"),
+                     L("add_mul", "a", "b", "b"), L("sq", "a"), L("sq", "b"), L("two_mul", "a"),
+                     L("add_mul", "a", "a", "b"), S("shuffle")],
     },
     {
-        **NAT, "id": "laws-9", "title": "The square", "theorem": None,
-        "binders": "(a b : ℕ)", "statement": "(a + b) * (a + b) = a * a + 2 * (a * b) + b * b",
-        "learn": "The famous one. Your own theorem from the last level is a card now.",
-        "hint": "add_mul_add does all the multiplying out at once. Then make the two middle pieces the same, "
-                "turn 2 × (a × b) into a sum, and move brackets.",
-        "cards": ["add_mul_add", "mul_comm", "two_mul", "add_assoc", "add_comm", "rfl"],
-        "solution": [L("add_mul_add", "a", "b", "a", "b"), L("mul_comm", "b", "a"), L("two_mul", "a * b"),
-                     L("add_assoc", "a * a", "a * b", "a * b + b * b"),
-                     L("add_assoc", "a * b", "a * b", "b * b", rev=True),
-                     L("add_assoc", "a * a", "a * b + a * b", "b * b", rev=True), RFL],
+        # The payoff: dual numbers. ε isn't 0, but ε² is.
+        **NAT, "id": "laws-eps", "title": "A strange number", "theorem": None,
+        "binders": "(a ε : R) (hε : ε ^ 2 = 0) (hne : ε ≠ 0)", "statement": "(a + ε) ^ 2 = a ^ 2 + 2 * a * ε",
+        "learn": "A theorem you proved is a card: add_sq works on anything that obeys the laws — even ε.",
+        "hint": "add_sq, then the fact about ε.",
+        "cards": ["add_sq", "sq", "mul_add", "add_mul", "add_zero", "rw", "rfl"],
+        "solution": [L("add_sq", "a", "ε"), RW("hε"), L("add_zero", "a ^ 2"), RFL],
     },
 ]
 
@@ -701,7 +701,7 @@ _WORLDS = [
 # What each world is about, for the map.
 WORLD_BLURBS = {
     "Swap World": "If x = 3, what's x + x? Swap things for what they equal until both sides match.",
-    "Laws World": "The laws of arithmetic from school, as cards. Rearrange, multiply out, factor: then (a + b)².",
+    "Laws World": "Where the laws of arithmetic come from, where they break, and what else obeys them: from 1 + 1 = 2 to (a + b)², and a strange number whose square is 0.",
     "Counting World": "Forget everything. Numbers are built from 0 and \"the next one\", and + has two rules.",
     "Addition World": "Induction. Prove that order and brackets don't matter for +.",
     "Multiplication World": "The rules of ×, and the laws of arithmetic you've always taken for granted.",
@@ -755,6 +755,9 @@ for _k, (_world, _number, _lvl, _total, _parent) in enumerate(_ALL):
         "world_end": _next is None or _next[0] != _world,
         **({"parent": _parent} if _parent else {}),
         **({"branch": _branch[0]} if _branch else {}),
+        # (every bonus off it, with its title, for the win screen's buttons)
+        **({"branches": [{"id": b, "title": next(x[2]["title"] for x in _ALL if x[2]["id"] == b)} for b in _branch]}
+           if _branch else {}),
     }
     if _lvl["theorem"]:
         THEOREMS.setdefault(_lvl["theorem"], []).append(
@@ -764,8 +767,9 @@ for _k, (_world, _number, _lvl, _total, _parent) in enumerate(_ALL):
 
 
 def binder_names(binders):
-    """Names of the number variables in a binder string: "(a b : N)" -> [a, b]."""
-    return [n for group in re.findall(r"\(([^:()]+):\s*[Nℕ]\s*\)", binders) for n in group.split()]
+    """Names of the number variables in a binder string: "(a b : N)" -> [a, b].
+    (R too: Laws World's things that obey the laws, but needn't be numbers.)"""
+    return [n for group in re.findall(r"\(([^:()]+):\s*[NℕR]\s*\)", binders) for n in group.split()]
 
 
 def script_info(name, level):

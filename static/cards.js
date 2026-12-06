@@ -16,16 +16,17 @@ const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // A fact rw can use: one that says, at the top, that two things are equal.
 const isEquality = (h) => !!rewriteSides(h.type);
 // A hypothesis that is just a thing (a number, a sequence), not a fact about one.
-const isThing = (h) => /^(ℕ|ℝ|ℤ|ℚ|ℕ → ℝ|Prop)$/.test(h.type.trim());
+// (R: Laws World's things that obey the laws — numbers or not)
+const isThing = (h) => /^(ℕ|ℝ|ℤ|ℚ|R|ℕ → ℝ|Prop)$/.test(h.type.trim());
 
 // ---------- reading the goal ----------
-// A small parser for the terms here: names, numbers, succ x, + and × (or *),
+// A small parser for the terms here: names (ε too), numbers, succ x, + and × (or *), powers (a ^ 2),
 // brackets, and one "=". Every node remembers where it sits in the text
 // (s..e, including its brackets) so a card can point at exactly the piece it
 // acts on. Anything else parses as null: no choices.
 function parseTerm(text, { equation }) {
   const toks = [];
-  const re = /\s*(\d+|[A-Za-z_][\w']*|[+*×()=])/y;
+  const re = /\s*(\d+|[A-Za-z_α-ωΑ-Ω][\w'α-ω]*|[+*×()=^])/y;
   while (re.lastIndex < text.length) {
     const m = re.exec(text);
     if (!m) return null;
@@ -45,13 +46,20 @@ function parseTerm(text, { equation }) {
     }
     if (t.v === "succ") { const a = atom(); return { t: "succ", a, s: t.s, e: a.e }; }
     if (/^\d/.test(t.v)) return { t: "num", v: t.v, s: t.s, e: t.e };
-    if (/^[A-Za-z_]/.test(t.v)) return { t: "var", v: t.v, s: t.s, e: t.e };
+    if (/^[A-Za-z_α-ωΑ-Ω]/.test(t.v)) return { t: "var", v: t.v, s: t.s, e: t.e };
     fail();
   }
+  // (a ^ 2: tighter than ×; its operator marked, as + and × are)
+  function power() {
+    const a = atom();
+    if (peek() !== "^") return a;
+    const o = toks[i++].s, b = atom();
+    return { t: "pow", a, b, o, s: a.s, e: b.e };
+  }
   function prod() {
-    let a = atom();
+    let a = power();
     // (o: where its operator sits — a place in the goal is marked there)
-    while (peek() === "*" || peek() === "×") { const o = toks[i++].s; const b = atom(); a = { t: "mul", a, b, o, s: a.s, e: b.e }; }
+    while (peek() === "*" || peek() === "×") { const o = toks[i++].s; const b = power(); a = { t: "mul", a, b, o, s: a.s, e: b.e }; }
     return a;
   }
   function sum() {
@@ -82,6 +90,7 @@ function show(n, need = 0) {
   if (n.t === "num" || n.t === "var") return n.v;
   const [p, s] = n.t === "add" ? [1, `${show(n.a, 1)} + ${show(n.b, 2)}`]
     : n.t === "mul" ? [2, `${show(n.a, 2)} × ${show(n.b, 3)}`]
+    : n.t === "pow" ? [3, `${show(n.a, 4)} ^ ${show(n.b, 4)}`]
     : [4, `succ ${show(n.a, 5)}`];
   return p < need ? `(${s})` : s;
 }
@@ -154,7 +163,9 @@ function lemmaChoices(info, goal) {
       const label = `${show(n)} → ${show(out_)}`;
       // (another copy of the same piece: Lean rewrites every copy at once,
       // so it's the same move — remembered, to light them all)
-      const copy = { span: [n.s, n.e], ...(n.o != null ? { op: [n.o, n.o + 1], sides: [[n.a.s, n.a.e], [n.b.s, n.b.e]] } : {}) };
+      // (a power's ^ isn't drawn — a² — so a power is underlined whole)
+      const opOf = n.o != null && n.t !== "pow";
+      const copy = { span: [n.s, n.e], ...(opOf ? { op: [n.o, n.o + 1], sides: [[n.a.s, n.a.e], [n.b.s, n.b.e]] } : {}) };
       if (seen.has(label)) { out.find((c) => c.label === label)?.copies.push(copy); continue; }
       seen.add(label);
       // Where it's marked (its operator: the + of a + b — of the two +s in
@@ -162,8 +173,8 @@ function lemmaChoices(info, goal) {
       // letter of the law stands for there — a side's colour when it's one.
       const side = (v) => (from.a?.t === "var" && from.a.v === v ? 0 : from.b?.t === "var" && from.b.v === v ? 1 : null);
       out.push({ label, span: [n.s, n.e], move, copies: [copy],
-        ...(n.o != null ? { op: [n.o, n.o + 1], sides: [[n.a.s, n.a.e], [n.b.s, n.b.e]] } : {}),
-        binds: info.vars.map((v) => ({ v, text: show(env[v]), side: n.o != null ? side(v) : null })) });
+        ...(opOf ? { op: [n.o, n.o + 1], sides: [[n.a.s, n.a.e], [n.b.s, n.b.e]] } : {}),
+        binds: info.vars.map((v) => ({ v, text: show(env[v]), side: opOf ? side(v) : null })) });
     }
   }
   return out;
@@ -393,7 +404,22 @@ function scriptCard(id, info) {
 //   ↑n (Lean's "treat as a real")  →  n
 // `seqs` are the names of sequences (things of type ℕ → ℝ).
 function mathHTML(text, seqs = [], { tips = true, prose = false } = {}) {
-  return blackboard(decorate(mathBody(timesDots(text, prose), seqs), tips, prose));
+  // (a story writes a^2; the board's text, as Lean, a ^ 2 — which this leaves as it is)
+  text = String(text).replace(/(\S) ?\^ ?(\w)/g, "$1 ^ $2");
+  const html = blackboard(decorate(mathBody(timesDots(text, prose), seqs), tips, prose));
+  return String(text).includes(" ^ ") ? ownPowers(html, String(text)) : html;
+}
+// Powers raised (a²) where Lean's table of pieces isn't to hand — a card, the
+// header, a label, a story: the pieces found by parsing the text instead, and
+// drawn as prettyPowers draws them. (Marked done, so the goal's own pass,
+// with Lean's table, leaves them be.)
+function ownPowers(html, text) {
+  if (typeof prettyPowers !== "function") return html;
+  // (each ^ with a plain exponent after it: the piece from the character
+  // before it to the exponent's end — all prettyPowers needs. By code point.)
+  const cp = (i) => [...text.slice(0, i)].length;
+  const pieces = [...text.matchAll(/ \^ ([\w']+)/g)].map((m) => ({ s: cp(m.index) - 1, e: cp(m.index + m[0].length) }));
+  return pieces.length ? `<span class="pw-done"></span>${prettyPowers(html, { text, pieces })}` : html;
 }
 // ℝ, ℕ, ℤ, ℚ, ℂ in KaTeX's blackboard bold, as the rest of the maths is in
 // its fonts. KaTeX_AMS has them at the plain letters (\mathbb{R} is its R),
@@ -535,6 +561,7 @@ const TIPS = {
   "∃": "∃ means \"there is (at least one)\".\nExample: ∃ n, n + 2 = 5\nThere is at least one ⟦n⟧ such that ⟦n + 2 = 5⟧.\nExample: ∃ x : ℝ, x × x = 2\nThere is a real number whose square is ⟦2⟧ (it's ⟦√2⟧).",
   ":": ": means \"is a\": it says what kind of thing is on its left.\nExample: x : ℕ\n⟦x⟧ is a natural number.\nExample: h : x = 2\n⟦h⟧ is a proof that ⟦x = 2⟧.",
   "ε": "ε (epsilon): a small positive number — \"how close\".\nExample: ε = 0.01\nGet within ⟦0.01⟧.\nExample: ∀ ε > 0, …\nHowever close you're asked to get.",
+  "ε in R": "ε here: think of it as infinitely small — so small that ε² counts as 0. It isn't a real number: there's no \"positive\" or \"how close\" here.\nExample: (a + ε)² = a² + 2aε + ε²\nThe ⟦ε²⟧ is dropped: what's left is ⟦a² + 2aε⟧.",
   "→": "→ means \"if … then …\".\nExample: x = 2 → x + 1 = 3\nIf ⟦x⟧ is ⟦2⟧, then ⟦x + 1⟧ is ⟦3⟧.\nExample: n > 5 → n > 3\nIf ⟦n⟧ is bigger than ⟦5⟧, it's bigger than ⟦3⟧.",
   "ℕ → ℝ": "A sequence: a real number for each whole number n.\nExample: aₙ = 1/n\n⟦a₁ = 1⟧, ⟦a₂ = 0.5⟧, ⟦a₃ = 0.33⟧, …\nExample: aₙ = 2n\n⟦a₁ = 2⟧, ⟦a₂ = 4⟧, ⟦a₃ = 6⟧, …",
   "≥": "≥ means \"greater than or equal to\".\nExample: 5 ≥ 3\nExample: 3 ≥ 3\nEqual counts too.\nExample: ∀ n ≥ N\nFor every ⟦n⟧ from ⟦N⟧ on.",
@@ -703,9 +730,10 @@ function decorate(html, tips, prose = false) {
       // a variable: the variable colour, and its type as a tip when Lean's table
       // says (for ε, what ε means too)
       const ty = tips ? typeOfToken?.(m) : null;
-      const say = [ty, m === "ε" && tips ? TIPS["ε"] : null].filter(Boolean).join("\n");
-      const t = say ? ` data-tip="${attr(say)}"` : "";
       const tyIs = ty?.match(/^⟦[^⟧]*? : ([^⟧]*)⟧/)?.[1];
+      // (Laws World's ε, in R, has its own: infinitely small, not "how close")
+      const say = [ty, m === "ε" && tips ? TIPS[tyIs === "R" ? "ε in R" : "ε"] : null].filter(Boolean).join("\n");
+      const t = say ? ` data-tip="${attr(say)}"` : "";
       const vec = tyIs ? isVecType(tyIs) : vecNames.has(m);
       return `<span class="var${vec ? " vec" : ""}${t ? " sym" : ""}" data-v="${attr(m)}"${t}>${m}</span>`;
     });

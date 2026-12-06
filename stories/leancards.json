@@ -1,7 +1,7 @@
 {
   "laws-start": {
-    "story": "Why is $2 + 2 = 4$? Because numbers are counting: each one is one more than the last. Here **rfl** won't do the sum for you.\n\nProve it, and two facts about $0$ and $+ 1$ you'll need next.\n\n:::hint\n- $2 + 2 = 4$: write $4$, then $3$, then $2$ as one more, then **add_succ**.\n- $0 + a = a$: induction on $a$.\n- $a + 1 + b = a + b + 1$: induction on $b$.\n:::",
-    "recap": "You've proved **zero_add** ($0 + a = a$) and **succ_add** ($a + 1 + b = a + b + 1$). From now on they're cards."
+    "story": "Where do the rules of arithmetic come from? Start with counting: every number is one more than the one before. Here **rfl** won't do sums for you.\n\nProve $1 + 1 = 2$. Then prove things about **every** number, whatever it is.\n\n:::hint\n- $1 + 1 = 2$: what is $2$?\n- $0 + a = a$: induction on $a$.\n- $a + 1 + b = a + b + 1$: induction on $b$.\n:::",
+    "recap": "You've gone from one sum to every number. **zero_add** ($0 + a = a$) and **succ_add** ($a + 1 + b = a + b + 1$) are cards from now on."
   },
   "laws-comm": {
     "story": "Is $a + b$ always the same as $b + a$? You've always assumed so. **Commutativity** says it is: order doesn't matter.\n\nProve that addition is commutative, for every $a$ and $b$.\n\n:::hint\n- Induction on $b$.\n- Base case: **add_zero**, then **zero_add**, then **rfl**.\n- Step: **add_succ**, then **succ_add**, then **rw** with **ih**, then **rfl**.\n:::",
@@ -22,6 +22,30 @@
   "laws-1": {
     "story": "Now use them. With **add_comm** and **add_assoc**, any sum can be rearranged.\n\n:::hint\nTurn the whole left side round, then $a + b$. Then move the brackets with **add_assoc**, backwards.\n:::",
     "recap": "- **add_comm** on the whole side: $c + (a + b)$\n- **add_comm** on $a + b$: $c + (b + a)$\n- **add_assoc** backwards: $c + b + a$"
+  },
+  "laws-mul": {
+    "story": "What is $3 × a$? Three lots of $a$: $a + a + a$. Multiplication is a shortcut for adding.\n\nProve it, one lot at a time.\n\n:::hint\n- Write the number as one more: **two_eq**, **three_eq**.\n- **succ_mul** takes off one lot: $(n + 1) × b = n × b + b$.\n- **one_mul**: one lot of $a$ is $a$.\n:::",
+    "recap": "Multiplying is repeated adding. **two_mul** ($2 × a = a + a$) is a card from now on."
+  },
+  "laws-5": {
+    "story": "**Distributivity**: multiplying a sum multiplies every piece, $a × (b + c) = a × b + a × c$. It's the law that breaks brackets apart.\n\n**rfl** still does plain sums, like $3 × 2 = 6$.\n\n:::hint\nMultiply out the bracket with **mul_add**. Then **rfl**.\n:::",
+    "recap": "**mul_add** broke the bracket apart, and **rfl** checked $3 × 2 = 6$."
+  },
+  "laws-factor": {
+    "story": "Every law works both ways. Read backwards, **mul_add** puts a bracket back. That's **factoring**.",
+    "recap": "Backwards, **mul_add** took out the $7$."
+  },
+  "laws-ring": {
+    "story": "So far, we've been working with numbers. But none of the laws say what the things *are*.\n\nHere $a$, $b$ and $c$ are in **R**: things you know nothing about — numbers? functions? shapes? — except that they obey the laws. Do your cards still work?\n\n:::hint\nTurn $(a + b) × c$ round with **mul_comm**, multiply out with **mul_add**, then turn the pieces back.\n:::",
+    "recap": "Nothing used what $a$, $b$ and $c$ were: only the laws. Anything that obeys them gets every theorem you prove, for free."
+  },
+  "laws-sq": {
+    "story": "Time to put it all together: $(a + b)^2$, for anything that obeys the laws.\n\nNew card: **Shuffle** finishes when the two sides are the same pieces in a different order. No more swapping them one by one.\n\n:::hint\n- **sq**: a square is a product.\n- Multiply everything out with **mul_add** and **add_mul**.\n- **two_mul** for the $2$, then **add_mul** again.\n- Then **Shuffle**.\n:::",
+    "recap": "$(a + b)^2 = a^2 + b^2 + 2ab$. It's the card **add_sq** from now on, for anything that obeys the laws."
+  },
+  "laws-eps": {
+    "story": "Meet **ε**. It isn't $0$, but $ε^2 = 0$. No ordinary number does that, but nothing in the laws forbids it.\n\nWhat is $(a + ε)^2$?\n\n:::hint\n**add_sq**, then **rw** with **hε**.\n:::",
+    "recap": "$(a + ε)^2 = a^2 + 2aε$. Keep going and you'd find $(a + ε)^3 = a^3 + 3a^2ε$ and $(a + ε)^4 = a^4 + 4a^3ε$.\n\nThe number in front of $ε$ is the **derivative**: of $a^2$, $a^3$, $a^4$. These are **dual numbers**, and computers really use them to work out derivatives. It's called automatic differentiation."
   },
   "swap-2": {
     "story": "Above the goal are your **facts**: things you're told are true, and may use. $h : x = 3$ says $x$ is $3$.\n\nSo wherever there's an $x$, you can write $3$ instead. That's what **rw** (rewrite) does. Pick up **rw**, then click a fact to use it: the goal shows what it would swap.\n\n**rfl** does plain sums for you: it knows that $3 + 3 = 6$. It won't do algebra, though.\n\n:::hint\nPlay **rw** with $h$. Then **rfl**.\n:::",
@@ -50,38 +74,6 @@
   "swap-8": {
     "story": "Everything at once. Most swaps don't fit the goal as it is: try the cards and see. Only one does.\n\nAfter that, keep going: each swap opens up the next.\n\n:::hint\nOnly $h3$ backwards fits at first: the $5$ becomes $y$. Now the goal has $x + y$ in it, and that's in $h1$.\n:::\n\n:::example The whole route\n$← h3$, then $h1$, $h2$, $h3$, and **rfl** checks $2 × 5 = 10$.\n:::",
     "recap": "We solved it backwards, then forwards:\n\n- $← h3$: $5$ became $y$, so the goal had $x + y$ in it\n- $h1$, $h2$, $h3$: $x + y$ became $z$, then $2 × y$, then $2 × 5$\n- **rfl**: $2 × 5 = 10$"
-  },
-  "laws-2": {
-    "story": "Products turn round too: **mul_comm** says $a × b = b × a$. And like every law, it works on whole chunks: $(a + b) × c$ is a product of two things.\n\n:::hint\nTurn the product round with **mul_comm**, then the sum inside with **add_comm**.\n:::",
-    "recap": "Two turns: **mul_comm** on the whole product, then **add_comm** on the sum inside."
-  },
-  "laws-3": {
-    "story": "**add_assoc** moves brackets: $(a + b) + c = a + (b + c)$.\n\nWhen you only add, the brackets don't change the answer. They do change which pieces sit together, and a law can only turn round two things in the same bracket.\n\n:::hint\nMove the brackets with **add_assoc**, then turn $b + c$ round.\n:::",
-    "recap": "- **add_assoc**: $(a + b) + c$ became $a + (b + c)$\n- **add_comm**: $b + c$ became $c + b$"
-  },
-  "laws-4": {
-    "story": "To swap $a$ and $b$, they have to be in the same bracket. Get them together, turn them round, then put the brackets back where they were.\n\n:::hint\n1. **add_assoc** backwards: $a + (b + c)$ becomes $(a + b) + c$.\n2. **add_comm** on $a + b$.\n3. **add_assoc** forwards again.\n:::",
-    "recap": "To swap two things, we first put them in the same bracket:\n\n- **add_assoc** backwards, then **add_comm** on $a + b$, then **add_assoc** forwards"
-  },
-  "laws-5": {
-    "story": "**mul_add** multiplies out a bracket: $a × (b + c) = a × b + a × c$. Every piece inside gets multiplied.\n\n**rfl** still does plain sums: it knows $3 × 2 = 6$.\n\n:::hint\nMultiply out the bracket with **mul_add**. Then **rfl**.\n:::",
-    "recap": "**mul_add** multiplied out the bracket, and **rfl** checked $3 × 2 = 6$."
-  },
-  "laws-6": {
-    "story": "Every law works both ways round. Read backwards, **mul_add** says $a × b + a × c = a × (b + c)$: it takes out a common factor.\n\nWith a law picked up, the goal shows every place it fits, either way round.\n\nThere are two routes here: take the $a$ out of the left side, or multiply out the right side. Try taking it out.\n\n:::hint\nUse **mul_add** backwards on the left side. Then turn $b + c$ round.\n:::",
-    "recap": "**mul_add** backwards took out the common factor $a$, then **add_comm** turned $b + c$ round. (Multiplying out the right side and turning the left round works too.)"
-  },
-  "laws-7": {
-    "story": "You can change either side of the goal. Sometimes it's easiest to work on both until they meet in the middle.\n\n**two_mul** says $2 × a = a + a$.\n\n:::hint\nMultiply out the left side: it becomes $a × b + a × b$. Then use **two_mul** on the right side.\n:::",
-    "recap": "We worked on both sides until they met:\n\n- left: **mul_add** gave $a × b + a × b$\n- right: **two_mul** gave the same"
-  },
-  "laws-8": {
-    "story": "Two brackets multiplied together make four pieces. There are two ways to start: **add_mul** splits the first bracket, **mul_add** the second. Only one of them ends with the pieces in the right order. If you get stuck, **Undo**.\n\nProve this and it becomes your own card, **add_mul_add**, for the next level.\n\n:::hint\nSplit the first bracket with **add_mul**: you get $a × (c + d) + b × (c + d)$. Then multiply out each piece with **mul_add**.\n:::",
-    "recap": "We proved $(a + b) × (c + d) = a × c + a × d + (b × c + b × d)$:\n\n- **add_mul** split the first bracket\n- **mul_add**, twice, multiplied out what was left"
-  },
-  "laws-9": {
-    "story": "The famous one: $(a + b)$ squared is $a$ squared, plus $2ab$, plus $b$ squared.\n\nYour own theorem, **add_mul_add**, multiplies out both brackets in one go. After that, it's tidying up.\n\n:::hint\n1. **add_mul_add** on the left.\n2. **mul_comm**: make $b × a$ into $a × b$, so the two middle pieces are the same.\n3. **two_mul** on the right side: $2 × (a × b)$ becomes $a × b + a × b$.\n4. Now both sides have the same pieces in different brackets. Move brackets with **add_assoc** until they match.\n:::\n\nRefresher: [[add_mul_add]]: $(a + b) × (c + d) = a × c + a × d + (b × c + b × d)$",
-    "recap": "We proved $(a + b)^2 = a^2 + 2ab + b^2$, from the laws alone:\n\n- **add_mul_add** multiplied out both brackets\n- **mul_comm** and **two_mul** made the middle pieces match\n- **add_assoc** lined up the brackets"
   },
   "rules-6": {
     "story": "You've used the laws all along. But why are they true? To find out, start from nothing.\n\nIn this world, a number is built from just two things: $0$, and **succ** (\"the next one\"). $succ 0$ is the number after $0$, which we call $1$. $succ (succ 0)$ is $2$, and so on.\n\nNothing else is known: not the laws, not even $1 + 1 = 2$. **rfl** can't do sums here. Everything comes from **rules**, which say what the symbols mean. The first says $1 = succ 0$.\n\n:::hint\nPlay the rule **one_eq_succ_zero** on the $1$. Then **rfl**.\n:::",

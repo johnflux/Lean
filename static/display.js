@@ -58,7 +58,8 @@ function lineUp(el, text, why) {
 // exponents (5 characters, brackets aside), one level: x ^ y ^ z stays as
 // it is. Where the pieces are comes from Lean's table; none, no change.
 function prettyPowers(html, table) {
-  if (!table?.text?.includes("^") || !table.pieces) return html;
+  // (already raised from its own parse: ownPowers, cards.js)
+  if (!table?.text?.includes("^") || !table.pieces || html.includes('class="pw-done"')) return html;
   const text = [...table.text], role = new Array(text.length).fill(0);  // 1 hide, 2 raise
   const powers = [];
   text.forEach((c, i) => {
