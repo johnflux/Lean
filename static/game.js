@@ -1564,11 +1564,21 @@ $("bigClose").addEventListener("click", () => unstage());
 // The Lean button (top right of Prove this): the goal as Lean printed it —
 // its assumptions, then ⊢ the goal, as in Lean's infoview — over the
 // board's drawing. Mostly for debugging.
+// Above it, the Lean being checked: the theorem as written (where the
+// infoview leaves things out: 10 + 5 = 3 is (10 + 5 : ZMod 12) = 3) and the
+// tactics the cards played so far.
 function rawGoal() {
-  const g = goal();
-  if (!g || S.result?.solved) return "";
+  const L = S.level, g = goal();
+  const tactics = [...(L.opening ? [L.opening] : []), ...(S.result?.tactics ?? [])];
+  const code = L.statement
+    ? [`theorem ${L.theorem ?? "level"}${L.binders ? ` ${L.binders}` : ""} : ${L.statement} := by`,
+      ...(tactics.length ? tactics : ["sorry"]).map((t) => t.split("\n").map((l) => `  ${l}`).join("\n"))].join("\n")
+    : "";
+  if (S.result?.solved) return code ? `${code}\n\n-- proved: no goals left` : "";
+  if (!g) return code;
   const hyps = g.hyps.map((h) => `${h.names.join(" ")} : ${h.lean ?? h.type}`);
-  return [...(g.case ? [`case ${g.case}`] : []), ...hyps, `⊢ ${g.lean ?? g.target}`].join("\n");
+  const state = [...(g.case ? [`case ${g.case}`] : []), ...hyps, `⊢ ${g.lean ?? g.target}`].join("\n");
+  return code ? `${code}\n\n-- the goal now:\n${state}` : state;
 }
 // Either way round: hovered, a preview of the other view (Lean's text over
 // the drawing, or the drawing back from under it); clicked, that view stays
