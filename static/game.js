@@ -1566,19 +1566,20 @@ $("bigClose").addEventListener("click", () => unstage());
 // board's drawing. Mostly for debugging.
 // Above it, the Lean being checked: the theorem as written (where the
 // infoview leaves things out: 10 + 5 = 3 is (10 + 5 : ZMod 12) = 3) and the
-// tactics the cards played so far.
+// tactics the cards played so far — exactly what Lean checks (server.py,
+// level_body: skip when there are none yet).
 function rawGoal() {
   const L = S.level, g = goal();
   const tactics = [...(L.opening ? [L.opening] : []), ...(S.result?.tactics ?? [])];
   const code = L.statement
-    ? [`theorem ${L.theorem ?? "level"}${L.binders ? ` ${L.binders}` : ""} : ${L.statement} := by`,
-      ...(tactics.length ? tactics : ["-- no moves yet: each card you play adds a line here"]).map((t) => t.split("\n").map((l) => `  ${l}`).join("\n"))].join("\n")
+    ? [`theorem level${L.binders ? ` ${L.binders}` : ""} : ${L.statement} := by`,
+      ...(tactics.length ? tactics : ["skip"]).map((t) => t.split("\n").map((l) => `  ${l}`).join("\n"))].join("\n")
     : "";
-  if (S.result?.solved) return code ? `${code}\n\n-- proved: no goals left` : "";
+  if (S.result?.solved) return code;
   if (!g) return code;
   const hyps = g.hyps.map((h) => `${h.names.join(" ")} : ${h.lean ?? h.type}`);
   const state = [...(g.case ? [`case ${g.case}`] : []), ...hyps, `⊢ ${g.lean ?? g.target}`].join("\n");
-  return code ? `${code}\n\n-- the goal now:\n${state}` : state;
+  return code ? `${code}\n\n${state}` : state;
 }
 // Either way round: hovered, a preview of the other view (Lean's text over
 // the drawing, or the drawing back from under it); clicked, that view stays
