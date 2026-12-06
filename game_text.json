@@ -39,6 +39,10 @@
       "Staircase World": {
         "symbol": "aₙ",
         "subtitle": "Sequences, step by step, and formulas for every step."
+      },
+      "Bridges World": {
+        "symbol": "•–•",
+        "subtitle": "Graphs: routes, handshakes, and Königsberg's seven bridges."
       }
     }
   },
