@@ -1572,7 +1572,7 @@ function rawGoal() {
   const tactics = [...(L.opening ? [L.opening] : []), ...(S.result?.tactics ?? [])];
   const code = L.statement
     ? [`theorem ${L.theorem ?? "level"}${L.binders ? ` ${L.binders}` : ""} : ${L.statement} := by`,
-      ...(tactics.length ? tactics : ["sorry"]).map((t) => t.split("\n").map((l) => `  ${l}`).join("\n"))].join("\n")
+      ...(tactics.length ? tactics : ["-- no moves yet: each card you play adds a line here"]).map((t) => t.split("\n").map((l) => `  ${l}`).join("\n"))].join("\n")
     : "";
   if (S.result?.solved) return code ? `${code}\n\n-- proved: no goals left` : "";
   if (!g) return code;
