@@ -3542,7 +3542,9 @@ function renderDots(L) {
   nav.dataset.key = key;
   // (a bonus level: a small star just after the level it branches off,
   // raised a little, off the line — and without a number of its own)
+  // (a bonus level's star only while you're on it: one at most)
   nav.replaceChildren(...levels.map((l, i) => {
+    if (l.bonus && l.id !== L.id) return null;
     const b = document.createElement("button");
     b.className = "level-dot" + (l.bonus ? " bonus" : "") + (l.id === L.id ? " here" : "") + (solved.has(l.id) ? " solved" : "");
     b.title = l.bonus ? `Bonus: ${l.title}` : `${l.n || i + 1}. ${l.title}`;
@@ -3550,7 +3552,7 @@ function renderDots(L) {
     if (l.id === L.id) b.setAttribute("aria-current", "page");
     else b.onclick = () => goToLevel(l.id);
     return b;
-  }));
+  }).filter(Boolean));
 }
 $("nextBtn").onclick = () => goToLevel(S.level.next);
 $("bonusBtns").onclick = (e) => { const b = e.target.closest("button[data-level]"); if (b) goToLevel(b.dataset.level); };
