@@ -140,7 +140,8 @@ def move_to_tactic(level, move):
     if card == "rfl":
         # Strict, like the Natural Number Game's: both sides must already match
         # as written. Plain `rfl` would compute, e.g. close a + 0 = a.
-        return "with_reducible rfl"
+        # (A strict level's won't even work out 2 + 2 = 4: lean/Laws.lean.)
+        return "same_sides" if level.get("strict") else "with_reducible rfl"
     if card == "symm":
         return "symm"
     if card == "exact":
@@ -273,6 +274,8 @@ def level_header(level):
 def level_body(level, tactics):
     if level.get("imported"):
         return gameimport.level_body(level["_level"], tactics)
+    # (A level's opening runs first, unseen: e.g. splitting A ∧ B into two goals.)
+    tactics = ([level["opening"]] if level.get("opening") else []) + list(tactics)
     body = "\n".join(f"  {t}" for t in tactics) or "  skip"
     return f"theorem level {level['binders']} : {level['statement']} := by\n{body}\n"
 

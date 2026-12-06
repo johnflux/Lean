@@ -1,4 +1,8 @@
 {
+  "laws-start": {
+    "story": "Why is $2 + 2 = 4$? Because numbers are counting: each one is one more than the last. Here **rfl** won't do the sum for you.\n\nProve it, and two facts about $0$ and $+ 1$ you'll need next.\n\n:::hint\n- $2 + 2 = 4$: write $4$, then $3$, then $2$ as one more, then **add_succ**.\n- $0 + a = a$: induction on $a$.\n- $a + 1 + b = a + b + 1$: induction on $b$.\n:::",
+    "recap": "You've proved **zero_add** ($0 + a = a$) and **succ_add** ($a + 1 + b = a + b + 1$). From now on they're cards."
+  },
   "laws-comm": {
     "story": "Is $a + b$ always the same as $b + a$? You've always assumed so. **Commutativity** says it is: order doesn't matter.\n\nProve that addition is commutative, for every $a$ and $b$.\n\n:::hint\n- Induction on $b$.\n- Base case: **add_zero**, then **zero_add**, then **rfl**.\n- Step: **add_succ**, then **succ_add**, then **rw** with **ih**, then **rfl**.\n:::",
     "recap": "Addition is commutative. From now on it's the card **add_comm**."

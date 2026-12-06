@@ -203,7 +203,7 @@ const CARDS = {
   rfl: {
     name: "rfl", title: "Finish", art: "■ = ■", kind: "finish", glowGoal: true,
     text: "Use when both sides are exactly the same.",
-    help: "Finishes the goal when its two sides are written exactly the same, like a + b = a + b. With ordinary numbers it also does plain sums, so 3 + 3 = 6 counts. It never does algebra for you: a + 0 = a needs a law or rule first.",
+    help: "Finishes the goal when its two sides are written exactly the same, like a + b = a + b. With ordinary numbers it usually does plain sums too, so 3 + 3 = 6 counts (unless the level says it won't). It never does algebra for you: a + 0 = a needs a law or rule first.",
     choices: null,
   },
   exact: {

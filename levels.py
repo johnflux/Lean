@@ -93,6 +93,9 @@ LAWS = {
                  "text": "Adding to 0 gives the same thing."},
     "succ_add": {"binders": "(a b : ℕ)", "statement": "(a + 1) + b = (a + b) + 1",
                  "text": "Adding one first or last, it's the same."},
+    "two_eq": {"binders": "", "statement": "2 = 1 + 1", "text": "2 is one more than 1."},
+    "three_eq": {"binders": "", "statement": "3 = 2 + 1", "text": "3 is one more than 2."},
+    "four_eq": {"binders": "", "statement": "4 = 3 + 1", "text": "4 is one more than 3."},
 }
 
 # ---------- worlds ----------
@@ -167,6 +170,21 @@ _SWAP_WORLD = [
 ]
 
 _LAWS_WORLD = [
+    {
+        # Three goals at once (the opening splits the ∧), and a strict rfl:
+        # it won't work out 2 + 2 = 4 by itself.
+        **NAT, "id": "laws-start", "title": "Two and two", "theorem": None,
+        "binders": "(a b : ℕ)", "statement": "2 + 2 = 4 ∧ 0 + a = a ∧ a + 1 + b = a + b + 1",
+        "opening": "refine ⟨?two_plus_two, ?zero_add, ?succ_add⟩", "strict": True,
+        "learn": "Numbers are counting: each is one more than the last. Induction proves something for every number.",
+        "hint": "2 + 2 = 4: write every number as one more than the last, then add_succ. "
+                "The others: induction, then add_zero or add_succ until ih fits.",
+        "cards": ["four_eq", "three_eq", "two_eq", "add_zero", "add_succ", "induction", "rw", "rfl"],
+        "solution": [L("four_eq"), L("three_eq"), L("two_eq"), L("add_succ", "1 + 1", "1"), RFL,
+                     IND("a"), L("add_zero", "0"), RFL, L("add_succ", "0", "a"), RW("ih"), RFL,
+                     IND("b"), L("add_zero", "a"), L("add_zero", "a + 1"), RFL,
+                     L("add_succ", "a + 1", "b"), L("add_succ", "a", "b"), RW("ih"), RFL],
+    },
     {
         **NAT, "id": "laws-comm", "title": "Commutativity", "theorem": None,
         "binders": "(a b : ℕ)", "statement": "a + b = b + a",

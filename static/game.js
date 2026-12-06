@@ -439,18 +439,18 @@ function render() {
   const places = [...S.done.map((d) => rank(d.case)), ...goals.map((g) => rank(g.case))].sort((x, y) => x - y);
   const placeOf = (c) => places.indexOf(rank(c)) + 1;
   // Finished goals: one compact line each — tick, which case, statement.
-  const shortCase = (c) => ({ zero: "0 case", succ: "next-number case" }[c] ?? (c ? `case ${c}` : `goal`));
+  const shortCase = (c) => caseName(c, { zero: "0 case", succ: "next-number case" }) || "goal";
   setHTML($("done"), total > 1 ? S.done.map((d) => `
-      <div class="done-goal" title="Finished" style="order:${rank(d.case)}">
+      <div class="done-goal" title="Finished" style="order:${placeOf(d.case)}">
         <span class="tick">✓</span><span class="done-label">${esc(shortCase(d.case))}</span>
         <span class="done-stmt">${prettyGlyphs(mathHTML(d.target, seqs, { tips: false }))}</span>
       </div>`).join("") : "");
-  $("active").style.order = goals[0] ? rank(goals[0].case) : 0;
+  $("active").style.order = goals[0] ? placeOf(goals[0].case) : 0;  // (CSS order: whole numbers only)
   setHTML($("goalCase"), goals[0] && (total > 1 || ["zero", "succ"].includes(goals[0].case)) ? caseLabel(goals[0], placeOf(goals[0].case), total) : "");
   // With several goals, the one your cards act on is framed.
   $("goal").classList.toggle("focused", total > 1);
   setHTML($("queue"), goals.slice(1).map((q, i) => `
-      <div class="next-goal" data-goal="${i + 2}" title="Work on this goal now" style="order:${rank(q.case)}">
+      <div class="next-goal" data-goal="${i + 2}" title="Work on this goal now" style="order:${placeOf(q.case)}">
         <div class="goal-case">${caseLabel(q, placeOf(q.case), total)}</div>
         <div class="goal-box next"${q.table?.target?.text ? ` data-lean="${esc(q.table.target.text)}"` : ""}>${prettyGlyphs(prettyPowers(mathHTML(q.target, seqs), q.table?.target), q.table?.target)}</div>
       </div>`).join(""));
@@ -483,16 +483,30 @@ const IH_TIP = "ih: the statement for n, which the next-number case may assume w
 function noteOrigins() {
   for (const g of S.result?.goals ?? []) {
     if (g.case && !(g.case in S.origins)) S.origins[g.case] = g.target;
-    // Each case's place in the goal list: the order it first appeared.
-    if (g.case && !(g.case in S.rank)) S.rank[g.case] = Object.keys(S.rank).length + 1;
+    // Each case's place in the goal list: the order it first appeared — but
+    // a case inside another (zero_add.zero, from induction on zero_add) sits
+    // just after its parent, not at the end.
+    if (g.case && !(g.case in S.rank)) {
+      const parent = g.case.slice(0, Math.max(0, g.case.lastIndexOf(".")));
+      const kids = Object.keys(S.rank).filter((c) => c.startsWith(parent + ".")).length;
+      S.rank[g.case] = parent in S.rank ? S.rank[parent] + (kids + 1) / 100 : Object.keys(S.rank).length + 1;
+    }
   }
+}
+
+// A case's name, in words: induction's zero and succ as `words` says
+// (inside a named goal: "zero_add · the 0 case"), any other as "case x".
+function caseName(c, words) {
+  if (!c) return "";
+  const i = c.lastIndexOf("."), last = c.slice(i + 1), parent = i < 0 ? "" : c.slice(0, i);
+  if (!(last in words)) return `case ${c}`;
+  return parent ? `${parent} · ${words[last]}` : words[last];
 }
 
 // What each box is: "Goal 1 of 2 · the 0 case". Induction names its cases
 // zero and succ.
 function caseLabel(g, k, total) {
-  const name = { zero: "the 0 case", succ: "the next-number case — you may assume it for n (ih)" }[g.case]
-    ?? (g.case ? `case ${esc(g.case)}` : "");
+  const name = esc(caseName(g.case, { zero: "the 0 case", succ: "the next-number case — you may assume it for n (ih)" }));
   if (total === 1) return name ? name.charAt(0).toUpperCase() + name.slice(1) : "";
   return `<span class="goal-num">Goal ${k} of ${total}</span>${name ? ` · ${name}` : ""}`;
 }
@@ -3383,6 +3397,7 @@ $("replayBtn").onclick = async () => {
   S.sel = -1;
   S.active = null;
   S.result = await check([]);
+  noteOrigins();
   render();
 };
 
@@ -3658,6 +3673,7 @@ const loading = (() => {
       body: JSON.stringify({ level: LEVEL_ID }) }).catch(() => {});
   }
   S.result = await check([]);
+  noteOrigins();
   S.start = S.result.goals?.[0]?.target;
   S.startHyps = S.result.goals?.[0]?.hyps ?? [];
   render();
