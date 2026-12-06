@@ -1013,25 +1013,21 @@ body.pad input.pad-on { outline-offset: 0; }
 .lean-raw:hover { opacity: 1; color: var(--enemy); }
 .lean-raw:focus { outline: none; }  /* (no box left round it after a click) */
 .lean-raw.on { opacity: 1; color: var(--enemy); }
-.goal-raw { position: absolute; left: 10px; right: 10px; z-index: 5; margin: 0; padding: 10px 12px; box-sizing: border-box;
-  display: flex; flex-direction: column; gap: 10px;
+.goal-raw { position: absolute; left: 10px; right: 10px; z-index: 5; margin: 0; padding: 0; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 1.45em;
   background: var(--panel); color: var(--text); font: 14px/1.45 ui-monospace, Menlo, monospace;
   user-select: text; pointer-events: none; }
 .goal-raw[hidden] { display: none; }
 .goal-raw.stuck { pointer-events: auto; }
 .goal-raw pre { margin: 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
-/* what we send, and what Lean sends back (as its infoview shows it): a
-   box each, headed, each scrolling on its own (the reply keeps at least
-   40% of the height); ours plainer, Lean's in its blue */
-.raw-sent, .raw-reply { min-height: 0; display: flex; flex-direction: column; border-radius: 8px; }
-.raw-sent { flex: 0 1 auto; border: 1px solid #ffffff26; background: #ffffff08; }
-.raw-sent[hidden] { display: none; }
-.raw-reply { flex: 1 0 40%; border: 1px solid #7cc4f544; background: #0b1524; }
-.raw-head { flex: none; padding: 5px 10px; border-bottom: 1px solid #7cc4f533; color: var(--enemy);
-  font: bold 12px ui-monospace, Menlo, monospace; letter-spacing: .5px; }
-.raw-sent .raw-head { border-bottom-color: #ffffff1a; color: var(--dim); }
-.raw-code { flex: 0 1 auto; min-height: 2.9em; overflow: auto; padding: 8px 10px; }
-.raw-goals { flex: 1; min-height: 0; overflow: auto; padding: 8px 10px; }
+/* what we send, then what Lean sends back (a line in Lean's blue, then
+   its goals): one box, each half scrolling on its own (the reply keeps at
+   least 40% of the height) */
+.raw-code { flex: 0 1 auto; min-height: 2.9em; overflow: auto; }
+.raw-code[hidden] { display: none; }
+.raw-reply { flex: 1 0 40%; min-height: 0; display: flex; flex-direction: column; }
+.raw-head { flex: none; color: var(--enemy); }
+.raw-goals { flex: 1; min-height: 0; overflow: auto; }
 .raw-goals:empty { display: none; }
 
 /* Our own story text (storyHTML): hints and examples folded shut, a click
