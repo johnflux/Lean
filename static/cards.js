@@ -187,11 +187,8 @@ function lemmaCard(info) {
     title: { rule: "Rule", law: "Law" }[info.kind] ?? "Theorem",
     art: stmt,
     text: info.text,
-    help: info.kind === "rule"
-      ? `A rule: true by definition. It says ${stmt}. Wherever one side appears in the goal, you can swap it for the other side.`
-      : info.kind === "law"
-      ? `A law of arithmetic: ${stmt}, whatever the letters stand for. Wherever one side's pattern appears in the goal, you can swap it for the other side. A letter can stand for a whole chunk: a + b = b + a turns (x × y) + 3 into 3 + (x × y).`
-      : `A theorem you proved yourself: ${stmt}. It works just like a rule: wherever one side appears in the goal, swap it for the other.`,
+    // (its own line says what it means; how swapping works the cards show)
+    help: info.text || (info.kind === "rule" ? "True by definition." : info.kind === "law" ? "A law of arithmetic." : "A theorem you proved."),
     kind: info.kind,
     source: { rule: "Definition", law: "Law" }[info.kind] ?? "Theorem",
     small: true,
@@ -623,7 +620,31 @@ const TIPS = {
   ".Nonempty": "S.Nonempty means the set S has at least one element.\nEquivalent to: ⟦∃ x, x ∈ S⟧\nExample: {1, 2}.Nonempty\n⟦1⟧ is in it.\nExample: {x : ℝ | x ^ 2 = 2}.Nonempty\nSome real number squares to ⟦2⟧ (⟦√2⟧ does).",
   Type: "Type means \"a kind of thing\": ℕ, ℝ and Bool are all types. Saying ⟦A : Type⟧ means ⟦A⟧ is some kind of thing — but not which.\nExample: ℕ : Type\nThe natural numbers are a type; ⟦5 : ℕ⟧ is one of its things.\nExample: Ω : Type\nSome kind of thing called ⟦Ω⟧ (points, say). The proof must work whatever it is.\nExample: Point : Type u_1\nThe same; ⟦u_1⟧ is a size level you can ignore.",
   Empty: "Empty: a type with no elements at all — you can never make one. So having one is like having False: from it, anything follows.\nExample: e : Empty ⊢ 0 = 1\nHaving ⟦e⟧ is impossible, so even this follows.\nExample: Nonempty Empty\nFalse: there's nothing in it.",
+  // Lean's names for the later worlds' things, said in a line
+  ".Adj": "G.Adj u v: a road joins u and v.",
+  ".Reachable": "G.Reachable a b: you can get from a to b, one road after another.",
+  ".Walk": "G.Walk a b: a route from a to b, as a list of roads.",
+  ".degree": "G.degree v: how many roads meet at v.",
+  ".edgeFinset": "G.edgeFinset: all the roads of the map. Its .card is how many.",
+  ".neighborSet": "G.neighborSet v: the places one road away from v. Its .ncard is how many.",
+  ".card": "S.card: how many things are in S.",
+  ".ncard": "S.ncard: how many things are in S.",
+  SimpleGraph: "SimpleGraph V: a map of places V and roads between them, with no road from a place to itself and at most one road between two places.",
+  Dart: "A dart is a road with a direction: one end picked as its start.",
+  Option: "Option X: everything in X, plus one extra thing, none.\nExample: some 3, none : Option ℕ",
+  none: "none: the one extra thing in Option X.",
+  some: "some x: x, seen as a thing in Option X.",
+  "Sum.inl": "Sum.inl x: x, from the left-hand X in X ⊕ Y.",
+  "Sum.inr": "Sum.inr y: y, from the right-hand Y in X ⊕ Y.",
+  "⊕": "X ⊕ Y: a thing from X or a thing from Y, labelled with which (Sum.inl or Sum.inr).",
+  "Nat.pair": "Nat.pair a b: one whole number standing for the pair (a, b), counting round the squares.",
+  "Nat.unpair": "Nat.unpair n: the pair Nat.pair turned into n, got back.",
+  Matrix: "Matrix: a grid of numbers. !![a, b; c, d] has rows a, b and c, d.",
+  Bool: "Bool: true or false.",
 };
+// (the names above that are words: matched in the maths as words)
+const NOTATION_WORDS = ["SimpleGraph", "Dart", "Option", "none", "some", "Sum.inl", "Sum.inr", "Nat.pair", "Nat.unpair", "Matrix", "Bool"];
+const NOTATION_FIELDS = [".Adj", ".Reachable", ".Walk", ".degree", ".edgeFinset", ".neighborSet", ".card", ".ncard"];
 
 // Every variable is one colour (--var in style.css), told apart by its
 // letter as in printed maths: colour is kept for meaning (the goal, ∧, the
@@ -687,7 +708,8 @@ function decorate(html, tips, prose = false) {
   // (the connectives are spaced by how loosely they bind: ↔ widest)
   const tip = (sym, key = sym) => tips ? `<span class="sym${CONN[sym] ? ` conn ${CONN[sym]}` : ""}" data-tip="${attr(TIPS[key])}">${sym}</span>` : sym;
   // One pass over each text part, so nothing already decorated is touched again.
-  const base = /(?<![\p{L}\p{N}_'.])Nonempty(?![\p{L}\p{N}_'])|\.Nonempty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Empty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Type(?![\p{L}\p{N}_'])|ℕ → ℝ|succ(?=\s)|\b(?:max|min)(?=\s)| → | · | : | = |&lt;|&gt;|(?<![\p{L}\p{N}_'.])\d+(?:\.\d+)?(?![\p{L}\p{N}_'])|[∀∃∞≥≤|∣≡∧∨¬↔≠∈∉⊆√π∑∫∘•⇒⇔⊢↑⌊⌋⌈⌉]|(?<![\p{L}\p{N}_'⬝])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/gu; // (not the ᵥ of ⬝ᵥ)
+  const base = new RegExp(`(?<![\\p{L}\\p{N}_'.])(?:${NOTATION_WORDS.map(reEsc).join("|")})(?![\\p{L}\\p{N}_'.])|(?:${NOTATION_FIELDS.map(reEsc).join("|")})(?![\\p{L}\\p{N}_'])|`
+    + /(?<![\p{L}\p{N}_'.])Nonempty(?![\p{L}\p{N}_'])|\.Nonempty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Empty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Type(?![\p{L}\p{N}_'])|ℕ → ℝ|succ(?=\s)|\b(?:max|min)(?=\s)| → | · | : | = |&lt;|&gt;|(?<![\p{L}\p{N}_'.])\d+(?:\.\d+)?(?![\p{L}\p{N}_'])|[∀∃∞≥≤|∣≡∧∨¬↔≠∈∉⊆√π∑∫∘•⇒⇔⊢↑⌊⌋⌈⌉⊕]|(?<![\p{L}\p{N}_'⬝])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/u.source, "gu"); // (not the ᵥ of ⬝ᵥ)
   // (and the board's objects with longer names, xs : List ℕ: variables too)
   const longer = [...objectNames].filter((n) => n.length > 1).map(reEsc).join("|");
   const defs = tips && !prose ? [...defDocs.keys()].sort((a, b) => b.length - a.length).map(reEsc).join("|") : "";
@@ -705,6 +727,8 @@ function decorate(html, tips, prose = false) {
         const ty = tips && typeOfToken?.(m);
         return ty ? `<span class="sym" data-tip="${attr(ty)}">${m}</span>` : m;
       }
+      // ("some" and "none" are words in prose)
+      if (NOTATION_WORDS.includes(m) || NOTATION_FIELDS.includes(m)) return prose && /^[a-z]/.test(m) ? m : tip(m);
       if (m === "Nonempty" || m === ".Nonempty" || m === "Empty" || m === "Type") return tip(m);
       if (m === "ℕ → ℝ") return tip(m);
       if (m === "succ") return tip(m);
@@ -715,7 +739,7 @@ function decorate(html, tips, prose = false) {
       if (m === " = ") return ' <span class="eq">=</span> '; // so rfl & co. can light it up
       if (m === "&lt;") return tip(m, "<");
       if (m === "&gt;") return tip(m, ">");
-      if ("∀∃∞≥≤|∣≡∧∨¬↔≠∈∉⊆√π∑∫∘•⇒⇔⊢↑".includes(m)) return tip(m);
+      if ("∀∃∞≥≤|∣≡∧∨¬↔≠∈∉⊆√π∑∫∘•⇒⇔⊢↑⊕".includes(m)) return tip(m);
       if (m === "⌊" || m === "⌋") return tip(m, "⌊");
       if (m === "⌈" || m === "⌉") return tip(m, "⌈");
       if (m === "max" || m === "min") return tip(m);

@@ -9,6 +9,7 @@ Level fields:
   theorem   — name the result is saved under (None for a plain exercise)
   binders, statement — the Lean statement
   learn     — the one idea this level teaches (shown at the top)
+  notes     — {name: a few words} saying what a fact or object is, shown beside it
   hint
   cards     — the cards dealt (reusable): tactic names, rule names, theorem names
   solution  — a winning sequence of moves (tests use it; it is also the
@@ -93,10 +94,10 @@ LAWS = {
                  "text": "Adding to 0 gives the same thing."},
     "succ_add": {"binders": "(a b : ℕ)", "statement": "(a + 1) + b = (a + b) + 1",
                  "text": "Adding one first or last, it's the same."},
-    "one_eq": {"binders": "", "statement": "1 = 0 + 1", "text": "1 is one more than 0."},
-    "two_eq": {"binders": "", "statement": "2 = 1 + 1", "text": "2 is one more than 1."},
-    "three_eq": {"binders": "", "statement": "3 = 2 + 1", "text": "3 is one more than 2."},
-    "four_eq": {"binders": "", "statement": "4 = 3 + 1", "text": "4 is one more than 3."},
+    "one_eq": {"binders": "", "statement": "1 = 0 + 1", "text": "We define 1 as the number that comes after 0."},
+    "two_eq": {"binders": "", "statement": "2 = 1 + 1", "text": "We define 2 as the number that comes after 1."},
+    "three_eq": {"binders": "", "statement": "3 = 2 + 1", "text": "We define 3 as the number that comes after 2."},
+    "four_eq": {"binders": "", "statement": "4 = 3 + 1", "text": "We define 4 as the number that comes after 3."},
     "succ_mul": {"binders": "(a b : ℕ)", "statement": "(a + 1) * b = a * b + b",
                  "text": "One more lot of b is b more."},
     "one_mul": {"binders": "(a : ℕ)", "statement": "1 * a = a", "text": "One lot of a is a."},
@@ -1396,6 +1397,36 @@ for _k, (_world, _number, _lvl, _total, _parent) in enumerate(_ALL):
         THEOREMS.setdefault(_lvl["theorem"], []).append(
             {"binders": _lvl["binders"], "statement": _lvl["statement"], "position": _k, "level": _lvl["id"],
              "base": base(_lvl)})
+
+# What the named facts and objects are, in a few words, shown beside them
+# (a level's own "notes" win). By world, for names a world always uses the
+# same way, then by level.
+_WORLD_NOTES = {
+    "Machine World": {"hf": "f's rule", "hg": "g's rule"},
+    "Staircase World": {"h0": "the first step", "h1": "the second step", "hs": "the rule for the next step"},
+    "Bridges World": {"G": "the map: places and roads", "V": "the places"},
+}
+_KONIGSBERG = {"bridge": "bridge i: its two ends", "hb": "where each bridge goes", "deg": "bridges at each place",
+                  "hdeg": "deg v counts bridges at v"}
+_LEVEL_NOTES = {
+    "machine-7": {"hf": "f never gives two inputs one output", "hg": "nor does g"},
+    "machine-8": {"hf": "f pairs inputs and outputs perfectly", "hg": "so does g"},
+    "bridges-2": {"hab": "a road a–b", "hbc": "a road b–c", "hcd": "a road c–d", "hae": "a road a–e"},
+    "bridges-2b": {"side": "which side of the river", "h_edge": "no road crosses the river",
+                   "ha": "a is on one side", "hb": "b is on the other"},
+    "bridges-3": {"h1": "a route u to v", "h2": "a route v to w"},
+    "bridges-6": {"ins": "times you arrive", "outs": "times you leave", "deg": "roads at the place",
+                  "hpass": "you leave as often as you arrive", "hdeg": "deg counts both"},
+    "bridges-7": _KONIGSBERG,
+    "bridges-8": {**_KONIGSBERG, "Trail": "a walk crossing each bridge once", "pairing": "only its two ends can be odd"},
+    "bridges-8b": {**_KONIGSBERG, "Circuit": "a round trip crossing each bridge once", "all_even": "a round trip makes every place even"},
+    "bridges-8c": {**_KONIGSBERG, "deg'": "deg' i v: bridges at v once bridge i is gone", "hdeg'": "what deg' counts"},
+    "stair-6b": {"T": "the triangle numbers"},
+}
+for _k, _l in LEVELS.items():
+    _n = {**_WORLD_NOTES.get(_l["world"], {}), **_LEVEL_NOTES.get(_k, {}), **_l.get("notes", {})}
+    if _n:
+        _l["notes"] = _n
 
 
 

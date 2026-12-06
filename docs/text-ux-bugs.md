@@ -5,10 +5,14 @@ places where something the player may need was lost. Each wants a UI fix rather
 than more words.
 
 ## Facts and names on the board
+Done: levels have `notes` (levels.py _WORLD_NOTES / _LEVEL_NOTES), a few words shown beside a fact or object.
+
 - A card that adds a fact under a name (h2, h') should show that name on the board, not say it in help (Order: Multiply, Add or take away; Bridges: Follow the route).
 - Named facts need labels or tips saying what they are: hf as the machine's rule (machine-1), h0/hs as start and step (stair-1), side/h_edge (bridges-2b), ins/outs/deg (bridges-6), all_even (bridges-8b), deg' (bridges-8c).
 
 ## Notation tips
+Done: hover tips for G.Adj, .Reachable, .Walk, .degree, .edgeFinset, .neighborSet, .card, .ncard, SimpleGraph, Dart, Option, none, some, Sum.inl, Sum.inr, ⊕, Nat.pair, Nat.unpair, Matrix, Bool (cards.js TIPS). Still open: `f 3`, whole-number division.
+
 - G.Adj u v as "a road joins u and v" (bridges-1); SimpleGraph means no loops or double roads (bridges-1c); G.Walk, Dart, neighborSet ncard as degree (bridges-3, -4, -5d); Trail, pairing (bridges-8).
 - • is number times vector, giving a vector (vector-2, Stretch); ![x, y] notation (Add coordinates); !![a, b; c, d] as rows (vector-9c).
 - f 3 is Lean's f(3) (Run the machine).

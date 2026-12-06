@@ -293,6 +293,9 @@ function render() {
   objectNames = new Set(hyps.filter(isObject).flatMap((h) => h.names));
   vecTypes = new Set(hyps.flatMap((h) => h.type.match(/^(?:VectorSpace|Module) \S+ (\S+)$/)?.[1] ?? []));
   vecNames = new Set(hyps.filter((h) => isVecType(h.type)).flatMap((h) => h.names));
+  // What a fact or object is, in a few words, when the level says (notes:
+  // hf → "the machine's rule"): a quiet label after it.
+  const noteOf = (n) => (L.notes?.[n] ? `<span class="fact-note">${esc(L.notes[n])}</span>` : "");
   // Facts: purple name tag, then the statement.
   // Sequences (ℕ → ℝ) print with subscripts: a n → aₙ.
   // (and, on a level of sequences — Staircase World's, of whole numbers — ℕ → ℕ)
@@ -318,9 +321,9 @@ function render() {
   const leanAttr = (n) => (g?.table?.hyps?.[n]?.text ? ` data-lean="${esc(g.table.hyps[n].text)}"` : "");
   const chip = (n, t, cls = "") => n === "ih"
     ? `<span class="chip assumed ${cls}" data-name="ih"><span class="name sym" data-tip="${esc(IH_TIP)}">ih</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span class="stmt"${leanAttr(n)}>${said(n, t)}</span><span class="assumed-tag">assumed</span></span>`
-    : `<span class="chip ${cls}" data-name="${esc(n)}"><span class="name">${esc(n)}</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span class="stmt"${leanAttr(n)}>${said(n, t)}</span></span>`;
+    : `<span class="chip ${cls}" data-name="${esc(n)}"><span class="name">${esc(n)}</span><span class="colon sym" data-tip="${esc(TIPS[":"])}">:</span><span class="stmt"${leanAttr(n)}>${said(n, t)}</span>${noteOf(n)}</span>`;
   // Numbers: the name (in its colour), with a fainter blue ": ℕ".
-  const num = (n, t) => `<span class="chip num${t == null ? " grouped" : ""}" data-name="${esc(n)}"><b>${mathHTML(n)}</b>${t == null ? "" : `<span class="type"> : ${prettyGlyphs(mathHTML(t))}</span>`}</span>`;
+  const num = (n, t) => `<span class="chip num${t == null ? " grouped" : ""}" data-name="${esc(n)}"><b>${mathHTML(n)}</b>${t == null ? "" : `<span class="type"> : ${prettyGlyphs(mathHTML(t))}</span>`}${noteOf(n)}</span>`;
   // The header names the whole statement, as maths: "Prove lim 1/n = 0".
   // (An imported level says in words what to prove, when its authors wrote
   // that; then — or if the statement is long — the header doesn't repeat
