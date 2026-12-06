@@ -184,14 +184,18 @@ const CARDS = {
     text: "Replace something with what a fact says it equals.",
     help: "A fact like h : y = x + 1 says two things are equal, so wherever y appears in the goal you can write x + 1 instead (or the other way round: ← h). Every copy changes at once.",
     pickTitle: "Rewrite which way?", usesFacts: true,
-    // Every equality fact, both ways round.
+    // Every equality fact, both ways round: in the goal, and in any other
+    // fact the side it swaps out appears in (rw [h1] at h2).
     choices: (goal) =>
       goal.hyps.filter(isEquality).flatMap((h) => {
         const [lhs, rhs] = rewriteSides(h.type);
-        return h.names.flatMap((n) => [
-          { tag: n, fact: n, from: lhs, label: `${lhs} → ${rhs}`, move: { card: "rw", hyp: n } },
-          { tag: `← ${n}`, fact: n, from: rhs, label: `${rhs} → ${lhs}`, move: { card: "rw", hyp: n, reverse: true } },
-        ]);
+        const inFacts = (from) => goal.hyps.filter((o) => o !== h && !isThing(o) && inText(from, o.type)).flatMap((o) => o.names);
+        return h.names.flatMap((n) => [[lhs, rhs, false], [rhs, lhs, true]].flatMap(([from, to, reverse]) => {
+          const tag = reverse ? `← ${n}` : n;
+          const move = { card: "rw", hyp: n, ...(reverse ? { reverse: true } : {}) };
+          return [{ tag, fact: n, from, label: `${from} → ${to}`, move },
+            ...inFacts(from).map((at) => ({ tag, fact: n, from, at, label: `${from} → ${to}`, move: { ...move, at } }))];
+        }));
       }),
   },
   rfl: {
@@ -248,6 +252,7 @@ CARDS.rw.why = (g, move) => {
   const sides = h && rewriteSides(h.type);
   if (!sides) return null;
   const [from, to] = move.reverse ? [sides[1], sides[0]] : sides;
+  if (move.at) return null;
   if (inText(from, g.target)) return null;
   const back = inText(to, g.target) ? ["There's no", from, "in the goal to swap. There is a", to, ": click the fact again to use it the other way round."]
     : ["There's no", from, "in the goal to swap."];

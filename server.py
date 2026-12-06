@@ -149,7 +149,9 @@ def move_to_tactic(level, move):
     if card == "rw":
         # `rewrite` rather than `rw`: core `rw` tries rfl afterwards and would
         # close goals by itself, making the rfl card pointless.
-        return f"rewrite [{arrow}{hyp_name(move)}]"
+        # (at h2: in that fact instead of the goal)
+        at = f" at {hyp_name(move, 'at')}" if move.get("at") else ""
+        return f"rewrite [{arrow}{hyp_name(move)}]{at}"
     if card == "intro":
         # Names come from the goal (∀ ε > 0 → ε hε); each must be a plain name.
         names = move.get("names")
