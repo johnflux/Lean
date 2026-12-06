@@ -139,7 +139,7 @@ function clockNumbers(table) {
 }
 function prettyGlyphs(html, table) {
   const clocks = clockNumbers(table);
-  if (!clocks && !/=&gt;|!\[|↑|Real\.|∑|SeqLim|TendsTo|∫|partial[XY]|deriv|dot|cross|divergence|curl|gradient|length|var vec|Vec|Fin 3|ZMod|Function\.|class="def/.test(html)) return html;
+  if (!clocks && !/=&gt;|!\[|↑|Real\.|∑|SeqLim|TendsTo|∫|partial[XY]|deriv|dot|cross|divergence|curl|gradient|length|var vec|Vec|Fin [23]|⬝ᵥ|ZMod|Function\.|class="def/.test(html)) return html;
   // (worked on in a document of its own, thrown away after: the Ranges used
   // here would otherwise live on in the page's, each one updated on every
   // change to the page until it's collected — slower and slower)
@@ -303,11 +303,14 @@ function prettyGlyphs(html, table) {
     }
   }
   // (fun a b => e as a b ↦ e
-  // The game's Vec — Fin 3 → ℝ, three real coordinates — as ℝ³, its usual name.
-  for (const m of text.matchAll(/(?<![\w.'])(?:VectorCalculus\.)?Vec(?![\w'.])|(?<![\w.'])Fin 3 → ℝ(?![\w'³ ]| →)/g)) {
-    glyph(m.index, "ℝ³");
+  // The game's Vec — Fin 3 → ℝ, three real coordinates — as ℝ³, its usual
+  // name (and Fin 2 → ℝ, the plane's vectors, as ℝ²).
+  for (const m of text.matchAll(/(?<![\w.'])(?:VectorCalculus\.)?Vec(?![\w'.])|(?<![\w.'])Fin ([23]) → ℝ(?![\w'²³ ]| →)/g)) {
+    glyph(m.index, m[1] === "2" ? "ℝ²" : "ℝ³");
     for (let k = 1; k < m[0].length; k++) hide(m.index + k);
   }
+  // Mathlib's dot product, u ⬝ᵥ v (the ᵥ: for vectors, not matrices), as u · v
+  for (const m of text.matchAll(/⬝ᵥ/g)) { glyph(m.index, "·"); hide(m.index + 1); }
   // Function.Injective f as Injective f (and Surjective, Bijective): the
   // namespace is Lean's filing, not part of the idea
   for (const m of text.matchAll(/(?<![\w.'])Function\.(?=(?:Injective|Surjective|Bijective)(?![\w'.]))/g))

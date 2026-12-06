@@ -573,6 +573,7 @@ const TIPS = {
   "ℕ": "ℕ: the whole numbers.\nExample: 0, 1, 2, 3, …\nExample: n : ℕ\n⟦n⟧ is a whole number: never negative, never a fraction.",
   "![": "![a, b, c] is a vector written out by its coordinates — Lean's way of writing one.\nExample: ![1, 2, 3] : ℝ³\nThe point ⟦1⟧ along, ⟦2⟧ across, ⟦3⟧ up.\nExample: ![x, y, z] 0 = x\nIts first coordinate: Lean counts from ⟦0⟧.",
   "[ ]": "These square brackets aren't Lean's: the board draws them, faintly, to mark off the function ∇·, ∇× or ∇ is given (they take a function, not a number), so it's plain where it ends.\nExample: ∇·[F](p)\nThe divergence of ⟦F⟧, at the point ⟦p⟧ — in Lean, divergence F p.",
+  "ℝ²": "ℝ²: arrows (or points) in the plane — two real coordinates, x and y. Lean calls it Fin 2 → ℝ: a real number for each of the coordinates 0 and 1.\nExample: ![1, 2] : ℝ²\n⟦1⟧ along, ⟦2⟧ up.\nExample: u 0\nThe first coordinate of ⟦u⟧: Lean counts from ⟦0⟧.",
   "ℝ³": "ℝ³: points (or arrows) in 3D space — three real coordinates, x, y and z. In this game Lean calls it Vec.\nExample: ![1, 2, 3] : ℝ³\nThe point ⟦1⟧ along, ⟦2⟧ across, ⟦3⟧ up.\nExample: p₀\nThe first coordinate of ⟦p⟧: its ⟦x⟧.",
   "ℝ": "ℝ: the real numbers — any point on the number line.\nExample: 1/2, −3, π, √2\nExample: x : ℝ\n⟦x⟧ can be any point on the number line.",
   succ: "succ n: the number after n.\nExample: succ 2 = 3\nThe number after ⟦2⟧ is ⟦3⟧.\nExample: succ 0 = 1",
@@ -686,7 +687,7 @@ function decorate(html, tips, prose = false) {
   // (the connectives are spaced by how loosely they bind: ↔ widest)
   const tip = (sym, key = sym) => tips ? `<span class="sym${CONN[sym] ? ` conn ${CONN[sym]}` : ""}" data-tip="${attr(TIPS[key])}">${sym}</span>` : sym;
   // One pass over each text part, so nothing already decorated is touched again.
-  const base = /(?<![\p{L}\p{N}_'.])Nonempty(?![\p{L}\p{N}_'])|\.Nonempty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Empty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Type(?![\p{L}\p{N}_'])|ℕ → ℝ|succ(?=\s)|\b(?:max|min)(?=\s)| → | · | : | = |&lt;|&gt;|(?<![\p{L}\p{N}_'.])\d+(?:\.\d+)?(?![\p{L}\p{N}_'])|[∀∃∞≥≤|∣≡∧∨¬↔≠∈∉⊆√π∑∫∘•⇒⇔⊢↑⌊⌋⌈⌉]|(?<![\p{L}\p{N}_'])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/gu;
+  const base = /(?<![\p{L}\p{N}_'.])Nonempty(?![\p{L}\p{N}_'])|\.Nonempty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Empty(?![\p{L}\p{N}_'])|(?<![\p{L}\p{N}_'.])Type(?![\p{L}\p{N}_'])|ℕ → ℝ|succ(?=\s)|\b(?:max|min)(?=\s)| → | · | : | = |&lt;|&gt;|(?<![\p{L}\p{N}_'.])\d+(?:\.\d+)?(?![\p{L}\p{N}_'])|[∀∃∞≥≤|∣≡∧∨¬↔≠∈∉⊆√π∑∫∘•⇒⇔⊢↑⌊⌋⌈⌉]|(?<![\p{L}\p{N}_'⬝])\p{L}[₀-₉0-9']*(?![\p{L}\p{N}_'])/gu; // (not the ᵥ of ⬝ᵥ)
   // (and the board's objects with longer names, xs : List ℕ: variables too)
   const longer = [...objectNames].filter((n) => n.length > 1).map(reEsc).join("|");
   const defs = tips && !prose ? [...defDocs.keys()].sort((a, b) => b.length - a.length).map(reEsc).join("|") : "";

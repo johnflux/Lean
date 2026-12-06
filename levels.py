@@ -1303,7 +1303,7 @@ for _lvl in _LIMITS_WORLD:
             _card["reuse"] = True
 
 # (worlds in files of their own: worlds/)
-from worlds import bridges, hotel, machine, order, staircase  # noqa: E402
+from worlds import bridges, hotel, machine, order, staircase, vector  # noqa: E402
 
 _WORLDS = [(w, lv) for w, lv in [
     ("Laws World", _LAWS_WORLD),
@@ -1314,17 +1314,20 @@ _WORLDS = [(w, lv) for w, lv in [
     ("Order World", order.WORLD),
     ("Staircase World", staircase.WORLD),
     ("Bridges World", bridges.WORLD),
+    ("Vector World", vector.WORLD),
     ("Limits World", _LIMITS_WORLD),
 ] if lv]
 
 # What each world builds on, for the map: Parity and Order both branch off
 # Laws World; Clockwork follows Parity. Functions (Machine) follow Parity,
 # and infinity (Hotel) needs functions; sequences (Staircase) need ordering
-# and induction; limits are inequalities all the way down. Graphs (Bridges)
-# turn on parity: odd places come in pairs.
+# and induction; vectors lean on ordering (lengths are never negative);
+# limits are inequalities all the way down. Graphs (Bridges) turn on parity:
+# odd places come in pairs.
 WORLD_DEPS = {"Parity World": ["Laws World"], "Clockwork World": ["Parity World"], "Limits World": ["Order World"],
               "Machine World": ["Parity World"], "Hotel World": ["Machine World"], "Order World": ["Laws World"],
-              "Staircase World": ["Order World", "Parity World"], "Bridges World": ["Parity World"]}
+              "Staircase World": ["Order World", "Parity World"], "Bridges World": ["Parity World"],
+              "Vector World": ["Order World"]}
 WORLD_DEPS = {w: [a for a in after if any(a == x for x, _ in _WORLDS)]
               for w, after in WORLD_DEPS.items() if any(w == x for x, _ in _WORLDS)}
 
@@ -1338,6 +1341,7 @@ WORLD_BLURBS = {
     "Order World": "Proving one thing is bigger than another: what you can do to both sides, when it flips, and why a square is never negative.",
     "Staircase World": "Sequences built a step at a time, and formulas for every step at once: powers of 2, odd numbers that make squares, and 1 + 2 + … + n.",
     "Bridges World": "Places joined by roads: routes, handshakes, why odd places come in pairs, and the seven bridges of Königsberg that no walk can cross once each.",
+    "Vector World": "Arrows in the plane: adding them, stretching them, a product that gives a number, right angles, and Pythagoras.",
     "Limits World": "Real numbers: distance, what it means to get as close as you like, and why a sequence can't head for two places at once.",
 }
 
