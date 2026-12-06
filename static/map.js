@@ -407,7 +407,7 @@ function openPanel(worldId) {
   const gold = main.reduce((t, l) => t + (solved.has(l.id) ? stars[l.id] || 0 : 0), 0);
   const blue = w.levels.filter((l) => l.bonus && solved.has(l.id)).length;
   $("panelProgress").textContent = `${s.done} of ${s.n} levels solved` + (gold ? ` · ${gold} ★` : "")
-    + (blue ? ` · ${blue} bonus` : "") + (s.broken ? ` · ${s.broken} can't run here` : "");
+    + (blue ? ` · ${Math.round(100 * blue / w.levels.filter((l) => l.bonus).length)}% bonus` : "") + (s.broken ? ` · ${s.broken} can't run here` : "");
   const pb = $("panelPlay");
   pb.classList.toggle("hidden", !next);
   if (next) {
