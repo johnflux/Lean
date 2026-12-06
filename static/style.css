@@ -1170,7 +1170,9 @@ body.fact-dragging, body.fact-dragging * { cursor: grabbing !important; user-sel
 /* A law's places in the goal: a dot under each one's operator (a line under
    one with none); the aimed one bright, its two sides coloured as the law's
    letters are in the label above the card. Under the goal, what it'd leave. */
-#active { position: relative; }
+/* (room to breathe: the goal centred in at least this much height, less on a
+   short screen, where the hand needs it) */
+#active { position: relative; display: flex; flex-direction: column; justify-content: center; min-height: min(160px, 18vh); }
 #placeMarks { position: absolute; inset: 0; pointer-events: none; }
 .place-mark { position: absolute; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%;
   background: var(--gold); opacity: .6; box-shadow: 0 0 6px rgba(232,196,106,.8);
