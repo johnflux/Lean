@@ -85,6 +85,10 @@ LAWS = {
                 "text": "Multiply out a bracket on the left."},
     "two_mul": {"binders": "(a : ℕ)", "statement": "2 * a = a + a",
                 "text": "Twice something is that thing, added to itself."},
+    "add_zero": {"binders": "(a : ℕ)", "statement": "a + 0 = a",
+                 "text": "Adding 0 changes nothing."},
+    "add_succ": {"binders": "(a b : ℕ)", "statement": "a + (b + 1) = (a + b) + 1",
+                 "text": "Adding one more gives one more."},
 }
 
 # ---------- worlds ----------
@@ -160,13 +164,21 @@ _SWAP_WORLD = [
 
 _LAWS_WORLD = [
     {
+        **NAT, "id": "laws-assoc", "title": "Brackets", "theorem": None,
+        "binders": "(a b c : ℕ)", "statement": "a + b + c = a + (b + c)",
+        "learn": "Induction proves something for every number: for 0, then for c + 1 if it's true for c.",
+        "hint": "Induction on c. Base case: add_zero twice. Step: add_succ until the + 1s are outside, then ih.",
+        "cards": ["induction", "add_zero", "add_succ", "rw", "rfl"],
+        "solution": [IND("c"), L("add_zero", "a + b"), L("add_zero", "b"), RFL,
+                     L("add_succ", "a + b", "c"), L("add_succ", "b", "c"), L("add_succ", "a", "b + c"), RW("ih"), RFL],
+    },
+    {
         **NAT, "id": "laws-1", "title": "Back to front", "theorem": None,
-        "binders": "(a b c d : ℕ)", "statement": "a + b + c + d = d + c + b + a",
-        "learn": "A law fits any pattern of its shape, and its letters can stand for whole brackets.",
-        "hint": "The whole left side is one sum: (a + b + c) + d. Turn it round to bring d to the front.",
+        "binders": "(a b c : ℕ)", "statement": "a + b + c = c + b + a",
+        "learn": "A law's letters can stand for whole sums.",
+        "hint": "Turn the whole left side round: it's (a + b) + c.",
         "cards": ["add_comm", "add_assoc", "rfl"],
-        "solution": [L("add_comm", "a + b + c", "d"), L("add_comm", "a + b", "c"), L("add_comm", "a", "b"),
-                     L("add_assoc", "d", "c", "b + a", rev=True), L("add_assoc", "d + c", "b", "a", rev=True), RFL],
+        "solution": [L("add_comm", "a + b", "c"), L("add_comm", "a", "b"), L("add_assoc", "c", "b", "a", rev=True), RFL],
     },
     {
         **NAT, "id": "laws-2", "title": "Times too", "theorem": None,

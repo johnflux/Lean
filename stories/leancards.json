@@ -1,7 +1,11 @@
 {
+  "laws-assoc": {
+    "story": "Prove that brackets don't matter when you add: $(a + b) + c = a + (b + c)$. Written without brackets, $a + b + c$ means $(a + b) + c$.\n\nYou can't check every $c$, so use **induction** on $c$: prove it for $c = 0$, then for $c + 1$, using **ih**, the fact that it's true for $c$. Like dominoes, that covers every number.\n\n:::hint\n- Base case: **add_zero** on both sides, then **rfl**.\n- Step: **add_succ** until both sides end in $+ 1$, then **rw** with **ih**, then **rfl**.\n:::",
+    "recap": "True for $0$, and true for $c + 1$ whenever it's true for $c$: so true for every $c$. From now on it's the card **add_assoc**."
+  },
   "laws-1": {
-    "story": "Your goal is the line after $⊢$: two sides you must show are equal. Your cards are **laws**, rules of arithmetic true for every number. **add_comm** says $x + y = y + x$: any sum can be turned round. **add_assoc** says $(x + y) + z = x + (y + z)$: brackets can move.\n\nThe $x$, $y$ and $z$ in a law can be anything, even a whole bracket. Sums are worked out from the left, so $a + b + c + d$ means $((a + b) + c) + d$: a sum of just two things, $a + b + c$ and $d$. Turn it round and $d$ jumps to the front in one go.\n\nClick a card to pick it up: the goal lights every place it fits. Click a place to use it there. When both sides are written exactly the same, finish with **rfl**. **Undo** takes back a move.\n\n:::hint\nFirst turn the left side round, piece by piece, until the letters are in the order $d, c, b, a$. Then the brackets are in the wrong places: move them with **add_assoc**, backwards.\n:::",
-    "recap": "A law's letters can be whole brackets:\n\n- **add_comm**, three times: the left side became $d + (c + (b + a))$\n- **add_assoc** backwards, twice: the brackets moved left, to $d + c + b + a$\n- **rfl**: both sides the same"
+    "story": "**add_comm** turns a sum round: $x + y = y + x$. Its $x$ and $y$ can be whole sums. $a + b + c$ is $(a + b) + c$, so one turn gives $c + (a + b)$.\n\n:::hint\nTurn the whole left side round, then $a + b$. Then move the brackets with **add_assoc**, backwards.\n:::",
+    "recap": "- **add_comm** on the whole side: $c + (a + b)$\n- **add_comm** on $a + b$: $c + (b + a)$\n- **add_assoc** backwards: $c + b + a$"
   },
   "swap-2": {
     "story": "Above the goal are your **facts**: things you're told are true, and may use. $h : x = 3$ says $x$ is $3$.\n\nSo wherever there's an $x$, you can write $3$ instead. That's what **rw** (rewrite) does. Pick up **rw**, then click a fact to use it: the goal shows what it would swap.\n\n**rfl** does plain sums for you: it knows that $3 + 3 = 6$. It won't do algebra, though.\n\n:::hint\nPlay **rw** with $h$. Then **rfl**.\n:::",

@@ -14,4 +14,6 @@ theorem mul_add (a b c : ℕ) : a * (b + c) = a * b + a * c := Nat.mul_add a b c
 theorem add_mul (a b c : ℕ) : (a + b) * c = a * c + b * c := Nat.add_mul a b c
 theorem two_mul (a : ℕ) : 2 * a = a + a := Nat.two_mul a
 theorem add_zero (a : ℕ) : a + 0 = a := Nat.add_zero a
+-- (what adding one more does: how + is defined, so true by rfl)
+theorem add_succ (a b : ℕ) : a + (b + 1) = a + b + 1 := rfl
 theorem mul_one (a : ℕ) : a * 1 = a := Nat.mul_one a
