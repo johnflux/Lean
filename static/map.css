@@ -221,6 +221,10 @@
 .level-step.next { border-color: #eac66e88; background: #eac66e14; }
 .level-step.next .dot { box-shadow: 0 0 0 2px #eac66e; }
 .level-step.broken { opacity: .45; }
+/* A bonus level: optional, a branch off the level above — indented, smaller. */
+.level-step.bonus { margin-left: 30px; padding: 4px 10px; background: transparent; border: 1px dashed #ffffff1c; font-size: 14px; }
+.level-step.bonus .dot { width: 24px; height: 24px; font-size: 12px; background: transparent; color: #eac66e; }
+.level-step.bonus.solved .dot { background: #eac66e; color: #2a1d05; }
 .level-step .lt { flex: 1; min-width: 0; }
 .level-step .lt small { display: block; color: var(--dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .panel-intro { color: var(--dim); font-size: 15px; border-top: 1px solid #ffffff14; padding-top: 6px; }

@@ -134,7 +134,7 @@ async function showGame(gameId) {
   fillAbout();
 
   const solved = solvedLevels();
-  const all = GAME.worlds.flatMap((w) => w.levels);
+  const all = GAME.worlds.flatMap(mainLevels);
   $("gameProgress").textContent = `${all.filter((l) => solved.has(l.id)).length} / ${all.length} solved`;
   SELECTED = null;
   drawMap({ centre: true });
@@ -233,9 +233,12 @@ function layout() {
   return { edges, pos, number, width: 260 + (cols.length - 1) * COL, height };
 }
 
+// (bonus levels are optional: not counted, and never the one to do next)
+function mainLevels(w) { return w.levels.filter((l) => !l.bonus); }
 function worldState(w, solved) {
-  const n = w.levels.length, done = w.levels.filter((l) => solved.has(l.id)).length;
-  const broken = w.levels.filter((l) => l.broken).length;
+  const main = mainLevels(w);
+  const n = main.length, done = main.filter((l) => solved.has(l.id)).length;
+  const broken = main.filter((l) => l.broken).length;
   return { n, done, broken, complete: n > 0 && done + broken >= n && done > 0 };
 }
 
@@ -293,7 +296,7 @@ function showWorld(id, { centre = true, smooth = true } = {}) {
   document.querySelectorAll(".world-node").forEach((n) => n.classList.toggle("selected", n.dataset.world === id));
   const s = STATES[id] ?? worldState(w, solvedLevels());
   const solved = solvedLevels();
-  const next = w.levels.find((l) => !solved.has(l.id) && !l.broken);
+  const next = mainLevels(w).find((l) => !solved.has(l.id) && !l.broken);
   $("wbTitle").textContent = w.world;
   $("wbSub").textContent = worldSubtitle(w);
   $("wbProgress").textContent = `${s.done} / ${s.n}`;
@@ -390,7 +393,7 @@ function openPanel(worldId) {
   if (!w) return;
   const solved = solvedLevels();
   const s = worldState(w, solved);
-  const next = w.levels.find((l) => !solved.has(l.id) && !l.broken);
+  const next = mainLevels(w).find((l) => !solved.has(l.id) && !l.broken);
   $("panelTitle").textContent = w.world;
   $("panelNum").textContent = s.complete ? "✓" : worldSymbol(w);
   $("panelRing").style.setProperty("--p", s.n ? 100 * s.done / s.n : 0);
@@ -402,10 +405,10 @@ function openPanel(worldId) {
     pb.innerHTML = s.done ? `Continue: ${esc(next.title)}` : `Start: ${esc(next.title)}`;
   }
   $("panelLevels").innerHTML = w.levels.map((l, i) => {
-    const cls = solved.has(l.id) ? "solved" : l === next ? "next" : l.broken ? "broken" : "";
+    const cls = (solved.has(l.id) ? "solved" : l === next ? "next" : l.broken ? "broken" : "") + (l.bonus ? " bonus" : "");
     const title = l.broken ? `Can't be checked on this version of Lean: ${l.broken}` : l.learn;
     return `<a class="level-step ${cls}" href="${play(l.id)}" title="${esc(title)}" style="--i:${i}">
-        <span class="dot">${solved.has(l.id) ? "✓" : l.number}</span>
+        <span class="dot">${solved.has(l.id) ? "✓" : l.bonus ? "★" : l.number}</span>
         <span class="lt">${esc(l.title)}${l.theorem ? `<small>proves ${esc(l.theorem)}</small>` : ""}</span>
       </a>`;
   }).join("");

@@ -1859,6 +1859,8 @@ function showWin({ world, script, unlock = "", text = "" }) {
   $("winText").innerHTML = text;
   $("nextBtn").classList.toggle("hidden", !S.level.next);
   $("nextBtn").textContent = world ? "Next world →" : "Next level →";
+  // (an optional level branching off this one: offered, not in the way)
+  $("bonusBtn").classList.toggle("hidden", !S.level.branch);
   $("win").classList.remove("hidden");
   celebrate(world ? 70 : 34);
   // (and more confetti, raining down over the box)
@@ -3351,10 +3353,12 @@ function renderDots(L) {
   const solved = solvedLevels(), key = `${L.id}|${solved.has(L.id)}`;
   if (nav.dataset.key === key) return;
   nav.dataset.key = key;
+  // (a bonus level: a small star just after the level it branches off,
+  // raised a little, off the line — and without a number of its own)
   nav.replaceChildren(...levels.map((l, i) => {
     const b = document.createElement("button");
-    b.className = "level-dot" + (l.id === L.id ? " here" : "") + (solved.has(l.id) ? " solved" : "");
-    b.title = `${i + 1}. ${l.title}`;
+    b.className = "level-dot" + (l.bonus ? " bonus" : "") + (l.id === L.id ? " here" : "") + (solved.has(l.id) ? " solved" : "");
+    b.title = l.bonus ? `Bonus: ${l.title}` : `${l.n || i + 1}. ${l.title}`;
     b.setAttribute("aria-label", b.title);
     if (l.id === L.id) b.setAttribute("aria-current", "page");
     else b.onclick = () => goToLevel(l.id);
@@ -3362,6 +3366,7 @@ function renderDots(L) {
   }));
 }
 $("nextBtn").onclick = () => goToLevel(S.level.next);
+$("bonusBtn").onclick = () => goToLevel(S.level.branch);
 $("mapBtn").onclick = () => leaveTo($("world").href);
 $("replayBtn").onclick = async () => {
   $("win").classList.add("hidden");

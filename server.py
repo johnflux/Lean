@@ -541,7 +541,7 @@ class Handler(SimpleHTTPRequestHandler):
             order = {gid: k for k, gid in enumerate(GAME_ORDER)}
             games = sorted(GAMES.values(), key=lambda g: (order.get(g["id"], len(order)), g["title"]))
             return self._json([{**{k: v for k, v in g.items() if not k.startswith("_")},
-                                "levels": [lid for lid, l in LEVELS.items() if l.get("game", "leancards") == g["id"]],
+                                "levels": [lid for lid, l in LEVELS.items() if l.get("game", "leancards") == g["id"] and not l.get("bonus")],
                                 "worlds": len(g["_game"]["worlds"]) if "_game" in g else len(world_map())}
                                for g in games])
         if path == "/api/levels":
@@ -564,9 +564,12 @@ class Handler(SimpleHTTPRequestHandler):
             # rule/theorem card says.
             lemmas, scripts = card_infos(level)
             # (its world's levels, in order: the dots along the top)
-            world = sorted(({"id": k, "title": l["title"], "n": l.get("number", 0)} for k, l in LEVELS.items()
+            # (a bonus level right after the level it branches off: see levels.py)
+            world = sorted(({"id": k, "title": l["title"], "n": l.get("number", 0), "pos": l.get("position", 0),
+                             **({"bonus": True} if l.get("bonus") else {})} for k, l in LEVELS.items()
                             if l.get("game", "leancards") == level.get("game", "leancards")
-                            and l.get("world_id", l.get("world")) == level.get("world_id", level.get("world"))), key=lambda x: x["n"])
+                            and l.get("world_id", l.get("world")) == level.get("world_id", level.get("world"))),
+                           key=lambda x: (x["n"], x["pos"]))
             return self._json({"id": lid, **public_level(level), "lemmas": lemmas, "scripts": scripts,
                                "lean": lean_available(level), "broken": broken(level), "world_levels": world})
         return super().do_GET()

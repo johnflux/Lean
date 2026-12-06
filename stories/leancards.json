@@ -1,14 +1,18 @@
 {
   "laws-comm": {
-    "story": "Prove that order doesn't matter when you add: $a + b = b + a$, for every $a$ and $b$.\n\nYou can't check every $b$, so use **induction** on $b$: prove it for $b = 0$, then for $b + 1$, using **ih**, the fact that it's true for $b$. Like dominoes, that covers every number.\n\nTwo laws help: **zero_add** and **succ_add**. (They're proved the same way, by induction.)\n\n:::hint\n- Base case: **add_zero**, then **zero_add**, then **rfl**.\n- Step: **add_succ**, then **succ_add**, so both sides end in $+ 1$. Then **rw** with **ih**, then **rfl**.\n:::",
-    "recap": "True for $b = 0$, and true for $b + 1$ whenever it's true for $b$: so true for every $b$. From now on it's the card **add_comm**."
+    "story": "Is $a + b$ always the same as $b + a$? You've always assumed so. **Commutativity** says it is: order doesn't matter.\n\nProve that addition is commutative, for every $a$ and $b$.\n\n:::hint\n- Induction on $b$.\n- Base case: **add_zero**, then **zero_add**, then **rfl**.\n- Step: **add_succ**, then **succ_add**, then **rw** with **ih**, then **rfl**.\n:::",
+    "recap": "Addition is commutative. From now on it's the card **add_comm**."
   },
   "laws-assoc": {
-    "story": "Prove that brackets don't matter when you add: $(a + b) + c = a + (b + c)$. Written without brackets, $a + b + c$ means $(a + b) + c$.\n\nInduction again, this time on $c$.\n\n:::hint\n- Base case: **add_zero** on both sides, then **rfl**.\n- Step: **add_succ** until both sides end in $+ 1$, then **rw** with **ih**, then **rfl**.\n:::",
-    "recap": "True for $0$, and true for $c + 1$ whenever it's true for $c$: so true for every $c$. From now on it's the card **add_assoc**."
+    "story": "**Associativity** says brackets don't matter: $(a + b) + c = a + (b + c)$. Without brackets, $a + b + c$ means $(a + b) + c$.\n\nProve that addition is associative.\n\n:::hint\n- Induction on $c$.\n- Base case: **add_zero** on both sides, then **rfl**.\n- Step: **add_succ** until both sides end in $+ 1$, then **rw** with **ih**, then **rfl**.\n:::",
+    "recap": "Addition is associative. From now on it's the card **add_assoc**."
+  },
+  "laws-sub": {
+    "story": "Is subtraction associative too? Is $(a - b) - c$ always $a - (b - c)$?\n\nNo. Prove it: find numbers where they differ. These are whole numbers, so subtraction stops at $0$: $3 - 5$ is $0$.",
+    "recap": "$(9 - 4) - 1 = 4$, but $9 - (4 - 1) = 6$. One counterexample is enough: subtraction isn't associative."
   },
   "laws-1": {
-    "story": "**add_comm** turns a sum round: $x + y = y + x$. Its $x$ and $y$ can be whole sums. $a + b + c$ is $(a + b) + c$, so one turn gives $c + (a + b)$.\n\n:::hint\nTurn the whole left side round, then $a + b$. Then move the brackets with **add_assoc**, backwards.\n:::",
+    "story": "Now use them. With **add_comm** and **add_assoc**, any sum can be rearranged.\n\n:::hint\nTurn the whole left side round, then $a + b$. Then move the brackets with **add_assoc**, backwards.\n:::",
     "recap": "- **add_comm** on the whole side: $c + (a + b)$\n- **add_comm** on $a + b$: $c + (b + a)$\n- **add_assoc** backwards: $c + b + a$"
   },
   "swap-2": {

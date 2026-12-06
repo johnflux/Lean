@@ -168,7 +168,7 @@ _SWAP_WORLD = [
 
 _LAWS_WORLD = [
     {
-        **NAT, "id": "laws-comm", "title": "Turn it round", "theorem": None,
+        **NAT, "id": "laws-comm", "title": "Commutativity", "theorem": None,
         "binders": "(a b : ℕ)", "statement": "a + b = b + a",
         "learn": "Induction proves something for every number: for 0, then for b + 1 if it's true for b.",
         "hint": "Induction on b. Base case: add_zero, then zero_add. Step: add_succ, then succ_add, then ih.",
@@ -177,13 +177,36 @@ _LAWS_WORLD = [
                      L("add_succ", "a", "b"), L("succ_add", "b", "a"), RW("ih"), RFL],
     },
     {
-        **NAT, "id": "laws-assoc", "title": "Any brackets", "theorem": None,
+        **NAT, "id": "laws-assoc", "title": "Associativity", "theorem": None,
         "binders": "(a b c : ℕ)", "statement": "a + b + c = a + (b + c)",
         "learn": "Induction proves something for every number: for 0, then for c + 1 if it's true for c.",
         "hint": "Induction on c. Base case: add_zero twice. Step: add_succ until the + 1s are outside, then ih.",
         "cards": ["induction", "add_zero", "add_succ", "rw", "rfl"],
         "solution": [IND("c"), L("add_zero", "a + b"), L("add_zero", "b"), RFL,
                      L("add_succ", "a + b", "c"), L("add_succ", "b", "c"), L("add_succ", "a", "b + c"), RW("ih"), RFL],
+    },
+    {
+        # (a bonus level: optional, a branch off Associativity)
+        **NAT, "id": "laws-sub", "title": "Not subtraction", "theorem": None, "bonus": True,
+        "binders": "", "statement": "∃ a b c : ℕ, a - b - c ≠ a - (b - c)",
+        "learn": "To show a law fails, one counterexample is enough.",
+        "hint": "Work out both sides for each choice before you check it. Watch out for 0.",
+        "cards": ["try_nums", "check"],
+        "scripts": {
+            "try_nums": {"name": "use", "title": "Try numbers", "art": "∃ a b c", "kind": "power",
+                         "pickTitle": "Which numbers?", "text": "Pick the numbers to test.",
+                         "when": {"goal": "^∃"}, "reuse": True, "flies": True,
+                         "help": "Says which a, b and c show it: the goal becomes the statement for those numbers.",
+                         "options": [{"label": "a = 9, b = 4, c = 0", "tactic": "refine ⟨9, 4, 0, ?_⟩"},
+                                     {"label": "a = 1, b = 3, c = 1", "tactic": "refine ⟨1, 3, 1, ?_⟩"},
+                                     {"label": "a = 9, b = 0, c = 4", "tactic": "refine ⟨9, 0, 4, ?_⟩"},
+                                     {"label": "a = 9, b = 4, c = 1", "tactic": "refine ⟨9, 4, 1, ?_⟩"}]},
+            "check": {"name": "decide", "title": "Work it out", "art": "9 − 4 = 5", "kind": "finish",
+                      "text": "Work out both sides, with numbers.", "when": {"goal": "≠"}, "reuse": True,
+                      "help": "Works out a statement about plain numbers, and finishes if it's true.",
+                      "options": [{"label": "work it out", "tactic": "decide"}]},
+        },
+        "solution": [S("try_nums", 3), S("check")],
     },
     {
         **NAT, "id": "laws-1", "title": "Back to front", "theorem": None,
@@ -219,7 +242,7 @@ _LAWS_WORLD = [
                      L("add_assoc", "b", "a", "c"), RFL],
     },
     {
-        **NAT, "id": "laws-5", "title": "Multiply out", "theorem": None,
+        **NAT, "id": "laws-5", "title": "Distributivity", "theorem": None,
         "binders": "(x : ℕ)", "statement": "3 * (x + 2) = 3 * x + 6",
         "learn": "mul_add multiplies out a bracket. rfl does the plain arithmetic, like 3 × 2.",
         "hint": "Multiply out the bracket.",
@@ -648,28 +671,49 @@ WORLD_BLURBS = {
 def world_map():
     """Every world and its levels, in order: what the map page shows."""
     return [{"world": w, "blurb": WORLD_BLURBS.get(w, ""),
-             "levels": [{k: LEVELS[l["id"]][k] for k in ("id", "number", "title", "theorem", "learn")} for l in lvls]}
+             "levels": [{**{k: LEVELS[l["id"]][k] for k in ("id", "number", "title", "theorem", "learn")},
+                         **({"bonus": True} if l.get("bonus") else {})} for l in lvls]}
             for w, lvls in _WORLDS]
 
 # ---------- flatten, number, and build the library ----------
 
-_ALL = [(world, i, lvl, len(lvls)) for world, lvls in _WORLDS for i, lvl in enumerate(lvls)]
+# A bonus level ("bonus": True) is optional: a branch off the level just
+# before it in its world (its "parent"). It has no number of its own (it
+# shares its parent's), isn't counted in the world's total, and Next skips
+# it: the parent's Next goes on along the main path, and the bonus level's
+# Next rejoins it. The parent offers it as a "branch".
+_ALL = []
+for _world, _lvls in _WORLDS:
+    _n, _parent = 0, None
+    _main = sum(1 for l in _lvls if not l.get("bonus"))
+    for _lvl in _lvls:
+        if _lvl.get("bonus"):
+            _ALL.append((_world, _n, _lvl, _main, _parent))
+        else:
+            _n += 1
+            _parent = _lvl["id"]
+            _ALL.append((_world, _n, _lvl, _main, None))
 LEVELS = {}
 # name -> [{binders, statement, position, level}, …]: the same name may be
 # proved on both kinds of numbers (add_left_comm in Laws World, on ℕ, and
 # again in Addition World, on the game's own N). See lemma_info.
 THEOREMS = {}
-for _k, (_world, _i, _lvl, _total) in enumerate(_ALL):
-    _next = _ALL[_k + 1] if _k + 1 < len(_ALL) else None
+for _k, (_world, _number, _lvl, _total, _parent) in enumerate(_ALL):
+    # (along the main path: the next level that isn't a bonus, and the one before)
+    _next = next((x for x in _ALL[_k + 1:] if not x[2].get("bonus")), None)
+    _prev = next((x for x in reversed(_ALL[:_k]) if not x[2].get("bonus")), None)
+    _branch = [x[2]["id"] for x in _ALL[_k + 1:] if x[4] == _lvl["id"]]
     LEVELS[_lvl["id"]] = {
         **_lvl,
         "world": _world,
-        "number": _i + 1,
+        "number": _number,
         "total": _total,
         "position": _k,
-        "prev": _ALL[_k - 1][2]["id"] if _k > 0 else None,
+        "prev": _parent or (_prev[2]["id"] if _prev else None),
         "next": _next[2]["id"] if _next else None,
         "world_end": _next is None or _next[0] != _world,
+        **({"parent": _parent} if _parent else {}),
+        **({"branch": _branch[0]} if _branch else {}),
     }
     if _lvl["theorem"]:
         THEOREMS.setdefault(_lvl["theorem"], []).append(

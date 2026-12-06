@@ -634,6 +634,15 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 .level-dot.here { cursor: default; }
 .level-dot.here::before { inset: 3px; background: var(--gold); box-shadow: 0 0 8px rgba(232, 196, 106, .55); }
 .level-dot.here:hover::before { transform: none; }
+/* A bonus level: a small star, raised off the line of dots — a branch. */
+.level-dot.bonus { width: 14px; margin-left: -4px; transform: translateY(-6px); }
+.level-dot.bonus::before { content: "★"; inset: 0; background: none; border-radius: 0; font-size: 11px; line-height: 14px;
+  text-align: center; color: rgba(255, 255, 255, .28); }
+.level-dot.bonus.solved::before { background: none; color: var(--dim); }
+.level-dot.bonus:hover::before { background: none; color: var(--text); }
+.level-dot.bonus.here::before { inset: 0; background: none; box-shadow: none; color: var(--gold); text-shadow: 0 0 8px rgba(232, 196, 106, .7); }
+/* (on the win box: offered beside Next, quieter) */
+.win-box button.bonus { color: var(--gold); }
 .topbar .level-title { font-size: 18px; }
 .bar-links { justify-self: end; display: flex; align-items: center; }
 .bar-link { font: inherit; font-size: 17px; color: var(--dim); background: none; border: 0; padding: 0 2px; cursor: pointer; }
