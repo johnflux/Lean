@@ -1,6 +1,6 @@
 {
   "machine-1": {
-    "story": "This machine doubles and adds one: put in $3$, get $7$. Lean writes $f(3)$ as $f 3$.",
+    "story": "This machine doubles and adds one: put in $3$, get $7$.",
     "recap": "To find a machine's output, **run it**: swap $f x$ for its rule."
   },
   "machine-1b": {

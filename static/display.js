@@ -139,7 +139,8 @@ function clockNumbers(table) {
 }
 function prettyGlyphs(html, table) {
   const clocks = clockNumbers(table);
-  if (!clocks && !/=&gt;|!\[|↑|Real\.|∑|SeqLim|TendsTo|∫|partial[XY]|deriv|dot|cross|divergence|curl|gradient|length|var vec|Vec|Fin [23]|⬝ᵥ|ZMod|Function\.|class="def/.test(html)) return html;
+  const funs = typeof funNames !== "undefined" && funNames.size ? [...funNames].filter((n) => /^[\p{L}_][\p{L}\p{N}_'₀-₉]*$/u.test(n)) : [];
+  if (!clocks && !funs.length && !/=&gt;|!\[|↑|Real\.|∑|SeqLim|TendsTo|∫|partial[XY]|deriv|dot|cross|divergence|curl|gradient|length|var vec|Vec|Fin [23]|⬝ᵥ|ZMod|Function\.|class="def/.test(html)) return html;
   // (worked on in a document of its own, thrown away after: the Ranges used
   // here would otherwise live on in the page's, each one updated on every
   // change to the page until it's collected — slower and slower)
@@ -302,6 +303,12 @@ function prettyGlyphs(html, table) {
       if (!notHead.has(m.index)) bracket(m.index + m[0].length, "", m.index);
     }
   }
+  // The board's own functions too (f : ℕ → ℕ): f 3 as f(3), as in print.
+  if (funs.length) for (const m of text.matchAll(new RegExp(`(?<![\\p{L}\\p{N}_'.])(?:${funs.map(reEsc).join("|")})(?![\\p{L}\\p{N}_'.₀-₉])`, "gu"))) {
+    if (!notHead.has(m.index)) bracket(m.index + m[0].length, "", m.index);
+  }
+  // (and two of them joined, (g ∘ f) x as (g ∘ f)(x))
+  if (funs.length) for (const m of text.matchAll(/\([^()]* ∘ [^()]*\)/g)) bracket(m.index + m[0].length);
   // (fun a b => e as a b ↦ e
   // The game's Vec — Fin 3 → ℝ, three real coordinates — as ℝ³, its usual
   // name (and Fin 2 → ℝ, the plane's vectors, as ℝ²).

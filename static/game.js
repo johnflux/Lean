@@ -169,7 +169,8 @@ function artHTML(a) {
   return a.split(/‹([^›]*)›/).map((part, i) => (i % 2
     ? (/^[→⟹]$/.test(part) ? `<span class="art-words art-arrow sym" data-tip="${esc(TIPS.becomes)}">${esc(part)}</span>`
       : `<span class="art-words">${esc(part)}</span>`)
-    : mathHTML(part, [], { tips: true }))).join("");
+    // (on a board with functions, f x drawn f(x) on the cards too)
+    : funNames.size ? prettyGlyphs(mathHTML(part, [], { tips: true })) : mathHTML(part, [], { tips: true }))).join("");
 }
 
 const moves = () => S.played.map((p) => p.move);
@@ -293,6 +294,7 @@ function render() {
   objectNames = new Set(hyps.filter(isObject).flatMap((h) => h.names));
   vecTypes = new Set(hyps.flatMap((h) => h.type.match(/^(?:VectorSpace|Module) \S+ (\S+)$/)?.[1] ?? []));
   vecNames = new Set(hyps.filter((h) => isVecType(h.type)).flatMap((h) => h.names));
+  funNames = new Set(hyps.filter((h) => isObject(h) && / → /.test(h.type) && !/(?:^| )Prop$/.test(h.type)).flatMap((h) => h.names));
   // What a fact or object is, in a few words, when the level says (notes:
   // hf → "the machine's rule"): a quiet label after it.
   const noteOf = (n) => (L.notes?.[n] ? `<span class="fact-note">${esc(L.notes[n])}</span>` : "");
@@ -3827,6 +3829,7 @@ function showMissing(res) {
 
 (async function init() {
   if (!LEVEL_ID) return;  // (on its way to the map)
+  fitInk();  // (in the background: the rules apply once the font is in)
   loading.start();
   const res = await fetch(`/api/level/${LEVEL_ID}`).catch(() => null);
   S.level = res?.ok ? await res.json() : null;
@@ -3835,6 +3838,10 @@ function showMissing(res) {
   if (!S.level) return showMissing(res);
   // (so the front page can offer to carry on from here)
   try { localStorage.setItem("leancards.lastLevel", LEVEL_ID); } catch { /* not remembered */ }
+  // The board's functions, from the statement (f g : ℕ → ℕ): known before
+  // the cards are first drawn, so theirs read f(x) too (render keeps it up to date)
+  funNames = new Set([...(S.level.binders ?? "").matchAll(/\(([^():]+) : ([^()]* → [^()]*)\)/g)]
+    .filter((m) => !/(?:^| )Prop$/.test(m[2].trim())).flatMap((m) => m[1].trim().split(/\s+/)));
   // The game's definitions (divergence, dot, …): their docs, on hover in the maths.
   for (const d of S.level.definitions ?? []) if (d.doc?.trim()) {
     const say = { name: d.display || d.name, doc: d.doc.trim(), sig: d.signature, unfolds: d.unfolds, plain: PLAIN_DEFS[d.name]?.tip };

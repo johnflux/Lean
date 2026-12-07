@@ -16,7 +16,7 @@ def _run(*opts):
     return {"name": "rw", "title": "Run the machine", "art": "f x → 2x + 1", "kind": "swap", "reuse": True,
             "pickTitle": "Run which machine?",
             "text": "Swap a machine's output for what its rule says it is.",
-            "help": "Swaps f of anything for the rule's answer: f 3 becomes 2 × 3 + 1. Lean writes f(3) as f 3.",
+            "help": "Swaps f of anything for the rule's answer: f(3) becomes 2 × 3 + 1.",
             "options": [{"label": label, "tactic": tactic} for label, tactic in opts]}
 
 

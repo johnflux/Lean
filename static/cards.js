@@ -686,6 +686,41 @@ const stopTypes = () => { typeOfToken = null; };
 // The names of the objects on the board (a : ℕ, xs : List ℕ): set as the
 // board is drawn, so a longer name (xs) is styled as a variable like a is.
 let objectNames = new Set();
+// An italic letter's ink reaches past its box: f's tail out over the
+// letter before, its top into the bracket after. CSS lays text out by the
+// box (the advance), never the ink, so measure the ink once (canvas gives
+// its true bounds) and give each variable just that much room, in em.
+// Keyed on a name's first letter (room before) and last (room after).
+async function fitInk() {
+  const probe = document.createElement("span");
+  probe.className = "var";
+  probe.style.cssText = "position:absolute;visibility:hidden";
+  probe.textContent = "f";
+  document.body.append(probe);
+  const cs = getComputedStyle(probe);
+  const font = `${cs.fontStyle} ${cs.fontWeight} 100px ${cs.fontFamily}`;
+  probe.remove();
+  const letters = [..."abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZαβγδεζηθικλμνξπρστυφχψω"];
+  // (the font itself, loaded first: measured too soon, a canvas measures a
+  // stand-in instead — and fonts.ready waits only for fonts already asked for)
+  await document.fonts?.load(font, letters.join("")).catch(() => {});
+  const ctx = document.createElement("canvas").getContext("2d");
+  ctx.font = font;
+  // (plus a hairline, so ink that reaches over doesn't quite touch)
+  const q = (c) => CSS.escape(c), em = (px) => ((px + 2) / 100).toFixed(3);
+  const rules = letters.flatMap((c) => {
+    const m = ctx.measureText(c);
+    const after = m.actualBoundingBoxRight - m.width, before = m.actualBoundingBoxLeft;
+    return [after > 1 ? `.var[data-v$="${q(c)}"] { padding-right: ${em(after)}em; }` : "",
+      before > 1 ? `.var[data-v^="${q(c)}"] { padding-left: ${em(before)}em; }` : ""];
+  }).filter(Boolean);
+  const style = document.createElement("style");
+  style.id = "inkFit";
+  style.textContent = rules.join("\n");
+  document.head.append(style);
+}
+// (the board's functions, f : ℕ → ℕ: drawn applied as f(3), not Lean's f 3)
+let funNames = new Set();
 // Vectors are bold, as in print (v, F): a name whose type is a vector —
 // Vec, Fin 3 → ℝ, a field (Vec → Vec), a curve (ℝ → Vec) — or an element of
 // a type with a VectorSpace / Module on it (v : V). Set by game.js as the
