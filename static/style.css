@@ -1272,3 +1272,86 @@ body.missing-level :is(.arena, .hand, .controls, header) { display: none !import
 .story-fig { margin: 12px 0 4px; }
 .story-fig img { display: block; width: 100%; height: auto; }
 .story-fig figcaption { margin-top: 4px; font-size: .85em; color: var(--dim); line-height: 1.35; }
+
+/* ---------- the quiz before a level (quiz.js) ----------
+   Quiz-show style: the question in a long lozenge, four answers under it,
+   two by two, lettered A–D. Picked: amber a moment; then green for right,
+   red for a wrong pick. */
+.quiz { background: radial-gradient(ellipse at center, #0b1830ee, #050a14f5); }
+.quiz-box { width: min(820px, calc(100vw - 32px)); max-height: 92vh; overflow: auto; padding: 18px 28px 26px;
+  background: none; border: none; }
+.quiz-box.in { animation: quiz-in .35s ease-out both; }
+@keyframes quiz-in { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+.quiz-top { display: flex; justify-content: space-between; align-items: center; min-height: 28px; color: var(--dim); font-size: 14px; letter-spacing: 1px; }
+.win-box .quiz-skip { margin: 0; padding: 2px 10px; border: none; color: var(--dim); font-size: 14px; }
+.win-box .quiz-skip:hover { color: var(--gold); }
+.quiz-show { font-family: var(--math); font-size: clamp(30px, 5vw, 46px); color: var(--text); margin: 8px 0 14px; }
+.quiz-show code { font-size: .6em; }
+/* (the lozenge: its edge colour clipped to the shape, its face inset 2px
+   inside it — so the slanted ends have an edge too) */
+.quiz-q, .win-box button.quiz-a { --edge: #6f8fb8; --face: linear-gradient(#1b2f50, #0e1b31);
+  position: relative; isolation: isolate; border: none; background: var(--edge);
+  clip-path: polygon(22px 0, calc(100% - 22px) 0, 100% 50%, calc(100% - 22px) 100%, 22px 100%, 0 50%); }
+.quiz-q::before, .quiz-a::before { content: ""; position: absolute; inset: 2px; z-index: -1; background: var(--face);
+  clip-path: polygon(21px 0, calc(100% - 21px) 0, 100% 50%, calc(100% - 21px) 100%, 21px 100%, 0 50%); }
+.quiz-q { --edge: var(--gold); --face: linear-gradient(#22385c, #101d33);
+  font-size: clamp(19px, 2.6vw, 24px); line-height: 1.35; padding: 18px 44px; margin: 4px 0 18px; color: var(--text); }
+.quiz-answers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+@media (max-width: 620px) { .quiz-answers { grid-template-columns: 1fr; } }
+.win-box button.quiz-a { margin: 0; display: flex; align-items: center; gap: 12px; text-align: left; min-height: 58px;
+  padding: 10px 34px; border-radius: 0; font-size: 19px; color: var(--text); transition: filter .2s; }
+.win-box button.quiz-a:not(:disabled):hover, .win-box button.quiz-a:focus-visible { --edge: var(--gold); --face: linear-gradient(#2d4a76, #18294a); outline: none; }
+.quiz-letter { color: var(--gold); font-weight: bold; }
+.quiz-math, .quiz-show .gs { font-family: var(--math); }
+.quiz-a .quiz-math, .quiz-q .quiz-math { font-size: 1.1em; }
+.win-box button.quiz-a.is-locked { --edge: #ffd27a; --face: linear-gradient(#f2b54a, #c98417); color: #1a1408; }
+.win-box button.quiz-a.is-locked .quiz-letter { color: #1a1408; }
+.win-box button.quiz-a.is-right { --edge: #9af0b0; --face: linear-gradient(#5fd07e, #2f9a4d); color: #08160c; animation: quiz-flash .5s 2; }
+.win-box button.quiz-a.is-right .quiz-letter { color: #08160c; }
+.win-box button.quiz-a.is-wrong { --edge: #ffaaaa; --face: linear-gradient(#e46a6a, #a83a3a); color: #1a0808; }
+.win-box button.quiz-a.is-wrong .quiz-letter { color: #1a0808; }
+.win-box button.quiz-a.is-out { opacity: .45; }
+.win-box button.quiz-a:disabled { cursor: default; }
+@keyframes quiz-flash { 50% { filter: brightness(1.35); } }
+.quiz-after { min-height: 0; margin-top: 16px; }
+.quiz-after:not(:empty) { animation: quiz-in .3s ease-out both; }
+.quiz-say { font-size: 19px; color: var(--dim); margin: 4px 0; }
+.quiz-say.good { color: var(--good); }
+.quiz-then { font-size: clamp(26px, 4vw, 36px); color: var(--gold); margin: 8px 0 4px; text-shadow: 0 0 18px #eac66e66; }
+.quiz-warn { font-size: 18px; color: var(--text); background: #f07a7a1c; border-left: 3px solid var(--bad); padding: 10px 14px;
+  text-align: left; max-width: 620px; margin: 4px auto; }
+.quiz-buttons { margin-top: 6px; }
+.quiz-box code { font-size: .85em; color: var(--type-ink); }
+
+/* ---------- the paw's tour (quiz.js) ----------
+   An orange tabby's arm reaches in from the edge to what it's pointing at;
+   a bubble beside it says what that is. */
+.tour { position: fixed; inset: 0; z-index: 1100; cursor: pointer; background: #050a1430; }
+.tour.hidden { display: none; }
+.paw-arm { position: fixed; height: 74px; transform-origin: 0 50%; pointer-events: none;
+  transition: left .6s cubic-bezier(.3, 1.2, .5, 1), top .6s cubic-bezier(.3, 1.2, .5, 1), width .6s cubic-bezier(.3, 1.2, .5, 1), transform .6s cubic-bezier(.3, 1.2, .5, 1);
+  filter: drop-shadow(0 6px 10px #0008); }
+.paw-fur { position: absolute; inset: 4px 60px 4px 0; border-radius: 0 40px 40px 0;
+  background: repeating-linear-gradient(100deg, #f39a3c 0 34px, #d86f1f 34px 52px), #f39a3c;
+  box-shadow: inset 0 -10px 0 #0000001c, inset 0 8px 0 #ffffff22; }
+.paw { position: absolute; right: -6px; top: 50%; width: 92px; height: 84px; transform: translateY(-50%);
+  animation: paw-tap 1.1s ease-in-out infinite; }
+@keyframes paw-tap { 50% { transform: translate(-10px, -50%); } }
+.tour-bubble { position: fixed; z-index: 1; background: var(--panel); border: 2px solid var(--gold); border-radius: 14px;
+  padding: 12px 16px 10px; font-size: 18px; line-height: 1.4; color: var(--text); box-shadow: 0 10px 30px #000a;
+  transition: left .5s ease, top .5s ease; cursor: default; }
+.tour-say { margin: 0 0 8px; }
+.tour-say b { color: var(--gold); font-weight: normal; }
+.tour-buttons { text-align: right; }
+.tour-buttons button { font: inherit; font-size: 15px; padding: 5px 14px; border-radius: 8px; border: 1px solid var(--gold);
+  background: none; color: var(--dim); cursor: pointer; margin-left: 8px; }
+.tour-buttons button.primary { background: var(--gold); color: #1a1408; }
+.tour-ghost { position: fixed; pointer-events: none; filter: drop-shadow(0 16px 24px #000c);
+  transition: left .6s cubic-bezier(.3, 1.2, .5, 1), top .6s cubic-bezier(.3, 1.2, .5, 1), width .6s, height .6s; }
+.tour-ghost .card { width: 100%; height: 100%; }
+.tour-glow { outline: 3px solid var(--gold) !important; outline-offset: 6px; border-radius: 10px;
+  animation: tour-glow 1.2s ease-in-out infinite; }
+@keyframes tour-glow { 50% { outline-color: #eac66e55; } }
+@media (prefers-reduced-motion: reduce) {
+  .paw, .tour-glow, .win-box button.quiz-a.is-right { animation: none; }
+}

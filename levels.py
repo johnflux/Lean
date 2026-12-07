@@ -1756,6 +1756,7 @@ for _lid, _h in _TEXT.get("levels", {}).items():
 
 
 # Our own story (sidebar), recap (win) and popup per level: stories/<game>.json
+# — and its quiz (asked before you start) and tour (the paw's walk-through).
 # (see docs/stories.md). A story's refreshers, [[name]] or [[name|level-id]],
 # are resolved here to the level that proved it — its place and recap, for
 # the tooltip.
@@ -1764,7 +1765,7 @@ for _f in sorted(os.listdir(_STORY_DIR)) if os.path.isdir(_STORY_DIR) else []:
     if _f.endswith(".json"):
         for _lid, _s in gameimport.read_json(os.path.join(_STORY_DIR, _f)).items():
             if _lid in LEVELS:
-                LEVELS[_lid].update({k: _s[k] for k in ("story", "recap", "popup") if k in _s})
+                LEVELS[_lid].update({k: _s[k] for k in ("story", "recap", "popup", "quiz", "tour") if k in _s})
 # Our own levels' hints (the Hint button): the level's nudge, then the whole
 # route.
 for _lid, _l in LEVELS.items():

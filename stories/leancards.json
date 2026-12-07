@@ -1,7 +1,20 @@
 {
   "laws-start": {
     "story": "Every number is one more than the one before, and here **rfl** won't do sums for you. Prove things about **every** number, whatever it is.\n\n:::hint\n- $1 + 1 = 2$: what is $2$?\n- $0 + a = a$: induction on $a$.\n- $a + 1 + b = a + b + 1$: induction on $b$.\n:::",
-    "recap": "From one sum to every number: **zero_add** and **succ_add** are cards from now on."
+    "recap": "From one sum to every number: **zero_add** and **succ_add** are cards from now on.",
+    "quiz": [
+      {
+        "q": "Do you know what $1 + 1$ equals?",
+        "a": [
+          "$2$",
+          "$11$",
+          "$1$",
+          "A window"
+        ],
+        "then": "Then prove it!"
+      }
+    ],
+    "tour": true
   },
   "laws-comm": {
     "story": "Is $a + b$ always $b + a$? **Commutativity** says order doesn't matter.\n\n:::hint\n- Induction on $b$.\n- Base case: **add_zero**, **zero_add**, **rfl**.\n- Step: **add_succ**, **succ_add**, **rw** with **ih**, **rfl**.\n:::\n\n![Swap the blocks: same total.](art/laws-commutativity.svg)",

@@ -1,0 +1,1527 @@
+{
+ "LEAN-Server-Vector-Calculus-Game.Vectors.1": {
+  "tour": true,
+  "quiz": [
+   {
+    "q": "In $![4, 7, 1]$, which number is the y-coordinate?",
+    "a": [
+     "$7$",
+     "$4$",
+     "$1$",
+     "The one in the hat"
+    ],
+    "gate": "This game assumes you've met vectors in 3D. It moves quickly."
+   },
+   {
+    "q": "Lean counts from 0. In $![2, -1, 3]$, which is coordinate 1?",
+    "a": [
+     "$-1$",
+     "$2$",
+     "$3$",
+     "Coordinate 1 is on holiday"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.Vectors.2": {
+  "quiz": [
+   {
+    "q": "$![1, 2, 0] + 2 • ![0, -1, 3]$ is…",
+    "a": [
+     "$![1, 0, 6]$",
+     "$![1, 1, 3]$",
+     "$![2, 2, 6]$",
+     "A vector with feelings"
+    ],
+    "then": "Prove it, one coordinate at a time."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.Vectors.3": {
+  "quiz": [
+   {
+    "q": "The dot product of $![1, 2, -1]$ and $![3, 0, 4]$ is…",
+    "a": [
+     "$-1$",
+     "$7$",
+     "$![3, 0, -4]$",
+     "Polka dots"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.Vectors.4": {
+  "quiz": [
+   {
+    "q": "Two vectors are perpendicular when their dot product is…",
+    "a": [
+     "$0$",
+     "$1$",
+     "Negative",
+     "Shy"
+    ],
+    "then": "Check a pair, and a length too."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.Vectors.5": {
+  "quiz": [
+   {
+    "q": "The cross product of $![1, 0, 0]$ and $![0, 1, 0]$ is…",
+    "a": [
+     "$![0, 0, 1]$",
+     "$![0, 0, -1]$",
+     "$![0, 0, 0]$",
+     "An angry plus sign"
+    ],
+    "then": "Prove it, then that it's perpendicular."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.Vectors.6": {
+  "quiz": [
+   {
+    "q": "Projecting $u$ onto $v$ keeps the part of $u$ that…",
+    "a": [
+     "Points along $v$",
+     "Is perpendicular to $v$",
+     "Is longer than $v$",
+     "Paid for a ticket"
+    ],
+    "then": "Boss level: project, and check what's left over."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.SpaceExplorer.1": {
+  "quiz": [
+   {
+    "q": "The line through $p$ in direction $d$ is the points…",
+    "a": [
+     "$p + t • d$, for any $t$",
+     "$p × d$",
+     "$p · d$",
+     "Wherever it likes"
+    ],
+    "gate": "This world is lines and planes in 3D. A quick look at those first may help."
+   },
+   {
+    "q": "$![3, 4, 0]$ is $![1, 0, 2] + t • ![1, 2, -1]$ for which $t$?",
+    "a": [
+     "$t = 2$",
+     "$t = 3$",
+     "$t = 1$",
+     "Tea, two sugars"
+    ],
+    "then": "Then prove it: tell Lean the $t$."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.SpaceExplorer.2": {
+  "quiz": [
+   {
+    "q": "The plane through $![0, 0, 3]$ with an upward normal is…",
+    "a": [
+     "$z = 3$",
+     "$z = 0$",
+     "$x = 3$",
+     "Flat, and proud of it"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.SpaceExplorer.3": {
+  "quiz": [
+   {
+    "q": "Where does the $z$-axis cross the plane $z = 3$?",
+    "a": [
+     "$![0, 0, 3]$",
+     "$![3, 3, 3]$",
+     "$![0, 0, 0]$",
+     "At a café"
+    ],
+    "then": "Show it's on both."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.SpaceExplorer.4": {
+  "quiz": [
+   {
+    "q": "How far is $![2, -3, 4]$ from the plane $z = 1$?",
+    "a": [
+     "$3$",
+     "$4$",
+     "$5$",
+     "Too far to walk"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.SpaceExplorer.5": {
+  "quiz": [
+   {
+    "q": "Slice $z = x^2 + y^2$ at $y = 0$. What's left?",
+    "a": [
+     "A parabola, $z = x^2$",
+     "A circle",
+     "A straight line",
+     "A slice of cake"
+    ],
+    "then": "Prove that slice, and one more."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.SpaceExplorer.6": {
+  "quiz": [
+   {
+    "q": "Three points make exactly one plane if they…",
+    "a": [
+     "Aren't on one line",
+     "Are on one line",
+     "Are the same point",
+     "Sign the paperwork"
+    ],
+    "then": "Boss level: find its normal, check all three."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.CurveNavigator.1": {
+  "quiz": [
+   {
+    "q": "Do you know what this is?",
+    "a": [
+     "$2 * t$",
+     "$t^2$",
+     "$2$",
+     "$t^2$, but louder"
+    ],
+    "gate": "This world differentiates curves. You'll want derivatives of one variable first.",
+    "show": "deriv (fun t => t^2) t"
+   },
+   {
+    "q": "The curve $t ↦ ![t, t^2, 0]$ is where at $t = 1$?",
+    "a": [
+     "$![1, 1, 0]$",
+     "$![1, 2, 0]$",
+     "$![0, 0, 0]$",
+     "Running late"
+    ],
+    "then": "Prove both of its ends."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.CurveNavigator.2": {
+  "quiz": [
+   {
+    "q": "The velocity of $t ↦ ![t, t^2, 0]$ is…",
+    "a": [
+     "$![1, 2 * t, 0]$",
+     "$![t, 2 * t, 0]$",
+     "$![1, t^2, 0]$",
+     "Fast"
+    ],
+    "then": "Differentiate each coordinate. Prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.CurveNavigator.3": {
+  "quiz": [
+   {
+    "q": "Speed is velocity's…",
+    "a": [
+     "Length",
+     "Direction",
+     "Derivative",
+     "Mood"
+    ],
+    "then": "Prove velocity, acceleration and speed at $t = 0$."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.CurveNavigator.4": {
+  "quiz": [
+   {
+    "q": "How long is $t ↦ ![t, 0, 0]$ from $t = 0$ to $t = 3$?",
+    "a": [
+     "$3$",
+     "$9$",
+     "$0$",
+     "Three-ish"
+    ],
+    "then": "Prove it, by integrating speed."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.CurveNavigator.5": {
+  "quiz": [
+   {
+    "q": "A circle of radius 1 bends with curvature…",
+    "a": [
+     "$1$",
+     "$0$",
+     "$2π$",
+     "Gracefully"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.CurveNavigator.6": {
+  "quiz": [
+   {
+    "q": "A helix looks like…",
+    "a": [
+     "A spring",
+     "A circle",
+     "A straight line",
+     "Organised spaghetti"
+    ],
+    "then": "Boss level: its start, velocity and speed."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.MultivariableLandscapes.1": {
+  "quiz": [
+   {
+    "q": "If $f(x, y) = x^2 + y^2$, what is $f(1, 2)$?",
+    "a": [
+     "$5$",
+     "$3$",
+     "$9$",
+     "Hilly"
+    ],
+    "gate": "This world is functions of several variables, and limits. It may feel steep."
+   },
+   {
+    "q": "$√(4 - x^2 - y^2)$ needs $x^2 + y^2 ≤ 4$. Dividing it by $x$ also needs…",
+    "a": [
+     "$x ≠ 0$",
+     "$y ≠ 0$",
+     "$x > 4$",
+     "A permit"
+    ],
+    "then": "Check that $(1, 0)$ is allowed."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.MultivariableLandscapes.2": {
+  "quiz": [
+   {
+    "q": "Is $![1, 2, 2]$ on the sphere $x^2 + y^2 + z^2 = 9$?",
+    "a": [
+     "Yes",
+     "No, that gives 5",
+     "No, that gives 7",
+     "Only at weekends"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.MultivariableLandscapes.3": {
+  "quiz": [
+   {
+    "q": "Polynomials like $x^2 + y^2 + z^2$ are…",
+    "a": [
+     "Continuous everywhere",
+     "Continuous except at 0",
+     "Never continuous",
+     "Allergic to gaps"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.MultivariableLandscapes.4": {
+  "quiz": [
+   {
+    "q": "As $(x, y, z) → 0$, $x^2 + y^2 + z^2$ tends to…",
+    "a": [
+     "$0$",
+     "$1$",
+     "No limit",
+     "Infinity and beyond"
+    ],
+    "then": "Continuity does the work. Prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.MultivariableLandscapes.5": {
+  "quiz": [
+   {
+    "q": "Along one path the limit is 1, along another 0. The limit…",
+    "a": [
+     "Doesn't exist",
+     "Is $1 / 2$",
+     "Is 1",
+     "Can't decide"
+    ],
+    "then": "Prove no limit exists."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.MultivariableLandscapes.6": {
+  "quiz": [
+   {
+    "q": "To fill a hole at 0 continuously, the value there must be…",
+    "a": [
+     "The limit there",
+     "$1$",
+     "Anything",
+     "Gaffer tape"
+    ],
+    "then": "Boss level: repair the origin."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.PartialDerivativeLab.1": {
+  "quiz": [
+   {
+    "q": "Do you know what this is?",
+    "a": [
+     "$2 * x$",
+     "$x^2$",
+     "$2$",
+     "$x^2$, but louder"
+    ],
+    "gate": "This world assumes you can differentiate, like $deriv (fun x => x^2) x = 2 * x$. Without that, it won't make much sense yet.",
+    "right": "Good. Partial derivatives are the same trick.",
+    "show": "deriv (fun x => x^2) x"
+   },
+   {
+    "q": "Two variables now. Hold $y$ still. What is this?",
+    "a": [
+     "$2 * x$",
+     "$2 * x + 2 * y$",
+     "$2 * y$",
+     "$y$, out of spite"
+    ],
+    "right": "Right: only $x$ moves, and a constant's slope is 0.",
+    "then": "Then prove it!",
+    "show": "partialX (fun x y => x^2 + y^2) x y"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.PartialDerivativeLab.2": {
+  "quiz": [
+   {
+    "q": "New look. Differentiate in $t$, then the bar puts in $s = x$, $t = y$. So this is…",
+    "a": [
+     "$2 * y$",
+     "$2 * t$",
+     "$2 * x$",
+     "A barcode"
+    ],
+    "right": "Right. The bar says where to evaluate.",
+    "then": "Then prove it!",
+    "show": "partialY (fun s t => s^2 + t^2) x y"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.PartialDerivativeLab.3": {
+  "quiz": [
+   {
+    "q": "Lean writes it like this: `partialX f x y` is $f$'s slope in its first input, at $(x, y)$. So this is…",
+    "a": [
+     "$2 * x$",
+     "$2 * y$",
+     "$2 * s$",
+     "A shrug"
+    ],
+    "right": "Right. Same thing, Lean's spelling.",
+    "show": "`partialX (fun s t => s^2 + t^2) x y`"
+   },
+   {
+    "q": "Now differentiate $2 * x$ in $x$ again. You get…",
+    "a": [
+     "$2$",
+     "$0$",
+     "$2 * x$",
+     "Dizzy"
+    ],
+    "then": "Prove the second derivatives."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.PartialDerivativeLab.4": {
+  "quiz": [
+   {
+    "q": "For $x * y$: the $x$-slope's $y$-slope, or the $y$-slope's $x$-slope?",
+    "a": [
+     "Both are 1",
+     "$y$ and $x$: they differ",
+     "Only equal when $x = y$",
+     "Depends on the weather"
+    ],
+    "then": "Prove they agree."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.PartialDerivativeLab.5": {
+  "quiz": [
+   {
+    "q": "Near $(1, 1)$, $x^2 + y^2 ≈ 2 + 2 * h + 2 * k$. What's the error?",
+    "a": [
+     "$h^2 + k^2$",
+     "$0$",
+     "$2 * h * k$",
+     "Human"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.PartialDerivativeLab.6": {
+  "quiz": [
+   {
+    "q": "On a sphere, the gradient at a point is…",
+    "a": [
+     "Perpendicular to the sphere",
+     "Tangent to the sphere",
+     "Zero",
+     "Round"
+    ],
+    "then": "Boss level: the tangent plane at $![1, 0, 0]$."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.GradientMountain.1": {
+  "quiz": [
+   {
+    "q": "The gradient of $f(x, y, z)$ collects its…",
+    "a": [
+     "Partial derivatives",
+     "Values",
+     "Integrals",
+     "Snacks"
+    ],
+    "gate": "This world builds on partial derivatives (Partial Derivative Lab)."
+   },
+   {
+    "q": "The gradient of $f(x, y, z) = x$ is…",
+    "a": [
+     "$![1, 0, 0]$",
+     "$![x, 0, 0]$",
+     "$1$",
+     "Uphill"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.GradientMountain.2": {
+  "quiz": [
+   {
+    "q": "$f$'s slope in a unit direction $u$ is the gradient…",
+    "a": [
+     "Dotted with $u$",
+     "Crossed with $u$",
+     "Plus $u$",
+     "Wherever $u$ points, sadly"
+    ],
+    "then": "Prove it for $f = x$."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.GradientMountain.3": {
+  "quiz": [
+   {
+    "q": "Chain rule. What is this?",
+    "a": [
+     "$4 * t^3$",
+     "$2 * t^2$",
+     "$4 * t$",
+     "Chain-shaped"
+    ],
+    "then": "The chain rule. Prove it!",
+    "show": "deriv (fun t => (t^2)^2) t"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.GradientMountain.4": {
+  "quiz": [
+   {
+    "q": "The Jacobian of $(x, y, z) ↦ (x, y, z)$ is…",
+    "a": [
+     "The identity matrix",
+     "The zero matrix",
+     "The number 1",
+     "A mirror"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.GradientMountain.5": {
+  "quiz": [
+   {
+    "q": "Gradient $![3, 4, 0]$. The steepest climb rate is its length:",
+    "a": [
+     "$5$",
+     "$7$",
+     "$12$",
+     "Everest"
+    ],
+    "then": "Prove no direction beats 5."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.GradientMountain.6": {
+  "quiz": [
+   {
+    "q": "Walking along a level set, each step is ___ to the gradient.",
+    "a": [
+     "Perpendicular",
+     "Parallel",
+     "Equal",
+     "A stranger"
+    ],
+    "then": "Boss level: prove it."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.OptimizationArena.1": {
+  "quiz": [
+   {
+    "q": "At the top of a smooth hill, the slope is…",
+    "a": [
+     "$0$",
+     "$1$",
+     "Negative",
+     "Out of breath"
+    ],
+    "gate": "This world finds peaks and valleys. You'll want derivatives and partial derivatives first."
+   },
+   {
+    "q": "Where are both partials of $x^2 + y^2$ zero?",
+    "a": [
+     "Only at $(0, 0)$",
+     "Everywhere",
+     "Nowhere",
+     "Under the sofa"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.OptimizationArena.2": {
+  "quiz": [
+   {
+    "q": "Both second derivatives are $2 > 0$. So $(0, 0)$ is a…",
+    "a": [
+     "Minimum",
+     "Maximum",
+     "Saddle",
+     "Picnic spot"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.OptimizationArena.3": {
+  "quiz": [
+   {
+    "q": "$x^2 - y^2$ rises along $x$, falls along $y$. At 0 it has a…",
+    "a": [
+     "Saddle",
+     "Minimum",
+     "Maximum",
+     "Horse"
+    ],
+    "then": "Prove both directions."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.OptimizationArena.4": {
+  "quiz": [
+   {
+    "q": "On the disk $x^2 + y^2 ≤ 1$, $x^2 + y^2$ stays between…",
+    "a": [
+     "$0$ and $1$",
+     "$-1$ and $1$",
+     "$0$ and $2$",
+     "The sofa cushions"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.OptimizationArena.5": {
+  "quiz": [
+   {
+    "q": "Lagrange: at the best point, $∇f$ is ___ $∇g$.",
+    "a": [
+     "Parallel to",
+     "Perpendicular to",
+     "Bigger than",
+     "Jealous of"
+    ],
+    "then": "Solve the equations."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.OptimizationArena.6": {
+  "quiz": [
+   {
+    "q": "On the circle $x^2 + y^2 = 2$, the biggest $x + y$ is…",
+    "a": [
+     "$2$",
+     "$√2$",
+     "$4$",
+     "Big enough"
+    ],
+    "then": "Boss level: prove nothing beats it."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.DoubleIntegralValley.1": {
+  "quiz": [
+   {
+    "q": "Do you know what this is?",
+    "a": [
+     "$2$",
+     "$4$",
+     "$1$",
+     "An S, stretched"
+    ],
+    "gate": "This world assumes integrals of one variable.",
+    "show": "∫ (x : ℝ) in 0..2, x"
+   },
+   {
+    "q": "Integrate $1$ over a 2 by 3 rectangle. You get…",
+    "a": [
+     "$6$",
+     "$5$",
+     "$9$",
+     "A nice field"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.DoubleIntegralValley.2": {
+  "quiz": [
+   {
+    "q": "The triangle $0 ≤ y ≤ x ≤ 1$. Which bounds describe it?",
+    "a": [
+     "$0 ≤ x ≤ 1$, $0 ≤ y ≤ x$",
+     "$0 ≤ x ≤ y$, $0 ≤ y ≤ 1$",
+     "$0 ≤ x ≤ 1$, $0 ≤ y ≤ 1$",
+     "Pizza slice"
+    ],
+    "then": "Prove the two descriptions match."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.DoubleIntegralValley.3": {
+  "quiz": [
+   {
+    "q": "Swap the order of integration. The area…",
+    "a": [
+     "Stays the same",
+     "Doubles",
+     "Flips sign",
+     "Gets dizzy"
+    ],
+    "then": "Prove both orders agree."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.DoubleIntegralValley.4": {
+  "quiz": [
+   {
+    "q": "A flat roof at height 4 over area 6 holds a volume of…",
+    "a": [
+     "$24$",
+     "$10$",
+     "$6$",
+     "Roomy"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.DoubleIntegralValley.5": {
+  "quiz": [
+   {
+    "q": "Where's the balance point of a 2 by 1 rectangle, corner at $(0, 0)$?",
+    "a": [
+     "$(1, 1 / 2)$",
+     "$(2, 1)$",
+     "$(1 / 2, 1)$",
+     "Middle-ish"
+    ],
+    "then": "Prove it, with moments."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.DoubleIntegralValley.6": {
+  "quiz": [
+   {
+    "q": "The centroid of the triangle $(0, 0)$, $(1, 0)$, $(1, 1)$ is…",
+    "a": [
+     "$(2 / 3, 1 / 3)$",
+     "$(1 / 2, 1 / 2)$",
+     "$(1 / 3, 2 / 3)$",
+     "Somewhere pointy"
+    ],
+    "then": "Boss level: prove it."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.TripleIntegralCaverns.1": {
+  "quiz": [
+   {
+    "q": "Integrating $1$ over a solid gives its…",
+    "a": [
+     "Volume",
+     "Surface area",
+     "Perimeter",
+     "Vibe"
+    ],
+    "gate": "This world builds on double integrals (Double Integral Valley)."
+   },
+   {
+    "q": "Volume of a 2 × 3 × 4 box?",
+    "a": [
+     "$24$",
+     "$9$",
+     "$12$",
+     "Shoebox"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.TripleIntegralCaverns.2": {
+  "quiz": [
+   {
+    "q": "A solid with $0 ≤ z ≤ x$ has a roof that…",
+    "a": [
+     "Slopes",
+     "Is flat",
+     "Is round",
+     "Leaks"
+    ],
+    "then": "Prove the two descriptions match."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.TripleIntegralCaverns.3": {
+  "quiz": [
+   {
+    "q": "Under the roof $z = x$, over the unit square, the volume is…",
+    "a": [
+     "$1 / 2$",
+     "$1$",
+     "$1 / 3$",
+     "Cosy"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.TripleIntegralCaverns.4": {
+  "quiz": [
+   {
+    "q": "The unit cube, with density $x^2$. Its mass is…",
+    "a": [
+     "$1 / 3$",
+     "$1$",
+     "$1 / 2$",
+     "Heavy"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.TripleIntegralCaverns.5": {
+  "quiz": [
+   {
+    "q": "Over the unit cube, integrate $x * x^2$. You get…",
+    "a": [
+     "$1 / 4$",
+     "$1 / 3$",
+     "$1 / 2$",
+     "Momentous"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.TripleIntegralCaverns.6": {
+  "quiz": [
+   {
+    "q": "The centre of a solid unit cube is at…",
+    "a": [
+     "$(1 / 2, 1 / 2, 1 / 2)$",
+     "$(1, 1, 1)$",
+     "$(0, 0, 0)$",
+     "Its heart"
+    ],
+    "then": "Boss level: prove it."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.CoordinatePortal.1": {
+  "quiz": [
+   {
+    "q": "In polar coordinates, $x = r cos θ$. What is $y$?",
+    "a": [
+     "$r sin θ$",
+     "$r cos θ$",
+     "$θ$",
+     "Why not"
+    ],
+    "gate": "This world uses polar coordinates and a little trigonometry."
+   },
+   {
+    "q": "$(r * cos t)^2 + (r * sin t)^2$ is…",
+    "a": [
+     "$r^2$",
+     "$r$",
+     "$1$",
+     "Circular reasoning"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.CoordinatePortal.2": {
+  "quiz": [
+   {
+    "q": "In polar coordinates, a little area $dx dy$ becomes…",
+    "a": [
+     "$r dr dθ$",
+     "$dr dθ$",
+     "$r^2 dr dθ$",
+     "Pizza slices"
+    ],
+    "then": "Prove the factor $r$, then the disk's area."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.CoordinatePortal.3": {
+  "quiz": [
+   {
+    "q": "A cylinder, radius 1, height 2. Its volume is…",
+    "a": [
+     "$2π$",
+     "$π$",
+     "$4π$",
+     "One can of soup"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.CoordinatePortal.4": {
+  "quiz": [
+   {
+    "q": "The volume of a ball of radius 1 is…",
+    "a": [
+     "$4π / 3$",
+     "$π$",
+     "$4π$",
+     "Bouncy"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.CoordinatePortal.5": {
+  "quiz": [
+   {
+    "q": "$(u, v) ↦ (2 * u, -3 * v)$ stretches areas by…",
+    "a": [
+     "$6$",
+     "$-6$",
+     "$5$",
+     "Rubber"
+    ],
+    "then": "Prove it: $-6$ signed, $6$ in size."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.CoordinatePortal.6": {
+  "quiz": [
+   {
+    "q": "Changing variables, you multiply by the determinant's…",
+    "a": [
+     "Absolute value",
+     "Square",
+     "Sign",
+     "Horoscope"
+    ],
+    "then": "Boss level: prove it."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.VectorFieldObservatory.1": {
+  "quiz": [
+   {
+    "q": "A vector field gives each point…",
+    "a": [
+     "An arrow",
+     "A number",
+     "A colour",
+     "A hug"
+    ],
+    "gate": "This world uses gradients and partial derivatives."
+   },
+   {
+    "q": "At $![2, 0, 0]$, the field $p ↦ p$ points…",
+    "a": [
+     "Outward, away from 0",
+     "Around 0",
+     "Toward 0",
+     "Home"
+    ],
+    "then": "Compare it with a field that spins."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.VectorFieldObservatory.2": {
+  "quiz": [
+   {
+    "q": "Which $f$ has gradient $(y, x, 0)$?",
+    "a": [
+     "$x * y$",
+     "$x + y$",
+     "$x^2 + y^2$",
+     "Fred"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.VectorFieldObservatory.3": {
+  "quiz": [
+   {
+    "q": "The divergence of $(x, y, z)$ is…",
+    "a": [
+     "$3$",
+     "$0$",
+     "$1$",
+     "Divisive"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.VectorFieldObservatory.4": {
+  "quiz": [
+   {
+    "q": "Curl measures how much a field…",
+    "a": [
+     "Spins",
+     "Spreads out",
+     "Grows",
+     "Does its hair"
+    ],
+    "then": "Prove a spinning field's curl."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.VectorFieldObservatory.5": {
+  "quiz": [
+   {
+    "q": "The curl of a gradient is always…",
+    "a": [
+     "$0$",
+     "$1$",
+     "The gradient",
+     "Grumpy"
+    ],
+    "then": "Prove it, and div of curl too."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.VectorFieldObservatory.6": {
+  "quiz": [
+   {
+    "q": "A field that's the gradient of some $f$ has a…",
+    "a": [
+     "Potential",
+     "Curl",
+     "Hole",
+     "Bright future"
+    ],
+    "then": "Boss level: build the potential."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.PathIntegralTrails.1": {
+  "quiz": [
+   {
+    "q": "Work along a path adds up the force…",
+    "a": [
+     "Along your direction of travel",
+     "Across your path",
+     "Times the time",
+     "And the sweat"
+    ],
+    "gate": "This world uses vector fields and curves (earlier worlds)."
+   },
+   {
+    "q": "$t ↦ (1 - t) • A + t • B$ is where at $t = 0$?",
+    "a": [
+     "$A$",
+     "$B$",
+     "Halfway",
+     "Square one"
+    ],
+    "then": "Prove where it starts and ends."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.PathIntegralTrails.2": {
+  "quiz": [
+   {
+    "q": "A wire along $x$ from 0 to 2, density $x$. Its mass?",
+    "a": [
+     "$2$",
+     "$4$",
+     "$1$",
+     "Wiry"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.PathIntegralTrails.3": {
+  "quiz": [
+   {
+    "q": "Push with force $x$ along the $x$-axis from 0 to 2. Work?",
+    "a": [
+     "$2$",
+     "$4$",
+     "$0$",
+     "Exhausting"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.PathIntegralTrails.4": {
+  "quiz": [
+   {
+    "q": "Walk the same path backwards. The work…",
+    "a": [
+     "Changes sign",
+     "Stays the same",
+     "Doubles",
+     "Gets refunded"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.PathIntegralTrails.5": {
+  "quiz": [
+   {
+    "q": "If $F = ∇f$, the work from $a$ to $b$ is…",
+    "a": [
+     "$f(b) - f(a)$",
+     "$f(a) + f(b)$",
+     "$0$",
+     "Whatever the path says"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.PathIntegralTrails.6": {
+  "quiz": [
+   {
+    "q": "Two paths, same ends, a field with a potential. Their work is…",
+    "a": [
+     "Equal",
+     "Opposite",
+     "Path-dependent",
+     "Haunted"
+    ],
+    "then": "Boss level: prove it."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.GreensGarden.1": {
+  "quiz": [
+   {
+    "q": "Going anticlockwise round a square, the inside is on your…",
+    "a": [
+     "Left",
+     "Right",
+     "Head",
+     "Conscience"
+    ],
+    "gate": "This world uses line integrals (Path Integral Trails) and curl."
+   },
+   {
+    "q": "Anticlockwise round the unit square, after the right edge you go…",
+    "a": [
+     "Left along the top",
+     "Right along the bottom",
+     "Back down",
+     "Into the garden"
+    ],
+    "then": "Prove the edges join up."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.GreensGarden.2": {
+  "quiz": [
+   {
+    "q": "Circulation of $(0, x)$ round the unit square?",
+    "a": [
+     "$1$",
+     "$0$",
+     "$4$",
+     "A roundabout"
+    ],
+    "then": "Prove it, edge by edge."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.GreensGarden.3": {
+  "quiz": [
+   {
+    "q": "Green: circulation round the edge equals the integral inside of…",
+    "a": [
+     "The curl",
+     "The divergence",
+     "The area squared",
+     "Compost"
+    ],
+    "then": "Prove the inside gives 1 too."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.GreensGarden.4": {
+  "quiz": [
+   {
+    "q": "Triple the field to $(0, 3 * x)$. The circulation becomes…",
+    "a": [
+     "$3$",
+     "$1$",
+     "$9$",
+     "Very green"
+    ],
+    "then": "Use Green. Prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.GreensGarden.5": {
+  "quiz": [
+   {
+    "q": "Flux out through the edge equals the integral inside of…",
+    "a": [
+     "The divergence",
+     "The curl",
+     "The area",
+     "Rain"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.GreensGarden.6": {
+  "quiz": [
+   {
+    "q": "Green can turn a walk round the edge into the region's…",
+    "a": [
+     "Area",
+     "Perimeter",
+     "Colour",
+     "Fence"
+    ],
+    "then": "Boss level: prove it."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.SurfaceExpedition.1": {
+  "quiz": [
+   {
+    "q": "A surface needs how many parameters?",
+    "a": [
+     "$2$",
+     "$1$",
+     "$3$",
+     "Several umbrellas"
+    ],
+    "gate": "This world uses cross products and double integrals."
+   },
+   {
+    "q": "$(u, v) ↦ (u, v, 0)$ lies in…",
+    "a": [
+     "The plane $z = 0$",
+     "The plane $x = 0$",
+     "A sphere",
+     "The sky"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.SurfaceExpedition.2": {
+  "quiz": [
+   {
+    "q": "A surface's normal is the cross product of its two…",
+    "a": [
+     "Tangents",
+     "Coordinates",
+     "Integrals",
+     "Neighbours"
+    ],
+    "then": "Prove it's $![0, 0, 1]$."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.SurfaceExpedition.3": {
+  "quiz": [
+   {
+    "q": "The area factor is the normal's…",
+    "a": [
+     "Length",
+     "Direction",
+     "Square",
+     "Credit score"
+    ],
+    "then": "Prove it's 1."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.SurfaceExpedition.4": {
+  "quiz": [
+   {
+    "q": "Integrate $x$ over the unit square. You get…",
+    "a": [
+     "$1 / 2$",
+     "$1$",
+     "$1 / 4$",
+     "Square-ish"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.SurfaceExpedition.5": {
+  "quiz": [
+   {
+    "q": "Flux of $(0, 0, 1)$ up through the unit square?",
+    "a": [
+     "$1$",
+     "$0$",
+     "$-1$",
+     "In flux"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.SurfaceExpedition.6": {
+  "quiz": [
+   {
+    "q": "Swap $u$ and $v$. The flux…",
+    "a": [
+     "Flips sign",
+     "Stays the same",
+     "Doubles",
+     "Gets confused"
+    ],
+    "then": "Boss level: flux flips, area doesn't."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.StokesSummit.1": {
+  "quiz": [
+   {
+    "q": "Stokes: circulation round the edge equals the flux of…",
+    "a": [
+     "The curl",
+     "The divergence",
+     "The gradient",
+     "The wind"
+    ],
+    "gate": "This world builds on Green's Garden and Surface Expedition."
+   },
+   {
+    "q": "How many edges has the unit square patch?",
+    "a": [
+     "$4$",
+     "$3$",
+     "$1$",
+     "Edgy"
+    ],
+    "then": "Prove all four."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.StokesSummit.2": {
+  "quiz": [
+   {
+    "q": "With the normal pointing up, the edge runs…",
+    "a": [
+     "Anticlockwise, from above",
+     "Clockwise, from above",
+     "Straight up",
+     "Late"
+    ],
+    "then": "Prove the top edge runs left."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.StokesSummit.3": {
+  "quiz": [
+   {
+    "q": "The curl of $(0, x, 0)$ is…",
+    "a": [
+     "$(0, 0, 1)$",
+     "$(1, 0, 0)$",
+     "$0$",
+     "Curly"
+    ],
+    "then": "Prove its flux density is 1."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.StokesSummit.4": {
+  "quiz": [
+   {
+    "q": "Circulation of $(0, 2 * x, 0)$ round the unit square?",
+    "a": [
+     "$2$",
+     "$1$",
+     "$4$",
+     "Twice round"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.StokesSummit.5": {
+  "quiz": [
+   {
+    "q": "So that circulation also equals the flux of…",
+    "a": [
+     "Its curl",
+     "Its divergence",
+     "Its gradient",
+     "Its fan club"
+    ],
+    "then": "Use Stokes. Prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.StokesSummit.6": {
+  "quiz": [
+   {
+    "q": "Two surfaces, same edge, same curl flux. So pick the…",
+    "a": [
+     "Simpler one",
+     "Bigger one",
+     "Bumpier one",
+     "Prettier one"
+    ],
+    "then": "Boss level: prove it."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.GaussCitadel.1": {
+  "quiz": [
+   {
+    "q": "Flux out of a closed surface equals the integral inside of…",
+    "a": [
+     "The divergence",
+     "The curl",
+     "The gradient",
+     "Goodwill"
+    ],
+    "gate": "This world builds on Triple Integral Caverns and Surface Expedition."
+   },
+   {
+    "q": "On the cube's face $x = 1$, outward is…",
+    "a": [
+     "$![1, 0, 0]$",
+     "$![-1, 0, 0]$",
+     "$![0, 0, 1]$",
+     "Outside, obviously"
+    ],
+    "then": "Prove all six faces."
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.GaussCitadel.2": {
+  "quiz": [
+   {
+    "q": "Divergence 3, over the unit cube, integrates to…",
+    "a": [
+     "$3$",
+     "$1$",
+     "$6$",
+     "Cubed"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.GaussCitadel.3": {
+  "quiz": [
+   {
+    "q": "Flux of $(x, y, z)$ out of the unit cube, face by face, totals…",
+    "a": [
+     "$3$",
+     "$6$",
+     "$0$",
+     "Six sides of fun"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.GaussCitadel.4": {
+  "quiz": [
+   {
+    "q": "The divergence of $(2 * x, 3 * y, 4 * z)$ is…",
+    "a": [
+     "$9$",
+     "$24$",
+     "$0$",
+     "Nine-ish"
+    ],
+    "then": "Use Gauss. Prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.GaussCitadel.5": {
+  "quiz": [
+   {
+    "q": "Total flux 9. Five faces give 5. The sixth gives…",
+    "a": [
+     "$4$",
+     "$5$",
+     "$9$",
+     "Top secret"
+    ],
+    "then": "Then prove it!"
+   }
+  ]
+ },
+ "LEAN-Server-Vector-Calculus-Game.GaussCitadel.6": {
+  "quiz": [
+   {
+    "q": "Green, Stokes and Gauss all swap an edge for…",
+    "a": [
+     "What's inside",
+     "A longer edge",
+     "Nothing",
+     "A castle"
+    ],
+    "then": "Final boss: all three at once."
+   }
+  ]
+ }
+}

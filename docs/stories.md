@@ -15,6 +15,37 @@ These are rules of thumb. Where breaking one reads better, break it.
 - **Sidebar (`story`):** what you need to play. Every level has one.
 - **Win (`recap`):** what was proved, and how.
 
+## The quiz (before the level)
+
+Asked the first time a level is opened, in place of the popup: a question or
+two, quiz-show style, four answers each. Nobody reads a wall of text before
+playing, so keep it to a line.
+
+```json
+"quiz": [
+  {"q": "Do you know what this is?", "show": "deriv (fun x => x^2) x",
+   "a": ["$2 * x$", "$x^2$", "$2$", "$x^2$, but louder"],
+   "gate": "This world assumes you can differentiate.",
+   "right": "Good. Partial derivatives are the same trick."},
+  {"q": "Hold $y$ still. What is this?", "show": "partialX (fun x y => x^2 + y^2) x y",
+   "a": ["$2 * x$", "$2 * x + 2 * y$", "$2 * y$", "$y$, out of spite"],
+   "then": "Then prove it!"}
+],
+"tour": true
+```
+
+- `a`: the right answer **first**, then two plausible wrong ones, then a
+  silly one. They're shuffled when shown.
+- `show`: a big expression above the question, in Lean as the board draws it
+  (or `` `code` `` to show Lean's own spelling).
+- `gate`: on a world's first level, a check of what the world assumes.
+  Answered wrong, this line shows with "Back to the map" / "Play anyway".
+- `right`: said when it's answered right (else a short cheer).
+- `then`: the send-off on the last question ("Then prove it!").
+- `tour`: the cat's paw shows how to play (goal, cards, the middle, Undo),
+  once ever, on the first level that asks for it.
+- Write maths as the board draws it: `2 * x`, not `2x`; `∫ (x : ℝ) in 0..2, x`.
+
 ## The story
 
 1. **Opening (optional, one or two paragraphs):** the only place for lore or

@@ -2378,6 +2378,8 @@ function select(i) {
 }
 
 document.addEventListener("keydown", (e) => {
+  // (the quiz before a level, and the paw's tour, have the keys while they're up)
+  if (Quiz.tourKey(e) || Quiz.key(e)) return;
   if (e.key === "Escape" && debugOpen()) { e.preventDefault(); return toggleDebug(false); }
   if (e.key === "Escape" && unpinLore()) return e.preventDefault();
   if (e.key === "Tab" && S.level?.imported) {
@@ -3098,7 +3100,7 @@ document.addEventListener("click", (e) => {
   if (!aim.touch && !aim.kbd) { aim.x = e.clientX; aim.y = e.clientY; aim.ev = e; aim.moved = true; aimUpdate(); }
   const P = S.picking, t = aim.t;
   if (!t || !aim.armed) return;
-  if (t.el?.contains(e.target) || clickedIn(e, ".card-slot.centred, .hit, #left, #aimBar, #ref, #refBtn, header, nav, a, button, input, .ref-pop, #story, #win")) return;
+  if (t.el?.contains(e.target) || clickedIn(e, ".card-slot.centred, .hit, #left, #aimBar, #ref, #refBtn, header, nav, a, button, input, .ref-pop, #story, #win, #quiz, #tour")) return;
   // (a place in the goal it fits two ways: the goal's own click chooses,
   // then flips — see goalChoicesAt)
   if (t.kind === "place" && e.target.closest?.("#goal") && samePlace(P, P.choices[t.i]).length > 1) return;
@@ -3652,6 +3654,11 @@ function showStory() {
   $("story").classList.remove("hidden");
 }
 $("storyBtn").onclick = showStory;
+// (then: once it's put away)
+function whenHidden(el, then) {
+  const mo = new MutationObserver(() => { if (el.classList.contains("hidden")) { mo.disconnect(); then?.(); } });
+  mo.observe(el, { attributes: true, attributeFilter: ["class"] });
+}
 // (each paragraph scrolls into view as it appears)
 $("story").querySelector(".story-box").addEventListener("animationstart", (e) => {
   if (e.animationName === "story-line" && !e.currentTarget.classList.contains("shown")) e.target.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -3751,6 +3758,8 @@ function toggleDebug(show = !debugOpen()) {
       ["Win: level", () => debugWin(false)],
       ["Win: world", () => debugWin(true)],
       ["Story", () => showStory()],
+      ["Quiz", () => Quiz.open(S.level)],
+      ["Paw tour", () => Quiz.tour()],
     ];
     d.innerHTML = `<h3>Debug <span>Esc closes</span></h3>${acts.map(([t], i) => `<button data-i="${i}">${t}</button>`).join("")}
       <p class="debug-note"></p>`;
@@ -3856,6 +3865,7 @@ function showMissing(res) {
   for (const [id, info] of Object.entries(S.level.lemmas)) CARDS[id] = lemmaCard(info);
   for (const [id, info] of Object.entries(S.level.scripts)) CARDS[id] = scriptCard(id, info);
   // An imported game deals its tactics: cards made from them here.
+  let storyDue = false;
   if (S.level.imported) {
     PROSE_BASE = `/game-assets/${encodeURIComponent(S.level.game)}`;
     for (const t of S.level.cards) CARDS[t] = importedCard(t, S.level);
@@ -3867,13 +3877,18 @@ function showMissing(res) {
     }
     // (A level's introduction doesn't pop up — the header says what's
     // needed, and Story has the rest — but a world's opening plays once,
-    // the first time you're there.)
+    // the first time you're there: unless the level has a quiz, which
+    // stands in for it.)
     $("storyBtn").classList.toggle("hidden", !((S.level.popup ?? S.level.introduction) || S.level.world_intro || S.level.world_image));
     let seen = true;
     try { seen = !!localStorage.getItem(`leancards.story.${LEVEL_ID}`); localStorage.setItem(`leancards.story.${LEVEL_ID}`, "1"); } catch { /* shown every time */ seen = false; }
-    if (S.level.number === 1 && (S.level.world_intro || S.level.world_image) && !seen) PROSE_READY.then(showStory);  // (once the Markdown and maths readers are here)
+    storyDue = S.level.number === 1 && (S.level.world_intro || S.level.world_image) && !seen;
     $("refBtn").classList.remove("hidden");
   }
+  // Before you start: the level's quiz (the first time), else the world's
+  // opening; then, on a first level, the paw's tour of the board. (Once the
+  // Markdown and maths readers are here.)
+  PROSE_READY.then(() => Quiz.begin(S.level, storyDue ? (after) => { showStory(); whenHidden($("story"), after); } : null));
   // Our own levels' one hint joins the same Hint link.
   if (!S.level.hints?.length && S.level.hint) S.level.hints = [{ text: S.level.hint, hidden: false }];
   $("hintsBtn").classList.toggle("hidden", !S.level.hints?.length);
@@ -3930,6 +3945,9 @@ window.padButton = (name) => {
     if (name === "B" || name === "Y") { toggleRef(false); return true; }
     return false;
   }
+  // (the paw's tour: A on, B away; the quiz: moved through like any page)
+  if (Quiz.tourOpen()) return name === "A" ? key("Enter") : name === "B" ? key("Escape") : true;
+  if (Quiz.isOpen()) return name === "B" ? key("Escape") : false;
   if (!$("story").classList.contains("hidden") || !$("win").classList.contains("hidden")) {
     // (A: the button the highlight is on, if it's been moved to one; else Next)
     if (name === "A") return document.querySelector("#win .pad-on, #story .pad-on") ? false : key("Enter");
