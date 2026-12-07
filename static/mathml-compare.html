@@ -22,6 +22,10 @@
      each touching pair spaced by its ink, scanline by scanline) */
   .kerned .var { padding: 0 !important; }
   .kern-ch { display: inline; }
+  /* (experiments, switched on below: in the two board columns) */
+  .light-idx .board :is(.idx, sub) { opacity: .72; font-size: .92em; }
+  .light-idx .board .idx { font-family: KaTeX_Main, serif; font-style: normal; }  /* (digits upright, as printed: x₁) */
+  .quiet-br .board :is(.paren, .glyph[data-g="("], .glyph[data-g=")"]) { opacity: .7; font-size: .92em; }
   /* (outlines: each token's box, to see where its ink runs past it) */
   .boxes .board :is(.var, .glyph, .sym, .eq), .boxes math :is(mi, mo, mn) { outline: 1px solid #7fc8ff88; outline-offset: 0; }
 </style>
@@ -30,6 +34,8 @@
 <h1>Board maths vs MathML</h1>
 <p class="note">The same lines, drawn by the board's code (now; and with each touching pair spaced by its ink, scanline by scanline) and as flat presentation MathML (an mrow of mi / mo / mn, with ⁡ for function application). Compare the room after italic letters: f(, f), V :, Y.</p>
 <label><input type="checkbox" id="boxes"> show each token's box</label>
+<label style="margin-left:28px"><input type="checkbox" id="lightIdx"> lighter subscripts</label>
+<label style="margin-left:28px"><input type="checkbox" id="quietBr"> quieter brackets</label>
 <label style="margin-left:28px">power's ink gap (board column): <input type="range" id="powGap" min="0" max="0.3" step="0.005" style="vertical-align:middle;width:220px"> <b id="powGapV"></b> em</label>
 <table id="rows">
   <tr><th>Board now</th><th>Board · scanline kerning</th><th>MathML · STIX Two Math</th><th>MathML · browser's maths font</th></tr>
@@ -100,6 +106,24 @@ fitPowers();
 document.fonts.ready.then(() => document.fonts.load("italic 40px KaTeX_Math")).then(() => {
   for (const cell of document.querySelectorAll(".kerned")) kern(cell);
 });
+// (for the experiments: Lean's own brackets, and a name's subscript digits
+// — x₁'s ₁ — each in a span of their own, in the board columns)
+for (const cell of document.querySelectorAll(".board")) {
+  const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT), texts = [];
+  for (let n; (n = walker.nextNode());) if (/[()₀-₉]/.test(n.data) && !n.parentElement.closest(".pw-hide")) texts.push(n);
+  for (const n of texts) {
+    const frag = document.createDocumentFragment();
+    for (const part of n.data.split(/([()]|[₀-₉]+)/)) {
+      if (!part) continue;
+      if (part === "(" || part === ")") frag.append(Object.assign(document.createElement("span"), { className: "paren", textContent: part }));
+      else if (/^[₀-₉]+$/.test(part)) frag.append(Object.assign(document.createElement("span"), { className: "idx", textContent: part }));
+      else frag.append(part);
+    }
+    n.replaceWith(frag);
+  }
+}
+for (const [id, cls] of [["lightIdx", "light-idx"], ["quietBr", "quiet-br"]])
+  $(id).addEventListener("change", (e) => { document.body.classList.toggle(cls, e.target.checked); refit(); });
 // (tuning: every power in the board column re-fitted to the gap chosen)
 const refit = () => {
   document.querySelectorAll(".board:not(.kerned) .pw-sup").forEach((e) => { e.removeAttribute("data-fit"); e.style.marginLeft = ""; });
