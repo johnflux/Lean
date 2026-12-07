@@ -500,9 +500,10 @@ function mathBody(text, seqs) {
   function inner(s) {
     // (↑ stays: display.js draws it faint — a cast, not maths)
     let h = escH(s.replace(/ - /g, " − "));
-    // (not a sequence that is itself an argument — SeqLim c 0 is c's limit, 0, not c₀)
+    // (not a sequence that is itself an argument — SeqLim c 0 is c's limit, 0, not c₀;
+    // nor the end of another name — ?h.a 0 isn't a's)
     // (a bracketed index too: a (n + 1) is aₙ₊₁, its brackets gone)
-    for (const a of seqs) h = h.replace(new RegExp(`(?<![\\p{L}\\p{N}_'])(?<!SeqLim )(?<!TendsTo )${a} (\\([^()]*\\)|[\\p{L}\\p{N}_]+)(?![\\p{L}\\p{N}_'])`, "gu"),
+    for (const a of seqs) h = h.replace(new RegExp(`(?<![\\p{L}\\p{N}_'.?])(?<!SeqLim )(?<!TendsTo )${a} (\\([^()]*\\)|[\\p{L}\\p{N}_]+)(?![\\p{L}\\p{N}_'])`, "gu"),
       (_, i) => `${a}<sub>${i.startsWith("(") ? i.slice(1, -1) : i}</sub>`);
     // a / b with simple top and bottom → stacked fraction
     // (letters of any alphabet: 1 / ε stacks too)

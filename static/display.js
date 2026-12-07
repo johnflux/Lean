@@ -378,7 +378,7 @@ function clockNumbers(table) {
 function prettyGlyphs(html, table) {
   const clocks = clockNumbers(table);
   const funs = typeof funNames !== "undefined" && funNames.size ? [...funNames].filter((n) => /^[\p{L}_][\p{L}\p{N}_'₀-₉]*$/u.test(n)) : [];
-  if (!clocks && !funs.length && !/=&gt;|!\[|↑|Real\.|∑|SeqLim|TendsTo|∫|partial[XY]|deriv|dot|cross|divergence|curl|gradient|length|var vec|Vec|Fin [23]|⬝ᵥ|ZMod|Function\.|class="def/.test(html)) return html;
+  if (!clocks && !funs.length && !/\p{Lu}[\p{L}\p{N}_']*(?:<\/span>)? \(/u.test(html) && !/=&gt;|!\[|↑|Real\.|∑|SeqLim|TendsTo|∫|partial[XY]|deriv|dot|cross|divergence|curl|gradient|length|var vec|Vec|Fin [23]|⬝ᵥ|ZMod|Function\.|class="def/.test(html)) return html;
   // (worked on in a document of its own, thrown away after: the Ranges used
   // here would otherwise live on in the page's, each one updated on every
   // change to the page until it's collected — slower and slower)
@@ -456,6 +456,9 @@ function prettyGlyphs(html, table) {
     const l0 = a1 + 1, l1 = argEnd(l0);
     if (l1 < 0) continue;
     const fn = text.slice(a0, a1).match(/^\(fun ([\w'₀-₉]+) =>\s/u);
+    // (drawn as lim: neither SeqLim — a documented definition — nor its
+    // sequence — b : ℕ → ℝ — is applied as a function too: not (b)(L⁻¹))
+    notHead.add(m.index); notHead.add(a0);
     for (let k = m.index; k < a0; k++) hide(k);  // "SeqLim "
     insert(m.index, "lim", "glyph limg");
     jobs[jobs.length - 1].push(`${fn ? fn[1] : "n"} → ∞`);
@@ -545,6 +548,10 @@ function prettyGlyphs(html, table) {
   if (funs.length) for (const m of text.matchAll(new RegExp(`(?<![\\p{L}\\p{N}_'.])(?:${funs.map(reEsc).join("|")})(?![\\p{L}\\p{N}_'.₀-₉])`, "gu"))) {
     if (!notHead.has(m.index)) bracket(m.index + m[0].length, "", m.index);
   }
+  // A named property or structure given a bracketed argument — Even (n ^ 2)
+  // — touches it, as in print: Even(n²). (Lean's space hidden; Even n stays.)
+  for (const m of text.matchAll(/(?<![\p{L}\p{N}_'.])\p{Lu}[\p{L}\p{N}_']*(?= \()/gu))
+    if (!/^(?:Type|Prop|Sort)$/.test(m[0])) hide(m.index + m[0].length);
   // (and two of them joined, (g ∘ f) x as (g ∘ f)(x))
   if (funs.length) for (const m of text.matchAll(/\([^()]* ∘ [^()]*\)/g)) bracket(m.index + m[0].length);
   // (fun a b => e as a b ↦ e
