@@ -18,16 +18,20 @@
   math { font-size: 40px; color: #eef2f8; }
   math mi { color: var(--var, #ffd59e); }
   .stix math { font-family: "STIX Two Math"; }
+  /* (the kerned column: the board without fitInk's per-letter room, then
+     each touching pair spaced by its ink, scanline by scanline) */
+  .kerned .var { padding: 0 !important; }
+  .kern-ch { display: inline; }
   /* (outlines: each token's box, to see where its ink runs past it) */
   .boxes .board :is(.var, .glyph, .sym, .eq), .boxes math :is(mi, mo, mn) { outline: 1px solid #7fc8ff88; outline-offset: 0; }
 </style>
 </head>
 <body>
 <h1>Board maths vs MathML</h1>
-<p class="note">The same lines, drawn by the board's code and as flat presentation MathML (an mrow of mi / mo / mn, with ⁡ for function application). Compare the room after italic letters: f(, f), V :, Y.</p>
+<p class="note">The same lines, drawn by the board's code (now; and with each touching pair spaced by its ink, scanline by scanline) and as flat presentation MathML (an mrow of mi / mo / mn, with ⁡ for function application). Compare the room after italic letters: f(, f), V :, Y.</p>
 <label><input type="checkbox" id="boxes"> show each token's box</label>
 <table id="rows">
-  <tr><th>Board now</th><th>MathML · STIX Two Math</th><th>MathML · browser's maths font</th></tr>
+  <tr><th>Board now</th><th>Board · scanline kerning</th><th>MathML · STIX Two Math</th><th>MathML · browser's maths font</th></tr>
 </table>
 
 <script src="page.js"></script>
@@ -58,10 +62,112 @@ funNames = new Set(["f", "g"]);
 for (const [lean, tokens] of SAMPLES) {
   const board = prettyGlyphs(mathHTML(lean, [], { tips: false }));
   $("rows").insertAdjacentHTML("beforeend",
-    `<tr><td class="board">${board}</td><td class="stix">${mathML(tokens)}</td><td>${mathML(tokens)}</td></tr>`);
+    `<tr><td class="board">${board}</td><td class="board kerned">${board}</td><td class="stix">${mathML(tokens)}</td><td>${mathML(tokens)}</td></tr>`);
 }
 fitInk();
+document.fonts.ready.then(() => document.fonts.load("italic 40px KaTeX_Math")).then(() => {
+  for (const cell of document.querySelectorAll(".kerned")) kern(cell);
+});
 $("boxes").addEventListener("change", (e) => document.body.classList.toggle("boxes", e.target.checked));
+
+// ---------- scanline optical kerning ----------
+// Every character (and CSS-drawn glyph) in a cell, in order, as an atom:
+// its element, its character, and its box. Whitespace breaks the run: only
+// touching pairs are kerned (a spaced = keeps its space).
+const TARGET = 0.15;  // the closest the ink of two touching characters may come, in em (about the font's own gap: (x is 0.22, x) 0.25, but f( only 0.09, f) 0.03)
+const TIGHTEN = 0.04; // the most a pair may be pulled together, in em: this is for the outliers, not to re-space the font
+const SCALE = 4;      // the glyph raster's resolution, per CSS pixel
+const NEAR = 0.04;    // rows this close (em) count too: ink that's diagonally near
+function atoms(cell) {
+  // (each visible character in a span of its own, so it can be moved)
+  const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+  const texts = [];
+  for (let n; (n = walker.nextNode());) if (!n.parentElement.closest(".pw-hide")) texts.push(n);
+  texts.forEach((n, word) => {
+    const frag = document.createDocumentFragment();
+    for (const ch of n.data) {
+      if (/\s/.test(ch)) frag.append(ch);
+      else frag.append(Object.assign(document.createElement("span"), { className: "kern-ch", textContent: ch, word }));
+    }
+    n.replaceWith(frag);
+  });
+  const out = [];
+  const visit = (node) => {
+    for (const c of node.childNodes) {
+      if (c.nodeType === 3) { if (/\s/.test(c.data)) out.push(null); continue; }
+      if (c.nodeType !== 1 || c.classList.contains("pw-hide")) continue;
+      if (c.classList.contains("kern-ch")) out.push({ el: c, ch: c.textContent });
+      else if (c.classList.contains("glyph") && c.dataset.g) out.push({ el: c, ch: c.dataset.g });
+      else visit(c);
+    }
+  };
+  visit(cell);
+  return out;
+}
+// A character's ink, row by row: for each row (from the baseline, in raster
+// pixels), its leftmost and rightmost ink, from the origin.
+const profiles = new Map();
+function profile(ch, el) {
+  const cs = getComputedStyle(el.classList.contains("glyph") ? el : el.parentElement);
+  const size = parseFloat(cs.fontSize);
+  const font = `${cs.fontStyle} ${cs.fontWeight} ${size * SCALE}px ${cs.fontFamily}`;
+  const key = font + "|" + ch;
+  if (profiles.has(key)) return profiles.get(key);
+  const W = Math.ceil(size * SCALE * 3), H = Math.ceil(size * SCALE * 2.4), X = Math.ceil(size * SCALE), Y = Math.ceil(size * SCALE * 1.5);
+  const cv = Object.assign(document.createElement("canvas"), { width: W, height: H });
+  const ctx = cv.getContext("2d", { willReadFrequently: true });
+  ctx.font = font;
+  ctx.fillStyle = "#000";
+  ctx.fillText(ch, X, Y);
+  const m = ctx.measureText(ch);
+  const data = ctx.getImageData(0, 0, W, H).data;
+  const rows = new Map();
+  for (let y = 0; y < H; y++) {
+    let l = -1, r = -1;
+    for (let x = 0; x < W; x++) if (data[(y * W + x) * 4 + 3] > 64) { if (l < 0) l = x; r = x; }
+    if (l >= 0) rows.set(y - Y, [l - X, r + 1 - X]);
+  }
+  const p = { rows, size, ascent: m.fontBoundingBoxAscent / SCALE };
+  profiles.set(key, p);
+  return p;
+}
+// Where an atom sits: its origin x and baseline y, in CSS pixels.
+function place(a, p) {
+  const r = a.el.getBoundingClientRect();
+  const left = a.el.classList.contains("glyph") ? r.left + parseFloat(getComputedStyle(a.el).paddingLeft) : r.left;
+  return { x: left, base: r.top + p.ascent };
+}
+function kern(cell) {
+  const list = atoms(cell);
+  for (let i = 1; i < list.length; i++) {
+    const a = list[i - 1], b = list[i];
+    if (!a || !b) continue;
+    // (inside a word — Type — the font's own spacing stands)
+    const wordy = (x) => /[\p{L}\p{N}]/u.test(x.ch);
+    if (a.el.word !== undefined && a.el.word === b.el.word && wordy(a) && wordy(b)) continue;
+    const pa = profile(a.ch, a.el), pb = profile(b.ch, b.el);
+    const A = place(a, pa), B = place(b, pb);
+    // the closest the two inks come: for each of a's rows, b's rows near it
+    const near = Math.round(NEAR * Math.max(pa.size, pb.size) * SCALE);
+    const shift = Math.round((B.base - A.base) * SCALE);  // b's row r is a's row r + shift
+    let gap = Infinity;
+    for (const [ya, [, ra]] of pa.rows) {
+      for (let d = -near; d <= near; d++) {
+        const rb = pb.rows.get(ya + d - shift);
+        if (!rb) continue;
+        const g = ((B.x - A.x) * SCALE + rb[0] - ra) / SCALE;  // CSS px, a's right ink to b's left ink
+        if (g < gap) gap = g;
+      }
+    }
+    if (!isFinite(gap)) continue;  // (no rows in common: nothing to kern)
+    const em = Math.max(pa.size, pb.size);
+    const move = Math.max(-TIGHTEN * em, Math.min(0.25 * em, TARGET * em - gap));
+    if (Math.abs(move) < 0.3) continue;
+    const ml = parseFloat(getComputedStyle(b.el).marginLeft) || 0;
+    b.el.style.marginLeft = `${(ml + move).toFixed(2)}px`;
+    b.el.title = `kerned ${move > 0 ? "+" : ""}${(move / em).toFixed(3)}em (ink was ${(gap / em).toFixed(3)}em apart)`;
+  }
+}
 </script>
 </body>
 </html>
