@@ -495,6 +495,7 @@ function render() {
   if (before) morphGoal(before);
   renderPick();
   renderHand();
+  fitPowers();  // (each power's room from its base, by their ink: display.js)
   syncTable();
   prefetch();
   finishHints();

@@ -116,6 +116,113 @@ function prettyPowers(html, table) {
   return i >= text.length ? out : html;
 }
 
+// A power's room from its base, by their ink. A fixed margin can't be right
+// for both x² (italic x's ink runs out to its box's edge, by the 2) and 2ⁿ
+// (the 2 is widest at its foot, well below the n): what matters is how
+// close the inks come where they're level. So both are drawn on a canvas in
+// their real fonts and compared scanline by scanline (rows a little apart
+// counting too, for diagonals), and the power is moved so the closest they
+// come is the same for every power: x²'s, with the CSS margin (.pw-sup) at
+// the board's size, as tuned by eye.
+const INK = { profiles: new Map(), gap: null, ready: false, SCALE: 4, NEAR: 0.04 };
+document.fonts?.ready.then(() => Promise.all(["italic 40px KaTeX_Math", "40px KaTeX_Main"].map((f) => document.fonts.load(f))))
+  .then(() => { INK.ready = true; fitPowers(); }).catch(() => {});
+// A character's ink, row by row from its baseline: leftmost and rightmost,
+// from its origin (raster pixels, SCALE per CSS pixel).
+function inkProfile(ch, el) {
+  const cs = getComputedStyle(el);
+  const size = parseFloat(cs.fontSize), S = INK.SCALE;
+  const font = `${cs.fontStyle} ${cs.fontWeight} ${size * S}px ${cs.fontFamily}`;
+  const key = font + "|" + ch;
+  if (!INK.profiles.has(key)) {
+    const W = Math.ceil(size * S * 3), H = Math.ceil(size * S * 2.4), X = Math.ceil(size * S), Y = Math.ceil(size * S * 1.5);
+    const ctx = Object.assign(document.createElement("canvas"), { width: W, height: H }).getContext("2d", { willReadFrequently: true });
+    ctx.font = font;
+    ctx.fillText(ch, X, Y);
+    const ascent = ctx.measureText(ch).fontBoundingBoxAscent / S;
+    const data = ctx.getImageData(0, 0, W, H).data, rows = new Map();
+    for (let y = 0; y < H; y++) {
+      let l = -1, r = -1;
+      for (let x = 0; x < W; x++) if (data[(y * W + x) * 4 + 3] > 64) { if (l < 0) l = x; r = x; }
+      if (l >= 0) rows.set(y - Y, [l - X, r + 1 - X]);
+    }
+    INK.profiles.set(key, { rows, ascent, size });
+  }
+  return INK.profiles.get(key);
+}
+// The closest two characters' inks come, in CSS pixels, as laid out now:
+// a ends at its box's right, b starts at its box's left.
+function inkGap(a, b) {
+  const pa = inkProfile(a.ch, a.el), pb = inkProfile(b.ch, b.el), S = INK.SCALE;
+  const shift = Math.round(((b.rect.top + pb.ascent) - (a.rect.top + pa.ascent)) * S);  // (b's baseline below a's)
+  const dx = (b.rect.left - a.rect.left) * S, near = Math.round(INK.NEAR * Math.max(pa.size, pb.size) * S);
+  let gap = Infinity;
+  for (const [y, [, ra]] of pa.rows) for (let d = -near; d <= near; d++) {
+    const rb = pb.rows.get(y + d - shift);
+    if (rb) gap = Math.min(gap, (dx + rb[0] - ra) / S);
+  }
+  return gap;
+}
+// A character's box: a text node's character (by a range), or a glyph's own.
+function charBox(node, k) {
+  if (node.nodeType === 1) return node.getBoundingClientRect();
+  const r = document.createRange();
+  r.setStart(node, k); r.setEnd(node, k + 1);
+  return r.getBoundingClientRect();
+}
+// The visible character just before a node: { ch, el (its style), rect }.
+// Null if a space comes first (then it isn't a power's base).
+function charBefore(node) {
+  const walker = document.createTreeWalker(node.closest(".goal-box, .chip, .card-art, td, #goal, #enemyTitle, .title-stmt") ?? document.body,
+    NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  walker.currentNode = node;
+  for (let n = walker.previousNode(); n; n = walker.previousNode()) {
+    if (n.nodeType === 1) {
+      if (n.closest(".pw-hide")) continue;
+      if (n.classList.contains("glyph") && n.dataset.g && !n.contains(node)) return { ch: [...n.dataset.g].pop(), el: n, rect: n.getBoundingClientRect() };
+      continue;
+    }
+    if (n.parentElement.closest(".pw-hide") || !n.data) continue;
+    const k = n.data.length - 1;
+    if (/\s/.test(n.data[k])) return null;
+    return { ch: n.data[k], el: n.parentElement, rect: charBox(n, k) };
+  }
+  return null;
+}
+function firstChar(sup) {
+  const walker = document.createTreeWalker(sup, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const k = n.data.search(/\S/);
+    if (k >= 0 && !n.parentElement.closest(".pw-hide")) return { ch: n.data[k], el: n.parentElement, rect: charBox(n, k) };
+  }
+  return null;
+}
+function fitPowers(root = document) {
+  if (!INK.ready) return;
+  const sups = [...root.querySelectorAll(".pw-sup:not([data-fit])")].filter((e) => e.offsetParent);
+  if (!sups.length) return;
+  // (the gap to keep: x²'s at the board's size, with the CSS margin)
+  if (INK.gap === null) {
+    const probe = document.createElement("span");
+    probe.style.cssText = "position:absolute;left:0;top:0;visibility:hidden;font-size:32px;font-family:KaTeX_Main";
+    probe.innerHTML = '<span class="var">x</span><span class="pw-sup">2</span>';
+    document.body.append(probe);
+    const x = probe.firstChild, two = probe.lastChild;
+    INK.gap = inkGap({ ch: "x", el: x, rect: charBox(x.firstChild, 0) }, { ch: "2", el: two, rect: charBox(two.firstChild, 0) }) / 32;
+    probe.remove();
+  }
+  for (const sup of sups) {
+    sup.dataset.fit = "";
+    const a = charBefore(sup), b = firstChar(sup);
+    if (!a || !b) continue;
+    const gap = inkGap(a, b);
+    if (!isFinite(gap)) continue;  // (no rows level with each other)
+    const size = parseFloat(getComputedStyle(a.el).fontSize), own = parseFloat(getComputedStyle(sup).fontSize);
+    const margin = parseFloat(getComputedStyle(sup).marginLeft) + INK.gap * size - gap;
+    sup.style.marginLeft = `${(Math.max(-0.05 * size, margin) / own).toFixed(3)}em`;
+  }
+}
+
 // Small notation, drawn as maths (all of Lean's characters stay on the
 // page, hidden or restyled, so hover and highlights line up as before; a
 // replacement glyph is drawn by CSS, so it isn't text):
