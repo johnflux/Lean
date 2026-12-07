@@ -478,13 +478,20 @@ function prettyGlyphs(html, table) {
     glyph(a1, " = ");
     if (text[l0] === "(" && text[l1 - 1] === ")") { hide(l0); hide(l1 - 1); }
   }
-  // Derivatives (Vector Calculus): partialX f x y as ∂ₓ f x y (∂ᵧ for
+  // Derivatives (Vector Calculus): partialX f x y as ∂ₓ f(x)(y) (∂ᵧ for
   // partialY); deriv (fun t => e) a as d/dt (…) a, its variable from the
   // lambda; deriv f as D f.
   for (const m of text.matchAll(/(?<![\w.])partial([XY])(?![\w'])/g)) {
     for (let k = 0; k < 8; k++) hide(m.index + k);
     insert(m.index, "∂", "glyph deriv");
     jobs[jobs.length - 1].push(m[1] === "X" ? "x" : "y");
+    // (then the point, bracketed as any function's arguments: ∂ᵧ(f)(0)(t),
+    // as d/dt's (…)(0); the function itself not applied to them as well)
+    const f0 = m.index + 9, f1 = text[m.index + 8] === " " ? argEnd(f0) : -1;
+    if (f1 < 0) continue;
+    notHead.add(f0);
+    if (text[f0] === "(") hide(f0 - 1);
+    bracket(f1);
   }
   for (const m of text.matchAll(/(?<![\w.])deriv(?![\w'])(?= (\(fun ([\w'₀-₉]+) =>)?)/gu)) {
     for (let k = 0; k < 5; k++) hide(m.index + k);
