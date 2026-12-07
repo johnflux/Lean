@@ -536,6 +536,15 @@ function prettyGlyphs(html, table) {
     }
     if (plain) { hide(a0); hide(a1 - 1); }
     else { glyph(a0, "[", "glyph evbr"); glyph(a1 - 1, "]", "glyph evbr"); }
+    // Taken at its own names — partialX (fun x y => e) x y — it's just
+    // ∂/∂x e: no bar, and its x and y are the proof's x and y (not muted)
+    if (args.every(([a, e], i) => text.slice(a, e) === vars[i])) {
+      insert(head, d, "leib"); jobs.at(-1).push(`${vars[slot]}|`);
+      for (const [a, e] of args) for (let k = a - 1; k < e; k++) hide(k);
+      args.forEach(([a]) => notHead.add(a));
+      evals.push({ lam: [a0, a1], vars, free: true });
+      return true;
+    }
     insert(head, d, "leib"); jobs.at(-1).push(`${vars[slot]}|${id}`);
     // the bar, then the point small below it: (s,t)=(a,b), or t=a
     hide(a1);
@@ -807,10 +816,10 @@ function prettyGlyphs(html, table) {
       const [names, id] = under.split("|");
       const el = doc.createElement("span");
       const part = (g, c = "glyph") => { const p = doc.createElement("span"); p.className = c; p.dataset.g = g; return p; };
-      const bound = (v) => { const p = part(v, "glyph var leib-v"); p.dataset.v = v; p.dataset.b = id; return p; };
+      const bound = (v) => { const p = part(v, "glyph var leib-v"); p.dataset.v = v; if (id) p.dataset.b = id; return p; };
       if (gcls === "leib") {
         el.className = "leib glyph";
-        el.dataset.b = id;
+        if (id) el.dataset.b = id;
         const den = doc.createElement("span");
         den.className = "leib-d";
         den.append(part(g), bound(names));
@@ -1008,14 +1017,25 @@ function bigEvals(box, evals) {
   const chars = [];
   const w = doc.createTreeWalker(box, NodeFilter.SHOW_TEXT);
   for (let n; (n = w.nextNode());) for (let k = 0; k < n.data.length; k++) chars.push([n, k]);
-  for (const { id, lam: [a0, a1], vars } of evals) {
+  // (one taken at its own names first: its x is the proof's x, so not
+  // muted as bound — nor claimed by a lambda round it)
+  const lit = new Set();
+  for (const { lam: [a0, a1], vars, free } of evals) if (free) {
+    for (let k = a0; k < a1 && k < chars.length; k++) {
+      const v = chars[k][0].parentElement?.closest(".var[data-v]");
+      if (v && vars.includes(v.dataset.v)) { v.classList.remove("bound"); lit.add(v); }
+    }
+  }
+  for (const { id, lam: [a0, a1], vars, free } of evals) {
+    if (free) continue;
     // (the innermost lambda binding a name decides: not one inside e's own)
     for (let k = a0; k < a1 && k < chars.length; k++) {
       const v = chars[k][0].parentElement?.closest(".var[data-v]");
-      if (v && !v.dataset.b && vars.includes(v.dataset.v)) v.dataset.b = id;
+      if (v && !v.dataset.b && !lit.has(v) && vars.includes(v.dataset.v)) v.dataset.b = id;
     }
   }
-  for (const { id } of [...evals].reverse()) {
+  for (const { id, free } of [...evals].reverse()) {
+    if (free) continue;
     const open = box.querySelector(`.evat[data-b="${id}"]`), close = [...box.querySelectorAll(".evend")].find((e) => e.dataset.b === id);
     if (!open || !close) continue;
     const r = doc.createRange();

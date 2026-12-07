@@ -22,7 +22,10 @@ const groups = [
   ["Asked for: ∂ₓ of (x, y) ↦ x² + y", [
     ["partialX (fun x y => x ^ 2 + y) = fun x y => 2 * x", "no point: the operator form"],
     ["partialX (fun x y => x ^ 2 + y) a b = 2 * a", "at a point (a, b)"],
-    ["partialX (fun x y => x ^ 2 + y) x y = 2 * x", "at (x, y): bound x, y muted, the free ones bright"],
+    ["partialX (fun x y => x ^ 2 + y) x y = 2 * x", "at its own names (x, y): no bar needed, nothing muted"],
+    ["partialY (fun x y => x ^ 2 + y) x y = 1", "the same, along y"],
+    ["deriv (fun t => t ^ 2) t = 2 * t", "deriv at its own t"],
+    ["partialX (fun x y => x ^ 2 + y) y x = 2 * y", "names swapped: the bar stays"],
   ]],
   ["Leibniz, with the bar", [
     ["deriv (fun t => t ^ 2) x = 2 * x", "one variable: t=x"],
