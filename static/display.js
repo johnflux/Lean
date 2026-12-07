@@ -514,9 +514,11 @@ function prettyGlyphs(html, table) {
     if (text[a0 - 1] !== " " || text[a0] !== "(") return false;
     const a1 = argEnd(a0);
     if (a1 < 0) return false;
-    const lam = text.slice(a0, a1).match(/^\(fun ((?:[\p{L}_][\p{L}\p{N}_'₀-₉]* )+)=> /u);
+    // (its binders: names, or typed — fun (s : ℝ) t =>, the types hidden with the rest)
+    const NAME = "[\\p{L}_][\\p{L}\\p{N}_'₀-₉]*";
+    const lam = text.slice(a0, a1).match(new RegExp(`^\\(fun ((?:(?:${NAME}|\\((?:${NAME} )+: [^()]+\\)) )+)=> `, "u"));
     if (!lam) return false;
-    const vars = lam[1].trim().split(" ");
+    const vars = lam[1].replace(/ : [^()]+\)/g, "").replace(/\(/g, "").trim().split(/ +/);
     const args = calls(a1);
     if (vars.length !== n || args.length !== n) return false;
     notHead.add(head); notHead.add(a0);

@@ -857,7 +857,7 @@ body:not(.ready) #hand { opacity: 0; }
 .leib-n { border-bottom: .06em solid currentColor; align-self: stretch; text-align: center; padding: 0 .08em; }
 .leib-d { white-space: nowrap; }
 .leib .leib-v { font-style: italic; }
-.glyph.evbar { display: inline-block; width: 0; height: 2.1em; border-left: .06em solid currentColor; vertical-align: middle; transform: translateY(.28em);
+.glyph.evbar { display: inline-block; width: 0; height: 1.55em; border-left: .06em solid currentColor; vertical-align: middle;  /* (from the fraction's top to the middle of the point below) */
   padding-right: .2em; margin: 0 -.14em 0 .14em; }  /* (room to hover it, to its right) */
 .evsub { font-size: .62em; vertical-align: -1.05em; white-space: nowrap; }
 .evsub .glyph.leib-v { font-style: italic; }

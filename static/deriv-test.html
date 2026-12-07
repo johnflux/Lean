@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Derivatives on the board</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* A test page: derivatives as the board draws them (display.js), large. */
+  body { overflow: auto; padding: 24px 32px; }
+  h1 { font: 26px Georgia, serif; color: var(--gold, #e8c46a); margin: 0 0 6px; }
+  h2 { font: 18px Georgia, serif; color: #c9d3e3; margin: 28px 0 0; }
+  p.note { font: 15px Georgia, serif; color: #9aa7bd; margin: 0 0 12px; max-width: 900px; }
+  table { border-collapse: collapse; }
+  td { padding: 12px 36px 12px 0; border-top: 1px solid #ffffff14; vertical-align: middle; white-space: nowrap; }
+  .board { font-family: KaTeX_Main, "Cambria Math", serif; font-size: 40px; color: #eef2f8; }
+  td.lean { font: 13px ui-monospace, monospace; color: #9aa7bd; }
+  td.why { font: 14px Georgia, serif; color: #7d8aa0; white-space: normal; max-width: 320px; }
+</style></head><body>
+<h1>Derivatives on the board</h1>
+<p class="note">Each line drawn by the board's own code (display.js), from the Lean text on the right. A lambda given its full point is drawn in Leibniz's notation with the bar; anything else as an operator on a function.</p>
+<div id="out"></div>
+<script src="page.js"></script><script src="prose.js"></script><script src="cards.js"></script><script src="display.js"></script>
+<script>
+const groups = [
+  ["Leibniz, with the bar", [
+    ["deriv (fun t => t ^ 2) x = 2 * x", "one variable: t=x"],
+    ["partialX (fun s t => s ^ 2 + t ^ 2) x y = 2 * x", "partialX: the first input, s"],
+    ["partialY (fun s t => s ^ 2 + t ^ 2) x y = 2 * y", "partialY: the second input, t"],
+    ["partialX (fun s t => s ^ 2 + t ^ 2) x x = 2 * x", "the same variable twice: nothing substituted, so not 4x"],
+    ["partialX (fun y x => y ^ 2 + x ^ 2) a b = 2 * a", "names clashing with the usual x, y: still by position"],
+    ["partialX (fun s t => s ^ 2 + t ^ 2) 3 5 = 6", "at numbers"],
+    ["partialX (fun s t => s ^ 2 + t ^ 2) (x ^ 2) (x + 1) = 2 * x ^ 2", "at expressions: their brackets drop in the tuple"],
+    ["partialX (fun s t => s * t) x y + partialY (fun s t => s * t) x y = y + x", "two in a row"],
+    ["deriv (fun t => Real.sin t) 0 = 1", "a function in the body"],
+    ["partialX (fun (s t : ℝ) => s * t) x y = y", "typed binders: the types hidden"],
+    ["deriv (fun t => t / (1 + t)) x = 1 / (1 + x) ^ 2", "a fraction in the body"],
+  ]],
+  ["Nested", [
+    ["deriv (fun t => partialY (fun a b => a ^ 2 + b ^ 2) 0 t) 0 = 2", "a derivative inside a derivative"],
+    ["partialX (fun s t => partialX (fun u v => u ^ 2 * v) s t) x y = 2 * y", "a second derivative"],
+  ]],
+  ["Operator form (no names to use, or no point)", [
+    ["partialX f x y = 2 * x", "a named function: ∂₁, its first input"],
+    ["partialY f x y = 2 * y", "∂₂, its second"],
+    ["partialY f x = g", "not given its whole point"],
+    ["deriv f x = 3", "D"],
+    ["deriv (fun t => t ^ 2) = fun t => 2 * t", "a lambda, no point: D[…]"],
+  ]],
+];
+funNames = new Set(["f", "g"]);
+const out = document.getElementById("out");
+for (const [title, rows] of groups) {
+  out.insertAdjacentHTML("beforeend", `<h2>${title}</h2><table></table>`);
+  const table = out.lastElementChild;
+  for (const [t, why] of rows) {
+    let html = mathHTML(boardText(t), []);
+    html = `<span class="gs groot">${goalTree(html)}</span>`;
+    html = prettyGlyphs(prettyPowers(html));
+    table.insertAdjacentHTML("beforeend", `<tr><td class="board kern-root">${html}</td><td class="lean">${t}</td><td class="why">${why}</td></tr>`);
+  }
+}
+fitInk(); fitPowers();
+document.fonts.ready.then(() => document.fonts.load("italic 40px KaTeX_Math")).then(() => { fitPowers(); setTimeout(() => kernInk(out), 300); });
+</script></body></html>
