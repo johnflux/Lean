@@ -478,24 +478,39 @@ function prettyGlyphs(html, table) {
     glyph(a1, " = ");
     if (text[l0] === "(" && text[l1 - 1] === ")") { hide(l0); hide(l1 - 1); }
   }
-  // Derivatives (Vector Calculus): partialX f x y as ∂ₓ f(x)(y) (∂ᵧ for
-  // partialY); deriv (fun t => e) a as d/dt (…) a, its variable from the
-  // lambda; deriv f as D f.
+  // An operator's function in square brackets, then the point it's taken
+  // at, bracketed as any function's arguments — ∂ₓ[s t ↦ s² + t²](x)(y),
+  // d/dt[t ↦ t·2](0), as ∇·[F](p) — so it's plain what's differentiated
+  // and where: not ∂ₓ of (s² + t²)(x)(y). (Neither the operator — deriv, a
+  // documented definition — nor its function is applied as well.)
+  const opArgs = (head, a0) => {
+    notHead.add(head); notHead.add(a0);
+    if (text[a0 - 1] !== " ") return;
+    const a1 = argEnd(a0);
+    if (a1 < 0) return;
+    hide(a0 - 1);
+    const more = calls(a1).length;
+    if (text[a0] === "(" && text[a1 - 1] === ")") {
+      glyph(a0, "[", "glyph opbr"); glyph(a1 - 1, "]", "glyph opbr");
+      bracket(a1);
+    } else {
+      insert(a0, "[", "glyph opbr");
+      if (more) bracket(a1, "]"); else insert(a1, "]", "glyph opbr");
+    }
+  };
+  // Derivatives (Vector Calculus): partialX f x y as ∂ₓ[f](x)(y) (∂ᵧ for
+  // partialY); deriv (fun t => e) a as d/dt[…](a), its variable from the
+  // lambda; deriv f as D[f].
   for (const m of text.matchAll(/(?<![\w.])partial([XY])(?![\w'])/g)) {
     for (let k = 0; k < 8; k++) hide(m.index + k);
     insert(m.index, "∂", "glyph deriv");
     jobs[jobs.length - 1].push(m[1] === "X" ? "x" : "y");
-    // (then the point, bracketed as any function's arguments: ∂ᵧ(f)(0)(t),
-    // as d/dt's (…)(0); the function itself not applied to them as well)
-    const f0 = m.index + 9, f1 = text[m.index + 8] === " " ? argEnd(f0) : -1;
-    if (f1 < 0) continue;
-    notHead.add(f0);
-    if (text[f0] === "(") hide(f0 - 1);
-    bracket(f1);
+    opArgs(m.index, m.index + 9);
   }
   for (const m of text.matchAll(/(?<![\w.])deriv(?![\w'])(?= (\(fun ([\w'₀-₉]+) =>)?)/gu)) {
     for (let k = 0; k < 5; k++) hide(m.index + k);
     insert(m.index, m[2] ? `d/d${m[2]}` : "D", "glyph deriv-op");
+    opArgs(m.index, m.index + 6);
   }
   // Vectors, as printed: dot u v as u · v, cross u v as u × v (bracketed
   // when it's applied further: (u × v) 0), divergence F as ∇·F, curl F as
