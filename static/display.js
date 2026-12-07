@@ -126,11 +126,11 @@ function prettyPowers(html, table) {
 // the board's size, as tuned by eye.
 const INK = { profiles: new Map(), gap: null, ready: false, SCALE: 4, NEAR: 0.04 };
 document.fonts?.ready.then(() => Promise.all(["italic 40px KaTeX_Math", "40px KaTeX_Main"].map((f) => document.fonts.load(f))))
-  .then(() => { INK.ready = true; fitPowers(); }).catch(() => {});
+  .then(() => { INK.ready = true; fitPowers(); kernInk(); }).catch(() => {});
 // A character's ink, row by row from its baseline: leftmost and rightmost,
 // from its origin (raster pixels, SCALE per CSS pixel).
 function inkProfile(ch, el) {
-  const cs = getComputedStyle(el);
+  const cs = getComputedStyle(el, el.matches(".glyph[data-g]") ? "::before" : null);  // (a glyph's character is its ::before)
   const size = parseFloat(cs.fontSize), S = INK.SCALE;
   const font = `${cs.fontStyle} ${cs.fontWeight} ${size * S}px ${cs.fontFamily}`;
   const key = font + "|" + ch;
@@ -150,10 +150,20 @@ function inkProfile(ch, el) {
   }
   return INK.profiles.get(key);
 }
+// (a profile drawn at another size — the arrow's probe, at 100px — at this one)
+function scaled(p, k) {
+  if (!k || k === 1) return p;
+  const rows = new Map();
+  for (const [y, [l, r]] of p.rows) {
+    const yy = Math.round(y * k), had = rows.get(yy);
+    rows.set(yy, had ? [Math.min(had[0], l * k), Math.max(had[1], r * k)] : [l * k, r * k]);
+  }
+  return { rows, ascent: p.ascent * k, size: p.size * k };
+}
 // The closest two characters' inks come, in CSS pixels, as laid out now:
 // a ends at its box's right, b starts at its box's left.
 function inkGap(a, b) {
-  const pa = inkProfile(a.ch, a.el), pb = inkProfile(b.ch, b.el), S = INK.SCALE;
+  const pa = scaled(inkProfile(a.ch, a.el), a.scale), pb = scaled(inkProfile(b.ch, b.el), b.scale), S = INK.SCALE;
   const shift = Math.round(((b.rect.top + pb.ascent) - (a.rect.top + pa.ascent)) * S);  // (b's baseline below a's)
   const dx = (b.rect.left - a.rect.left) * S, near = Math.round(INK.NEAR * Math.max(pa.size, pb.size) * S);
   let gap = Infinity;
@@ -161,6 +171,35 @@ function inkGap(a, b) {
     const rb = pb.rows.get(y + d - shift);
     if (rb) gap = Math.min(gap, (dx + rb[0] - ra) / S);
   }
+  return gap;
+}
+// A vector's arrow (v⃗: .var.vec's ::after, style.css) is ink too, wider
+// than most letters and drawn by CSS, so neither the letter's box nor its
+// profile has it: where it sits — its left and top, from the letter's box,
+// in em — is measured once on a copy made of real spans.
+let vecArrow = null;
+function arrowOf(x) {
+  const v = x.el.closest?.(".var.vec:not(.of)");
+  if (!v) return null;
+  if (!vecArrow) {
+    const probe = document.createElement("span");
+    probe.className = "var";
+    probe.style.cssText = "position:absolute;left:0;top:0;visibility:hidden;font-size:100px";
+    probe.innerHTML = 'p<span style="position:absolute;left:50%;top:-.42em;transform:translateX(-38%);font:normal .62em/1 var(--math)">→</span>';
+    document.body.append(probe);
+    const r = probe.getBoundingClientRect(), a = probe.lastChild.getBoundingClientRect();
+    vecArrow = { el: probe.lastChild, left: (a.left - r.left - r.width / 2) / 100, top: (a.top - r.top) / 100 };
+  }
+  const r = v.getBoundingClientRect(), size = parseFloat(getComputedStyle(v).fontSize);
+  // (the probe's arrow is drawn at 100px: its profile is scaled to this size)
+  return { ch: "→", el: vecArrow.el, scale: size / 100, rect: { left: r.left + r.width / 2 + vecArrow.left * size, top: r.top + vecArrow.top * size } };
+}
+// The closest two characters' inks come, a vector's arrow counted in.
+function inkGapAll(a, b) {
+  let gap = inkGap(a, b);
+  const aa = arrowOf(a), ab = arrowOf(b);
+  if (aa) gap = Math.min(gap, inkGap(aa, b));
+  if (ab) gap = Math.min(gap, inkGap(a, ab));
   return gap;
 }
 // A character's box: a text node's character (by a range), or a glyph's own.
@@ -215,12 +254,101 @@ function fitPowers(root = document) {
     sup.dataset.fit = "";
     const a = charBefore(sup), b = firstChar(sup);
     if (!a || !b) continue;
-    const gap = inkGap(a, b);
+    const gap = inkGapAll(a, b);
     if (!isFinite(gap)) continue;  // (no rows level with each other)
     const size = parseFloat(getComputedStyle(a.el).fontSize), own = parseFloat(getComputedStyle(sup).fontSize);
     const margin = parseFloat(getComputedStyle(sup).marginLeft) + INK.gap * size - gap;
     sup.style.marginLeft = `${(Math.max(-0.05 * size, margin) / own).toFixed(3)}em`;
   }
+}
+
+// Optical kerning, scanline by scanline: where an italic letter meets a
+// bracket or another letter — f(, x), (y, V : — the two are moved so their
+// inks come TARGET apart, wherever they're level (as fitPowers does for a
+// power). Only on one line of maths: nothing in a stack (∫'s and Σ's
+// bounds, a fraction's top and bottom, a power or index) is kerned against
+// what's beside it; nor spaced glyphs ( · , = ), nor letters inside one word.
+// The font is trusted: a pair is pulled in by TIGHTEN at most, and pushed
+// apart by LOOSEN at most.
+const KERN = { TARGET: 0.15, TIGHTEN: 0.04, LOOSEN: 0.08,
+  ROOTS: ".goal-box, .chip, .card-art, #goal, #enemyTitle, .title-stmt, .kern-root",
+  LANES: ".int-lims, .frac > span, .sum-sub, .sum-sup, sub, sup, .pw-sup, .bigint, .bigsum, .fact-note, .seg-label" };
+// (each visible character of a root, in order: null where a space or a
+// different lane comes between; a glyph's character is its ::before's)
+function kernAtoms(root) {
+  const out = [];
+  const lane = (el) => el.closest(KERN.LANES);
+  const visit = (node) => {
+    for (const c of node.childNodes) {
+      if (c.nodeType === 3) {
+        if (c.parentElement.closest(".pw-hide")) continue;
+        const chars = [...c.data];
+        let at = 0;
+        chars.forEach((ch, k) => {
+          const i = at; at += ch.length;
+          if (/\s/.test(ch)) { out.push(null); return; }
+          out.push({ ch, text: c, i, k, n: chars.length, el: c.parentElement, lane: lane(c.parentElement) });
+        });
+        continue;
+      }
+      if (c.nodeType !== 1 || c.classList.contains("pw-hide")) continue;
+      if (c.matches(".glyph[data-g]")) {
+        const g = c.dataset.g, after = getComputedStyle(c, "::after").content;
+        // (spaced — " · " — or two-part — dx — or big: a fixed space of its own)
+        if (/^\s|\s$/.test(g) || [...g].length !== 1 || (after && after !== "none") || c.matches(".int-sym, .sum-sym")) { out.push(null); continue; }
+        out.push({ ch: g, glyph: c, el: c, lane: lane(c) });
+        continue;
+      }
+      visit(c);
+    }
+  };
+  visit(root);
+  return out;
+}
+// (an atom's box: a glyph's is its ::before's, past its padding)
+function kernRect(a) {
+  if (!a.glyph) return charBox(a.text, a.i);
+  const r = a.glyph.getBoundingClientRect(), cs = getComputedStyle(a.glyph);
+  return { left: r.left + parseFloat(cs.paddingLeft), top: r.top, right: r.right - parseFloat(cs.paddingRight) };
+}
+// (what may move: an element that starts at b, else one that ends at a — never
+// a root, and never half a text: "2)" stays as the font set it)
+function kernHandle(a, b, root) {
+  const starts = (x) => x.glyph ?? (x.k === 0 && x.el !== root && x.el.firstChild === x.text ? x.el : null);
+  const ends = (x) => x.glyph ?? (x.k === x.n - 1 && x.el !== root && x.el.lastChild === x.text ? x.el : null);
+  const el = starts(b);
+  if (el) return [el, "marginLeft"];
+  const e = ends(a);
+  return e ? [e, "marginRight"] : null;
+}
+function kernInk(scope = document) {
+  if (!INK.ready) return;
+  const roots = [...scope.querySelectorAll(KERN.ROOTS)].filter((r) => !r.dataset.kern && r.offsetParent && !r.querySelector(KERN.ROOTS));
+  const moves = [];
+  for (const root of roots) {
+    root.dataset.kern = "";
+    const list = kernAtoms(root);
+    for (let i = 1; i < list.length; i++) {
+      const a = list[i - 1], b = list[i];
+      if (!a || !b || a.lane !== b.lane) continue;
+      if (a.text && a.text === b.text) continue;  // (inside one text: the font's own spacing)
+      const italic = (x) => x.el.closest(".var") || x.glyph?.matches(".var");
+      const bracket = (x) => /[()[\]]/.test(x.ch);
+      // (an italic letter by a bracket or another letter: where the font's
+      // spacing, made for upright text, goes wrong)
+      if (!((italic(a) || italic(b)) && (bracket(a) || bracket(b) || (italic(a) && italic(b))))) continue;
+      if (!/[\p{L}\p{N}()[\]]/u.test(a.ch) || !/[\p{L}\p{N}()[\]]/u.test(b.ch)) continue;
+      const h = kernHandle(a, b, root);
+      if (!h) continue;
+      const gap = inkGapAll({ ch: a.ch, el: a.el, rect: kernRect(a) }, { ch: b.ch, el: b.el, rect: kernRect(b) });
+      if (!isFinite(gap)) continue;
+      const em = parseFloat(getComputedStyle(b.el).fontSize);
+      const move = Math.max(-KERN.TIGHTEN * em, Math.min(KERN.LOOSEN * em, KERN.TARGET * em - gap));
+      if (Math.abs(move) >= 0.3) moves.push([...h, move]);
+    }
+  }
+  // (all measured first, then all moved: one layout, not one per pair)
+  for (const [el, side, move] of moves) el.style[side] = `${((parseFloat(getComputedStyle(el)[side]) || 0) + move).toFixed(2)}px`;
 }
 
 // Small notation, drawn as maths (all of Lean's characters stay on the
@@ -532,7 +660,10 @@ function prettyGlyphs(html, table) {
       const cps = [...text];  // (Lean counts code points)
       let best = null;
       const ci = [...text.slice(0, m.index)].length;
-      for (const p of table.pieces) if (p.s === ci && (!best || p.e > best.e)) best = p;
+      // (the narrowest piece from the ∫ past its comma: the integral — not
+      // the = it starts, ∫ … , 1 = 3, which starts at the ∫ too)
+      const cj = [...text.slice(0, j + 1)].length;
+      for (const p of table.pieces) if (p.s === ci && p.e > cj && (!best || p.e < best.e)) best = p;
       if (best) end = cps.slice(0, best.e).join("").length;
     }
     if (end < 0) {
@@ -620,6 +751,12 @@ function prettyGlyphs(html, table) {
     }
   }
   if (typeof TIPS !== "undefined") for (const v of box.querySelectorAll(".vecbr")) { v.dataset.tip = TIPS["!["]; v.dataset.sym = "![ ]"; v.classList.add("sym"); }
+  // (a character drawn as a glyph — ℝ as 𝐑 — whose character is now hidden,
+  // the ℝ of ∫ (x : ℝ) in …: its glyph goes too)
+  for (const h of box.querySelectorAll(".pw-hide > .pw-hide:only-child")) {
+    const g = h.parentElement.previousElementSibling;
+    if (g?.matches(".glyph:not(.pw-hide)")) g.classList.add("pw-hide");
+  }
   components(box);
   if (sums.length) bigSums(box, sums);
   if (ints.length) bigInts(box, ints);

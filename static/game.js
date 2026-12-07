@@ -496,6 +496,7 @@ function render() {
   renderPick();
   renderHand();
   fitPowers();  // (each power's room from its base, by their ink: display.js)
+  kernInk();  // (and an italic letter's room by a bracket, by their ink: display.js)
   syncTable();
   prefetch();
   finishHints();

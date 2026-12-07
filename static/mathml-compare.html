@@ -10,6 +10,7 @@
   body { overflow: auto; padding: 24px 32px; }
   h1 { font: 26px Georgia, serif; color: var(--gold, #e8c46a); margin: 0 0 6px; }
   p.note { font: 15px Georgia, serif; color: #9aa7bd; margin: 0 0 18px; }
+  td.lid { font: 12px Georgia, serif; color: #7d8aa0; }
   label { font: 15px Georgia, serif; color: #c9d3e3; cursor: pointer; }
   table { border-collapse: collapse; margin-top: 16px; }
   th { font: 13px Georgia, serif; color: #9aa7bd; text-transform: uppercase; letter-spacing: 1px; text-align: left; padding: 6px 28px 6px 0; }
@@ -39,6 +40,11 @@
 <label style="margin-left:28px">power's ink gap (board column): <input type="range" id="powGap" min="0" max="0.3" step="0.005" style="vertical-align:middle;width:220px"> <b id="powGapV"></b> em</label>
 <table id="rows">
   <tr><th>Board now</th><th>Board · scanline kerning</th><th>MathML · STIX Two Math</th><th>MathML · browser's maths font</th></tr>
+</table>
+<h1 style="margin-top:36px">Real goals</h1>
+<p class="note">Stored goals from the routes, drawn exactly as the board draws them (tools/compare_samples.py picks the shortest few per notation).</p>
+<table id="real">
+  <tr><th>Board now</th><th>Board · with kernInk (display.js)</th><th></th></tr>
 </table>
 
 <script src="page.js"></script>
@@ -99,11 +105,36 @@ for (const [lean, tokens, seqs = []] of SAMPLES) {
   $("rows").insertAdjacentHTML("beforeend",
     `<tr><td class="board">${board}</td><td class="board kerned">${board}</td><td class="stix">${mathML(tokens)}</td><td>${mathML(tokens)}</td></tr>`);
 }
+// ---------- real goals, as the board draws them ----------
+async function realGoals() {
+  const data = await (await fetch("compare-samples.json")).json();
+  for (const g of data) {
+    defDocs.clear();
+    for (const d of g.defs) defDocs.set(d.name, d);
+    const disp = (t) => boardText(t, g.imported);
+    const hyps = g.hyps.map((h) => ({ ...h, type: disp(h.type) }));
+    const seqs = hyps.filter((h) => h.type === "ℕ → ℝ").flatMap((h) => h.names);
+    objectNames = new Set(hyps.filter((h) => isThing(h) || !isStatement(h, { hyps })).flatMap((h) => h.names));
+    funNames = new Set(hyps.filter((h) => /→/.test(h.type) && !isStatement(h, { hyps })).flatMap((h) => h.names));
+    // (with Lean's types, as the board draws a goal: a bound q : ℝ³ is a vector, q 0 is q₀)
+    vecNames = new Set(hyps.filter((h) => isVecType(h.type)).flatMap((h) => h.names));
+    startTypes(g.table?.target, g.hyps);
+    let html = mathHTML(disp(g.target), seqs);
+    stopTypes();
+    html = `<span class="gs groot">${goalTree(html)}</span>`;
+    html = prettyGlyphs(prettyPowers(html, g.table?.target), g.table?.target);
+    $("real").insertAdjacentHTML("beforeend",
+      `<tr><td class="board">${html}</td><td class="board kern-root">${html}</td><td class="lid">${g.kind}<br>${g.lid}</td></tr>`);
+  }
+}
+const realReady = realGoals().catch((e) => console.error(e));
 fitInk();
 // (the kerned column measures its own gaps: fitPowers is the board's)
 document.querySelectorAll(".kerned .pw-sup").forEach((e) => { e.dataset.fit = ""; });
 fitPowers();
-document.fonts.ready.then(() => document.fonts.load("italic 40px KaTeX_Math")).then(() => {
+realReady.then(() => document.fonts.ready).then(() => document.fonts.load("italic 40px KaTeX_Math")).then(() => {
+  fitPowers();
+  setTimeout(() => kernInk($("real")), 300);  // (the board's own kerning, display.js)
   for (const cell of document.querySelectorAll(".kerned")) kern(cell);
 });
 // (for the experiments: Lean's own brackets, and a name's subscript digits
