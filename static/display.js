@@ -1259,7 +1259,13 @@ function tallBrackets(root) {
       const on = boxes.filter((b) => (b.top + b.bottom) / 2 >= br.top && (b.top + b.bottom) / 2 <= br.bottom);
       return on.length ? { top: Math.min(br.top, ...on.map((b) => b.top)), bottom: Math.max(br.bottom, ...on.map((b) => b.bottom)) } : br;
     };
-    const o = beside(ob), c = beside(cb);
+    // (a derivative's faint [ ] take in all they hold — an inner one's point,
+    // set low, too — with a little room above and below)
+    const all = (br) => {
+      const pad = .12 * (parseFloat(getComputedStyle(on).fontSize) || 16);
+      return boxes.length ? { top: Math.min(br.top, ...boxes.map((b) => b.top)) - pad, bottom: Math.max(br.bottom, ...boxes.map((b) => b.bottom)) + pad } : br;
+    };
+    const o = ok < 0 ? all(ob) : beside(ob), c = ok < 0 ? all(cb) : beside(cb);
     const scale = Math.min(2.5, Math.max(o.bottom - o.top, c.bottom - c.top) / ob.height);
     if (scale <= 1.08) { stretch.push([on, ok, 1, 0], [cn, ck, 1, 0]); continue; }
     const em = parseFloat(getComputedStyle(ok < 0 ? on : on.parentElement).fontSize) || 16;
@@ -1312,12 +1318,12 @@ function tallEvals(root) {
     if (lb.bottom < bb.top || bb.bottom < lb.top) continue;
     sub.style.verticalAlign = "0px";
     let { bottom } = extent(), sb = sub.getBoundingClientRect();
-    sub.style.verticalAlign = `${((sb.top + sb.bottom) / 2 - (bottom - .3 * em)).toFixed(2)}px`;
+    sub.style.verticalAlign = `${((sb.top + sb.bottom) / 2 - (bottom - .42 * em)).toFixed(2)}px`;
     // (each measured with the bar as it'll be measured against: a change
     // to the bar's size or place can move the whole line)
     const midOf = () => { const b = sub.getBoundingClientRect(); return (b.top + b.bottom) / 2; };
     bar.style.verticalAlign = "0px";
-    bar.style.height = `${(midOf() - extent().top + .05 * em).toFixed(2)}px`;
+    bar.style.height = `${(midOf() - extent().top - .06 * em).toFixed(2)}px`;
     bar.style.verticalAlign = `${(bar.getBoundingClientRect().bottom - midOf()).toFixed(2)}px`;
   }
 }
