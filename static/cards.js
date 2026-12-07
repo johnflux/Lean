@@ -755,7 +755,15 @@ function decorate(html, tips, prose = false) {
   const defs = tips && !prose ? [...defDocs.keys()].sort((a, b) => b.length - a.length).map(reEsc).join("|") : "";
   const re = longer || defs ? new RegExp((defs ? `(?<![\\p{L}\\p{N}_'.])(?:${defs})(?![\\p{L}\\p{N}_'.])|` : "")
     + (longer ? `(?<![\\p{L}\\p{N}_'.])(?:${longer})(?![\\p{L}\\p{N}_'])|` : "") + base.source, "gu") : base;
-  return html.split(/(<[^>]*>)/).map((part, i) => {
+  // (the text as a whole, to tell a bound variable — the x of ∀ x, …, ∑ k,
+  // fun s t => — from one of the proof's own: each part's place in it, and
+  // HTML's &gt; as long as it was, so the places hold)
+  const parts = html.split(/(<[^>]*>)/), from = [];
+  let flat = "";
+  parts.forEach((p, i) => { from[i] = flat.length; if (!(i % 2)) flat += p; });
+  flat = flat.replace(/&(gt|lt|amp);/g, (e, n) => ({ gt: ">", lt: "<", amp: "&" })[n].padEnd(e.length));
+  const binds = /[∀∃∑∏]|fun |λ/.test(flat);
+  return parts.map((part, i) => {
     if (i % 2) return part; // a tag
     return part.replace(re, (m, ...rest) => {
       const at = rest[rest.length - 2], whole = rest[rest.length - 1];
@@ -800,7 +808,8 @@ function decorate(html, tips, prose = false) {
       const say = [ty, m === "ε" && tips ? TIPS[tyIs === "R" ? "ε in R" : "ε"] : null].filter(Boolean).join("\n");
       const t = say ? ` data-tip="${attr(say)}"` : "";
       const vec = tyIs ? isVecType(tyIs) : vecNames.has(m);
-      return `<span class="var${vec ? " vec" : ""}${t ? " sym" : ""}" data-v="${attr(m)}"${t}>${m}</span>`;
+      const bound = binds && !prose && boundAt(flat, from[i] + at).includes(m);
+      return `<span class="var${vec ? " vec" : ""}${bound ? " bound" : ""}${t ? " sym" : ""}" data-v="${attr(m)}"${t}>${m}</span>`;
     });
   }).join("");
 }

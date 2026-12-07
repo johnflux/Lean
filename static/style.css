@@ -15,6 +15,7 @@
   --enemy: #7cc4f5; /* the goal: light blue (red read as an error) */
   --type: #3aa8ff;
   --var: #ffd59e;      /* every variable: one warm colour, in italics */
+  --bound: #c4ad8c;    /* …muted for one bound inside the statement (∀ x, ∑ k, s t ↦): local to it */
   /* LaTeX's look: KaTeX's fonts (loaded with its stylesheet, prose.js);
      what they lack (ℝ, ℕ) from the system's maths font */
   --math: KaTeX_Main, "Cambria Math", "STIX Two Math", Georgia, serif;
@@ -363,6 +364,7 @@ sub + .pw-hide + .pw-sup, sub + .pw-sup { margin-left: -.04em; }
 .sym:hover, .lim[data-tip]:hover { text-shadow: 0 0 8px #ffffffaa; }
 /* (LaTeX's maths italic, not the text italic) */
 .var { font-style: italic; color: var(--var); font-family: KaTeX_Math, var(--math); }
+.var.bound, .var[data-b] { color: var(--bound); }
 /* a vector, bold as in print (v, F): cards.js, isVecType */
 .var.vec { position: relative; }
 .var.vec:not(.of)::after { content: "→"; position: absolute; left: 50%; top: -.42em; transform: translateX(-38%);
@@ -857,9 +859,10 @@ body:not(.ready) #hand { opacity: 0; }
 .leib-n { border-bottom: .06em solid currentColor; align-self: stretch; text-align: center; padding: 0 .08em; }
 .leib-d { white-space: nowrap; }
 .leib .leib-v { font-style: italic; }
-.glyph.evbar { display: inline-block; width: 0; height: 1.55em; border-left: .06em solid currentColor; vertical-align: middle;  /* (from the fraction's top to the middle of the point below) */
-  padding-right: .2em; margin: 0 -.14em 0 .14em; }  /* (room to hover it, to its right) */
-.evsub { font-size: .62em; vertical-align: -1.05em; white-space: nowrap; }
+.glyph.evbar { display: inline-block; width: 0; height: 1.55em; border-left: .06em solid currentColor; vertical-align: middle;  /* (from the fraction's top to the middle of the point below: tallEvals sizes it to what's beside it) */
+  padding-right: .2em; margin: 0 -.12em 0 .26em; }  /* (room to hover it, to its right) */
+.evsub { font-size: .62em; vertical-align: -1.05em; white-space: nowrap; margin-right: .45em; }
+.glyph.evbr { display: inline-block; font-weight: 200; opacity: .45; }  /* (the body's own [ ], faint: d/dt [t + 1]) */
 .evsub .glyph.leib-v { font-style: italic; }
 .glyph.deriv, .glyph.deriv-op { font-style: normal; margin-right: .12em; }
 

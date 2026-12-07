@@ -28,13 +28,19 @@ const groups = [
     ["partialX (fun s t => s ^ 2 + t ^ 2) 3 5 = 6", "at numbers"],
     ["partialX (fun s t => s ^ 2 + t ^ 2) (x ^ 2) (x + 1) = 2 * x ^ 2", "at expressions: their brackets drop in the tuple"],
     ["partialX (fun s t => s * t) x y + partialY (fun s t => s * t) x y = y + x", "two in a row"],
-    ["deriv (fun t => Real.sin t) 0 = 1", "a function in the body"],
+    ["deriv (fun t => Real.sin t) 0 = 1", "a function in the body: no brackets needed"],
+    ["deriv (fun t => t + 1) x = 1", "a sum in the body: faint square brackets"],
+    ["deriv (fun t => (t + 1) ^ 2) x = 2 * (x + 1)", "a power of a bracket: no brackets needed"],
     ["partialX (fun (s t : ℝ) => s * t) x y = y", "typed binders: the types hidden"],
     ["deriv (fun t => t / (1 + t)) x = 1 / (1 + x) ^ 2", "a fraction in the body"],
   ]],
   ["Nested", [
     ["deriv (fun t => partialY (fun a b => a ^ 2 + b ^ 2) 0 t) 0 = 2", "a derivative inside a derivative"],
     ["partialX (fun s t => partialX (fun u v => u ^ 2 * v) s t) x y = 2 * y", "a second derivative"],
+  ]],
+  ["Bound variables elsewhere (muted)", [
+    ["∀ ε > 0, ∃ δ > 0, ∀ x, |x - a| < δ → |f x - f a| < ε", "ε, δ, x bound; a and f the proof's own"],
+    ["∑ k ∈ Finset.range n, k = n * (n - 1) / 2", "k bound, n free"],
   ]],
   ["Operator form (no names to use, or no point)", [
     ["partialX f x y = 2 * x", "a named function: ∂₁, its first input"],
@@ -57,5 +63,5 @@ for (const [title, rows] of groups) {
   }
 }
 fitInk(); fitPowers();
-document.fonts.ready.then(() => document.fonts.load("italic 40px KaTeX_Math")).then(() => { fitPowers(); setTimeout(() => kernInk(out), 300); });
+document.fonts.ready.then(() => document.fonts.load("italic 40px KaTeX_Math")).then(() => { fitPowers(); setTimeout(() => { kernInk(out); tallBrackets(out); }, 300); });
 </script></body></html>

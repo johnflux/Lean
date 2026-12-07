@@ -524,13 +524,24 @@ function prettyGlyphs(html, table) {
     notHead.add(head); notHead.add(a0);
     const id = String(++evalIds);
     for (let k = head; k < a0; k++) hide(k);  // "partialX "
-    for (let k = a0 + 1; k < a0 + lam[0].length; k++) hide(k);  // "fun s t => " (its brackets stay, e's)
+    for (let k = a0 + 1; k < a0 + lam[0].length; k++) hide(k);  // "fun s t => "
+    // The lambda's brackets: none round a body that can't be misread —
+    // d/dt t², d/dt sin t — else faint square ones, the body's alone (not
+    // a bracket of the maths): d/dt [t + 1], d/dt [∂/∂b … |…]
+    const body = text.slice(a0 + lam[0].length, a1 - 1);
+    let depth = 0, plain = !/^[-−¬↑]/.test(body) && !/partial[XY]|deriv|∑|∏|∫|fun /.test(body);
+    for (let k = 0; plain && k < body.length; k++) {
+      if ("([{⟨".includes(body[k])) depth++; else if (")]}⟩".includes(body[k])) depth--;
+      else if (depth === 0 && body[k] === " " && /^(?:[+\-−*×·/=<>≤≥∧∨•∘%]|∣|⬝ᵥ|&[lg]t;)/.test(body.slice(k + 1))) plain = false;
+    }
+    if (plain) { hide(a0); hide(a1 - 1); }
+    else { glyph(a0, "[", "glyph evbr"); glyph(a1 - 1, "]", "glyph evbr"); }
     insert(head, d, "leib"); jobs.at(-1).push(`${vars[slot]}|${id}`);
     // the bar, then the point small below it: (s,t)=(a,b), or t=a
     hide(a1);
     // (the bar made last: each glyph made at a place lands before the last)
     insert(a1, "", "evat"); jobs.at(-1).push(`${vars.join(" ")}|${id}`);
-    insert(a1, "", "glyph evbar");
+    insert(a1, "", "glyph evbar"); jobs.at(-1).push(id);
     args.forEach(([a, e], i) => {
       notHead.add(a);
       if (i) glyph(a - 1, ",");
@@ -823,7 +834,7 @@ function prettyGlyphs(html, table) {
       const shown = doc.createElement("span");
       shown.className = gcls;
       shown.dataset.g = g;
-      if (under) shown.dataset[gcls.includes("dx") ? "v" : gcls.includes("deriv") ? "sub" : gcls.includes("evend") ? "b" : "under"] = under;
+      if (under) shown.dataset[gcls.includes("dx") ? "v" : gcls.includes("deriv") ? "sub" : /evend|evbar/.test(gcls) ? "b" : "under"] = under;
       tipGlyph(shown, g, gcls);
       // (at the edge of a variable's or symbol's own span — the ) after the
       // last a of Antitone a — it goes outside it, not taking its colour)
@@ -1210,9 +1221,17 @@ function goalTree(html, deep = 0, lift = 0) {
 // text still lines up; stretched by a transform, so nothing moves.
 const TALL_OPEN = "([{", TALL_CLOSE = ")]}";
 function tallBrackets(root) {
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  tallEvals(root);
+  // (and the faint [ ] round a derivative's body, drawn: [el, -1])
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
   const stack = [], pairs = [];
   for (let n; (n = walker.nextNode());) {
+    if (n.nodeType === 1) {
+      if (n.matches(".glyph.evbr") && !n.closest(".pw-hide")) {
+        if (n.dataset.g === "[") stack.push([n, -1]); else if (stack.length) pairs.push([stack.pop(), [n, -1]]);
+      }
+      continue;
+    }
     if (n.parentElement.closest(".pw-hide")) continue;
     for (let k = 0; k < n.data.length; k++) {
       const c = n.data[k];
@@ -1220,12 +1239,18 @@ function tallBrackets(root) {
       else if (TALL_CLOSE.includes(c) && stack.length) pairs.push([stack.pop(), [n, k]]);
     }
   }
-  const range = (a, ak, b, bk) => { const r = document.createRange(); r.setStart(a, ak); r.setEnd(b, bk); return r; };
+  const range = (a, ak, b, bk) => {
+    const r = document.createRange();
+    if (ak < 0) r.setStartAfter(a); else r.setStart(a, ak);
+    if (bk < 0) r.setEndBefore(b); else r.setEnd(b, bk);
+    return r;
+  };
+  const rect = (n, k) => (k < 0 ? n.getBoundingClientRect() : range(n, k, n, k + 1).getBoundingClientRect());
   const stretch = [];  // [node, offset, scale, shift in em]
   for (const [[on, ok], [cn, ck]] of pairs) {
-    const ob = range(on, ok, on, ok + 1).getBoundingClientRect(), cb = range(cn, ck, cn, ck + 1).getBoundingClientRect();
+    const ob = rect(on, ok), cb = rect(cn, ck);
     if (!ob.height || !cb.height) continue;
-    const boxes = [...range(on, ok + 1, cn, ck).getClientRects()].filter((b) => b.width);
+    const boxes = [...range(on, ok < 0 ? -1 : ok + 1, cn, ck).getClientRects()].filter((b) => b.width);
     // What's beside each bracket on its own line (a box is on the line its
     // middle is in): a pair split over two lines is sized, as LaTeX's
     // \bigl( … \bigr) are, both alike, for the taller side; each centred
@@ -1237,14 +1262,17 @@ function tallBrackets(root) {
     const o = beside(ob), c = beside(cb);
     const scale = Math.min(2.5, Math.max(o.bottom - o.top, c.bottom - c.top) / ob.height);
     if (scale <= 1.08) { stretch.push([on, ok, 1, 0], [cn, ck, 1, 0]); continue; }
-    const em = parseFloat(getComputedStyle(on.parentElement).fontSize) || 16;
+    const em = parseFloat(getComputedStyle(ok < 0 ? on : on.parentElement).fontSize) || 16;
     const shift = (l, br) => ((l.top + l.bottom) / 2 - (br.top + br.bottom) / 2) / em;
     stretch.push([on, ok, scale, shift(o, ob)], [cn, ck, scale, shift(c, cb)]);
   }
   // (a text node's brackets wrapped last to first, so the offsets still to
   // come stay good)
   const byNode = new Map();
-  for (const t of stretch) byNode.set(t[0], [...(byNode.get(t[0]) ?? []), t]);
+  for (const t of stretch) {
+    if (t[1] < 0) { t[0].style.transform = t[2] === 1 ? "" : `translateY(${t[3].toFixed(3)}em) scaleY(${t[2].toFixed(3)})`; continue; }
+    byNode.set(t[0], [...(byNode.get(t[0]) ?? []), t]);
+  }
   for (const [n, k, s, d] of [...byNode.values()].flatMap((ts) => ts.sort((p, q) => q[1] - p[1]))) {
     let el = n.parentElement.classList.contains("tall-br") && n.data.length === 1 ? n.parentElement : null;
     if (!el && s === 1) continue;
@@ -1257,5 +1285,39 @@ function tallBrackets(root) {
       el.append(mid);
     }
     el.style.transform = s === 1 ? "" : `translateY(${d.toFixed(3)}em) scaleY(${s.toFixed(3)})`;
+  }
+  tallEvals(root);  // (again: the brackets just stretched may stand taller)
+}
+// A derivative's bar sized to what it's beside: from the top of ∂/∂s (or of
+// a taller body) down to the middle of the point below it — and that point
+// set just under the body, so a derivative inside another's sits higher
+// than the outer one's, whose bar is the taller: the order they're taken in.
+// Inner ones first (each comes before the bar of the one it's inside).
+function tallEvals(root) {
+  for (const bar of root.querySelectorAll(".glyph.evbar[data-b]")) {
+    const id = bar.dataset.b;
+    const leib = root.querySelector(`.leib[data-b="${id}"]`), sub = root.querySelector(`.evat[data-b="${id}"]`)?.closest(".evsub");
+    if (!leib || !sub || !bar.offsetParent) continue;
+    const em = parseFloat(getComputedStyle(bar).fontSize) || 16;
+    const r = document.createRange();
+    r.setStartBefore(leib); r.setEndBefore(bar);
+    const extent = () => {
+      const boxes = [...r.getClientRects()].filter((b) => b.width && b.height);
+      // (an inner derivative's point counts lower than it is: room below it)
+      const inner = [...root.querySelectorAll(".evsub")].filter((e) => r.intersectsNode(e)).map((e) => e.getBoundingClientRect().bottom + .3 * em);
+      return { top: Math.min(...boxes.map((b) => b.top)), bottom: Math.max(...boxes.map((b) => b.bottom), ...inner) };
+    };
+    // (one line only: a derivative broken over two is left as CSS has it)
+    const lb = leib.getBoundingClientRect(), bb = bar.getBoundingClientRect();
+    if (lb.bottom < bb.top || bb.bottom < lb.top) continue;
+    sub.style.verticalAlign = "0px";
+    let { bottom } = extent(), sb = sub.getBoundingClientRect();
+    sub.style.verticalAlign = `${((sb.top + sb.bottom) / 2 - (bottom - .3 * em)).toFixed(2)}px`;
+    // (each measured with the bar as it'll be measured against: a change
+    // to the bar's size or place can move the whole line)
+    const midOf = () => { const b = sub.getBoundingClientRect(); return (b.top + b.bottom) / 2; };
+    bar.style.verticalAlign = "0px";
+    bar.style.height = `${(midOf() - extent().top + .05 * em).toFixed(2)}px`;
+    bar.style.verticalAlign = `${(bar.getBoundingClientRect().bottom - midOf()).toFixed(2)}px`;
   }
 }
