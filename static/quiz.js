@@ -141,13 +141,15 @@ const Quiz = (() => {
   const isOpen = () => !box().classList.contains("hidden");
 
   // ---------- the paw ----------
-  // An orange cat's arm reaches in from the edge of the screen and points at
-  // one thing at a time, with a line or two beside it.
+  // Tutorial spotlight: the screen dims, one thing at a time is lit (the
+  // goal, a card, the middle of the table, Undo), an orange cat's arm reaches
+  // in to it, and a warm note says what it is, a dashed line tying it there.
+  // A click anywhere goes on; Escape stops.
   const TOUR = [
-    { at: () => $("goal"), say: "**⊢** marks your **goal**. Change it, card by card, until it's plainly true." },
-    { at: () => tourCard(), hold: true, say: "These cards are your **moves**. Drag one up to the middle of the table." },
-    { at: () => spot(), hold: true, drag: true, say: "**Click** a card in the middle to play it. **Drag it back** down to change your mind." },
-    { at: () => $("undoBtn"), say: "Went wrong? **Undo**. Stuck? **Hint**, top right." },
+    { at: () => $("goal"), say: "**⊢** is your goal. Make it true." },
+    { at: () => tourCard(), hold: true, say: "These cards are your moves." },
+    { at: () => spot(), hold: true, drag: true, say: "Drag a card here. **Click** to play, **drag back** to cancel." },
+    { at: () => $("undoBtn"), lift: true, say: "Wrong move? **Undo** takes it back." },
   ];
   // (where a picked-up card goes: the faint outline in the middle — or, with
   // no room for it on a small screen, raised where it is, as the game does)
@@ -164,8 +166,12 @@ const Quiz = (() => {
     return slots[Math.floor((slots.length - 1) / 2)]?.querySelector(".card") ?? $("hand");
   }
 
-  let tourAt = -1, glow = null, ghost = null;
+  let tourAt = -1, ghost = null, lifted = null;
+  // (a small thing the hand may overlap, Undo: raised over everything while
+  // it's lit)
+  const unlift = () => { lifted?.classList.remove("tour-lift"); lifted = null; };
   // A copy of that card, carried by the paw from the hand to the middle.
+  // Returns where it ends up.
   function dragGhost(to) {
     // (its own size, untilted: the card on the table may be turned a little)
     const card = tourCard(), b = card.getBoundingClientRect(), cw = card.offsetWidth || b.width, ch = card.offsetHeight || b.height;
@@ -173,11 +179,13 @@ const Quiz = (() => {
     ghost = Object.assign(document.createElement("div"), { className: "tour-ghost" });
     ghost.appendChild(card.cloneNode(true));
     Object.assign(ghost.style, { left: `${from.left}px`, top: `${from.top}px`, width: `${cw}px`, height: `${ch}px` });
-    $("tour").insertBefore(ghost, $("tour").firstChild);
+    $("tour").querySelector(".tour-spot").after(ghost);
     void ghost.offsetWidth;
     const r = to.getBoundingClientRect();
     const w = Math.max(cw, Math.min(r.width, cw * 1.2)), h = ch * (w / cw);
-    Object.assign(ghost.style, { left: `${(r.left + r.right) / 2 - w / 2}px`, top: `${(r.top + r.bottom) / 2 - h / 2}px`, width: `${w}px`, height: `${h}px` });
+    const end = { left: (r.left + r.right) / 2 - w / 2, top: (r.top + r.bottom) / 2 - h / 2, width: w, height: h };
+    Object.assign(ghost.style, { left: `${end.left}px`, top: `${end.top}px`, width: `${w}px`, height: `${h}px` });
+    return { ...end, right: end.left + w, bottom: end.top + h };
   }
   const dropGhost = () => { ghost?.remove(); ghost = null; };
   function tour(force) {
@@ -186,12 +194,11 @@ const Quiz = (() => {
     let layer = $("tour");
     if (!layer) {
       layer = Object.assign(document.createElement("div"), { id: "tour", className: "tour" });
-      layer.innerHTML = `<div class="paw-arm"><div class="paw-fur"></div>${PAW_SVG}</div>
-        <div class="tour-bubble"><p class="tour-say"></p><div class="tour-buttons">
-          <button type="button" class="tour-skip">Skip</button><button type="button" class="tour-next primary">Next</button></div></div>`;
+      layer.innerHTML = `<div class="tour-spot"></div>
+        <svg class="tour-link" aria-hidden="true"><path/><circle r="4.5"/></svg>
+        <div class="paw-arm"><div class="paw-fur"></div>${PAW_SVG}</div>
+        <div class="tour-bubble" role="status"><p class="tour-say"></p><p class="tour-foot"></p></div>`;
       document.body.appendChild(layer);
-      layer.querySelector(".tour-skip").onclick = (e) => { e.stopPropagation(); endTour(); };
-      layer.querySelector(".tour-next").onclick = (e) => { e.stopPropagation(); stepTour(); };
       layer.addEventListener("click", () => stepTour());
       addEventListener("resize", () => tourAt >= 0 && placeTour());
     }
@@ -201,30 +208,41 @@ const Quiz = (() => {
   }
   function stepTour() {
     dropGhost();
+    unlift();
     if (++tourAt >= TOUR.length) return endTour();
-    const layer = $("tour");
+    const layer = $("tour"), bub = layer.querySelector(".tour-bubble");
     layer.querySelector(".tour-say").innerHTML = line(TOUR[tourAt].say);
-    layer.querySelector(".tour-next").textContent = tourAt === TOUR.length - 1 ? "Got it" : "Next";
+    layer.querySelector(".tour-foot").textContent = `${tourAt + 1} / ${TOUR.length} · click to ${tourAt === TOUR.length - 1 ? "play" : "go on"}`;
+    bub.classList.remove("pop"); void bub.offsetWidth; bub.classList.add("pop");
     placeTour();
   }
   function endTour() {
     tourAt = -1;
     dropGhost();
-    glow?.classList?.remove("tour-glow");
+    unlift();
     $("tour")?.classList.add("hidden");
   }
   function placeTour() {
     const layer = $("tour"), arm = layer.querySelector(".paw-arm"), bub = layer.querySelector(".tour-bubble");
     const step = TOUR[tourAt], target = step.at();
-    glow?.classList?.remove("tour-glow");
-    glow = step.drag ? null : target;
-    glow?.classList?.add("tour-glow");
-    if (step.drag && !ghost) dragGhost(target);
-    const r = target?.getBoundingClientRect?.() ?? { left: innerWidth / 2, right: innerWidth / 2, top: innerHeight / 2, bottom: innerHeight / 2 };
     const W = innerWidth, H = innerHeight;
+    if (step.lift && target?.classList) (lifted = target).classList.add("tour-lift");
+    let r = target?.getBoundingClientRect?.() ?? { left: W / 2, right: W / 2, top: H / 2, bottom: H / 2 };
+    // (the card being carried: lit where it's going, not where it is)
+    if (step.drag && !ghost) dragGhost(target);
+    if (step.drag && ghost) {
+      const g = { left: parseFloat(ghost.style.left), top: parseFloat(ghost.style.top), width: parseFloat(ghost.style.width), height: parseFloat(ghost.style.height) };
+      r = { ...g, right: g.left + g.width, bottom: g.top + g.height };
+    }
+    // the spotlight: a padded hole in the dimmed screen
+    const pad = 12;
+    const S = { left: r.left - pad, top: r.top - pad, right: r.right + pad, bottom: r.bottom + pad };
+    Object.assign(layer.querySelector(".tour-spot").style, {
+      left: `${S.left}px`, top: `${S.top}px`, width: `${S.right - S.left}px`, height: `${S.bottom - S.top}px` });
+
     const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
-    // (in from the side away from it, low down, like a cat under the table;
-    // for something low on the screen, from just above it)
+    // the paw: in from the side away from it, low down, like a cat under the
+    // table; for something low on the screen, from just above it
     const fromLeft = cx > W * 0.4;
     const ox = fromLeft ? -40 : W + 40;
     const oy = step.hold ? Math.min(H - 30, cy + 150) : cy > H * 0.6 ? Math.max(80, r.top - 90) : Math.min(H + 30, Math.max(cy + 140, H * 0.62));
@@ -233,24 +251,36 @@ const Quiz = (() => {
     const tx = step.hold ? cx : Math.max(r.left, Math.min(ox, r.right));
     const ty = step.hold ? cy + (r.bottom - r.top) * 0.15 : Math.max(r.top, Math.min(oy, r.bottom));
     const ang = Math.atan2(ty - oy, tx - ox);
-    const len = Math.max(80, Math.hypot(tx - ox, ty - oy) - 6);
-    arm.style.left = `${ox}px`;
-    arm.style.top = `${oy}px`;
-    arm.style.width = `${len}px`;
-    arm.style.transform = `translateY(-50%) rotate(${ang}rad)`;
-    // the words: beside the paw, on the open side
-    const px = ox + Math.cos(ang) * (len - 60), py = oy + Math.sin(ang) * (len - 60);
-    const bw = Math.min(340, W - 32);
+    // (pointing, it stops outside the lit edge, so it covers nothing it shows)
+    const len = Math.max(80, Math.hypot(tx - ox, ty - oy) - (step.hold ? 6 : pad + 10));
+    Object.assign(arm.style, { left: `${ox}px`, top: `${oy}px`, width: `${len}px`, transform: `translateY(-50%) rotate(${ang}rad)` });
+
+    // the note: above the spotlight, else below, else beside it (away from
+    // the paw), a gap between for the line that ties them
+    const bw = Math.min(300, W - 32);
     bub.style.width = `${bw}px`;
-    const bh = bub.offsetHeight || 120;
-    let bx = fromLeft ? px - bw - 30 : px + 30;
-    let by = py - bh - 70;
-    if (bx < 16 || bx + bw > W - 16) bx = Math.min(W - bw - 16, Math.max(16, px - bw / 2));
-    if (by < 70) by = Math.min(H - bh - 16, py + 70);
-    // (never over what it's pointing at)
-    if (by < r.bottom && by + bh > r.top && bx < r.right && bx + bw > r.left) by = r.top - bh - 16 > 70 ? r.top - bh - 16 : Math.min(H - bh - 16, r.bottom + 16);
-    bub.style.left = `${bx}px`;
-    bub.style.top = `${by}px`;
+    const bh = bub.offsetHeight || 90, gap = 56, m = 16;
+    const midX = Math.min(W - bw - m, Math.max(m, cx - bw / 2)), midY = Math.min(H - bh - m, Math.max(64, cy - bh / 2));
+    const spots = [
+      { x: midX, y: S.top - gap - bh },
+      { x: midX, y: S.bottom + gap },
+      ...(fromLeft ? [{ x: S.right + gap, y: midY }, { x: S.left - gap - bw, y: midY }]
+                   : [{ x: S.left - gap - bw, y: midY }, { x: S.right + gap, y: midY }]),
+    ];
+    const fits = (p) => p.x >= m && p.x + bw <= W - m && p.y >= 64 && p.y + bh <= H - m;
+    const at = spots.find(fits) ?? { x: midX, y: Math.min(H - bh - m, S.bottom + 16) };
+    bub.style.left = `${at.x}px`;
+    bub.style.top = `${at.y}px`;
+
+    // the line: from the note's nearest edge to the spotlight's
+    const B = { left: at.x, top: at.y, right: at.x + bw, bottom: at.y + bh };
+    const near = (R, x, y) => [Math.max(R.left, Math.min(x, R.right)), Math.max(R.top, Math.min(y, R.bottom))];
+    const [sx, sy] = near(S, (B.left + B.right) / 2, (B.top + B.bottom) / 2);
+    const [bx, by] = near(B, sx, sy);
+    const link = layer.querySelector(".tour-link");
+    link.querySelector("path").setAttribute("d", `M${bx} ${by} L${sx} ${sy}`);
+    link.querySelector("circle").setAttribute("cx", sx);
+    link.querySelector("circle").setAttribute("cy", sy);
   }
   const tourOpen = () => tourAt >= 0;
   function tourKey(e) {
