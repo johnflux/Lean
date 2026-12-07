@@ -110,6 +110,9 @@ function prettyPowers(html, table) {
     }
   }
   close();
+  // (Lean's brackets and spaces at the very end, not drawn — the ) of a
+  // (n + 1), drawn aₙ₊₁ — line up too)
+  while (/[\s/()]/.test(text[i] ?? "")) i++;
   return i >= text.length ? out : html;
 }
 

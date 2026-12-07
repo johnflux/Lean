@@ -249,6 +249,9 @@ kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--dim); b
 /* ↑, a cast: the same number seen as another type — faint, not maths */
 .cast { opacity: .35; }
 .pw-sup { font-size: .68em; vertical-align: .62em; line-height: 0; margin-left: calc(.06em + 3px); }
+/* aₙ²: the square of aₙ, so it starts just after the index, staggered as
+   tensor indices are — not over the n (as if a were squared first) */
+sub + .pw-hide + .pw-sup, sub + .pw-sup { margin-left: .04em; }
 /* Multiplication's · : drawn in closer than a full space either side (the spaces stay, as text). */
 .mul-dot { margin: 0 -.12em 0 calc(-.12em + 1px); }
 .mul-glue { white-space: nowrap; }
