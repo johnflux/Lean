@@ -487,7 +487,9 @@ function prettyGlyphs(html, table) {
       // last a of Antitone a — it goes outside it, not taking its colour)
       let at = n;
       const edge = k === 0 ? "firstChild" : k === n.length ? "lastChild" : null;
-      while (edge && at.parentElement?.matches(".var, .sym, .def") && at.parentElement[edge] === at) at = at.parentElement;
+      // (nor inside what's hidden, starting just there — the ) of f x ^ 2,
+      // (f x)², before the hidden " ^ ": f(x)², not f(x²)
+      while (edge && at.parentElement?.matches(edge === "firstChild" ? ".var, .sym, .def, .pw-hide" : ".var, .sym, .def") && at.parentElement[edge] === at) at = at.parentElement;
       if (at !== n) { if (edge === "firstChild") at.before(shown); else at.after(shown); continue; }
       const r = doc.createRange();
       r.setStart(n, k); r.collapse(true);

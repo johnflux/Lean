@@ -50,17 +50,45 @@ const SAMPLES = [
   ["V : Type", "V : Type"],
   ["P ∧ Q → Y", "P ∧ Q → Y"],
   ["a + b = b + a", "a + b = b + a"],
+  // powers and subscripts ("^" / "_": the next item is a script on the one
+  // before; "{ … }" groups; a third entry lists the sequences, drawn aₙ)
+  ["x ^ 2 + y ^ 2 = z ^ 2", "x ^ 2 + y ^ 2 = z ^ 2"],
+  ["(a + b) ^ 2 = a ^ 2 + 2 · a · b + b ^ 2", "{ ( a + b ) } ^ 2 = a ^ 2 + 2 · a · b + b ^ 2"],
+  ["f x ^ 2 ≥ 0", "f @ { ( x ) } ^ 2 ≥ 0"],
+  ["2 ^ n ≥ n + 1", "2 ^ n ≥ n + 1"],
+  ["x₁ + x₂ = x₂ + x₁", "x _ 1 + x _ 2 = x _ 2 + x _ 1"],
+  ["a (n + 1) = 2 · a n", "a _ { n + 1 } = 2 · a _ n", ["a"]],
+  ["a n ^ 2 ≤ a (n + 1)", "a _ n ^ 2 ≤ a _ { n + 1 }", ["a"]],
 ];
 const tokenML = (t) => t === "@" ? "<mo>&#x2061;</mo>"
   : /^\d+$/.test(t) ? `<mn>${t}</mn>`
   : /^\p{L}$/u.test(t) ? `<mi>${t}</mi>`
   : /^\p{L}+$/u.test(t) ? `<mi mathvariant="normal">${t}</mi>`
   : `<mo${"()".includes(t) ? ' stretchy="false"' : ""}>${t}</mo>`;
-const mathML = (tokens) => `<math display="inline"><mrow>${tokens.split(" ").map(tokenML).join("")}</mrow></math>`;
+// (a flat run of tokens, but for scripts: x ^ 2 is msup, a _ n msub, and
+// both on one base, a _ n ^ 2, msubsup; { … } makes an mrow to hang them on)
+function itemsML(toks) {
+  const out = [];
+  while (toks.length) {
+    const t = toks.shift();
+    if (t === "}") break;
+    if (t === "^" || t === "_") {
+      const base = out.pop(), script = itemsML1(toks);
+      if (t === "^" && base.sub) out.push({ ml: `<msubsup>${base.base}${base.sub}${script}</msubsup>` });
+      else out.push(t === "_" ? { ml: `<msub>${base.ml}${script}</msub>`, base: base.ml, sub: script } : { ml: `<msup>${base.ml}${script}</msup>` });
+      continue;
+    }
+    out.push({ ml: t === "{" ? `<mrow>${itemsML(toks).map((i) => i.ml).join("")}</mrow>` : tokenML(t) });
+  }
+  return out;
+}
+const itemsML1 = (toks) => (toks[0] === "{" ? (toks.shift(), `<mrow>${itemsML(toks).map((i) => i.ml).join("")}</mrow>`) : tokenML(toks.shift()));
+const mathML = (tokens) => `<math display="inline"><mrow>${itemsML(tokens.split(" ")).map((i) => i.ml).join("")}</mrow></math>`;
 
 funNames = new Set(["f", "g"]);
-for (const [lean, tokens] of SAMPLES) {
-  const board = prettyGlyphs(mathHTML(lean, [], { tips: false }));
+for (const [lean, tokens, seqs = []] of SAMPLES) {
+  // (as the board draws a goal: powers raised, then glyphs and brackets)
+  const board = prettyGlyphs(prettyPowers(mathHTML(lean, seqs, { tips: false })));
   $("rows").insertAdjacentHTML("beforeend",
     `<tr><td class="board">${board}</td><td class="board kerned">${board}</td><td class="stix">${mathML(tokens)}</td><td>${mathML(tokens)}</td></tr>`);
 }
