@@ -3503,8 +3503,10 @@ function fitsGoal(c) {
 // re-render under the mouse.
 const sameVar = document.head.appendChild(document.createElement("style"));
 document.addEventListener("mouseover", (e) => {
-  const v = !S.picking && e.target.closest(".arena .var[data-v]")?.dataset.v;
-  sameVar.textContent = v ? `.arena .var[data-v="${CSS.escape(v)}"] { background: #ffd59e2e;
+  const el = !S.picking && e.target.closest(".arena .var[data-v]"), v = el?.dataset.v;
+  // (a lambda's own s — bound, data-b — lights only that lambda's s: not a free s)
+  const b = el?.dataset.b ? `[data-b="${CSS.escape(el.dataset.b)}"]` : ":not([data-b])";
+  sameVar.textContent = v ? `.arena .var[data-v="${CSS.escape(v)}"]${b} { background: #ffd59e2e;
     box-shadow: 0 0 0 2px #ffd59e2e; border-radius: 3px; text-shadow: 0 0 8px #ffd59e99; }` : "";
 });
 

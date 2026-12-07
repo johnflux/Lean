@@ -272,7 +272,7 @@ function fitPowers(root = document) {
 // apart by LOOSEN at most.
 const KERN = { TARGET: 0.15, TIGHTEN: 0.04, LOOSEN: 0.08,
   ROOTS: ".goal-box, .chip, .card-art, #goal, #enemyTitle, .title-stmt, .kern-root",
-  LANES: ".int-lims, .frac > span, .sum-sub, .sum-sup, sub, sup, .pw-sup, .bigint, .bigsum, .fact-note, .seg-label" };
+  LANES: ".leib-n, .leib-d, .evsub, .int-lims, .frac > span, .sum-sub, .sum-sup, sub, sup, .pw-sup, .bigint, .bigsum, .fact-note, .seg-label" };
 // (each visible character of a root, in order: null where a space or a
 // different lane comes between; a glyph's character is its ::before's)
 function kernAtoms(root) {
@@ -375,6 +375,7 @@ function clockNumbers(table) {
   });
   return out.some(Boolean) ? out : null;
 }
+let evalIds = 0;  // (each derivative's lambda: its own, page-wide, so its bound s isn't another's)
 function prettyGlyphs(html, table) {
   const clocks = clockNumbers(table);
   const funs = typeof funNames !== "undefined" && funNames.size ? [...funNames].filter((n) => /^[\p{L}_][\p{L}\p{N}_'₀-₉]*$/u.test(n)) : [];
@@ -393,6 +394,7 @@ function prettyGlyphs(html, table) {
   // (one change per character: the first to claim it — SeqLim's lambda, say,
   // before the plain fun ↦ rule)
   const claimed = new Set();
+  const evals = [];  // (each derivative drawn with its bar: bigEvals, after)
   const glyph = (i, g, gcls = "glyph") => { if (!claimed.has(i)) { claimed.add(i); jobs.push([i, "pw-hide", g, gcls]); } };
   const hide = (i) => { if (!claimed.has(i)) { claimed.add(i); jobs.push([i, "pw-hide"]); } };
   const insert = (i, g, cls = "glyph") => jobs.push([i, null, g, cls]);  // (a glyph before character i, hiding nothing)
@@ -498,18 +500,56 @@ function prettyGlyphs(html, table) {
       if (more) bracket(a1, "]"); else insert(a1, "]", "glyph opbr");
     }
   };
-  // Derivatives (Vector Calculus): partialX f x y as ∂ₓ[f](x)(y) (∂ᵧ for
-  // partialY); deriv (fun t => e) a as d/dt[…](a), its variable from the
-  // lambda; deriv f as D[f].
+  // Derivatives (Vector Calculus), as in print. Given a lambda and its
+  // point, in Leibniz's notation with the bar saying where it's taken:
+  //   partialX (fun s t => e) a b   as  ∂/∂s (e) |₍ₛ,ₜ₎₌₍ₐ,ᵦ₎
+  //   partialY: ∂/∂t — the lambda's second input, whatever it's called
+  //   deriv (fun t => e) a          as  d/dt (e) |ₜ₌ₐ
+  // Nothing is put into e: partialX (fun s t => s² + t²) x x is ∂/∂s of
+  // s² + t², then taken at (x, x) — not ∂/∂x of x² + x², which is 4x.
+  // Anything else — a named function, or one not given its point — as an
+  // operator on a function, which needs no names for its inputs:
+  // ∂₁[f](x)(y), ∂₂[f], D[f](a).
+  const leibniz = (head, a0, slot, n, d) => {
+    if (text[a0 - 1] !== " " || text[a0] !== "(") return false;
+    const a1 = argEnd(a0);
+    if (a1 < 0) return false;
+    const lam = text.slice(a0, a1).match(/^\(fun ((?:[\p{L}_][\p{L}\p{N}_'₀-₉]* )+)=> /u);
+    if (!lam) return false;
+    const vars = lam[1].trim().split(" ");
+    const args = calls(a1);
+    if (vars.length !== n || args.length !== n) return false;
+    notHead.add(head); notHead.add(a0);
+    const id = String(++evalIds);
+    for (let k = head; k < a0; k++) hide(k);  // "partialX "
+    for (let k = a0 + 1; k < a0 + lam[0].length; k++) hide(k);  // "fun s t => " (its brackets stay, e's)
+    insert(head, d, "leib"); jobs.at(-1).push(`${vars[slot]}|${id}`);
+    // the bar, then the point small below it: (s,t)=(a,b), or t=a
+    hide(a1);
+    // (the bar made last: each glyph made at a place lands before the last)
+    insert(a1, "", "evat"); jobs.at(-1).push(`${vars.join(" ")}|${id}`);
+    insert(a1, "", "glyph evbar");
+    args.forEach(([a, e], i) => {
+      notHead.add(a);
+      if (i) glyph(a - 1, ",");
+      if (text[a] === "(" && text[e - 1] === ")") { hide(a); hide(e - 1); }
+    });
+    insert(args[n - 1][1], n > 1 ? ")" : "", "glyph evend"); jobs.at(-1).late = true; jobs.at(-1).push(id);
+    evals.push({ id, lam: [a0, a1], vars });
+    return true;
+  };
   for (const m of text.matchAll(/(?<![\w.])partial([XY])(?![\w'])/g)) {
+    const slot = m[1] === "X" ? 0 : 1;
+    if (leibniz(m.index, m.index + 9, slot, 2, "∂")) continue;
     for (let k = 0; k < 8; k++) hide(m.index + k);
     insert(m.index, "∂", "glyph deriv");
-    jobs[jobs.length - 1].push(m[1] === "X" ? "x" : "y");
+    jobs[jobs.length - 1].push(slot ? "2" : "1");
     opArgs(m.index, m.index + 9);
   }
-  for (const m of text.matchAll(/(?<![\w.])deriv(?![\w'])(?= (\(fun ([\w'₀-₉]+) =>)?)/gu)) {
+  for (const m of text.matchAll(/(?<![\w.])deriv(?![\w'])/gu)) {
+    if (leibniz(m.index, m.index + 6, 0, 1, "d")) continue;
     for (let k = 0; k < 5; k++) hide(m.index + k);
-    insert(m.index, m[2] ? `d/d${m[2]}` : "D", "glyph deriv-op");
+    insert(m.index, "D", "glyph deriv-op");
     opArgs(m.index, m.index + 6);
   }
   // Vectors, as printed: dot u v as u · v, cross u v as u × v (bracketed
@@ -747,11 +787,41 @@ function prettyGlyphs(html, table) {
       r.insertNode(big);
       continue;
     }
+    if (!cls && (gcls === "leib" || gcls === "evat")) {
+      // ∂/∂s stacked (leib), or the point's left side under the bar,
+      // (s,t)= (evat): drawn, each bound name a variable of its own
+      // lambda's (data-b), lit with the s and t of e, not a free s
+      const [names, id] = under.split("|");
+      const el = doc.createElement("span");
+      const part = (g, c = "glyph") => { const p = doc.createElement("span"); p.className = c; p.dataset.g = g; return p; };
+      const bound = (v) => { const p = part(v, "glyph var leib-v"); p.dataset.v = v; p.dataset.b = id; return p; };
+      if (gcls === "leib") {
+        el.className = "leib glyph";
+        el.dataset.b = id;
+        const den = doc.createElement("span");
+        den.className = "leib-d";
+        den.append(part(g), bound(names));
+        el.append(part(g, "glyph leib-n"), den);
+        tipGlyph(el, g === "d" ? "d/dt" : "∂/∂", "");
+        el.dataset.sym = `${g}/${g}${names}`;  // (its name in the tip's heading)
+      } else {
+        el.className = "evat glyph";
+        el.dataset.b = id;
+        const vs = names.split(" ");
+        if (vs.length > 1) el.append(part("("));
+        vs.forEach((v, i) => { if (i) el.append(part(",")); el.append(bound(v)); });
+        el.append(part(vs.length > 1 ? ")=(" : "="));
+      }
+      const r = doc.createRange();
+      r.setStart(n, k); r.collapse(true);
+      r.insertNode(el);
+      continue;
+    }
     if (!cls) {  // a glyph alone, before the character
       const shown = doc.createElement("span");
       shown.className = gcls;
       shown.dataset.g = g;
-      if (under) shown.dataset[gcls.includes("dx") ? "v" : gcls.includes("deriv") ? "sub" : "under"] = under;
+      if (under) shown.dataset[gcls.includes("dx") ? "v" : gcls.includes("deriv") ? "sub" : gcls.includes("evend") ? "b" : "under"] = under;
       tipGlyph(shown, g, gcls);
       // (at the edge of a variable's or symbol's own span — the ) after the
       // last a of Antitone a — it goes outside it, not taking its colour)
@@ -789,6 +859,7 @@ function prettyGlyphs(html, table) {
   components(box);
   if (sums.length) bigSums(box, sums);
   if (ints.length) bigInts(box, ints);
+  if (evals.length) bigEvals(box, evals);
   return box.innerHTML;
 }
 // The maths drawn back as Lean, for copying: every character of Lean's
@@ -898,11 +969,12 @@ function components(box) {
 // d/dt, ↦, ∇·, ·, ‖v‖, dx … (TIPS, cards.js: not in the display check).
 function tipGlyph(el, g, gcls) {
   if (typeof TIPS === "undefined") return;
-  const key = gcls.includes("limg") ? "lim" : gcls.includes("deriv-op") ? (g === "D" ? "D" : "d/dt")
+  const key = gcls.includes("evbar") ? "|at" : gcls.includes("limg") ? "lim" : gcls.includes("deriv-op") ? (g === "D" ? "D" : "d/dt")
     : gcls.includes("dx") ? "dx" : gcls.includes("opbr") ? "[ ]" : gcls.includes("vbar") ? "‖" : g === " × " ? "cross" : g.trim().replace(/^\(|\[$/g, "");
   if (!TIPS[key]) return;
   el.dataset.tip = TIPS[key];
-  if (key === "[ ]") el.dataset.sym = key;  // (its name in the tip's heading: both brackets)
+  if (key === "[ ]") el.dataset.sym = key;
+  if (key === "|at") el.dataset.sym = "|";  // (its name in the tip's heading: both brackets)
   el.classList.add("sym");
 }
 // A range about to be moved, widened to whole elements it covers all the
@@ -913,6 +985,36 @@ function widen(r, box) {
   while (r.startOffset === 0 && r.startContainer !== box) r.setStartBefore(r.startContainer);
   while (r.endOffset === len(r.endContainer) && r.endContainer !== box) r.setEndAfter(r.endContainer);
   return r;
+}
+// A derivative's point, under its bar: (s,t)=(x,y) set small as one, from
+// the drawn (s,t)= to the drawn ) after Lean's x y. And the lambda's own
+// s and t, inside e, marked as its (data-b): bound, so hovering them lights
+// the ∂/∂s and the (s,t) — not a free s elsewhere, nor another lambda's.
+function bigEvals(box, evals) {
+  const doc = box.ownerDocument;
+  const chars = [];
+  const w = doc.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) for (let k = 0; k < n.data.length; k++) chars.push([n, k]);
+  for (const { id, lam: [a0, a1], vars } of evals) {
+    // (the innermost lambda binding a name decides: not one inside e's own)
+    for (let k = a0; k < a1 && k < chars.length; k++) {
+      const v = chars[k][0].parentElement?.closest(".var[data-v]");
+      if (v && !v.dataset.b && vars.includes(v.dataset.v)) v.dataset.b = id;
+    }
+  }
+  for (const { id } of [...evals].reverse()) {
+    const open = box.querySelector(`.evat[data-b="${id}"]`), close = [...box.querySelectorAll(".evend")].find((e) => e.dataset.b === id);
+    if (!open || !close) continue;
+    const r = doc.createRange();
+    r.setStartBefore(open); r.setEndAfter(close);
+    const anc = r.commonAncestorContainer;
+    const lift = (x) => { while (x.parentNode !== anc) x = x.parentNode; return x; };
+    r.setStartBefore(lift(open)); r.setEndAfter(lift(close));
+    const sub = doc.createElement("span");
+    sub.className = "evsub";
+    sub.append(r.extractContents());
+    r.insertNode(sub);
+  }
 }
 // Each ∑ with what it ranges over set small underneath it, as lim has its
 // n → ∞, and its top bound (if any) above; the comma after is hidden. This
