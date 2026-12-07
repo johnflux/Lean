@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Board maths vs MathML</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* A test page: the same lines drawn by the board's own code (left) and as
+     flat presentation MathML (right), large, to compare spacing. */
+  body { overflow: auto; padding: 24px 32px; }
+  h1 { font: 26px Georgia, serif; color: var(--gold, #e8c46a); margin: 0 0 6px; }
+  p.note { font: 15px Georgia, serif; color: #9aa7bd; margin: 0 0 18px; }
+  label { font: 15px Georgia, serif; color: #c9d3e3; cursor: pointer; }
+  table { border-collapse: collapse; margin-top: 16px; }
+  th { font: 13px Georgia, serif; color: #9aa7bd; text-transform: uppercase; letter-spacing: 1px; text-align: left; padding: 6px 28px 6px 0; }
+  td { padding: 14px 28px 14px 0; border-top: 1px solid #ffffff14; vertical-align: middle; white-space: nowrap; }
+  .board { font-family: KaTeX_Main, "Cambria Math", "STIX Two Math", Georgia, serif; font-size: 40px; color: #eef2f8; }
+  math { font-size: 40px; color: #eef2f8; }
+  math mi { color: var(--var, #ffd59e); }
+  .stix math { font-family: "STIX Two Math"; }
+  /* (outlines: each token's box, to see where its ink runs past it) */
+  .boxes .board :is(.var, .glyph, .sym, .eq), .boxes math :is(mi, mo, mn) { outline: 1px solid #7fc8ff88; outline-offset: 0; }
+</style>
+</head>
+<body>
+<h1>Board maths vs MathML</h1>
+<p class="note">The same lines, drawn by the board's code and as flat presentation MathML (an mrow of mi / mo / mn, with ⁡ for function application). Compare the room after italic letters: f(, f), V :, Y.</p>
+<label><input type="checkbox" id="boxes"> show each token's box</label>
+<table id="rows">
+  <tr><th>Board now</th><th>MathML · STIX Two Math</th><th>MathML · browser's maths font</th></tr>
+</table>
+
+<script src="page.js"></script>
+<script src="prose.js"></script>
+<script src="cards.js"></script>
+<script src="display.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+// Each sample: Lean's text (as the board gets it), and the same as tokens.
+// In the tokens, "@" is function application (⁡, invisible).
+const SAMPLES = [
+  ["f 3 = 7", "f @ ( 3 ) = 7"],
+  ["∀ x : ℕ, f x = 2 · x + 1", "∀ x : ℕ , f @ ( x ) = 2 · x + 1"],
+  ["(g ∘ f) x = g (f x)", "( g ∘ f ) @ ( x ) = g @ ( f @ ( x ) )"],
+  ["f (x + 1) = f x + 1", "f @ ( x + 1 ) = f @ ( x ) + 1"],
+  ["V : Type", "V : Type"],
+  ["P ∧ Q → Y", "P ∧ Q → Y"],
+  ["a + b = b + a", "a + b = b + a"],
+];
+const tokenML = (t) => t === "@" ? "<mo>&#x2061;</mo>"
+  : /^\d+$/.test(t) ? `<mn>${t}</mn>`
+  : /^\p{L}$/u.test(t) ? `<mi>${t}</mi>`
+  : /^\p{L}+$/u.test(t) ? `<mi mathvariant="normal">${t}</mi>`
+  : `<mo${"()".includes(t) ? ' stretchy="false"' : ""}>${t}</mo>`;
+const mathML = (tokens) => `<math display="inline"><mrow>${tokens.split(" ").map(tokenML).join("")}</mrow></math>`;
+
+funNames = new Set(["f", "g"]);
+for (const [lean, tokens] of SAMPLES) {
+  const board = prettyGlyphs(mathHTML(lean, [], { tips: false }));
+  $("rows").insertAdjacentHTML("beforeend",
+    `<tr><td class="board">${board}</td><td class="stix">${mathML(tokens)}</td><td>${mathML(tokens)}</td></tr>`);
+}
+fitInk();
+$("boxes").addEventListener("change", (e) => document.body.classList.toggle("boxes", e.target.checked));
+</script>
+</body>
+</html>

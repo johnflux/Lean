@@ -440,7 +440,7 @@ function render() {
   $("goal").lit = lit;
   // A law's places, marked under their operators (placeMarks): the one
   // aimed at lit, its two sides coloured as the letters they stand for.
-  const lawOpts = !g || solved ? [] : P ? P.choices ?? [] : card?.pickTitle === "Where?" ? card.choices(g, moves()) : [];
+  const lawOpts = !g || solved ? [] : P ? P.choices ?? [] : card?.pickTitle === "Where?" && typeof card.choices === "function" ? card.choices(g, moves()) : [];  // (a scripted "Where?" card has its options, not choices)
   const marks = [...new Map(lawOpts.filter((c) => c.binds && c.span && !c.at).map((c) => [String(c.span), c])).values()];
   $("goal").marks = marks.length ? { text: g.target, dim: !P, on: choice?.span && String(choice.span),
     list: marks.flatMap((c) => (c.copies ?? [c]).map((x) => ({ key: String(c.span), at: x.op ?? x.span, whole: !x.op }))) } : null;
