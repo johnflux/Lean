@@ -117,11 +117,11 @@
     "recap": "$3 × 2 = 6$ is even but $3$ is odd: the claim is false."
   },
   "parity-8": {
-    "story": "The Greeks thought every length was a fraction, until they met the diagonal of a square. If $\\sqrt 2 = a/b$ then $a^2 = 2b^2$: show no whole numbers do that.",
-    "recap": "$\\sqrt 2$ isn't a fraction: a proof about 2,400 years old."
+    "story": "The Greeks thought every length was a fraction, until they met the diagonal of a square. If $√2 = a/b$ then $a^2 = 2b^2$: show no whole numbers do that.",
+    "recap": "$√2$ isn't a fraction: a proof about 2,400 years old."
   },
   "parity-8b": {
-    "story": "Does it work for $\\sqrt 3$, $\\sqrt 5$? Where you used \"divisible by 2\", try \"divisible by $p$\", for any prime $p$.",
+    "story": "Does it work for $√3$, $√5$? Where you used \"divisible by 2\", try \"divisible by $p$\", for any prime $p$.",
     "recap": "The square root of every prime is irrational."
   },
   "lim-1": {
@@ -157,7 +157,7 @@
     "recap": "No: skipping the start never changes the end."
   },
   "lim-4": {
-    "story": "$1, \\tfrac12, \\tfrac13, …$ heads for $0$. For any $ε$, is there always an $N$ with $1/N < ε$?",
+    "story": "$1, 1/2, 1/3, …$ heads for $0$. For any $ε$, is there always an $N$ with $1/N < ε$?",
     "recap": "There's always a whole number bigger than $1/ε$, so $1/n → 0$: **tendsTo_one_div**."
   },
   "lim-4b": {

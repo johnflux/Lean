@@ -236,8 +236,32 @@ function firstChar(sup) {
   }
   return null;
 }
+// A card in the hand is tilted, and flies in from the deck shrunk: boxes
+// measured on it then are wrong. So its maths is spaced on a copy laid flat,
+// out of sight, and the spacing it's given there copied back.
+// (todo: what the pass hasn't spaced yet, as a selector)
+function spaceFlat(root, todo, pass) {
+  for (const slot of root.querySelectorAll(".card-slot")) {
+    if (!slot.offsetParent || slot.closest("[data-flat]") || !slot.querySelector(todo)) continue;
+    const copy = slot.cloneNode(true);
+    copy.dataset.flat = "";
+    const still = "transform:none;translate:none;scale:none;rotate:none;perspective:none;transition:none;animation:none;";
+    copy.style.cssText += still + "visibility:hidden";
+    const card = copy.querySelector(".card");
+    if (card) card.style.cssText += still;
+    slot.after(copy);
+    pass(copy);
+    const from = copy.querySelectorAll("*"), to = slot.querySelectorAll("*");
+    from.forEach((e, i) => {
+      for (const side of ["marginLeft", "marginRight"]) if (to[i].style[side] !== e.style[side]) to[i].style[side] = e.style[side];
+      for (const k of ["fit", "kern"]) if (k in e.dataset) to[i].dataset[k] = "";
+    });
+    copy.remove();
+  }
+}
 function fitPowers(root = document) {
   if (!INK.ready) return;
+  spaceFlat(root, ".pw-sup:not([data-fit])", fitPowers);
   const sups = [...root.querySelectorAll(".pw-sup:not([data-fit])")].filter((e) => e.offsetParent);
   if (!sups.length) return;
   // (the gap to keep: x²'s at the board's size, with the CSS margin)
@@ -323,6 +347,7 @@ function kernHandle(a, b, root) {
 }
 function kernInk(scope = document) {
   if (!INK.ready) return;
+  spaceFlat(scope, ".card-art:not([data-kern])", kernInk);
   const roots = [...scope.querySelectorAll(KERN.ROOTS)].filter((r) => !r.dataset.kern && r.offsetParent && !r.querySelector(KERN.ROOTS));
   const moves = [];
   for (const root of roots) {
