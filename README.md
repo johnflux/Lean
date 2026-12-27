@@ -2,9 +2,20 @@
 
 A card game for proving theorems, where every move is checked by the real Lean 4 compiler.
 
+![Playing the mul_add card on (a + b)·(a + b): the board shows where it applies and what the goal becomes](docs/screenshots/play.png)
+
 You build arithmetic from nothing: numbers are just `0` and `succ`, addition and
 multiplication are defined by rule cards, and every theorem you prove becomes a
 card for later levels. See [docs/curriculum.md](docs/curriculum.md) for the plan.
+
+## Screenshots
+
+| | |
+|---|---|
+| ![The map: ten worlds joined by dotted paths, from Laws World to Limits World](docs/screenshots/map.png) | ![The level "The square": its story and picture, the goal to prove, and a hand of cards](docs/screenshots/level.png) |
+| **The map.** Ten worlds, from the laws of numbers to limits. | **A level.** The story, the goal to prove, and your hand. |
+| ![A quiz question, "Do you know what 1 + 1 equals?", with four answers](docs/screenshots/quiz.png) | ![The "Proved it!" screen: three stars, a new card, and the finished Lean proof](docs/screenshots/proved.png) |
+| **A quiz.** Some levels open with a quick question. | **Proved it!** The Lean proof you built, and the theorem as a new card. |
 
 ## Run
 
